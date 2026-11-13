@@ -1,4 +1,4 @@
-// FinanceFlow · v12.45 · ui.js · 2026-11-13
+// FinanceFlow · v12.48 · ui.js · 2026-11-13
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -61,6 +61,7 @@ function renderPage(){
   if(curPage==='pristi'&&typeof renderPristiPage==='function')renderPristiPage();  // v9.79 TODO-211
   if(curPage==='vozidla'&&typeof renderVozidlaPage==='function')renderVozidlaPage();  // S24 (E1): 🚗 Vozidla
   if(curPage==='energie'&&typeof renderEnergiePage==='function')renderEnergiePage();  // S24 (E2): 📟 Energie a voda
+  if(curPage==='tracker'&&typeof renderTrackerPage==='function')renderTrackerPage();  // v12.48 (S29): 📍 Tracker
   if(curPage==='aktiva')renderAssets();
   if(curPage==='smsimport')renderSmsImport();
   if(curPage==='admin')renderAdmin();

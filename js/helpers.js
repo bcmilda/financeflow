@@ -1,4 +1,4 @@
-// FinanceFlow · v12.42 · helpers.js · 2026-11-08
+// FinanceFlow · v12.48 · helpers.js · 2026-11-13
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -780,7 +780,7 @@ function showPage(name,el){
   if(el)el.classList.add('active');
   document.getElementById('pageTitle').textContent=PAGE_TITLES[name]||name;
   const _mn=document.querySelector('.month-nav');
-  if(_mn)_mn.style.display=(name==='import'||name==='grafy')?'none':'';
+  if(_mn)_mn.style.display=(name==='import'||name==='grafy'||name==='tracker')?'none':'';
   // GA4 page tracking
   if(typeof gtag==='function') gtag('event','page_view',{page_title:PAGE_TITLES[name]||name,page_location:'/app/'+name});
   const fab=document.getElementById('mainFab');
@@ -798,7 +798,7 @@ function showPageByName(name){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById('page-'+name)?.classList.add('active');
   document.getElementById('pageTitle').textContent=PAGE_TITLES[name]||name;
-  const _mn2=document.querySelector('.month-nav'); if(_mn2)_mn2.style.display=(name==='import'||name==='grafy')?'none':'';
+  const _mn2=document.querySelector('.month-nav'); if(_mn2)_mn2.style.display=(name==='import'||name==='grafy'||name==='tracker')?'none':'';
   document.querySelectorAll('.nav-item').forEach(n=>{if(n.getAttribute('onclick')?.includes(`'${name}'`))n.classList.add('active');else n.classList.remove('active');});
   _rp_force();
 }

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.47 · admin.js · 2026-11-13
+// FinanceFlow · v12.48 · admin.js · 2026-11-13
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,19 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.48',
+    datum: '2026-11-13',
+    zmeny: [
+      "📍 TRACKER – JAK ČASTO NĚCO DĚLÁŠ (Milan: „tenká čára což budou dny a výstupky to jsou četnosti a na konci je gradientní koule s nápisem Dnes“) · cesta: Měřidla → 📍 Tracker. Každý tracker (holič, pivo, běh, vitamíny…) má řádek: kroužek s názvem, tenká čára dnů s výstupky a gradientní koule „Dnes“. Klepnutím na kouli se zapíše výstupek, nad posledním výstupkem je datum. Pod čárou „tento měsíc 7×“ a „průměrně každé 3,5 dne“ nebo série. Přepínač 30 dní / 3 měsíce / Rok (rok po týdnech). Zdarma.",
+      "🔢 DVA REŽIMY (Milan: ano) · „Jen ano / ne“ (holič, běh): druhé klepnutí v témže dni záznam zruší. „Počet za den“ (pivo, káva): každé klepnutí +1 a výstupek je vyšší. Volí se u každého trackeru, jde změnit v Upravit.",
+      "📊 DETAIL · cesta: Měřidla → 📍 Tracker → klepni na název. Velká koule Dnes (u počtu „Vrátit poslední“), dlaždice Tento měsíc (proti minulému), Průměrný odstup, Naposledy, Nejdelší pauza / Série. Kalendář měsíce – klepnutím na den záznam zpětně zapíšeš, ubereš nebo zrušíš. Graf výskytu po měsících (12 měsíců, čára průměru) a rozložení podle dne v týdnu. Upravit: název, barva, režim; Smazat tracker.",
+      "🧭 Průvodce: nová kapitola Tracker v oddílu 5 (33 kapitol). Na stránce Trackeru se skrývá přepínač měsíců v horní liště (s trackerem nesouvisí).",
+      "🔐 Data: users/{uid}/tracker/{id}. Klepnutí zapisuje jen jeden den, úprava trackeru dny nepřepíše; když se zápis nepovede, displej se vrátí a ukáže chybu. Pravidla Firebase se NEMĚNÍ (uzel kryje users/$uid/$other) – nic se nenasazuje předem.",
+      "📝 TODO-389: propojení trackeru s financemi (útrata, automatické výstupky z plateb a účtenek, „zapsat i výdaj“) – zapsáno na později.",
+      "🧪 tools/smoke_tracker.js (58) – na v12.47 padá; test pravidel kryje users/u1/tracker; smoke_pruvodce.js 33 kapitol. Chromium 390 px a 1350 px: zápis Dnes, rok, detail, nový tracker, prázdný stav – bez chyb a bez přetečení do stran.",
+    ],
+  },
   {
     verze: 'v12.47',
     datum: '2026-11-13',

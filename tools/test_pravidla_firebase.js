@@ -176,7 +176,7 @@ const T = [
   ['users: inbox – vlastník smaže položku', () => W(U1, 'users/u1/inbox/n1', null), true, true],
   ['users: inbox – spárovaný telefon přidá notifikaci', () => W(PHONE, 'users/u1/inbox/n2', { text: 'Platba 200 Kč', postedAt: NOW, dev: 'telefon1' }), true, true],
   ...['goal_deposits', 'backups', 'referral', 'referredBy', 'activity', 'inboxZarizeni', 'notifications', 'security', 'push', 'notifPrefs', 'meta',
-      'communityId', 'vozidla', 'taxRozpocet', 'syncPing', 'reportAI', 'meridla', 'eanNazvy', 'eanAliasy', 'dataBackupV2']
+      'communityId', 'vozidla', 'taxRozpocet', 'syncPing', 'reportAI', 'meridla', 'eanNazvy', 'eanAliasy', 'dataBackupV2', 'tracker']
     .map(k => ['users: ' + k, () => W(U1, 'users/u1/' + k, { x: 1, at: NOW }), true, true]),
   ['users: cizí uživatel nezapíše do cizích dat', () => W(ATT, 'users/u1/data/transactions/t9', { name: 'X' }), false, false],
   ['users: cizí uživatel nezapíše do cizího meridla', () => W(ATT, 'users/u1/meridla', { x: 1 }), false, false],
