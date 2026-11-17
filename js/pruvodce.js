@@ -1,4 +1,4 @@
-// FinanceFlow · v12.48 · pruvodce.js · 2026-11-13
+// FinanceFlow · v12.49 · pruvodce.js · 2026-11-13
 //  v12.46: oddíly 5–8 (Auto a domácnost, Přehledy, Rodina, Nástroje) – celkem 8 oddílů, 32 kapitol
 // ══════════════════════════════════════════════════════
 //  S29 (v12.45, Milan): 🧭 PRŮVODCE APLIKACÍ
@@ -327,12 +327,12 @@ const PRUVODCE = [
       chyby: ['Prázdný detektor u nového účtu – potřebuje aspoň pár měsíců transakcí.'],
       navazuje: ['splatky', 'sablony', 'inflace'] },
     { id: 'inflace', nazev: 'Tvoje inflace', cesta: 'Analýzy → 🧮 Inflace',
-      co: 'Vlastní inflace z tvých účtenek: jak zdražuje to, co skutečně kupuješ, porovnané s oficiální inflací ČSÚ. Uvidíš i co tě zdražuje nejvíc a jak zdražují jednotlivé obchody.',
+      co: 'Vlastní inflace z tvých účtenek: jak zdražuje to, co skutečně kupuješ, porovnané s oficiální inflací ČSÚ. Karta 📅 ukáže inflaci za měsíc, od začátku roku a meziročně, 🧭 Pohyb cen co zdražilo a zlevnilo.',
       proc: 'Oficiální inflace je průměr za všechny. Tvoje může být vyšší i nižší – podle toho, co a kde nakupuješ.',
       priklad: { text: 'Máslo 250 g loni za <b>49,90 Kč</b>, letos za <b>54,90 Kč</b>.',
         radky: [['Zdražení másla', '+10 %'], ['Tvoje inflace (všechny položky, vážené útratou)', 'např. 4,1 %'], ['Oficiální (ČSÚ)', 'pro srovnání']],
-        pozn: 'Zlevněné položky se do indexu ve výchozím stavu nepočítají – akce by zkreslily trend. Přepínačem je zapneš.' },
-      kroky: ['Skenuj účtenky pravidelně – inflace potřebuje stejné položky v čase.', 'Otevři <b>Analýzy → 🧮 Inflace</b> (Premium).', 'Projdi 🧭 Co tě zdražuje nejvíc a 🏪 Inflace podle obchodu.'],
+        pozn: 'Přepínač 🏷️ Akční ceny nahoře (Započítat / Bez akcí) platí pro celou stránku. Cena, která je víc než 2,5× jiná než obvykle, se nepočítá a nabídne se ke kontrole.' },
+      kroky: ['Skenuj účtenky pravidelně – inflace potřebuje stejné položky v čase.', 'Otevři <b>Analýzy → 🧮 Inflace</b> (Premium).', 'Projdi 📅 Tvoje inflace po měsících, 🧭 Pohyb cen a 🏪 Inflace podle obchodu.'],
       otevrit: [{ label: 'Otevřít Inflaci', page: 'inflace', premium: true }],
       chyby: ['Málo účtenek – index potřebuje stejné výrobky koupené vícekrát s odstupem.'],
       navazuje: ['uctenka', 'dna', 'detektor'] },

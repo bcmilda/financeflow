@@ -1,4 +1,4 @@
-// FinanceFlow · v12.48 · helpers.js · 2026-11-13
+// FinanceFlow · v12.49 · helpers.js · 2026-11-13
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -1178,8 +1178,11 @@ function computeCoicopAggregates(txs, D) {
   (txs||[]).forEach(tx => {
     if(tx.type !== 'expense') return;
     if(tx.isBalancing) return;
+    //  v12.49 (audit K1): stejný základ jako expSum – bez rodiče rozdělené platby (jinak 2×), bez přesunů, v Kč
+    if(tx.splitParent) return;
+    if(typeof isTransferTx === 'function' && isTransferTx(tx)) return;
     const catId = tx.catId || tx.category || '';
-    const amt = Math.abs(tx.amount || tx.amt || 0);
+    const amt = Math.abs((typeof txCZK === 'function') ? txCZK(tx, D) : (tx.amount || tx.amt || 0));
     if(amt <= 0) return;
     const defCat = defMap[catId];
     let coicop = defCat?.coicop || null;
@@ -1246,29 +1249,12 @@ async function dropLegacyCommunityRecord(monthKey) {
 window.dropLegacyCommunityRecord = dropLegacyCommunityRecord;
 
 async function uploadCoicopToFirebase(month, year, D) {
-  try {
-    if(!window._currentUser || !window._db) return;
-    // FIX-279 (S20): DRUHÁ CESTA DO KOMUNITY, KTERÁ OBCHÁZELA SOUHLAS.
-    //   FIX-278 opravil publishCommunityStats(), ale tahle funkce zapisuje do
-    //   TÉHOŽ uzlu community/{měsíc}/users/{uid} a souhlas nekontrolovala vůbec –
-    //   volá se z save() throttlovaně každých 5 minut. Bez tohohle řádku by
-    //   vypnutý přepínač nic neřešil: jedna cesta by mlčela, druhá publikovala dál.
-    if (typeof _settings === 'undefined' || !_settings || _settings.community !== true) return;
-    const pid = await getCommunityId();          // FIX-307: pseudonym místo uid
-    if (!pid) return;
-    const txs = getTx(month, year, D);
-    const income = incSum(txs, D);   // FIX-280: přes D, jinak se cizí měna sečte v nominále
-    const exp = expSum(txs, D);
-    if(exp <= 0) return;
-    const {cats, unassigned} = computeCoicopAggregates(txs, D);
-    const monthKey = `${year}-${String(month+1).padStart(2,'0')}`;
-    await _set(_ref(_db, `community/${monthKey}/users/${pid}`), {
-      totalExp: Math.round(exp), income: Math.round(income),
-      savingRate: income > 0 ? Math.round((income-exp)/income*100) : 0,
-      cats, unassigned, updatedAt: Date.now(),
-    });
-    await dropLegacyCommunityRecord(monthKey);   // FIX-307: úklid uid-klíčovaného záznamu
-  } catch(e) { console.warn('uploadCoicop failed:', e?.message); }
+  //  v12.49 (audit S29 K1): JEDINÁ cesta zápisu do komunity je publishCommunityStats().
+  //  Dřív tahle funkce zapisovala do téhož uzlu vlastní výpočet: skutečný příjem místo základního, částky
+  //  v nominále cizí měny, rozdělenou platbu dvakrát (rodič i části) a bez velikosti domácnosti → záznam
+  //  uživatele střídal dvě různé verze (26 000 vs. 27 000 Kč) a vypadával z průměru na spotřební jednotku.
+  try { if (typeof publishCommunityStats === 'function') await publishCommunityStats(D || getData()); }
+  catch (e) { console.warn('uploadCoicop failed:', e?.message); }
 }
 
 // ══════════════════════════════════════════════════════

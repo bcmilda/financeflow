@@ -1,5 +1,5 @@
 /**
- * FinanceFlow · Cloudflare Worker · v12.47 · 2026-11-13  (S29: 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
+ * FinanceFlow · Cloudflare Worker · v12.49 · 2026-11-13  (S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
  * Proxy pro Claude API – ověřuje Firebase token, rate limiting (ADR-041), volá Claude
  * Změny v6: Firebase Admin SDK (JWT/WebCrypto), per-type měsíční kvóty Free/Trial/Premium
  *
@@ -1307,15 +1307,18 @@ Vrať POUZE JSON pole bez dalšího textu: [{"i":0,"coicop":11,"skupina":"11.1"}
 // ══════════════════════════════════════════════════════════════════════
 const REPORT_AI_ZNAMKY = ['výborný', 'dobrý', 'průměrný', 'slabý', 'špatný'];
 //  Všechna čísla z podkladů (i z textů – „Mléko 1,5 %“) → seznam povolených hodnot.
+//  v12.49 (audit S29 A3): hodnoty se navíc třídí na PROCENTA (klíč končí „Pct“, v textu „%“) a OSTATNÍ (částky,
+//  počty). Dřív prošlo „Míra úspor 87 %“, protože 87 byl počet transakcí.
 function reportAIPovolena(data) {
-  const out = [];
-  const projdi = v => {
-    if (typeof v === 'number' && isFinite(v)) out.push(Math.abs(v));
-    else if (typeof v === 'string') reportAICisla(v).forEach(c => out.push(c.v));
-    else if (Array.isArray(v)) v.forEach(projdi);
-    else if (v && typeof v === 'object') Object.values(v).forEach(projdi);
+  const out = /** @type {any} */ ([]); out.pct = []; out.ost = [];
+  const pridej = (v, pct) => { out.push(v); (pct ? out.pct : out.ost).push(v); };
+  const projdi = (v, pct) => {
+    if (typeof v === 'number' && isFinite(v)) pridej(Math.abs(v), pct);
+    else if (typeof v === 'string') reportAICisla(v).forEach(c => pridej(c.v, c.pct));
+    else if (Array.isArray(v)) v.forEach(x => projdi(x, pct));
+    else if (v && typeof v === 'object') Object.keys(v).forEach(k => projdi(v[k], /Pct$/.test(k)));
   };
-  projdi(data);
+  projdi(data, false);
   return out;
 }
 //  Čísla v českém textu: „12 345 Kč“, „1,5 %“, „-3 200“, „12 tis.“ → [{v, pct, kc}]
@@ -1334,8 +1337,12 @@ function reportAICisla(text) {
 function reportAITextOk(text, povolena) {
   return reportAICisla(text).every(c => {
     if (!c.pct && !c.kc && Number.isInteger(c.v) && (c.v <= 31 || (c.v >= 1990 && c.v <= 2100))) return true;
-    const tol = a => c.pct ? 1 : Math.max(1, a * 0.02, c.v % 100 === 0 ? 50 : 0);
-    return povolena.some(a => Math.abs(c.v - a) <= tol(a));
+    //  v12.49 (A3): procento jen proti procentům (±0,15 p. b.; celé číslo = zaokrouhlení ±0,5), částka jen proti
+    //  částkám a počtům (±0,5 %, zaokrouhlení na stovky ±50, na tisíce ±500). Dřív ±1 p. b. a ±2 % proti čemukoli.
+    if (c.pct && povolena.pct) return povolena.pct.some(a => Math.abs(c.v - a) <= (Number.isInteger(c.v) ? 0.5 : 0.15) + 1e-9);
+    const seznam = (c.kc && povolena.ost) ? povolena.ost : povolena;
+    const tol = a => c.pct ? 1 : Math.max(1, a * 0.005, c.v % 1000 === 0 ? 500 : c.v % 100 === 0 ? 50 : 0);
+    return seznam.some(a => Math.abs(c.v - a) <= tol(a));
   });
 }
 function reportAIStr(v, max) { return String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max); }
@@ -2235,11 +2242,19 @@ function csuPrumerRocni(body) {
   return out;
 }
 
+//  v12.49: bazický index úhrnu (kód 0) po měsících – z něj appka počítá meziměsíční změnu a změnu od prosince.
+function csuBazeZRadku(rows) {
+  const baz = ['IZ2025', 'IZ2015'].map(t => (rows || []).filter(r => r.typ === t && r.kod === '0')).find(x => x.length);
+  if (!baz) return [];
+  const m = {}; baz.forEach(r => { if (r.hod > 0) m[r.obd] = r.hod; });
+  return Object.keys(m).sort().map(o => ({ obd: o, index: m[o] })).slice(-25);
+}
+
 async function handleInflace(cors, env, request) {
   //  Cache 24 h přes Cache API; klíč obsahuje zdroj, aby se po vložení
   //  vlastního výběru hned použil a nečekalo se na vypršení staré odpovědi.
   const zdroje = csuZdroje(env);
-  const CKEY = new Request('https://cache.financeflow.internal/inflace-v6/' + encodeURIComponent(zdroje[0].url));   // v12.36: + průměrná roční míra
+  const CKEY = new Request('https://cache.financeflow.internal/inflace-v7/' + encodeURIComponent(zdroje[0].url));   // v12.36: + průměrná roční míra
   const cache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
   //  v12.37: …/inflace?obnovit=1 načte data od ČSÚ znovu (po úpravě výběru v DataStatu se nečeká 24 h na cache)
   let _obnovit = false;
@@ -2247,7 +2262,7 @@ async function handleInflace(cors, env, request) {
   try {
     if (cache && !_obnovit) { const hit = await cache.match(CKEY); if (hit) { const t = await hit.text(); return new Response(t, { status: 200, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400', 'X-FF-Cache': 'HIT' } }); } }
     const pokusy = [];
-    let V = null, pouzity = null;
+    let V = null, pouzity = null, bazeRows = [];
     for (const z of zdroje) {
       let r, txt;
       try { r = await fetch(z.url, { headers: { 'Accept': 'text/csv, application/json', 'Accept-Language': 'cs' } }); txt = await r.text(); }
@@ -2257,9 +2272,19 @@ async function handleInflace(cors, env, request) {
       if (X.chyba) { pokusy.push({ zdroj: z.n, status: r.status, chyba: X.chyba, hlavicka: X.hlavicka, ukazka: X.ukazka }); continue; }
       const I = csuInflaceZRadku(X.rows);
       if (!I.body.some(b => b.kod === '0')) { pokusy.push({ zdroj: z.n, chyba: 'nelze spocitat mezirocni inflaci', typy: [...new Set(X.rows.map(r => r.typ))], mesice: [...new Set(X.rows.map(r => r.obd))].sort() }); continue; }
-      V = I; pouzity = z.n; break;
+      V = I; pouzity = z.n; bazeRows = csuBazeZRadku(X.rows); break;
     }
     if (!V) return json({ error: 'CSU: zadny zdroj neprosel', pokusy }, 502, cors);
+    //  v12.49 (S29, Milan: meziměsíční inflace a inflace od začátku roku): bazický index úhrnu po měsících.
+    //  Vlastní výběr mívá jen meziroční index → bazický se dočte z předdefinovaného výběru CEN0101ET03 (13 měsíců).
+    //  Když se nepovede, appka ukáže jen tvoje čísla bez srovnání – hlavní odpověď se tím neshodí.
+    if (!bazeRows.length) {
+      try {
+        const zp = zdroje[zdroje.length - 1];
+        const rb = await fetch(zp.url, { headers: { 'Accept': 'text/csv, application/json', 'Accept-Language': 'cs' } });
+        if (rb.ok) { const Xb = csuRozeber(await rb.text()); if (!Xb.chyba) bazeRows = csuBazeZRadku(Xb.rows); }
+      } catch (e) { /* bez bazického indexu */ }
+    }
 
     const body = V.body;
     const obdobi = [...new Set(body.map(b => b.obd))].sort();
@@ -2286,6 +2311,7 @@ async function handleInflace(cors, env, request) {
       //  šlo spočítat – 13 chce výběr DataStatu s 24 měsíci meziročního indexu.
       prumerRocni: radaPrumer.length && radaPrumer[radaPrumer.length - 1].obd === posledni ? radaPrumer[radaPrumer.length - 1].inflace : null,
       radaPrumer, oddilyPrumer, radaOddilyPrumer, prumerMesicu: radaPrumer.length,
+      radaBaze: bazeRows.length ? bazeRows : undefined,   // v12.49: [{obd, index}] bazický index úhrnu
       mesicuVeVyberu: obdobi.length,
       //  S23: i při úspěchu vrátit, co selhalo – záloha nesmí tiše zakrýt
       //  nefunkční vlastní výběr (přesně to se stalo při prvním nastavení).
@@ -2562,6 +2588,24 @@ function _median(arr) {
   return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2);
 }
 
+//  v12.49 (audit S29 K3): záznam do komunitních statistik musí dávat smysl.
+//  Příjem do 2 mil. Kč/měs, výdaje 0–5 mil., kategorie nezáporné a jejich součet nejvýš výdaje + 5 %.
+function communityZaznamOk(u) {
+  if (!u || typeof u.income !== 'number' || !isFinite(u.income) || u.income <= 0 || u.income > 2e6) return false;
+  if (u.totalExp != null && (typeof u.totalExp !== 'number' || !isFinite(u.totalExp) || u.totalExp < 0 || u.totalExp > 5e6)) return false;
+  if (u.savingRate != null && (typeof u.savingRate !== 'number' || !isFinite(u.savingRate) || u.savingRate > 100 || u.savingRate < -1000)) return false;
+  let s = 0;
+  for (const c of Object.keys(u.cats || {})) { const v = u.cats[c]; if (typeof v !== 'number' || !isFinite(v) || v < 0) return false; s += v; }
+  if (typeof u.totalExp === 'number' && s > u.totalExp * 1.05 + 1) return false;
+  return true;
+}
+function communityOrezanyPrumer(a) {
+  if (!a || !a.length) return 0;
+  const s = a.slice().sort((x, y) => x - y), o = s.length >= 10 ? Math.floor(s.length * 0.1) : 0;
+  const v = s.slice(o, s.length - o);
+  return Math.round(v.reduce((x, y) => x + y, 0) / v.length);
+}
+
 async function handleCommunityAgg(request, env, corsHeaders) {
   try {
     if (!env.FIREBASE_DB_SECRET) {
@@ -2599,26 +2643,32 @@ async function handleCommunityAgg(request, env, corsHeaders) {
     if (!res.ok) return json({ error: 'Nelze načíst komunitní data' }, 502, corsHeaders);
     const users = (await res.json()) || {};
 
-    const incomes = [], expenses = [], rates = [];
-    const catSums = {}, catCounts = {};
+    const incomes = [], expenses = [], rates = [], incomesJ = [], expensesJ = [];
+    const catSums = {}, catCounts = {}, catVals = {}, catValsJ = {};
+    let vyrazeno = 0;
     //  S28 (v12.38, audit bod 16): průměr na spotřební jednotku (OECD ekvivalent domácnosti, appka posílá eq 1–10)
     const catSumsJ = {}, catCountsJ = {};
     let k = 0;
     for (const uid of Object.keys(users)) {
       const u = users[uid] || {};
       if (typeof u.income !== 'number' || u.income <= 0) continue;
+      //  v12.49 (audit S29 K3): pravidla hodnoty nekontrolují → nesmyslný záznam do statistik nejde
+      if (!communityZaznamOk(u)) { vyrazeno++; continue; }
       k++;
+      const eq = (typeof u.eq === 'number' && u.eq >= 1 && u.eq <= 10) ? u.eq : null;
       incomes.push(u.income);
       if (typeof u.totalExp === 'number') expenses.push(u.totalExp);
       if (typeof u.savingRate === 'number') rates.push(u.savingRate);
+      //  v12.49 (audit S29 K2): příjem a výdaje i na spotřební jednotku – jednotlivec se nesrovnává s rodinou
+      if (eq) { incomesJ.push(u.income / eq); if (typeof u.totalExp === 'number') expensesJ.push(u.totalExp / eq); }
       const cats = u.cats || {};
-      const eq = (typeof u.eq === 'number' && u.eq >= 1 && u.eq <= 10) ? u.eq : null;
       for (const c of Object.keys(cats)) {
         const v = cats[c];
-        if (typeof v !== 'number' || !isFinite(v)) continue;
+        if (typeof v !== 'number' || !isFinite(v) || v < 0) continue;
+        (catVals[c] = catVals[c] || []).push(v);
         catSums[c] = (catSums[c] || 0) + v;
         catCounts[c] = (catCounts[c] || 0) + 1;
-        if (eq) { catSumsJ[c] = (catSumsJ[c] || 0) + v / eq; catCountsJ[c] = (catCountsJ[c] || 0) + 1; }
+        if (eq) { (catValsJ[c] = catValsJ[c] || []).push(v / eq); catSumsJ[c] = (catSumsJ[c] || 0) + v / eq; catCountsJ[c] = (catCountsJ[c] || 0) + 1; }
       }
     }
 
@@ -2632,8 +2682,9 @@ async function handleCommunityAgg(request, env, corsHeaders) {
 
     const cats = {};
     for (const c of Object.keys(catSums)) {
-      cats[c] = { avg: Math.round(catSums[c] / catCounts[c]), n: catCounts[c] };
-      if (catCountsJ[c]) { cats[c].avgJ = Math.round(catSumsJ[c] / catCountsJ[c]); cats[c].nJ = catCountsJ[c]; }
+      //  v12.49 (K3): ořezaný průměr – od 10 hodnot bez 10 % nejnižších a nejvyšších (jeden extrém průměr nestrhne)
+      cats[c] = { avg: communityOrezanyPrumer(catVals[c]), n: catCounts[c] };
+      if (catCountsJ[c]) { cats[c].avgJ = communityOrezanyPrumer(catValsJ[c]); cats[c].nJ = catCountsJ[c]; }
     }
 
     const aggregate = {
@@ -2645,6 +2696,10 @@ async function handleCommunityAgg(request, env, corsHeaders) {
       expenseMedian: _median(expenses),
       expenseAvg:    expenses.length ? Math.round(expenses.reduce((a, b) => a + b, 0) / expenses.length) : 0,
       savingRateMedian: _median(rates),
+      incomeMedianJ: incomesJ.length ? _median(incomesJ) : undefined,     // v12.49 (K2): na spotřební jednotku
+      expenseMedianJ: expensesJ.length ? _median(expensesJ) : undefined,
+      nJ: incomesJ.length || undefined,
+      vyrazeno: vyrazeno || undefined,
       cats,
       updatedAt: Date.now()
     };

@@ -4,7 +4,8 @@ let ok=0,bad=0;const T=(n,c)=>{c?ok++:(bad++,console.log('❌',n));};
 const cut=n=>{const a=IN.indexOf('function '+n+'(');let i=IN.indexOf('{',a),d=0;for(;i<IN.length;i++){if(IN[i]==='{')d++;else if(IN[i]==='}'){d--;if(!d)break;}}return IN.slice(a,i+1);};
 eval(IN.slice(IN.indexOf('const _median'),IN.indexOf('\n',IN.indexOf('const _median'))).replace('const _median','global._median'));
 eval(IN.slice(IN.indexOf('const INFL_MIN_POLOZEK'),IN.indexOf('\n',IN.indexOf('const INFL_MIN_POLOZEK'))).replace('const ','var ').replace(/, INFL/,'; var INFL'));
-['_inflExtractUnit','_inflCompute','_inflOficialniCard','_inflCollect'].forEach(n=>eval(cut(n).replace('function '+n,'global.'+n+'=function')));
+global.INFL_SKOK_MAX=2.5;global._inflOtisk=o=>o.key+'|'+o.date+'|'+o.unitPrice;   // v12.49: podezřelé ceny
+['_inflExtractUnit','_inflCompute','_inflOficialniCard','_inflCollect','_inflOznacPodezrele'].forEach(n=>eval(cut(n).replace('function '+n,'global.'+n+'=function')));
 global.COICOP_GROUPS_DEF=[{id:1,name:'Potraviny a nealkoholické nápoje',icon:'🛒'},{id:4,name:'Bydlení, voda, energie, paliva',icon:'🏠'}];
 global.normalizeStoreName=x=>x;
 const rada=[];for(let k=12;k>=0;k--){const d=new Date(2026,7-k,1);rada.push({obd:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,inflace:2+k*0.1});}

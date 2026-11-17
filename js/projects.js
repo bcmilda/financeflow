@@ -1,4 +1,4 @@
-// FinanceFlow · v12.38 · projects.js · 2026-11-06
+// FinanceFlow · v12.49 · projects.js · 2026-11-13
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -5180,7 +5180,7 @@ function renderObraz() {
           //  Osobní inflace z účtenek – existující funkce z inflace.js
           //  (_inflCollect nasbírá pozorování, _inflCompute vrátí {yoy, …}).
           try{ if(typeof _inflCollect==='function' && typeof _inflCompute==='function'){
-              const r = _inflCompute(_inflCollect());
+              const r = _inflCompute(_inflCollect().obs)   /* v12.49 (audit I7): _inflCollect vrací {obs,…}; dřív volání spadlo a osobní inflace se nikdy nepoužila */;
               infl = (r && typeof r.yoy==='number' && !isNaN(r.yoy)) ? r.yoy : null; } }catch(e){}
           const real = infl===null ? null : lifestyle.incG - infl;
           return `
@@ -6872,6 +6872,8 @@ async function nactiInflaciCSU(){
     S.cnbInflacePrumer = (typeof d.prumerRocni === 'number' && isFinite(d.prumerRocni)) ? d.prumerRocni : null;
     S.cnbInflaceRadaPrumer = Array.isArray(d.radaPrumer) && d.radaPrumer.length ? d.radaPrumer : null;
     S.cnbInflaceOddilyPrumer = d.oddilyPrumer && Object.keys(d.oddilyPrumer).length ? d.oddilyPrumer : null;
+    //  v12.49: bazický index po měsících (worker v12.49) – meziměsíční změna a změna od prosince pro kartu 📅
+    S.cnbInflaceBaze = Array.isArray(d.radaBaze) && d.radaBaze.length ? d.radaBaze : null;
     if(typeof curPage!=='undefined' && curPage==='inflace' && typeof renderInflace==='function') renderInflace();
     //  ZÁMĚRNĚ SE NEUKLÁDÁ do Firebase a NENÍ v _DW_META (TODO-257).
     //  Je to veřejný údaj, který jde kdykoli stáhnout znovu – ukládat ho ke
@@ -6885,7 +6887,7 @@ function obrazInflaceRef(){
   //  1) osobní z účtenek
   try{
     if(typeof _inflCollect==='function' && typeof _inflCompute==='function'){
-      const r = _inflCompute(_inflCollect());
+      const r = _inflCompute(_inflCollect().obs)   /* v12.49 (audit I7): _inflCollect vrací {obs,…}; dřív volání spadlo a osobní inflace se nikdy nepoužila */;
       if(r && r.yoy !== null && isFinite(r.yoy) && (r.yoyCount||0) >= OBRAZ_INFLACE_MIN_POLOZEK){
         return { hodnota: r.yoy, zdroj: 'osobni', polozek: r.yoyCount,
                  popis: `tvoje vlastní inflace z účtenek (${r.yoyCount} položek)` };

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.36 · report-mesicni.js · 2026-11-06
+// FinanceFlow · v12.49 · report-mesicni.js · 2026-11-13
 // ══════════════════════════════════════════════════════
 //  S24 (v11.27, TODO-317 F2, Milan): MĚSÍČNÍ REPORT NA SKUTEČNÝCH DATECH
 //  cesta: Report (🗂️) → „📄 Měsíční report"   (matice kategorií = druhá záložka)
@@ -547,7 +547,7 @@ function _rpPro3(rd) {
     ${_rpKpi('Taxonomie pokrývá', u.ut && u.ut.celkem ? Math.round((1 - u.ut.mimo / u.ut.celkem) * 100) + ' %' : '—', '<span>útraty z účtenek</span>')}</div>
   <div class="c6 sec"><h2>${pods[0] ? 'Nejvíc utrácíš za ' + _rpE(pods[0].nazev.toLowerCase()) : 'Za co utrácíš'}</h2><div class="sub">Graf 3.1 · Útrata podle podkategorií</div>
     ${pods.map(p => `<div style="display:grid;grid-template-columns:32mm 1fr 18mm;gap:2mm;align-items:center;font-size:8pt;margin:1.5mm 0"><span>${_rpE(p.ikona + ' ' + p.nazev)}</span><div class="bar" style="height:3mm"><i style="width:${p.castka / mx * 100}%;background:#E69F00"></i></div><span class="num">${_rpKc(p.castka)}</span></div>`).join('') || '<div class="faint">Položky zatím nejsou v taxonomii.</div>'}</div>
-  <div class="c6 sec"><h2>Co tě zdražuje nejvíc</h2><div class="sub">Graf 3.2 · Osobní inflace po podkategoriích, podle dopadu</div>
+  <div class="c6 sec"><h2>Pohyb cen</h2><div class="sub">Graf 3.2 · Změna cen po podkategoriích (+ zdražilo, − zlevnilo), podle dopadu</div>
     ${u.inflPod.length ? u.inflPod.map(x => `<div style="display:flex;justify-content:space-between;font-size:8pt;padding:1.4mm 0;border-bottom:1px solid #F0F3F7"><span>${_rpE(x.pod.ikona + ' ' + x.pod.nazev)}</span><b class="${x.zmena > 0 ? 'down' : 'up'}">${_rpP1(x.zmena)}</b></div>`).join('') : '<div class="faint" style="font-size:8pt">Potřeba stejné výrobky alespoň ve dvou nákupech.</div>'}</div>
   <div class="c12 sec"><h2>Vývoj cen výrobků</h2><div class="sub">Tabulka 3.3 · Cena za kg / l / ks, první proti poslednímu měsíci</div>
     ${u.ceny.length ? `<table><tr><th class="t">Výrobek</th><th>Dříve</th><th>Nyní</th><th>Změna</th><th>Nákupů</th><th class="t">Nejlevněji</th></tr>${u.ceny.map(p => `<tr><td class="t">${_rpE(p.nazev)}</td><td class="faint">${p.prvni.toFixed(1).replace('.', ',')} Kč/${p.j}</td><td><b>${p.posledni.toFixed(1).replace('.', ',')} Kč/${p.j}</b></td><td class="${p.zmena > 0 ? 'down' : p.zmena < 0 ? 'up' : 'faint'}">${_rpP0(p.zmena)}</td><td class="faint">${p.pocet}</td><td class="t faint">${p.obchody[0] ? _rpE(p.obchody[0].obchod) : ''}</td></tr>`).join('')}</table>` : '<div class="faint" style="font-size:8pt">Zatím málo opakovaných nákupů.</div>'}</div>

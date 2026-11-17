@@ -87,10 +87,10 @@ console.log('smoke_s21.js');
      /crypto\?\.randomUUID/.test(h) && !/communityId.*=.*uid/.test(h));
   ok('FIX-307 · publishCommunityStats publikuje pod pseudonymem',
      /users\/\$\{pid\}/.test(a) && !/community\/\$\{monthKey\}\/users\/\$\{uid\}/.test(a));
-  ok('FIX-307 · uploadCoicopToFirebase taky (druhá cesta z FIX-279)',
-     /users\/\$\{pid\}/.test(h) && !/community\/\$\{monthKey\}\/users\/\$\{uid\}/.test(h));
+  ok('FIX-307 · uploadCoicopToFirebase nezapisuje sama – v12.49 jen volá publishCommunityStats (jediná cesta)',
+     /publishCommunityStats\(D \|\| getData\(\)\)/.test(h) && !/community\/\$\{monthKey\}\/users\/\$\{uid\}/.test(h));
   ok('FIX-307 · starý uid-klíčovaný záznam se po migraci maže',
-     /dropLegacyCommunityRecord/.test(h) && /dropLegacyCommunityRecord/.test(a));
+     /dropLegacyCommunityRecord/.test(h) && /await dropLegacyCommunityRecord\(monthKey\)/.test(a));
   ok('FIX-307 · purge maže OBOJÍ – pseudonym i staré uid',
      /updates\[`community\/\$\{key\}\/users\/\$\{uid\}`\] = null/.test(st) &&
      /pid !== uid\) updates\[`community\/\$\{key\}\/users\/\$\{pid\}`\] = null/.test(st));
@@ -100,7 +100,7 @@ console.log('smoke_s21.js');
      /auth\.uid === \$pid && !newData\.exists\(\)/.test(rules));
   // Chybějící pseudonym nesmí vést k publikaci pod uid
   ok('FIX-307 · bez pseudonymu se nepublikuje vůbec',
-     /if \(!pid\) return;/.test(a) && /if \(!pid\) return;/.test(h));
+     /if \(!pid\) return;/.test(a));
 }
 
 // ── TODO-236 · onboarding → checklist ─────────────────────────────

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.48 · admin.js · 2026-11-13
+// FinanceFlow · v12.49 · admin.js · 2026-11-13
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,24 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.49',
+    datum: '2026-11-13',
+    zmeny: [
+      "📅 TVOJE INFLACE PO MĚSÍCÍCH (Milan: „čekat 24 měsíců na data nelze… jednu kartu se třemi čísly“) · cesta: Analýza účtenek → 📈 Inflace → první karta. Tři čísla k poslednímu dokončenému měsíci: Za měsíc (od 2. měsíce účtenek), Od začátku roku (proti prosinci, jinak od prvního měsíce účtenek), Meziročně (po 13 měsících, ne po 24). Pod každým číslo ČSÚ ke stejnému měsíci. Běžící měsíc zvlášť („Listopad zatím“), graf „o kolik zdražil tvůj koš“ proti ČSÚ a tabulka měsíc po měsíci. Počítá se řetězově jako u ČSÚ: cena položky v měsíci proti její poslední známé ceně, váženo útratou; nekoupená položka drží cenu. Číslo se ukáže od 5 položek.",
+      "🏷️ PŘEPÍNAČ AKČNÍCH CEN NAHOŘE (Milan: „skryté a lehce přehlédnutelné“) · cesta: Analýza účtenek → 📈 Inflace → lišta nad kartami. „Započítat / Bez akcí“ platí pro CELOU stránku (dřív jen pro 🧮 Tvoje inflace a tabulky pod ní – horní karty akce počítaly vždy, proto dvě různá čísla). Výchozí Započítat, volba se pamatuje. Starý zaškrtávací řádek u filtrů zmizel.",
+      "🧭 „Co tě zdražuje nejvíc“ → „POHYB CEN“ (Milan: gramaticky špatně a s mínusy to vypadá jako úspora) · Inflace i 🗂️ Měsíční report (graf 3.2). Popis říká + zdražilo / − zlevnilo; řádky bez meziročních dat nesou poznámku „od první ceny“.",
+      "⚠️ PODEZŘELÁ CENA (audit I1) · cesta: Analýza účtenek → 📈 Inflace → karta „⚠️ Podezřelá cena – zkontroluj“. Cena víc než 2,5× jiná než obvykle u téže položky (12,90 → 129 kvůli chybě čtení) se do inflace NEPOČÍTÁ; dřív jedna taková cena udělala z indexu +433 %. U každé: Otevřít účtenku / Cena je správně (pak se počítá). Platí i pro Report a Finanční obraz.",
+      "📦 Shrinkflace v indexu (audit I6): když mají všechny nákupy položky známou gramáž, srovnává se cena za kg/l – káva 500 g → 400 g za stejnou cenu je +25 %, ne 0 %.",
+      "🔧 FINANČNÍ OBRAZ A REÁLNÝ RŮST PŘÍJMU (audit I7) · cesta: Přehled → Finanční obraz. Volání osobní inflace padalo (předával se objekt místo seznamu cen) a chyba se spolkla → vždy se použila oficiální inflace. Teď se tvoje inflace z účtenek opravdu použije (od 5 položek).",
+      "🤖 AI RÁDCE (audit A1, A4, A5, A6) · cesta: AI Asistent → ✦ AI rádce. A1: AI dostávala počáteční zůstatky peněženek bez transakcí a bez kurzu (10 500 místo 36 650 Kč) – teď skutečné dnešní zůstatky v Kč. A4: rezervu, simulaci spoření a Avalanche vs Sněhová koule počítá aplikace (blok „Předpočítáno“), AI čísla jen komentuje. A5: podklady se posílaly v každé zprávě dvakrát – teď jednou (poloviční vstup). A6: text v chatu se před vložením escapuje. Běžící měsíc se nemění (Milan: „aspoň to vidíš online“).",
+      "🗂️ AI komentář reportu – přísnější kontrola čísel (audit A3, worker): procento se ověřuje jen proti procentům (±0,15 p. b.), částka jen proti částkám (±0,5 %, zaokrouhlení na stovky a tisíce). Dřív prošlo „Míra úspor 87 %“, protože 87 byl počet transakcí.",
+      "🌍 KOMUNITA (audit K1–K3) · cesta: Přehled → 🌍 Komunitní přehled. K1: do komunity zapisuje jediná funkce (dřív dvě s různými čísly: rozdělená platba 2×, cizí měna v nominále, bez velikosti domácnosti); tvoje výdaje po skupinách ve srovnání se počítají stejně. K2: Medián příjmu a výdajů je přepočtený na tvou domácnost. K3: worker vyřadí nesmyslné záznamy a průměry skupin počítá bez krajních 10 %; pseudonym jde zapsat jen jednou (Firebase rules).",
+      "🚀 NASAZENÍ: 1) Firebase rules (communityId jen jednou) → 2) worker v12.49 (/inflace s měsíčním indexem ČSÚ, kontrola čísel, komunita) → 3) GitHub. Bez nového workeru karta 📅 ukáže tvoje čísla, jen bez ČSÚ u „Za měsíc“ a „Od začátku roku“.",
+      "⏸ Neopravováno (rozhodnutí Milana): změna obchodu v inflaci (funguje správně, položka je nezávislá na obchodě), Čistý náklad u vozidel (probereme zvlášť), celkové náklady auta na km, běžící měsíc v AI rádci.",
+      "🧪 tools/smoke_v1249.js (44) – na v12.48 padá; test pravidel +4 (pseudonym). Chromium 390 px a 1350 px: stránka Inflace s novou kartou, přepínačem a podezřelou cenou.",
+    ],
+  },
   {
     verze: 'v12.48',
     datum: '2026-11-13',
@@ -9732,6 +9750,7 @@ async function _renderKomunitaImpl(el) {
         avgExp: A.expenseMedian || 0,
         avgIncome: A.incomeMedian || 0,
         avgSaving: A.savingRateMedian || 0,
+        avgIncomeJ: A.incomeMedianJ || 0, avgExpJ: A.expenseMedianJ || 0,   // v12.49 (K2): na spotřební jednotku
         statLabel: 'medián',
         cats: Object.entries(A.cats || {}).map(([coicopId, o]) => {
           if(!/^\d+$/.test(String(coicopId))) return null;
@@ -10012,8 +10031,15 @@ async function _renderKomunitaImpl(el) {
           👥 Anonymní data od <strong>${communityData.count} uživatelů</strong> FinanceFlow · ${CZ_M[S.curMonth]} ${S.curYear}
         </div>
         <div class="community-stat-grid">
-          <div class="stat-card income"><div class="stat-label">Medián příjmu</div><div class="stat-value up">${fmtB(communityData.avgIncome)}</div></div>
-          <div class="stat-card expense"><div class="stat-label">Medián výdajů</div><div class="stat-value down">${fmtB(communityData.avgExp)}</div></div>
+          ${(()=>{
+            //  v12.49 (audit S29 K2): medián příjmu a výdajů přepočtený na TVOU domácnost (medián na spotřební
+            //  jednotku × tvůj OECD ekvivalent) – jednotlivec se nesrovnává s rodinou. Starý agregát = jako dřív.
+            const _eqM = (typeof calcOECD==='function') ? calcOECD(_settings?.household_adults||2, _settings?.household_ch013||0, _settings?.household_ch14||0) : 1;
+            const _j = communityData.avgIncomeJ > 0 && communityData.avgExpJ > 0;
+            const _p = _j ? Math.round(communityData.avgIncomeJ * _eqM) : communityData.avgIncome, _v = _j ? Math.round(communityData.avgExpJ * _eqM) : communityData.avgExp;
+            const _pod = _j ? '<div style="font-size:.6rem;color:#8b93ad">na tvou domácnost</div>' : '';
+            return `<div class="stat-card income"><div class="stat-label">Medián příjmu</div><div class="stat-value up">${fmtB(_p)}</div>${_pod}</div>
+          <div class="stat-card expense"><div class="stat-label">Medián výdajů</div><div class="stat-value down">${fmtB(_v)}</div>${_pod}</div>`; })()}
           <div class="stat-card balance"><div class="stat-label">Medián úspor</div><div class="stat-value">${communityData.avgSaving}%</div></div>
         </div>
         <div class="card">
