@@ -1,4 +1,4 @@
-// FinanceFlow · v12.49 · helpers.js · 2026-11-13
+// FinanceFlow · v12.50 · helpers.js · 2026-11-14
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -196,6 +196,13 @@ const baseRate=()=>{const c=baseCur();if(c==='CZK')return 1;const r=(typeof _FX_
 const czkToBase=v=>(v||0)/baseRate();
 const curSym=c=>CUR_SYMS[c||baseCur()]||(c||baseCur());
 const fmtB=v=>`${fmt(czkToBase(v))} ${curSym()}`;   // CZK hodnota → „1 234 €" v základní měně (celá čísla)
+//  v12.50 (Milan: „20 620 Kč se zalamuje“, „−7 992,… ani na šířku se nezobrazila celá částka“): číslo v dlaždici
+//  se vejde vždy celé – písmo se zmenší podle délky textu a šířky dlaždice (dlaždice musí mít container-type:inline-size).
+function ffCisloStyl(text, maxRem, sirkaZnaku) {
+  const n = Math.max(4, String(text == null ? '' : text).length);
+  return `font-size:clamp(.5rem,${(96 / (n * (sirkaZnaku || 0.74))).toFixed(1)}cqi,${maxRem || 1.1}rem);white-space:nowrap`;
+}
+window.ffCisloStyl = ffCisloStyl;
 const fmtBP=v=>`${fmtP(czkToBase(v))} ${curSym()}`; // přesná varianta (desetiny)
 window.baseCur=baseCur;window.baseRate=baseRate;window.czkToBase=czkToBase;window.curSym=curSym;window.fmtB=fmtB;window.fmtBP=fmtBP;
 // v8.58 (TODO-144/146): součty v základní měně (CZK) přes txCZK – cizí peněženky se už nesčítají 1:1 jako Kč.

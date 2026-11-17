@@ -1,4 +1,4 @@
-// FinanceFlow · v12.49 · report-mesicni.js · 2026-11-13
+// FinanceFlow · v12.50 · report-mesicni.js · 2026-11-14
 // ══════════════════════════════════════════════════════
 //  S24 (v11.27, TODO-317 F2, Milan): MĚSÍČNÍ REPORT NA SKUTEČNÝCH DATECH
 //  cesta: Report (🗂️) → „📄 Měsíční report"   (matice kategorií = druhá záložka)
@@ -345,12 +345,16 @@ function _rpZust(rd, H = 150) {
 }
 function _rpWaterfall(rd) {
   const W = 700, H = 190, P = [44, 10, 12, 34], s0 = rd.karty.filter(k => k.v > 0).slice().sort((a, b) => b.v - a.v), n = s0.length + 2, bw = (W - P[0] - P[1]) / n;
-  const top = Math.max(rd.inc, rd.vyd) * 1.05 || 1, Y = v => P[2] + (1 - v / top) * (H - P[2] - P[3]);
+  //  v12.50 (Milan: „graf ve spodní části zasahuje do popisků osy“): při výdajích nad příjmy šly sloupce pod nulu
+  //  a mimo plochu grafu. Osa teď počítá i se záporným zůstatkem a popisek částky se přesune NAD sloupec,
+  //  kdyby pod ním zasahoval do názvů skupin.
+  const top = Math.max(rd.inc, rd.vyd) * 1.05 || 1, dno = Math.min(0, rd.bil) * 1.08, Y = v => P[2] + (top - v) / (top - dno) * (H - P[2] - P[3]);
+  const plochaDno = H - P[3];
   let s = '', run = rd.inc;
   s += `<rect x="${P[0] + bw * .15}" y="${Y(rd.inc)}" width="${bw * .7}" height="${Y(0) - Y(rd.inc)}" fill="#1E293B"/><text x="${P[0] + bw * .5}" y="${Y(rd.inc) - 4}" font-size="9.8" text-anchor="middle" font-weight="600">${_rpT(rd.inc)}</text><text x="${P[0] + bw * .5}" y="${H - 20}" font-size="9.5" text-anchor="middle" fill="#334155">Příjmy</text>`;
   s0.forEach((x, i) => { const x0 = P[0] + (i + 1) * bw, y1 = Y(run), y2 = Y(run - x.v);
     s += `<line x1="${x0 - bw * .15}" x2="${x0 + bw * .15}" y1="${y1}" y2="${y1}" stroke="#94A3B8"/><rect x="${x0 + bw * .15}" y="${Math.min(y1, y2)}" width="${bw * .7}" height="${Math.abs(y2 - y1)}" fill="${x.c}"/>`
-      + `<text x="${x0 + bw * .5}" y="${Math.max(y1, y2) + 10}" font-size="9.3" text-anchor="middle" fill="#334155">−${(x.v / 1000).toFixed(1).replace('.', ',')}</text>`
+      + `<text x="${x0 + bw * .5}" y="${Math.max(y1, y2) + 10 > plochaDno - 1 ? Math.min(y1, y2) - 3 : Math.max(y1, y2) + 10}" font-size="9.3" text-anchor="middle" fill="#334155">−${(x.v / 1000).toFixed(1).replace('.', ',')}</text>`
       + `<text x="${x0 + bw * .5}" y="${H - 20}" font-size="9.3" text-anchor="middle" fill="#334155">${_rpE(x.n)}</text><text x="${x0 + bw * .5}" y="${H - 10}" font-size="8.5" text-anchor="middle" fill="#5F6B7A">${rd.inc ? Math.round(x.v / rd.inc * 100) + ' % příjmů' : ''}</text>`; run -= x.v; });
   const xe = P[0] + (n - 1) * bw, col = rd.bil >= 0 ? '#0F8C6E' : '#C8501E';
   s += `<rect x="${xe + bw * .15}" y="${Math.min(Y(rd.bil), Y(0))}" width="${bw * .7}" height="${Math.abs(Y(0) - Y(rd.bil))}" fill="${col}"/><text x="${xe + bw * .5}" y="${Y(Math.max(rd.bil, 0)) - 4}" font-size="9.8" text-anchor="middle" font-weight="600" fill="${col}">${_rpT(rd.bil)}</text><text x="${xe + bw * .5}" y="${H - 20}" font-size="9.5" text-anchor="middle" fill="${col}" font-weight="600">${rd.bil >= 0 ? 'Ušetřeno' : 'Schodek'}</text>`;

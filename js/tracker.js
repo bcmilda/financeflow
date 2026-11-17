@@ -1,4 +1,4 @@
-// FinanceFlow · v12.48 · tracker.js · 2026-11-13
+// FinanceFlow · v12.50 · tracker.js · 2026-11-14
 // ══════════════════════════════════════════════════════
 //  S29 (Milan): 📍 TRACKER – jak často něco děláš
 //  cesta: Měřidla → 📍 Tracker
@@ -288,6 +288,7 @@ function _trkRadek(t, dnes) {
       ${_trkKoule(t, dnes)}
     </div>
     <div class="trk-stat"><span>${s1}</span><span>${s2}</span></div>
+    <button type="button" class="trk-detail-btn" style="--trk:${b}" onclick="trkOtevri('${t.id}')">📊 Kalendář, grafy a statistiky ›</button>
   </div>`;
 }
 function _trkSeznamHTML(dnes) {
@@ -305,7 +306,7 @@ function _trkSeznamHTML(dnes) {
     <div class="trk-hlava"><span>Tracker</span><button type="button" class="trk-btn" onclick="trkNovy()">+ Přidat</button></div>
     <div class="trk-obdobi" role="group" aria-label="Období">${obd}</div>
     ${ts.map(t => _trkRadek(t, dnes)).join('')}
-    <div class="trk-pozn">Klepni na <b>Dnes</b> a zapíše se výstupek. Klepnutím na název otevřeš detail s kalendářem a statistikami.</div>
+    <div class="trk-pozn">Klepni na <b>Dnes</b> a zapíše se výstupek. Tlačítko <b>📊 Kalendář, grafy a statistiky</b> (nebo název) otevře detail: kalendář se zpětným doplněním dnů, graf po měsících, dny v týdnu.</div>
   </div>`;
 }
 function _trkDetailHTML(t, dnes) {

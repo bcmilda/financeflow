@@ -1,4 +1,4 @@
-/* FinanceFlow · v12.48 · styles.css · 2026-11-13 */
+/* FinanceFlow · v12.50 · styles.css · 2026-11-14 */
 :root{
   --bg:#0f1117;--bg2:#151820;--surface:#1a1d27;--surface2:#1f2330;--surface3:#252a38;
   --border:#2e3347;--border2:#3a4158;
@@ -879,3 +879,7 @@ img, svg, canvas { max-width: 100%; }
 .trk-barva.vyb{border:3px solid #fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--trk) 33%,transparent)}
 .trk-ulozit{font:inherit;font-size:1rem;font-weight:700;min-height:50px;border-radius:14px;border:none;background:var(--trk);color:#0f1117;cursor:pointer}
 .trk-smazat{color:#f87171;border-color:rgba(248,113,113,.35);background:transparent}
+
+/* v12.50: Tracker – viditelný vstup do detailu (Milan: „grafy a statistiky nikde nevidím“) */
+.trk-detail-btn{font:inherit;font-size:.78rem;font-weight:600;min-height:38px;margin-top:4px;border-radius:10px;border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer;text-align:center}
+.trk-detail-btn:hover{border-color:var(--trk)}

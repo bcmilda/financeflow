@@ -1,4 +1,4 @@
-// FinanceFlow · v12.36 · pristi.js · 2026-11-06
+// FinanceFlow · v12.50 · pristi.js · 2026-11-14
 // ══════════════════════════════════════════════════════
 //  PŘÍŠTÍ MĚSÍC (TODO-211) – predikce příjmů + kalendář jednoho měsíce dopředu.
 //  Tarif: FREE. Horizont: JEN příští měsíc (delší výhled řeší „Kam směřuju").
@@ -601,13 +601,13 @@ function pristiRenderHTML(P) {
   const W = P.W;
   const monthLabel = `${CZ_M[W.m]} ${W.y}`;
   const rangeLabel = _pristiMode === 'pay'
-    ? `${_pDay(W.from)} – ${_pDay(W.to)} · cyklus začíná ${W.anchorName ? 'dnem, kdy chodí ' + escHtml(W.anchorName) : 'dnem výplaty'}`
+    ? `výplatní cyklus · začíná ${W.anchorName ? 'dnem, kdy chodí ' + escHtml(W.anchorName) : `dnem výplaty (${W.anchor}.)`}`
     : `1. ${W.m + 1}. – ${_pDay(W.to)}`;
 
   // ── přepínač režimu ──
   const modeBtn = (id, lbl) => `<button type="button" onclick="pristiSetMode('${id}')" style="flex:1;padding:8px 0;border:none;border-radius:9px;font-size:.76rem;font-weight:${_pristiMode === id ? '700' : '500'};cursor:pointer;
-      background:${_pristiMode === id ? 'var(--surface)' : 'transparent'};color:${_pristiMode === id ? '#e8eaf2' : '#a8aec8'};
-      box-shadow:${_pristiMode === id ? '0 1px 4px rgba(0,0,0,.18)' : 'none'}">${lbl}</button>`;
+      background:${_pristiMode === id ? 'rgba(74,222,128,.14)' : 'transparent'};color:${_pristiMode === id ? 'var(--income)' : '#a8aec8'};
+      outline:${_pristiMode === id ? '1px solid rgba(74,222,128,.45)' : 'none'}" aria-pressed="${_pristiMode === id}">${lbl}</button>`;   // v12.50: vybraný režim je vidět (zeleně jako v Radaru)
   const modeSwitch = `<div style="display:flex;gap:4px;margin-bottom:14px;background:var(--surface2);border-radius:12px;padding:4px;border:1px solid var(--border)">
       ${modeBtn('cal', '📅 Kalendářní měsíc')}${modeBtn('pay', '💸 Od výplaty k výplatě')}</div>`;
 
@@ -616,8 +616,9 @@ function pristiRenderHTML(P) {
     <div class="card-body" style="padding:14px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
         <div>
-          <div style="font-family:Syne,sans-serif;font-weight:800;font-size:1.15rem;color:#e8eaf2">📅 ${monthLabel}</div>
+          <div style="font-family:Syne,sans-serif;font-weight:800;font-size:1.15rem;color:#e8eaf2">${_pristiMode === 'pay' ? `💸 ${_pDay(W.from)} – ${_pDay(W.to)}` : `📅 ${monthLabel}`}</div>
           <div style="font-size:.74rem;color:#a8aec8;margin-top:2px">${rangeLabel} · ${P.dayCount} dní</div>
+          ${_pristiMode === 'pay' ? `<div style="font-size:.7rem;color:#8b93ad;margin-top:4px;line-height:1.45;max-width:420px">Proti kalendářnímu měsíci se mění období a platby s datem, které do něj spadnou. Odhady z historie (příjmy, běžné výdaje) jsou za stejně dlouhé období, proto bývají stejné.</div>` : ''}
         </div>
         <div style="text-align:right">
           <div style="font-size:.73rem;color:#a8aec8">Zbude odhadem</div>

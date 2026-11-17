@@ -1,4 +1,4 @@
-// FinanceFlow · v12.49 · admin.js · 2026-11-13
+// FinanceFlow · v12.50 · admin.js · 2026-11-14
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,25 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.50',
+    datum: '2026-11-14',
+    zmeny: [
+      "⚠️ DUPLIKÁTY (Milan: „Příspěvek na cestu – David“ 4. 10. a 27. 10. – „jde o jiný datum, 23 dní“) · cesta: Transakce → ⚠️ Podezřelé páry. Pravidlo „podobný název“ platilo do 31 dní, takže hlásilo každou opakovanou platbu se stejnou částkou (předplatné, příspěvek). Teď jen do 5 dní – duplikát vzniká dvojím zápisem téže platby a ten se liší nanejvýš o pár dní. Dvě platby zapsané šablonou se nehlásí nikdy. Přesný duplikát (stejný den, částka, kategorie) a „možný“ (do 5 dní ve stejné kategorii) beze změny.",
+      "🎯 FINANČNÍ RADAR → 💸 DO VÝPLATY · hlavní karta má ikonu radaru a stav 🟢 V pohodě / 🟡 Pozor / 🔴 Riziko! jako záložka Měsíc (zbývající dny jsou v řádku pod nadpisem).",
+      "📈 OD VÝPLATY DEN PO DNI (Milan: interaktivita, víc dní na ose, větší, týden před výplatou, modré sloupečky) · cesta: Finanční radar → 💸 Do výplaty. Graf je vyšší, má modré sloupečky útraty po dnech, tlumenou čáru týdne PŘED výplatou (zůstatek z minulé výplaty), popisky osy po pár dnech (výplata a 1. den měsíce vždy) a po klepnutí nebo najetí ukáže nad grafem vybraný den: datum, zůstatek, útratu, příjem.",
+      "📊 OD VÝPLATY K VÝPLATĚ · stejná stránka: týdny s výplatou už neuskakují – 💰 má vlastní řádek pod každým sloupcem; u víc než 5 týdnů kratší popisky, částky bez „Kč“ (měna je v záhlaví karty).",
+      "📅 PŘÍŠTÍ MĚSÍC – přepínač Kalendářní měsíc / Od výplaty k výplatě · vybraný režim je zeleně; v režimu Od výplaty je v nadpisu období cyklu (8. 12. – 7. 1.) místo „Prosinec 2026“ a vysvětlení, proč odhady z historie vycházejí stejně (stejně dlouhé období) – mění se období a platby s datem.",
+      "🏷️ TAGY – zelený druh × modrý tag (Milan) · cesta: Analýzy → 🏷️ Tagy. Druh položky z účtenky je zelený štítek 🏷️ (jako v Transakcích), tag nebo poznámka k nákupu modrý #tag; legenda nahoře, v Nedávných transakcích modré první.",
+      "🔢 ČÍSLA V DLAŽDICÍCH · Finanční aktiva → Čisté jmění: částky bez desetin a celé i u statisíců (písmo se zmenší podle délky, žádné „…“) · Přehled → 🌍 Komunitní přehled → Já vs. ČSÚ: „20 620 Kč“ se nezalamuje.",
+      "🧪 PRACOVNÍ KALENDÁŘ – simulace směny · kdo má v kalendáři odpolední směny, tomu klepání jde ranní → odpolední → noční → zrušit; ostatním jako dřív (ranní → noční → zrušit).",
+      "📍 TRACKER · cesta: Měřidla → 📍 Tracker: pod každým řádkem tlačítko „📊 Kalendář, grafy a statistiky“ (detail byl dostupný jen klepnutím na název a nebyl vidět).",
+      "🧭 Menu: odznaky NOVÉ / BETA zarovnané vpravo do jedné linie.",
+      "🗂️ MĚSÍČNÍ REPORT – graf 2.1 Od příjmu k úspoře: při výdajích nad příjmy šly sloupce pod osu do popisků; osa teď počítá se schodkem a částky se u spodních sloupců píší nad ně.",
+      "🚀 Nasazení: jen GitHub (rules ani worker se proti v12.49 nemění).",
+      "🧪 tools/smoke_v1250.js (25) – na v12.49 padá. Chromium 390 px a 1350 px: Radar → Do výplaty, Tagy, Finanční aktiva, Tracker, menu – bez chyb a bez přetečení.",
+    ],
+  },
   {
     verze: 'v12.49',
     datum: '2026-11-13',
@@ -9877,12 +9896,12 @@ async function _renderKomunitaImpl(el) {
               <button class="tx-filt-btn" onclick="goToSharing()" style="font-size:.72rem">👥 Sdílení &amp; partneři →</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
-              <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
-                <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--expense)">${fmt(_csuMode==='domacnost'&&hasFamily?Math.round(familyExp):totalExp)} Kč</div>
+              <div style="background:var(--surface2);border-radius:8px;padding:10px 6px;text-align:center;border:1px solid var(--border);container-type:inline-size">
+                <div style="font-family:Syne;font-weight:800;color:var(--expense);${ffCisloStyl(fmt(_csuMode==='domacnost'&&hasFamily?Math.round(familyExp):totalExp)+' Kč', 1.1)}">${fmt(_csuMode==='domacnost'&&hasFamily?Math.round(familyExp):totalExp)} Kč</div>
                 <div style="font-size:.68rem;color:#a8aec8">${_csuMode==='domacnost'&&hasFamily?`Výdaje rodiny (${familyMemberCount})`:'Moje výdaje'}</div>
               </div>
-              <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
-                <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--bank)">${fmt(csuTotal)} Kč</div>
+              <div style="background:var(--surface2);border-radius:8px;padding:10px 6px;text-align:center;border:1px solid var(--border);container-type:inline-size">
+                <div style="font-family:Syne;font-weight:800;color:var(--bank);${ffCisloStyl(fmt(csuTotal)+' Kč', 1.1)}">${fmt(csuTotal)} Kč</div>
                 <div style="font-size:.68rem;color:#a8aec8">ČSÚ ${_csuMode==='osoba'?'osoba':'domácnost'}</div>
               </div>
               <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
@@ -10144,6 +10163,19 @@ function parseTags(input) {
 //  může o zaokrouhlení lišit (SOUČET 122,60 · CELKEM 123,00) a transakce je
 //  navíc už přepočtená přes txCZK, takže se tím zároveň ošetří cizí měny.
 // ══════════════════════════════════════════════════════
+//  v12.50 (Milan: „do modrých tagů se promítají zelené štítky z účtenek, bylo by fajn je odlišit“):
+//  zelený = DRUH POLOŽKY z účtenky (it.tag), modrý = tag / poznámka k nákupu (ruční, celého nákupu, modrý tag položky).
+function tagyDruhyTx(t) {
+  const out = new Set();
+  (t && Array.isArray(t.receiptItems) ? t.receiptItems : []).forEach(it => { if (it && it.tag) out.add(it.tag); });
+  return out;
+}
+function tagChipHTML(tag, druh, velky, onclick) {
+  const e = (typeof escHtml === 'function') ? escHtml(tag) : tag;
+  return druh
+    ? `<span ${onclick ? `onclick="${onclick}"` : ''} style="background:rgba(74,222,128,.14);color:var(--income);border:1px solid rgba(74,222,128,.4);padding:${velky ? '2px 10px' : '1px 6px'};border-radius:${velky ? 12 : 8}px;font-size:${velky ? '.78rem' : '.68rem'};font-weight:600;${onclick ? 'cursor:pointer;' : ''}white-space:nowrap">🏷️ ${e}</span>`
+    : `<span ${onclick ? `onclick="${onclick}"` : ''} style="background:var(--bank);color:white;border:1px solid transparent;padding:${velky ? '2px 10px' : '1px 6px'};border-radius:${velky ? 12 : 8}px;font-size:${velky ? '.78rem' : '.68rem'};font-weight:600;${onclick ? 'cursor:pointer;' : ''}white-space:nowrap">#${e}</span>`;
+}
 function getAllTags(D) {
   const D2 = D || getData();
   const tagMap = {};
@@ -10159,9 +10191,11 @@ function getAllTags(D) {
     const celeTx = new Set([...(Array.isArray(t.tags) ? t.tags : []), ...(Array.isArray(t.tagyNakup) ? t.tagyNakup : [])]);
     const vsechny = [...new Set([...parseTxTags(t), ...(typeof txTagyPolozek === 'function' ? txTagyPolozek(t) : [])])];
 
+    const druhy = new Set(polozky.map(it => it && it.tag).filter(Boolean));   // zelené druhy položek (totéž co tagyDruhyTx)
     vsechny.forEach(tag => {
-      if(!tagMap[tag]) tagMap[tag] = {name:tag, count:0, total:0, txs:[]};
+      if(!tagMap[tag]) tagMap[tag] = {name:tag, count:0, total:0, txs:[], druhN:0};
       tagMap[tag].count++;
+      if(druhy.has(tag)) tagMap[tag].druhN++;      // v12.50: zelený druh položky × modrý tag (poznámka k nákupu)
 
       let castkaTagu = castka;
       if(!celeTx.has(tag) && polozky.length && soucetPolozek > 0){
@@ -10267,6 +10301,7 @@ function renderTagy() {
     <div class="card" style="margin-bottom:14px">
       <div class="card-header"><span class="card-title">🏷️ Všechny tagy</span></div>
       <div class="card-body" style="padding:8px 14px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.72rem;color:var(--text2);margin-bottom:10px">${tagChipHTML('tag', false)} tag nebo poznámka k nákupu ${tagChipHTML('druh', true)} druh položky z účtenky</div>
         ${(()=>{ const maxCastka = Math.max(...tags.map(x=>x.total), 1); return tags.map(tag => {
           //  S22: proužek měří PENÍZE, ne počet transakcí. Dřív stál vedle sebe
           //  údaj o částce a proužek o něčem úplně jiném.
@@ -10274,14 +10309,13 @@ function renderTagy() {
           return `<div style="margin-bottom:12px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
               <div style="display:flex;align-items:center;gap:8px">
-                <span style="background:var(--bank);color:white;padding:2px 10px;border-radius:12px;font-size:.78rem;font-weight:600;cursor:pointer"
-                  onclick="filterByTag('${tag.name}')">#${tag.name}</span>
+                ${tagChipHTML(tag.name, tag.druhN * 2 > tag.count, true, `filterByTag('${String(tag.name).replace(/'/g, "\\'")}')`)}
                 <span style="font-size:.76rem;color:var(--text2)">${tag.count} transakcí</span>
               </div>
               <span style="font-size:.82rem;font-weight:700;color:var(--expense)">−${fmtB(Math.round(tag.total))}</span>
             </div>
             <div style="height:6px;background:var(--surface3);border-radius:3px;overflow:hidden">
-              <div style="height:100%;width:${pct}%;background:var(--bank);border-radius:3px"></div>
+              <div style="height:100%;width:${pct}%;background:${tag.druhN * 2 > tag.count ? 'var(--income)' : 'var(--bank)'};border-radius:3px"></div>
             </div>
           </div>`;
         }).join(''); })()}
@@ -10299,7 +10333,7 @@ function renderTagy() {
             <div style="flex:1">
               <div style="font-size:.84rem;font-weight:600">${t.name||cat.name}</div>
               <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px">
-                ${parseTxTags(t).map(tag=>`<span style="background:var(--bank);color:white;padding:1px 6px;border-radius:8px;font-size:.68rem">#${tag}</span>`).join('')}
+                ${(()=>{ const _dr = tagyDruhyTx(t); return [...new Set([...parseTxTags(t), ...(typeof txTagyPolozek==='function' ? txTagyPolozek(t) : [])])].sort((a,b)=>_dr.has(a)-_dr.has(b)).map(tag=>tagChipHTML(tag, _dr.has(tag))).join(''); })()}
               </div>
             </div>
             <div style="text-align:right">

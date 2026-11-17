@@ -1,4 +1,4 @@
-// FinanceFlow · v12.49 · projects.js · 2026-11-13
+// FinanceFlow · v12.50 · projects.js · 2026-11-14
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -3232,54 +3232,116 @@ function radarPaydayWindow(D, m, y){
       future:chunk.every(x=>x.forecast), partial:chunk.some(x=>x.forecast)&&!chunk.every(x=>x.forecast),
       payday:paydays.some(pd=>pd>=ws&&pd<=we)});
   }
-  return {start, end, now, paydays, days, weeks, flexPace:Math.round(flexPace), estInc, monthStart:first};
+  //  v12.50 (Milan: „přidal bych i data týden před výplatou, abychom viděli, kde jsme byli krátce před ní“):
+  //  posledních 7 dní MINULÉHO cyklu – zůstatek z minulé výplaty a útrata po dnech (jen skutečnost).
+  const pre=[];
+  try{
+    const den0=new Date(start.getTime()-MS);
+    const Pp=radarPaydayInfo(D, den0), ps=new Date(Pp.lastPayday); ps.setHours(0,0,0,0);
+    if(ps<start){
+      const nP=Math.round((start-ps)/MS), dP=[];
+      for(let i=0;i<nP;i++) dP.push({date:new Date(ps.getTime()+i*MS), inc:0, exp:0});
+      getTxByRange(ps, den0, D).forEach(t=>{
+        if(t.isBalancing||t.splitParent||isTransferTx(t)) return;
+        const x=new Date(t.date); x.setHours(0,0,0,0); const i=Math.round((x-ps)/MS); if(i<0||i>=nP) return;
+        const a=txCZK(t,D); if(t.type==='income') dP[i].inc+=a; else if(t.type==='expense') dP[i].exp+=a;
+      });
+      let b=0; dP.forEach(x=>{ b+=x.inc-x.exp; x.bal=Math.round(b); });
+      if(dP.some(x=>x.inc>0||x.exp>0)) dP.slice(-7).forEach(x=>pre.push(x));
+    }
+  }catch(e){}
+  return {start, end, now, paydays, days, weeks, pre, flexPace:Math.round(flexPace), estInc, monthStart:first};
 }
 
 //  cesta: Finanční radar → 💸 Do výplaty → Od výplaty den po dni
-//  Zůstatek z výplaty den po dni přes celé okno. Plná čára = skutečnost,
-//  čárkovaná = odhad. Svislé čáry = výplaty, tečkovaná = začátek měsíce.
+//  Zůstatek z výplaty den po dni přes celé okno. Plná čára = skutečnost, čárkovaná = odhad.
+//  Svislé čáry = výplaty, tečkovaná = začátek měsíce.
+//  v12.50 (Milan): graf je větší, má modré sloupečky denní útraty, týden PŘED výplatou (kde jsme byli krátce
+//  před ní – zůstatek z minulé výplaty), popisky osy po pár dnech a po klepnutí / najetí ukáže den (datum,
+//  zůstatek, útrata).
 function radarPaydayDailyCard(W){
-  const days=W.days; if(!days.length) return '';
-  const Wd=900,H=240,pl=58,pr=14,pt=22,pb=34, cw=Wd-pl-pr, ch=H-pt-pb;
+  if(!W.days.length) return '';
+  const pre=(W.pre||[]).map(x=>Object.assign({pre:true},x));
+  const days=pre.concat(W.days), nPre=pre.length;
+  const Wd=900,H=330,pl=62,pr=16,pt=26,pb=40, cw=Wd-pl-pr, ch=H-pt-pb;
   const vals=days.map(x=>x.bal);
   const vMax=Math.max(1,...vals), vMin=Math.min(0,...vals), span=Math.max(1,vMax-vMin);
   const X=i=>pl+(days.length<2?cw/2:i/(days.length-1)*cw), Y=v=>pt+(vMax-v)/span*ch;
+  const sirka=Math.max(3,Math.min(16,cw/days.length*0.62));
+  //  modré sloupečky = útrata dne (vlastní měřítko: nejvyšší den = 38 % výšky grafu)
+  const eMax=Math.max(1,...days.map(x=>x.exp||0));
+  const bars=days.map((x,i)=>{ const e=x.exp||0; if(e<=0) return ''; const h=Math.max(2,e/eMax*ch*0.38);
+    return `<rect x="${(X(i)-sirka/2).toFixed(1)}" y="${(pt+ch-h).toFixed(1)}" width="${sirka.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="#60a5fa" opacity="${x.forecast?.28:x.pre?.4:.7}"/>`; }).join('');
   const lastReal=days.reduce((a,x,i)=>x.forecast?a:i,-1);
   const path=(from,to)=>days.slice(from,to+1).map((x,k)=>`${k?'L':'M'}${X(from+k).toFixed(1)},${Y(x.bal).toFixed(1)}`).join('');
-  const solid= lastReal>=0 ? `<path d="${path(0,lastReal)}" fill="none" stroke="#4ade80" stroke-width="2.5"/>` : '';
-  const dashed= lastReal<days.length-1 ? `<path d="${path(Math.max(0,lastReal),days.length-1)}" fill="none" stroke="#4ade80" stroke-width="2" stroke-dasharray="6 5" opacity=".75"/>` : '';
+  //  týden před výplatou – tlumená čára (zůstatek z MINULÉ výplaty), pak skok na novou výplatu
+  const preLine= nPre>1 ? `<path d="${path(0,nPre-1)}" fill="none" stroke="#4ade80" stroke-width="2" opacity=".5"/>` : '';
+  const solid= lastReal>=nPre ? `<path d="${path(nPre,lastReal)}" fill="none" stroke="#4ade80" stroke-width="2.5"/>` : '';
+  const dashed= lastReal<days.length-1 ? `<path d="${path(Math.max(nPre,lastReal),days.length-1)}" fill="none" stroke="#4ade80" stroke-width="2" stroke-dasharray="6 5" opacity=".75"/>` : '';
   const fmtD=d=>`${d.getDate()}. ${d.getMonth()+1}.`;
-  const iOf=d=>Math.round((d-W.start)/86400000);
+  const iOf=d=>Math.round((d-W.start)/86400000)+nPre;
   const pays=W.paydays.map(pd=>{ const i=iOf(pd); if(i<0||i>=days.length) return ''; const x=X(i).toFixed(1);
     return `<line x1="${x}" x2="${x}" y1="${pt}" y2="${pt+ch}" stroke="#fbbf24" stroke-width="1.5" opacity=".7"/>
-      <text x="${x}" y="${pt-7}" text-anchor="middle" font-size="11" fill="#fbbf24">💰 ${fmtD(pd)}</text>`; }).join('');
+      <text x="${x}" y="${pt-9}" text-anchor="${i<3?'start':i>days.length-4?'end':'middle'}" font-size="12" fill="#fbbf24">💰 ${fmtD(pd)}</text>`; }).join('');
   const mi=iOf(W.monthStart);
-  const mline= mi>0&&mi<days.length ? `<line x1="${X(mi).toFixed(1)}" x2="${X(mi).toFixed(1)}" y1="${pt}" y2="${pt+ch}" stroke="#a8aec8" stroke-dasharray="2 4" opacity=".6"/>
-      <text x="${(X(mi)+4).toFixed(1)}" y="${pt+ch-6}" font-size="10" fill="#a8aec8">1. ${W.monthStart.getMonth()+1}.</text>` : '';
+  const mline= mi>nPre&&mi<days.length ? `<line x1="${X(mi).toFixed(1)}" x2="${X(mi).toFixed(1)}" y1="${pt}" y2="${pt+ch}" stroke="#a8aec8" stroke-dasharray="2 4" opacity=".6"/>` : '';
   const ti=iOf(W.now);
   const tline= ti>=0&&ti<days.length ? `<circle cx="${X(ti).toFixed(1)}" cy="${Y(days[ti].bal).toFixed(1)}" r="5" fill="#fff" stroke="#4ade80" stroke-width="2"/>
-      <text x="${X(ti).toFixed(1)}" y="${(Y(days[ti].bal)-10).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#e8eaf2">dnes ${fmtB(days[ti].bal)}</text>` : '';
+      <text x="${X(ti).toFixed(1)}" y="${(Y(days[ti].bal)-11).toFixed(1)}" text-anchor="${ti>days.length-6?'end':'middle'}" font-size="12" font-weight="700" fill="#e8eaf2">dnes ${fmtB(days[ti].bal)}</text>` : '';
   const zero= vMin<0 ? `<line x1="${pl}" x2="${Wd-pr}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#f87171" stroke-dasharray="3 3" opacity=".6"/>` : '';
-  const ticks=[vMax,(vMax+vMin)/2,vMin].map(v=>`<text x="${pl-8}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#a8aec8">${fmtB(Math.round(v))}</text>`).join('');
-  const xl=[0,Math.floor((days.length-1)/2),days.length-1].map(i=>`<text x="${X(i).toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="11" fill="#a8aec8">${fmtD(days[i].date)}</text>`).join('');
+  const ticks=[vMax,(vMax+vMin)/2,vMin].map(v=>`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--border)" opacity=".5"/><text x="${pl-8}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11.5" fill="#a8aec8">${fmtB(Math.round(v))}</text>`).join('');
+  //  osa X: popisek po ~5 dnech + výplaty a 1. den měsíce jsou vždy; všechny ve STEJNÉ výšce
+  const krok=days.length>50?7:days.length>28?5:days.length>14?3:2;
+  const xl=days.map((x,i)=>{ const d=x.date, dulezity=(i===nPre||d.getDate()===1);
+    if(!(dulezity || ((i-nPre)%krok===0 && i>nPre && i<days.length-1) || i===0 || i===days.length-1)) return '';
+    //  vynechat popisek, který by se překrýval s důležitým sousedem
+    if(!dulezity){ for(let j=Math.max(0,i-krok+1);j<=Math.min(days.length-1,i+krok-1);j++){ if(j!==i&&(j===nPre||days[j].date.getDate()===1)) return ''; } }
+    return `<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${pt+ch}" y2="${pt+ch+4}" stroke="#6b7290"/><text x="${X(i).toFixed(1)}" y="${H-18}" text-anchor="${i===0?'start':i===days.length-1?'end':'middle'}" font-size="11.5" font-weight="${dulezity?700:400}" fill="${i===nPre?'#fbbf24':dulezity?'#e8eaf2':'#a8aec8'}">${fmtD(d)}</text>`; }).join('');
   const konec=days[days.length-1];
+  const uid='rpd'+Math.random().toString(36).slice(2,7);
+  //  data pro klepnutí / najetí
+  const _G=(typeof window!=='undefined')?window:globalThis;
+  _G._radarPdData=_G._radarPdData||{};
+  _G._radarPdData[uid]={pl,cw,Wd,H,pt,ch,n:days.length,nPre,dny:days.map(x=>({d:fmtD(x.date),dt:['ne','po','út','st','čt','pá','so'][x.date.getDay()],bal:x.bal,exp:Math.round(x.exp||0),inc:Math.round(x.inc||0),f:!!x.forecast,pre:!!x.pre,x:0})).map((o,i)=>(o.x=+X(i).toFixed(1),o.y=+Y(o.bal).toFixed(1),o))};
+  const vychozi= ti>=0&&ti<days.length ? ti : days.length-1;
   return `<div class="card" style="margin-bottom:14px">
-    <div class="card-header"><span class="card-title">📈 Od výplaty den po dni</span><span style="font-size:.68rem;color:#a8aec8">${fmtD(W.start)} → ${fmtD(W.end)}</span></div>
+    <div class="card-header"><span class="card-title">📈 Od výplaty den po dni</span><span style="font-size:.68rem;color:#a8aec8">${nPre?fmtD(days[0].date):fmtD(W.start)} → ${fmtD(W.end)}</span></div>
     <div class="card-body" style="padding:12px 14px">
-      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><svg viewBox="0 0 ${Wd} ${H}" style="width:100%;min-width:520px;height:auto;display:block">
-        ${ticks}${zero}${mline}${pays}${solid}${dashed}${tline}${xl}
+      <div id="${uid}_tip" style="font-size:.78rem;color:#c9cede;min-height:2.6em;line-height:1.3;margin-bottom:4px">${radarPdTipHTML(_G._radarPdData[uid].dny[vychozi])}</div>
+      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><svg id="${uid}" viewBox="0 0 ${Wd} ${H}" style="width:100%;min-width:640px;height:auto;display:block;cursor:crosshair;touch-action:pan-x" onmousemove="radarPdPick(event,'${uid}')" onclick="radarPdPick(event,'${uid}')">
+        ${ticks}${bars}${zero}${mline}${pays}${preLine}${solid}${dashed}${tline}${xl}
+        <line id="${uid}_cur" x1="-10" x2="-10" y1="${pt}" y2="${pt+ch}" stroke="#e8eaf2" stroke-width="1" opacity=".55" pointer-events="none"/>
+        <circle id="${uid}_dot" cx="-10" cy="-10" r="4.5" fill="#4ade80" stroke="#0f1117" stroke-width="1.5" pointer-events="none"/>
       </svg></div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.66rem;color:#a8aec8;margin-top:6px">
         <span><span style="display:inline-block;width:18px;border-top:2.5px solid #4ade80;vertical-align:middle"></span> skutečný zůstatek z výplaty</span>
         <span><span style="display:inline-block;width:18px;border-top:2px dashed #4ade80;vertical-align:middle"></span> odhad</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#60a5fa;vertical-align:middle"></span> útrata dne</span>
+        ${nPre?'<span><span style="display:inline-block;width:18px;border-top:2px solid rgba(74,222,128,.5);vertical-align:middle"></span> týden před výplatou</span>':''}
         <span style="color:#fbbf24">💰 výplata</span>
       </div>
       <div style="font-size:.7rem;color:#c9cede;margin-top:8px;line-height:1.55">
         ${konec.forecast?`Na konci měsíce ti podle odhadu zbude <strong style="color:${konec.bal>=0?'var(--income)':'var(--expense)'}">${fmtB(konec.bal)}</strong>.`:`Na konci měsíce ti zbylo <strong style="color:${konec.bal>=0?'var(--income)':'var(--expense)'}">${fmtB(konec.bal)}</strong>.`}
         ${konec.forecast?`<span style="color:#8b93ad"> Odhad = známé platby + očekávaná výplata ${fmtB(W.estInc)} + běžné tempo ${fmtB(W.flexPace)}/den.</span>`:''}
+        <span style="color:#8b93ad"> Klepni do grafu a nahoře se ukáže vybraný den.</span>
       </div>
     </div></div>`;
 }
+function radarPdTipHTML(o){
+  if(!o) return '';
+  return `<b style="color:#e8eaf2">${o.dt} ${o.d}</b>${o.pre?' <span style="color:#8b93ad">· před výplatou</span>':o.f?' <span style="color:#8b93ad">· odhad</span>':''}<br>zůstatek <b style="color:${o.bal>=0?'var(--income)':'var(--expense)'}">${fmtB(o.bal)}</b> · útrata <b style="color:#60a5fa">${fmtB(o.exp)}</b>${o.inc>0?` · příjem <b style="color:#fbbf24">${fmtB(o.inc)}</b>`:''}`;
+}
+function radarPdPick(e, uid){
+  const G=(window._radarPdData||{})[uid], svg=document.getElementById(uid); if(!G||!svg) return;
+  const r=svg.getBoundingClientRect(); if(!r.width) return;
+  const x=(e.clientX-r.left)/r.width*G.Wd;
+  const i=Math.max(0,Math.min(G.n-1,Math.round((x-G.pl)/G.cw*(G.n-1)))), o=G.dny[i];
+  const cur=document.getElementById(uid+'_cur'), dot=document.getElementById(uid+'_dot'), tip=document.getElementById(uid+'_tip');
+  if(cur){ cur.setAttribute('x1',o.x); cur.setAttribute('x2',o.x); }
+  if(dot){ dot.setAttribute('cx',o.x); dot.setAttribute('cy',o.y); }
+  if(tip) tip.innerHTML=radarPdTipHTML(o);
+}
+if(typeof window!=='undefined') window.radarPdPick=radarPdPick;
 
 //  cesta: Finanční radar → 💸 Do výplaty → Kam směřuju po týdnech
 //  Milanovo zadání (S23): pro každý týden DVA sloupce.
@@ -3404,7 +3466,7 @@ function renderRadarPayday(el, D){
   //  S23 (Milan): týdny běží přes celé okno 17. 8. → 30. 9., ne jen přes
   //  jeden cyklus. Kč/den = částka ÷ dny v týdnu. Budoucí týdny ztlumené.
   const W=radarPaydayWindow(D, S.curMonth, S.curYear);
-  const weeks=W.weeks.map((w,i)=>({label:`${i+1}. týden${w.payday?' 💰':''}`, range:`${fmtD(w.ws)}–${fmtD(w.we)}`,
+  const weeks=W.weeks.map((w,i)=>({label:`${i+1}. týden${w.payday?' 💰':''}`, kratce:W.weeks.length>5?`${i+1}. týd.`:`${i+1}. týden`, payday:w.payday, range:W.weeks.length>5?fmtD(w.ws):`${fmtD(w.ws)}–${fmtD(w.we)}`,
     sums: w.actSums, total: w.actTotal,
     lived: w.future?0:1, dnuVTydnu:w.dnu, perDay: Math.round(w.actTotal/w.dnu), future:w.future}));
   const maxWeek=Math.max(...weeks.map(w=>w.total),1);
@@ -3470,9 +3532,9 @@ function renderRadarPayday(el, D){
   const weekBars=weeks.map(w=>{
     const segs=GROUPS.map(g=>{ const v=w.sums[g.key]; if(v<=0)return''; const h=Math.max(2,Math.round(v/maxWeek*110)); return `<div style="width:100%;height:${h}px;background:${g.color};opacity:.85" title="${g.label}: ${fmtB(Math.round(v))}"></div>`; }).join('');
     return `<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px">
-      <div style="font-size:.66rem;font-weight:700;color:#c2c7da;font-family:Syne">${w.total>0?fmtB(w.total):(w.future?'·':'0')}</div>
+      <div style="font-size:.62rem;font-weight:700;color:#c2c7da;white-space:nowrap">${w.total>0?fmt(Math.round(czkToBase(w.total))):(w.future?'·':'0')}</div>
       <div style="width:100%;max-width:46px;display:flex;flex-direction:column-reverse;border-radius:6px 6px 0 0;overflow:hidden;min-height:2px">${segs||'<div style="height:2px;background:var(--surface3)"></div>'}</div>
-      <div style="font-size:.66rem;color:#a8aec8;text-align:center;line-height:1.3">${w.label}<br><span style="color:var(--text3)">${w.range}</span></div>
+      <div style="font-size:.64rem;color:#a8aec8;text-align:center;line-height:1.3;white-space:nowrap">${w.kratce}<br><span style="color:var(--text3);font-size:.6rem">${w.range}</span><br><span style="display:inline-block;height:1.2em" title="${w.payday?'týden s výplatou':''}">${w.payday?'💰':''}</span></div>
     </div>`;
   }).join('');
 
@@ -3494,12 +3556,13 @@ function renderRadarPayday(el, D){
     <!-- HLAVNÍ KARTA RUNWAY -->
     <div style="background:${stBg};border:1px solid ${stColor}44;border-radius:var(--radius);padding:16px;margin-bottom:14px">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-        <div style="font-size:2rem">💸</div>
+        <div style="font-size:2rem">🎯</div>
         <div style="min-width:0">
           <div style="font-weight:700;font-size:1rem">Do výplaty</div>
-          <div style="font-size:.76rem;color:#a8aec8">cyklus ${fmtD(P.lastPayday)} → ${fmtD(P.nextPayday)}${P.paydayReal?'':' (odhad)'} · den ${P.dayInCycle}/${P.cycleDays}</div>
+          <div style="font-size:.76rem;color:#a8aec8">cyklus ${fmtD(P.lastPayday)} → ${fmtD(P.nextPayday)}${P.paydayReal?'':' (odhad)'} · den ${P.dayInCycle}/${P.cycleDays}${P.closed?'':` · ⏳ ${P.daysLeft} ${P.daysLeft===1?'den':P.daysLeft>=2&&P.daysLeft<=4?'dny':'dní'}`}</div>
         </div>
-        <div style="margin-left:auto;font-family:Syne,sans-serif;font-size:1rem;font-weight:800;color:${stColor};white-space:nowrap">${P.closed?'✅ uzavřen':`⏳ ${P.daysLeft} ${P.daysLeft===1?'den':P.daysLeft>=2&&P.daysLeft<=4?'dny':'dní'}`}</div>
+        <!-- v12.50 (Milan): stejný stav jako v záložce Měsíc – 🟢 V pohodě / 🟡 Pozor / 🔴 Riziko! -->
+        <div style="margin-left:auto;font-family:Syne,sans-serif;font-size:1.1rem;font-weight:800;color:${stColor};white-space:nowrap">${P.closed?'✅ uzavřen':status==='safe'?'🟢 V pohodě':status==='warn'?'🟡 Pozor':'🔴 Riziko!'}</div>
       </div>
       <div class="radar-stat-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
         <div class="stat-card ${free>=0?'balance':'expense'}">
@@ -3566,7 +3629,7 @@ function renderRadarPayday(el, D){
 
     <!-- TÝDNY OD VÝPLATY – stacked fixní/variabilní -->
     <div class="card" style="margin-bottom:14px">
-      <div class="card-header"><span class="card-title">📊 Od výplaty k výplatě</span><span style="font-size:.68rem;color:#a8aec8">fixní vs variabilní</span></div>
+      <div class="card-header"><span class="card-title">📊 Od výplaty k výplatě</span><span style="font-size:.68rem;color:#a8aec8">fixní vs variabilní · ${curSym()}</span></div>
       <div class="card-body">
         ${hasChar?'':`<div style="padding:8px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:.74rem;color:var(--text2);margin-bottom:10px">💡 Žádná kategorie nemá nastavený <strong>charakter výdaje</strong> – vše spadá do „Neurčeno". Nastav charakter u kategorií (✎ Upravit kategorii) a rozpad ožije.</div>`}
         <div style="display:flex;align-items:flex-end;gap:8px;min-height:150px;padding:0 2px;margin-bottom:8px">${weekBars}</div>
