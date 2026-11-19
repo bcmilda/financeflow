@@ -1,4 +1,4 @@
-// FinanceFlow · v12.50 · pristi.js · 2026-11-14
+// FinanceFlow · v12.54 · pristi.js · 2026-11-16
 // ══════════════════════════════════════════════════════
 //  PŘÍŠTÍ MĚSÍC (TODO-211) – predikce příjmů + kalendář jednoho měsíce dopředu.
 //  Tarif: FREE. Horizont: JEN příští měsíc (delší výhled řeší „Kam směřuju").
@@ -67,6 +67,9 @@ function pristiPaydayAnchor(incRows, D) {
   (hl.length ? hl : radky).forEach(r => {
     if (!best || r.amount > best.amount) best = r;
   });
+  if (best) return { day: best.date.getDate(), name: best.name };
+  //  v12.54: výplata v kategorii bez váhy stability je „nejistá“ – den, kdy chodí, ale známe z historie
+  (incRows || []).filter(r => !r.off && r.level === 3 && r.src === 'historie').forEach(r => { if (!best || r.amount > best.amount) best = r; });
   if (best) return { day: best.date.getDate(), name: best.name };
   let fb = 1;
   if (typeof radarPaydayInfo === 'function') {
@@ -239,7 +242,7 @@ function pristiIncomeRows(D, W, cfg) {
         t += ` · ${b.n}× ve ${mesicu} z ${nHist} měsíců · obvykle ${den}. dne`;
         return t;
       })(),
-      src: 'historie', est: true, weight: w,
+      src: 'historie', est: true, weight: w, catId: cid || '',
     });
   });
 
@@ -256,6 +259,19 @@ function pristiIncomeRows(D, W, cfg) {
   return { inc, nHist };
 }
 
+//  v12.54: kolik dní okna leží v kterém kalendářním měsíci → podíl měsíční predikce (dny v okně ÷ dny měsíce)
+function pristiDilyMesicu(W) {
+  const out = [];
+  let d = new Date(W.from.getFullYear(), W.from.getMonth(), 1), guard = 0;
+  while (d <= W.to && guard++ < 4) {
+    const m = d.getMonth(), y = d.getFullYear(), dim = new Date(y, m + 1, 0).getDate();
+    const od = Math.max(1, (W.from.getFullYear() === y && W.from.getMonth() === m) ? W.from.getDate() : 1);
+    const dd = Math.min(dim, (W.to.getFullYear() === y && W.to.getMonth() === m) ? W.to.getDate() : dim);
+    if (dd >= od) out.push({ m, y, dni: dd - od + 1, podil: (dd - od + 1) / dim });
+    d = new Date(y, m + 1, 1);
+  }
+  return out;
+}
 //  v12.36: šablona, jejíž platby nejsou každý měsíc (čtvrtletní, roční, jednorázová)
 function _pristiNeMes(s) { return ['quarterly', 'halfyearly', 'yearly', 'once'].includes((s && s.freq) || 'monthly'); }
 function pristiBuildData(D) {
@@ -320,11 +336,16 @@ function pristiBuildData(D) {
   const _neMesNazvy = new Set((D.sablony || []).filter(s => s && s.type !== 'income' && _pristiNeMes(s))
     .map(s => String(s.name || '').trim().toLowerCase()).filter(Boolean));
   const _predOpts = _neMesNazvy.size ? { vynechat: t => _neMesNazvy.has(String(t.name || '').trim().toLowerCase()) } : undefined;
+  //  v12.54 (Milan: „přepínač Od výplaty k výplatě změní jen datum, data nereagují“): výplatní cyklus leží ve dvou
+  //  kalendářních měsících (8. 12. – 7. 1. = 24 dní prosince + 7 dní ledna). Odhad se proto skládá z predikce OBOU
+  //  měsíců podle počtu dní – dřív se vzala jen predikce prvního měsíce a číslo bylo stejné jako v kalendářním režimu.
+  const predDily = pristiDilyMesicu(W);
   let predTotal = 0, predHit = 0;
   if (typeof predictCat === 'function') {
     (D.categories || []).filter(c => c.type === 'expense' || c.type === 'both').forEach(c => {
-      const v = predictCat(c.id, null, W.m, W.y, D, undefined, _predOpts);
-      if (typeof v === 'number' && isFinite(v) && v > 0) { predTotal += v; predHit++; }
+      let v = 0, ma = false;
+      predDily.forEach(d => { const x = predictCat(c.id, null, d.m, d.y, D, undefined, _predOpts); if (typeof x === 'number' && isFinite(x) && x > 0) { v += x * d.podil; ma = true; } });
+      if (ma && v > 0) { predTotal += v; predHit++; }
     });
   }
   const knownExp = exp.filter(r => !r.neMes).reduce((a, r) => a + r.amount, 0);
@@ -398,7 +419,7 @@ function pristiBuildData(D) {
   return {
     W, ym, cfg, inc, exp, sav, estRow, timeline, dayCount, drip,
     incSure, incLikely, incRisky, incPlanned, expKnown, expEst, savTotal, rest,
-    predTotal, predHit, knownExp, planLoaded, isPastWindow, real, minBal, minDay,
+    predTotal, predHit, predDily, knownExp, planLoaded, isPastWindow, real, minBal, minDay,
     nHist, hasAnything: !!(inc.length || exp.length || sav.length || expEst > 0),
   };
 }
@@ -559,6 +580,7 @@ function pristiRow(r, sign) {
         <span style="font-size:.85rem;font-weight:600;color:#e8eaf2;min-width:0;overflow-wrap:anywhere">${escHtml(r.name)}${r.off ? ' <span style="font-size:.72rem;color:#a8aec8">(vypnuto)</span>' : ''}</span>
       </div>
       <div style="font-size:.73rem;color:#a8aec8;margin-top:2px">${L.dot} ${L.label}${r.note ? ' · ' + escHtml(r.note) : ''}${r.edited ? ` · <span style="color:#60a5fa">ručně upraveno${r.autoAmount != null ? ` (odhad byl ${fmtB(r.autoAmount)})` : ''}</span>` : ''}</div>
+      ${pristiVahaBtn(r)}
     </td>
     <td style="padding:9px 0 9px 6px;text-align:right;white-space:nowrap;font-weight:700;font-size:.88rem;color:${sign > 0 ? 'var(--income)' : 'var(--expense)'}">${sign > 0 ? '+' : '−'}${fmtB(r.amount)}</td>
     ${ro ? '' : `<td style="padding:9px 0 9px 8px;text-align:right;white-space:nowrap">
@@ -567,6 +589,25 @@ function pristiRow(r, sign) {
     </td>`}
   </tr>`;
 }
+
+//  v12.54 (Milan: „ukazuje 0 u příjmů, i když je výplata zapsaná – mělo by tam být tlačítko pro zvolení stability příjmu“)
+//  cesta: Příští měsíc → 💰 Příjmy → řádek příjmu z historie → ⚖️ Váha stability
+//  Otevře stejné okno jako Kategorie → Příjmy → ✎ (Charakter příjmu + Váha stability příjmu). Od 50 % se příjem počítá.
+function pristiVahaBtn(r) {
+  if (!r || r.src !== 'historie' || !r.catId) return '';
+  if (typeof viewingUid !== 'undefined' && viewingUid) return '';
+  const w = Math.round((r.weight || 0) * 100);
+  const nejiste = r.level === 3;
+  return `<button type="button" class="pristi-vaha-btn" onclick="pristiVaha('${encodeURIComponent(r.catId)}')" style="margin-top:6px;background:${nejiste ? 'rgba(251,191,36,.12)' : 'none'};border:1px solid ${nejiste ? 'rgba(251,191,36,.5)' : 'var(--border2)'};border-radius:8px;color:${nejiste ? '#fbbf24' : '#a8aec8'};font-size:.74rem;font-weight:${nejiste ? 700 : 500};padding:${nejiste ? '6px 11px' : '3px 9px'};cursor:pointer">⚖️ ${nejiste ? `Nastavit váhu stability (teď ${w} %)` : `Váha stability ${w} %`}</button>`;
+}
+function pristiVaha(catEnc) {
+  const id = decodeURIComponent(catEnc || '');
+  if (!id || typeof editCat !== 'function') return;
+  editCat(id);
+  //  ať je posuvník vidět hned (okno kategorie je dlouhé)
+  setTimeout(() => { const el = document.getElementById('catStabilityRow'); if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (e) {} el.style.outline = '2px solid rgba(251,191,36,.7)'; el.style.outlineOffset = '4px'; el.style.borderRadius = '8px'; setTimeout(() => { el.style.outline = ''; }, 2600); } }, 120);
+}
+if (typeof window !== 'undefined') Object.assign(window, { pristiVaha, pristiVahaBtn });
 
 function pristiTable(title, rows, sign, emptyMsg, totalLabel, totalVal) {
   const ro = (typeof viewingUid !== 'undefined' && viewingUid);
@@ -618,7 +659,7 @@ function pristiRenderHTML(P) {
         <div>
           <div style="font-family:Syne,sans-serif;font-weight:800;font-size:1.15rem;color:#e8eaf2">${_pristiMode === 'pay' ? `💸 ${_pDay(W.from)} – ${_pDay(W.to)}` : `📅 ${monthLabel}`}</div>
           <div style="font-size:.74rem;color:#a8aec8;margin-top:2px">${rangeLabel} · ${P.dayCount} dní</div>
-          ${_pristiMode === 'pay' ? `<div style="font-size:.7rem;color:#8b93ad;margin-top:4px;line-height:1.45;max-width:420px">Proti kalendářnímu měsíci se mění období a platby s datem, které do něj spadnou. Odhady z historie (příjmy, běžné výdaje) jsou za stejně dlouhé období, proto bývají stejné.</div>` : ''}
+          ${_pristiMode === 'pay' ? `<div style="font-size:.7rem;color:#8b93ad;margin-top:4px;line-height:1.45;max-width:420px">Proti kalendářnímu měsíci se mění období, data plateb a odhad běžných výdajů (složený z obou měsíců podle počtu dní). Platba, která chodí jednou měsíčně, je v cyklu taky jednou – proto bývají součty podobné.</div>` : ''}
         </div>
         <div style="text-align:right">
           <div style="font-size:.73rem;color:#a8aec8">Zbude odhadem</div>
@@ -648,7 +689,11 @@ function pristiRenderHTML(P) {
   const incCard = sectionCard('💰 Příjmy', `
     ${pristiAddBtn('income')}
     ${pristiTable('Zdroj', incRows, 1,
-      `Zatím neumím říct, kolik ti přijde — nemám žádnou historii příjmů.
+      riskyRows.length
+      ? `<span class="pristi-bez-vahy">V historii mám příjmy za <strong style="color:#c9cede">${fmtB(P.incRisky)}</strong> měsíčně, ale <strong style="color:#fbbf24">do plánu je nepočítám</strong>:
+       jejich kategorie nemá nastavenou <strong style="color:#c9cede">váhu stability</strong> aspoň ${Math.round(PRISTI_STABLE_MIN * 100)} %, takže je beru jako nejisté.
+       U výplaty klepni níže na <strong style="color:#fbbf24">⚖️ Nastavit váhu stability</strong> a zvol charakter „Pravidelný“ nebo posuň váhu – příjem se přesune mezi pravděpodobné a „Zbude odhadem“ s ním začne počítat.</span>`
+      : `Zatím neumím říct, kolik ti přijde — nemám žádnou historii příjmů.
        <strong style="color:#c9cede">Zapiš výplatu do transakcí</strong>; od příštího měsíce ji appka odhadne sama
        z průměru posledních výplat. U mzdy, která je každý měsíc jiná, je průměr poctivější než pevná částka.
        <br><span style="color:#8b93ad">Příjem s pevnou částkou (nájem, renta, výživné) jde zadat přesně v
@@ -659,7 +704,8 @@ function pristiRenderHTML(P) {
       <div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border2)">
         <div style="font-size:.8rem;font-weight:700;color:#e8eaf2;margin-bottom:4px">⚪ Nejisté příjmy — mimo součet</div>
         <div style="font-size:.73rem;color:#a8aec8;line-height:1.6;margin-bottom:8px">
-          Brigády, prodeje, jednorázovky. Do plánu je nezapočítávám schválně: kdo si podle nich naplánuje výdaj a peníze nepřijdou, dostane se do potíží.
+          Brigády, prodeje, jednorázovky a příjmy z kategorií <strong style="color:#c9cede">bez váhy stability</strong>. Do plánu je nezapočítávám schválně: kdo si podle nich naplánuje výdaj a peníze nepřijdou, dostane se do potíží.
+          Patří sem výplata? Tlačítkem <strong style="color:#fbbf24">⚖️</strong> u řádku jí nastav váhu stability.
           Kdyby dorazily všechny, měl bys navíc <strong style="color:#c9cede">${fmtB(P.incRisky)}</strong>.
         </div>
         ${pristiTable('Zdroj', riskyRows, 1, '', 'Kdyby všechno vyšlo', P.incRisky)}
@@ -673,7 +719,7 @@ function pristiRenderHTML(P) {
       'Výdaje celkem', P.expKnown + P.expEst)}
     <div style="font-size:.73rem;color:#a8aec8;line-height:1.65;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
       <strong style="color:#c9cede">Jak vzniká „Odhad běžných výdajů":</strong>
-      predikce všech výdajových kategorií na ${CZ_M[W.m].toLowerCase()} = <strong style="color:#c9cede">${fmtB(P.predTotal)}</strong>
+      predikce všech výdajových kategorií na ${(P.predDily || []).length > 1 ? P.predDily.map(d => `${d.dni} dní – ${CZ_M[d.m].toLowerCase()}`).join(' + ') : CZ_M[W.m].toLowerCase()} = <strong style="color:#c9cede">${fmtB(P.predTotal)}</strong>
       (z ${P.predHit} kategorií, včetně sezónnosti). Od toho odečítám <strong style="color:#c9cede">${fmtB(P.knownExp)}</strong>
       plateb, které už mají v seznamu výše svoje datum — jinak by se nájem a splátky počítaly dvakrát.
       ${P.expEst > 0

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.53 · admin.js · 2026-11-15
+// FinanceFlow · v12.54 · admin.js · 2026-11-16
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,19 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.54',
+    datum: '2026-11-16',
+    zmeny: [
+      "⚖️ PŘÍŠTÍ MĚSÍC – VÁHA STABILITY (Milan: „ukazuje 0 u příjmů, i když je výplata zapsaná“) · cesta: Příští měsíc → 💰 Příjmy → řádek příjmu z historie → ⚖️ Nastavit váhu stability. Tlačítko otevře okno kategorie (Charakter příjmu + Váha stability příjmu); od 50 % se příjem počítá do „Zbude odhadem“. Místo věty „nemám žádnou historii příjmů“ teď appka řekne, že příjmy v historii jsou, jen jejich kategorie nemá váhu.",
+      "💸 PŘÍŠTÍ MĚSÍC – OD VÝPLATY K VÝPLATĚ (Milan: „změní se jen hlavička, data nereagují“) · cesta: Příští měsíc → přepínač 💸 Od výplaty k výplatě. Ověřeno: období a data plateb se měnila správně, ale odhad běžných výdajů se bral jen z prvního měsíce, takže vyšel stejně jako v kalendářním režimu. Nově se skládá z predikce obou měsíců podle počtu dní (8. 12. – 7. 1. = 24 dní prosince + 7 dní ledna). Den začátku cyklu se pozná i z výplaty bez váhy stability.",
+      "🌍 KOMUNITNÍ PŘEHLED – PRŮMĚR 12 MĚSÍCŮ (Milan: „mělo by to být celoroční, ne v daném měsíci“) · cesta: Komunitní přehled → 🔢 Já vs. ČSÚ → 🇨🇿 Jak utrácíš proti průměru. ČSÚ uvádí roční průměr na měsíc, proto proti němu nově stojí tvůj průměr za posledních až 12 dokončených měsíců (rozběhnutý měsíc se nepočítá). Přepínačem 📅 jde zobrazit jen vybraný měsíc – u běžícího je u výdajů a úspor text ⏳ probíhá místo hodnocení.",
+      "🔤 Komunitní přehled: slepený podtitulek („měsíční průměrměsíc“) nahradil jeden řádek s obdobím a režimem (osoba / domácnost). Dlaždice průměrů ČR jsou popsané jako příjem a výdaje domácnosti.",
+      "🏷️ VÍCESLOVNÉ TAGY (Milan) · cesta: transakce → 🏷️ Tagy, šablona → Tagy, editor účtenky → modré tagy, stránka 🏷️ Tagy. Tag může mít víc slov: „#letní dovolená #děti“. Odděluje se znakem # nebo čárkou, mezera je součást tagu. Zelený druh „Hotová jídla“ se už nerozpadá na #Hotová a #jídla – na stránce Tagy, v seznamu transakcí, ve filtru ani ve statistice položek.",
+      "📇 KARTA VÝROBKU – DRUH (Milan: „napsal jsem sušenky s náplní a vanilkovou příchutí a nikde to nevidím“) · cesta: 📷 Skener → ✍️ Založit celou kartu → Druh (obecný název). Druh se ukládá jen ze seznamu; jiný text se dřív tiše zahodil. Formulář to teď řekne hned, nabídne nejbližší druhy (Sušenky) a s druhem mimo seznam kartu neuloží. Popis výrobku patří do názvu nebo do Obal – CZ popisek.",
+      "🧪 Testy: smoke_v1254.js (35 kontrol), celkem 232 testů bez chyby."
+    ]
+  },
   {
     verze: 'v12.53',
     datum: '2026-11-15',
@@ -9669,6 +9682,9 @@ async function publishCommunityStats(D) {
 // Session 10: režim srovnání s ČSÚ – 'osoba' (Kč/os/měs) nebo 'domacnost' (× OECD ekvivalent)
 let _csuMode = 'domacnost';
 function setCsuMode(m){ _csuMode = m; if(typeof renderKomunita==='function') renderKomunita(); }
+//  v12.54: období karty „Jak utrácíš proti průměru“ – 'rok' = průměr dokončených měsíců (výchozí), 'mesic' = vybraný měsíc
+let _csuObdobi = (() => { try { return localStorage.getItem('ff_csuObdobi') === 'mesic' ? 'mesic' : 'rok'; } catch(e) { return 'rok'; } })();
+function setCsuObdobi(o){ _csuObdobi = (o === 'mesic') ? 'mesic' : 'rok'; try { localStorage.setItem('ff_csuObdobi', _csuObdobi); } catch(e) {} if(typeof renderKomunita==='function') renderKomunita(); }
 // rozklikávání oddílů v ČSÚ tabulce (zobrazení skupin 2. úrovně)
 const _csuExpanded = new Set();
 const _csuExpGroup = new Set(); // Session 10: rozbalené skupiny (3. úroveň – třídy)
@@ -9852,9 +9868,23 @@ async function _renderKomunitaImpl(el) {
     <!-- TAB: COICOP přehled (nový, přesný) -->
     <div id="ktab-coicop-content">
       ${(() => {
-        const {cats: myCats, unassigned} = computeCoicopAggregates(myTxs, D);
+        //  v12.54: proti ČSÚ (roční průměr na měsíc) stojí tvůj průměr za dokončené měsíce; přepínačem jde vybraný měsíc
+        const V = (typeof komunitaMojeVydaje === 'function')
+          ? komunitaMojeVydaje(D, _csuObdobi, S.curMonth, S.curYear)
+          : Object.assign(computeCoicopAggregates(myTxs, D), { obdobi:'mesic', n:1, mesice:[{m:S.curMonth,y:S.curYear}], exp:myExp, probiha:false });
+        const myCats = V.cats, unassigned = V.unassigned;
         const totalAssigned = Object.values(myCats).reduce((a,v)=>a+v,0);
         const totalExp = Math.round(totalAssigned + unassigned);
+        const vExp = V.exp;                                   // moje výdaje za zvolené období (měsíc / průměr)
+        const vSaving = myBaseIncome > 0 ? Math.round((myBaseIncome - vExp) / myBaseIncome * 100) : 0;
+        //  rodina: partneři stejným obdobím jako já
+        let vFamilyExp = vExp;
+        try { Object.values((typeof partnerData !== 'undefined') ? partnerData : {}).forEach(p => { if (p && p.data && typeof komunitaMojeVydaje === 'function') vFamilyExp += komunitaMojeVydaje(p.data, V.obdobi, S.curMonth, S.curYear).exp; }); } catch(e) {}
+        const _mr = x => `${x.m + 1}/${x.y}`;
+        const obdobiLabel = V.obdobi === 'rok'
+          ? `tvůj průměr za ${V.n} ${V.n === 1 ? 'dokončený měsíc' : (V.n < 5 ? 'dokončené měsíce' : 'dokončených měsíců')} (${V.n > 1 ? _mr(V.mesice[V.n - 1]) + ' – ' : ''}${_mr(V.mesice[0])})`
+          : `jen ${CZ_M[S.curMonth].toLowerCase()} ${S.curYear}${V.probiha ? ' · ⏳ měsíc probíhá' : ''}`;
+        const probihaTxt = V.probiha ? ' <span class="kom-probiha" style="color:#fbbf24;font-weight:700">⏳ probíhá</span>' : '';
         const groups = COICOP_GROUPS_DEF||[];
         // Session 10: OECD ekvivalent domácnosti z nastavení (2 dosp = 1,5 atd.)
         const oecd = (typeof calcOECD==='function')
@@ -9916,11 +9946,21 @@ async function _renderKomunitaImpl(el) {
         const csuTotal = groups.reduce((a,g)=>a+csuRef(g),0);
         const modeLabel = _csuMode==='osoba' ? 'na osobu / měsíc' : `domácnost / měsíc (OECD ${oecd.toFixed(2).replace('.',',')}×)`;
         return `<div class="card" style="margin-bottom:12px">
-          <div class="card-header">
-            <span class="card-title">🇨🇿 Jak utrácíš proti průměru</span><span style="font-size:.66rem;color:#a8aec8;text-align:right;max-width:60%">ze VŠECH transakcí · měsíční průměr</span>
-            <span style="font-size:.7rem;color:var(--text3)">${modeLabel}</span>
+          <div class="card-header" style="flex-wrap:wrap;row-gap:3px">
+            <span class="card-title">🇨🇿 Jak utrácíš proti průměru</span>
+            <span class="kom-podtitulek" style="flex-basis:100%;font-size:.7rem;color:#a8aec8;line-height:1.45">${obdobiLabel} · ${modeLabel}</span>
           </div>
           <div class="card-body">
+            <!-- v12.54: období – průměr dokončených měsíců (srovnatelné s ročním průměrem ČSÚ) × jen vybraný měsíc -->
+            <div style="display:flex;gap:3px;background:var(--surface2);border-radius:9px;padding:3px;margin-bottom:6px">
+              <button class="tx-filt-btn" onclick="setCsuObdobi('rok')" style="flex:1;${V.obdobi==='rok'?'background:var(--income-bg);color:var(--income);font-weight:700':''}">📆 Průměr 12 měsíců</button>
+              <button class="tx-filt-btn" onclick="setCsuObdobi('mesic')" style="flex:1;${V.obdobi==='mesic'?'background:var(--income-bg);color:var(--income);font-weight:700':''}">📅 ${CZ_M[S.curMonth]} ${S.curYear}</button>
+            </div>
+            <div style="font-size:.7rem;color:var(--text3);margin-bottom:8px;line-height:1.5;padding:0 2px">
+              ${V.obdobi==='rok'
+                ? 'ČSÚ uvádí <strong>roční průměr přepočtený na měsíc</strong>. Proto proti němu stojí tvůj měsíční průměr ze všech transakcí za dokončené měsíce – jeden měsíc (natož rozběhnutý) by srovnání zkreslil.'
+                : (V.bezHistorie ? 'Zatím nemáš žádný dokončený měsíc s výdaji, proto vidíš jen vybraný měsíc. ' : '') + (V.probiha ? '⏳ <strong>Měsíc ještě probíhá</strong> – výdaje jsou jen za jeho část, průměr ČSÚ je za celý měsíc. Čísla „méně než průměr“ a úspory ber s rezervou.' : 'Jeden vybraný měsíc proti ročnímu průměru ČSÚ – velká jednorázová platba ho může vychýlit.')}
+            </div>
             <!-- Session 10: přepínač osoba/domácnost -->
             <div style="display:flex;gap:3px;background:var(--surface2);border-radius:9px;padding:3px;margin-bottom:8px">
               <button class="tx-filt-btn" onclick="setCsuMode('osoba')" style="flex:1;${_csuMode==='osoba'?'background:var(--income-bg);color:var(--income);font-weight:700':''}">👤 Já (osoba)</button>
@@ -9939,8 +9979,8 @@ async function _renderKomunitaImpl(el) {
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
               <div style="background:var(--surface2);border-radius:8px;padding:10px 6px;text-align:center;border:1px solid var(--border);container-type:inline-size">
-                <div style="font-family:Syne;font-weight:800;color:var(--expense);${ffCisloStyl(fmt(_csuMode==='domacnost'&&hasFamily?Math.round(familyExp):totalExp)+' Kč', 1.1)}">${fmt(_csuMode==='domacnost'&&hasFamily?Math.round(familyExp):totalExp)} Kč</div>
-                <div style="font-size:.68rem;color:#a8aec8">${_csuMode==='domacnost'&&hasFamily?`Výdaje rodiny (${familyMemberCount})`:'Moje výdaje'}</div>
+                <div style="font-family:Syne;font-weight:800;color:var(--expense);${ffCisloStyl(fmt(_csuMode==='domacnost'&&hasFamily?Math.round(vFamilyExp):totalExp)+' Kč', 1.1)}">${fmt(_csuMode==='domacnost'&&hasFamily?Math.round(vFamilyExp):totalExp)} Kč</div>
+                <div style="font-size:.68rem;color:#a8aec8">${_csuMode==='domacnost'&&hasFamily?`Výdaje rodiny (${familyMemberCount})`:'Moje výdaje'}${V.obdobi==='rok'?' · Ø měsíc':''}${probihaTxt}</div>
               </div>
               <div style="background:var(--surface2);border-radius:8px;padding:10px 6px;text-align:center;border:1px solid var(--border);container-type:inline-size">
                 <div style="font-family:Syne;font-weight:800;color:var(--bank);${ffCisloStyl(fmt(csuTotal)+' Kč', 1.1)}">${fmt(csuTotal)} Kč</div>
@@ -9954,24 +9994,24 @@ async function _renderKomunitaImpl(el) {
             <!-- Klíčové metriky ČR (sjednoceno s horní řadou: text na střed, stejný font) -->
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px" class="csu-cr-grid">
               <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
-                <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrný příjem ČR</div>
+                <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrný příjem domácnosti ČR</div>
                 <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--income)">${fmt(CSU.avgIncome)} Kč</div>
                 <div style="font-size:.66rem;margin-top:3px;color:${myBaseIncome>CSU.avgIncome?'var(--income)':'var(--expense)'}">
                   Vy: ${fmt(Math.round(myBaseIncome))} Kč ${myBaseIncome>CSU.avgIncome?'↑ nad':'↓ pod'} průměrem
                 </div>
               </div>
               <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
-                <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrné výdaje ČR</div>
+                <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrné výdaje domácnosti ČR</div>
                 <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--expense)">${fmt(CSU.avgExp)} Kč</div>
-                <div style="font-size:.66rem;margin-top:3px;color:${myExp<CSU.avgExp?'var(--income)':'var(--expense)'}">
-                  Vy: ${fmt(Math.round(myExp))} Kč ${myExp<CSU.avgExp?'✅ méně':'⚠️ více'}
+                <div style="font-size:.66rem;margin-top:3px;color:${V.probiha?'#a8aec8':(vExp<CSU.avgExp?'var(--income)':'var(--expense)')}">
+                  Vy: ${fmt(Math.round(vExp))} Kč ${V.probiha?'':(vExp<CSU.avgExp?'✅ méně':'⚠️ více')}${probihaTxt}
                 </div>
               </div>
               <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
                 <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrné úspory ČR</div>
                 <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--bank)">${CSU.savingRate}%</div>
-                <div style="font-size:.66rem;margin-top:3px;color:${mySaving>CSU.savingRate?'var(--income)':'var(--expense)'}">
-                  Vy: ${mySaving}% ${mySaving>CSU.savingRate?'↑ nad':'↓ pod'} průměrem
+                <div style="font-size:.66rem;margin-top:3px;color:${V.probiha?'#a8aec8':(vSaving>CSU.savingRate?'var(--income)':'var(--expense)')}">
+                  Vy: ${vSaving}% ${V.probiha?'':(vSaving>CSU.savingRate?'↑ nad':'↓ pod')+' průměrem'}${probihaTxt}
                 </div>
               </div>
             </div>
@@ -10182,10 +10222,14 @@ function switchKomunitaTab(tab, btn) {
 //  TAGY
 // ══════════════════════════════════════════════════════
 function parseTags(input) {
-  // Parsuje "#dovolená #děti práce" → ['dovolená','děti','práce']
-  return input.split(/[\s,]+/)
-    .map(t => t.replace(/^#+/, '').trim().toLowerCase())
-    .filter(t => t.length >= 1 && t.length <= 30);
+  //  v12.54 (Milan: „aby bylo možné psát víceslovné tvary“): oddělovač je # , ; nebo nový řádek – mezera je
+  //  součást tagu. "#letní dovolená #děti, práce" → ['letní dovolená','děti','práce']. Dřív dělila i mezera.
+  const out = [];
+  String(input == null ? '' : input).split(/[#,;\n]+/).forEach(x => {
+    const t = x.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (t.length >= 1 && t.length <= 40 && !out.includes(t)) out.push(t);
+  });
+  return out;
 }
 
 // ══════════════════════════════════════════════════════
@@ -10208,6 +10252,8 @@ function parseTags(input) {
 //  v12.50 (Milan: „do modrých tagů se promítají zelené štítky z účtenek, bylo by fajn je odlišit“):
 //  zelený = DRUH POLOŽKY z účtenky (it.tag), modrý = tag / poznámka k nákupu (ruční, celého nákupu, modrý tag položky).
 function tagyDruhyTx(t) {
+  //  v12.54: víceslovný druh (Hotová jídla) zůstává vcelku; části rozdělené účtenky mají druhy jen v textu t.tags
+  if (typeof txDruhy === 'function') return new Set(txDruhy(t));
   const out = new Set();
   (t && Array.isArray(t.receiptItems) ? t.receiptItems : []).forEach(it => { if (it && it.tag) out.add(it.tag); });
   return out;
@@ -10233,7 +10279,8 @@ function getAllTags(D) {
     const celeTx = new Set([...(Array.isArray(t.tags) ? t.tags : []), ...(Array.isArray(t.tagyNakup) ? t.tagyNakup : [])]);
     const vsechny = [...new Set([...parseTxTags(t), ...(typeof txTagyPolozek === 'function' ? txTagyPolozek(t) : [])])];
 
-    const druhy = new Set(polozky.map(it => it && it.tag).filter(Boolean));   // zelené druhy položek (totéž co tagyDruhyTx)
+    const _dp = it => (typeof ffDruhyPolozky === 'function') ? ffDruhyPolozky(it) : ((it && it.tag) ? [it.tag] : []);
+    const druhy = (typeof tagyDruhyTx === 'function') ? tagyDruhyTx(t) : new Set(polozky.flatMap(_dp));   // zelené druhy (v12.54: víceslovné vcelku, i u částí rozdělené účtenky)
     vsechny.forEach(tag => {
       if(!tagMap[tag]) tagMap[tag] = {name:tag, count:0, total:0, txs:[], druhN:0};
       tagMap[tag].count++;
@@ -10241,7 +10288,7 @@ function getAllTags(D) {
 
       let castkaTagu = castka;
       if(!celeTx.has(tag) && polozky.length && soucetPolozek > 0){
-        const sTagem = polozky.filter(it => it && (it.tag === tag || (Array.isArray(it.tagy) && it.tagy.includes(tag))));
+        const sTagem = polozky.filter(it => it && (_dp(it).includes(tag) || (Array.isArray(it.tagy) && it.tagy.includes(tag))));
         if(sTagem.length){
           const cast = sTagem.reduce((a,it)=>a + kcPol(it), 0);
           //  Podíl z celku – drží to i při zaokrouhlení a cizí měně.
@@ -10274,14 +10321,14 @@ function updateTagsPreview() {
 
 function showTagsSuggestions(input) {
   const suggest = document.getElementById('tagsSuggest'); if(!suggest) return;
-  const val = input.value.split(/[\s,]+/).pop().replace(/^#+/,'').toLowerCase();
+  const val = input.value.split(/[#,;\n]+/).pop().replace(/\s+/g,' ').trim().toLowerCase();   // v12.54: rozepsaný tag může mít víc slov
   if(val.length < 1) { suggest.style.display='none'; return; }
   const allTags = getAllTags();
-  const matches = allTags.filter(t => t.name.includes(val)).slice(0,6);
+  const matches = allTags.filter(t => String(t.name).toLowerCase().includes(val)).slice(0,6);
   if(!matches.length) { suggest.style.display='none'; return; }
   suggest.style.display = 'block';
   suggest.innerHTML = matches.map(t =>
-    `<div onclick="addTagFromSuggest('${t.name}')"
+    `<div onclick="addTagFromSuggest('${String(t.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')}')"
       style="padding:6px 10px;cursor:pointer;font-size:.8rem;border-bottom:1px solid var(--border)"
       onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background=''">
       <span style="color:var(--bank);font-weight:600">#${t.name}</span>
@@ -10292,15 +10339,11 @@ function showTagsSuggestions(input) {
 
 function addTagFromSuggest(tag) {
   const input = document.getElementById('txTags'); if(!input) return;
-  // Nahraď poslední částečně napsaný tag
-  const parts = input.value.split(/(?=\s#|\s(?!#))/);
-  const last = parts[parts.length-1].replace(/^[\s#]+/,'');
-  if(tag.startsWith(last)) {
-    parts[parts.length-1] = ' #'+tag;
-  } else {
-    parts.push(' #'+tag);
-  }
-  input.value = parts.join('').trim();
+  //  v12.54: nahradí poslední rozepsaný tag (od posledního # , ;) – tag může mít víc slov
+  const v = input.value;
+  const i = Math.max(v.lastIndexOf('#'), v.lastIndexOf(','), v.lastIndexOf(';'));
+  const pred = i >= 0 ? v.slice(0, i).replace(/[\s,;#]+$/, '') : '';
+  input.value = (pred ? pred + ' ' : '') + '#' + tag + ' #';
   document.getElementById('tagsSuggest').style.display='none';
   updateTagsPreview();
   input.focus();

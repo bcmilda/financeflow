@@ -1,4 +1,4 @@
-// FinanceFlow · v12.44 · premium.js · 2026-11-12
+// FinanceFlow · v12.54 · premium.js · 2026-11-16
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -1290,7 +1290,7 @@ function saveSablona() {
   //  S28 (v12.27): podkategorie (štítek nebo vlastní – vlastní se přidá do kategorie), typ platby, tagy
   if(s.catId && s.catId!=='transfer' && _sablonaType!=='debt' && _sabSub){ s.subcat=_sabSub; if(typeof ensureSubcat==='function') ensureSubcat(s.catId,_sabSub); }
   { const pt=document.getElementById('sablonaPayType')?.value||''; if(pt && _sablonaType!=='transfer') s.payType=pt; }
-  { const tg=(document.getElementById('sablonaTags')?.value||'').split(/[\s,]+/).map(x=>x.replace(/^#+/,'').trim().toLowerCase()).filter(x=>x&&x.length<=30);
+  { const tg=(typeof parseTags==='function' ? parseTags(document.getElementById('sablonaTags')?.value||'') : []);   // v12.54: víceslovné tagy
     if(tg.length && _sablonaType!=='transfer') s.tags=[...new Set(tg)]; }
   //  S28 (v12.26): den založení – šablona přidaná po dni splatnosti se v tom měsíci nezapíše (FIX-210 „ne zpětně“);
   //  posledniZapis = měsíc, za který už se transakce zapsala (smazaná se pak znovu nezaloží)

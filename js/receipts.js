@@ -1,4 +1,4 @@
-// FinanceFlow · v12.52 · receipts.js · 2026-11-15
+// FinanceFlow · v12.54 · receipts.js · 2026-11-16
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -860,7 +860,7 @@ function renderItemChart(){
     const month = (it.date||'').slice(0,7);
     if(!month || !axisMonths.includes(month)) return;
     const rawKeys = mode==='tag'
-      ? (it.tag||'').split(/[\s,]+/).filter(Boolean)
+      ? ffDruhyPolozky(it)
       : [it.name?.trim().toLowerCase().slice(0,20)].filter(Boolean);
     rawKeys.forEach(k => {
       if(!k) return;
@@ -985,8 +985,8 @@ function renderItemStatsList(topItems, allItems, D, period) {
   const filtered = !_mes ? allItems : allItems.filter(it => it.date && _mes.includes(String(it.date).slice(0,7)));
 
   // FÁZE 4: filtr položek podle COICOP tagu (zelené tagy)
-  const _allTags = [...new Set(filtered.flatMap(it=>(it.tag||'').split(/[\s,]+/).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'cs'));
-  const tagged = _itemStatsTag ? filtered.filter(it=>(it.tag||'').split(/[\s,]+/).includes(_itemStatsTag)) : filtered;
+  const _allTags = [...new Set(filtered.flatMap(it=>ffDruhyPolozky(it)))].sort((a,b)=>a.localeCompare(b,'cs'));
+  const tagged = _itemStatsTag ? filtered.filter(it=>ffDruhyPolozky(it).includes(_itemStatsTag)) : filtered;
   const _tagChips = _allTags.length ? ('<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px">'
     + '<button onclick="filterItemStatsTag(\'\')" class="coicop-chip" style="padding:4px 10px;border-radius:14px;font-size:.72rem;font-weight:600;cursor:pointer;border:1px solid '+(!_itemStatsTag?'var(--income)':'var(--border2)')+';background:'+(!_itemStatsTag?'rgba(74,222,128,.18)':'transparent')+';color:'+(!_itemStatsTag?'var(--income)':'var(--text2)')+'">Vše</button>'
     + _allTags.map(t=>'<button onclick="filterItemStatsTag(\''+t.replace(/'/g,"\\'")+'\')" class="coicop-chip" style="padding:4px 10px;border-radius:14px;font-size:.72rem;font-weight:600;cursor:pointer;border:1px solid '+(_itemStatsTag===t?'var(--income)':'var(--border2)')+';background:'+(_itemStatsTag===t?'rgba(74,222,128,.18)':'transparent')+';color:'+(_itemStatsTag===t?'var(--income)':'var(--text2)')+'">🏷️ '+t+'</button>').join('')
@@ -1042,7 +1042,7 @@ function renderItemStatsList(topItems, allItems, D, period) {
             ? `<span style="color:var(--income);font-weight:700"> ↓</span>` : '')
       : '';
     // Více tagů – rozdělit mezerou/čárkou
-    const tagArr = (v.tag||'').split(/[\s,]+/).filter(Boolean);
+    const tagArr = ffDruhyPolozky(v);   // v12.54: víceslovný druh se nedělí
     const tagBadges = tagArr.map(t=>`<span style="font-size:.62rem;padding:1px 5px;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.3);border-radius:6px;color:var(--income);font-weight:600">🏷️ ${t}</span>`).join('');
     return `<div style="display:grid;grid-template-columns:${COLS};gap:0;padding:10px 0;border-bottom:1px solid var(--border);align-items:center">
       <div style="min-width:0;padding-right:6px">
@@ -7073,7 +7073,7 @@ function addReceiptAsTx(receipt) {
       : ((typeof rpDefaultWalletId==='function' && rpDefaultWalletId()) || undefined),
     date, catId: hlavniCatId, category: hlavniCatId,
     subcat: polozky.find(it=>it.itemSubcat)?.itemSubcat || '',
-    tags: [...new Set(polozky.map(it=>it.tag).filter(Boolean))].join(' '),
+    tags: [...new Set(polozky.map(it=>it.tag).filter(Boolean))].join(', '),   // v12.54: čárka – druh může mít víc slov
     note: polozky.length
       ? `📸 Naskenováno · ${polozky.length} pol.: ${nazvy.slice(0,60)}${nazvy.length>60?'…':''}`
       : `📸 Naskenováno`,
@@ -7448,7 +7448,7 @@ function syncReceiptToTransactions(r, stare) {
   linked.forEach(t => {
     const itemsForTx = (r.items||[]);
     const tagSet = [...new Set(itemsForTx.map(it=>it.tag).filter(Boolean))];
-    t.tags = tagSet.join(' ');          // i prázdné – smazaný tag musí zmizet
+    t.tags = tagSet.join(', ');         // v12.54: čárka (víceslovné druhy) · i prázdné – smazaný tag musí zmizet
     t.receiptItems = itemsForTx.map(it=>({
       name: it.name, price: it.price, qty: it.qty, unit: it.unit||'ks',
       lineTotal: (it.lineTotal != null && isFinite(it.lineTotal))
@@ -7555,7 +7555,7 @@ function rcptRozdelTx(D, p, index) {
   };
   slouc();
   const soucet = sk.reduce((a, g) => a + g.kc, 0);
-  const tagy = list => [...new Set(list.map(it => it.tag).filter(Boolean))].join(' ');
+  const tagy = list => [...new Set(list.map(it => it.tag).filter(Boolean))].join(', ');   // v12.54: čárka – druh může mít víc slov
   if (sk.length < 2 || !(celkem > 0) || !(soucet > 0) || !(sk[0].kc > 0)) {
     //  JEDNA SKUPINA (nebo nejde poměrem rozdělit): transakce bez rozdělení s položkami a kategorií položek
     if (p.rcptSplit) {

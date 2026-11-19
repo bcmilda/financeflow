@@ -1,4 +1,4 @@
-// FinanceFlow · v12.50 · helpers.js · 2026-11-14
+// FinanceFlow · v12.54 · helpers.js · 2026-11-16
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -217,11 +217,66 @@ const expSum=(txs,data)=>txs.filter(t=>t.type==='expense'&&!t.isBalancing&&!t.sp
 // addReceiptAsTx ukládá tags jako STRING ("sladkost nákup"), editace transakce jako ARRAY
 //  v12.42 (TODO-374): + modré tagy CELÉHO nákupu z editoru účtenky (t.tagyNakup). Účtenková transakce
 //  má v t.tags zelené druhy z položek (text) – modré tagy proto žijí vedle nich, ne místo nich.
+// ══════════════════════════════════════════════════════
+//  v12.54 (Milan): VÍCESLOVNÉ TAGY. Dřív se tagy dělily mezerou, takže druh „Hotová jídla“ skončil na stránce
+//  Tagy jako #Hotová a #jídla a ručně nešel napsat tag o dvou slovech.
+//  • modré tagy (ruční): oddělovač je # , ; nebo nový řádek – mezera je součást tagu („#letní dovolená #děti“)
+//  • zelené druhy položky (it.tag): jeden druh, víc druhů jen přes čárku
+//  • zelené druhy transakce (text t.tags): nově „Pečivo, Hotová jídla“; starý zápis s mezerami se rozplete
+//    podle položek účtenky, a kde nejsou (části rozdělené účtenky), podle známých druhů
+// ══════════════════════════════════════════════════════
+function ffTagyRozdel(text) {
+  return String(text == null ? '' : text).split(/[#,;\n]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+function ffDruhyPolozky(it) {
+  return (it && it.tag) ? String(it.tag).split(/[,;]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+}
+let _ffZnameDruhyKes = null;
+function ffZnameDruhy() {
+  const D = (typeof S !== 'undefined' && S) ? S : {};
+  const sig = ((D.transactions || []).length) + ':' + ((D.receipts || []).length);
+  if (_ffZnameDruhyKes && _ffZnameDruhyKes.sig === sig) return _ffZnameDruhyKes.mn;
+  const mn = new Set();
+  const pridej = it => ffDruhyPolozky(it).forEach(d => { if (/\s/.test(d)) mn.add(d.toLowerCase()); });
+  (D.transactions || []).forEach(t => (t && Array.isArray(t.receiptItems) ? t.receiptItems : []).forEach(pridej));
+  (D.receipts || []).forEach(r => ((r && r.items) || []).forEach(pridej));
+  try { if (typeof taxSeznam === 'function') taxSeznam().forEach(z => { if (z && z.nazev && /\s/.test(z.nazev)) mn.add(String(z.nazev).toLowerCase()); }); } catch (e) {}
+  _ffZnameDruhyKes = { sig, mn };
+  return mn;
+}
+//  Text druhů → pole. S čárkou je to jasné; bez ní se skládají nejdelší známé víceslovné druhy.
+function ffDruhyZTextu(text, znama) {
+  const s = String(text || '').trim();
+  if (!s) return [];
+  if (/[,;]/.test(s)) return [...new Set(s.split(/[,;]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean))];
+  const sl = s.split(/\s+/), out = [], zn = znama || ffZnameDruhy();
+  for (let i = 0; i < sl.length;) {
+    let vzato = 1;
+    for (let k = Math.min(5, sl.length - i); k >= 2; k--) {
+      if (zn.has(sl.slice(i, i + k).join(' ').toLowerCase())) { vzato = k; break; }
+    }
+    out.push(sl.slice(i, i + vzato).join(' ')); i += vzato;
+  }
+  return [...new Set(out)];
+}
+//  Zelené druhy transakce: z položek účtenky (přesně), jinak z textu t.tags
+function txDruhy(t) {
+  if (!t) return [];
+  const pol = Array.isArray(t.receiptItems) ? t.receiptItems : [];
+  if (pol.length) {
+    const out = []; pol.forEach(it => ffDruhyPolozky(it).forEach(d => { if (!out.includes(d)) out.push(d); }));
+    if (out.length || typeof t.tags !== 'string') return out;
+  }
+  if (typeof t.tags !== 'string' || !t.tags) return [];
+  const zn = new Set(ffZnameDruhy()); pol.forEach(it => ffDruhyPolozky(it).forEach(d => zn.add(d.toLowerCase())));
+  return ffDruhyZTextu(t.tags, zn);
+}
+if (typeof window !== 'undefined') Object.assign(window, { ffTagyRozdel, ffDruhyPolozky, ffDruhyZTextu, ffZnameDruhy, txDruhy });
 function parseTxTags(t) {
   if (!t) return [];
   let out = [];
   if (Array.isArray(t.tags)) out = t.tags.slice();
-  else if (typeof t.tags === 'string' && t.tags) out = t.tags.split(/[\s,]+/).filter(Boolean);
+  else if (typeof t.tags === 'string' && t.tags) out = (typeof txDruhy === 'function') ? txDruhy(t) : t.tags.split(/[\s,]+/).filter(Boolean);   // v12.54: víceslovné druhy
   if (Array.isArray(t.tagyNakup) && t.tagyNakup.length) out = [...new Set([...out, ...t.tagyNakup])];
   return out;
 }
@@ -1210,6 +1265,49 @@ function computeCoicopAggregates(txs, D) {
   });
   return {cats: result, unassigned: Math.round(unassigned)};
 }
+
+// ══════════════════════════════════════════════════════
+//  v12.54 (Milan: „ze VŠECH transakcí · měsíční průměr – mělo by to být celoroční, ne v daném měsíci“)
+//  cesta: Komunitní přehled → 🔢 Já vs. ČSÚ → karta 🇨🇿 Jak utrácíš proti průměru
+//  ČSÚ udává ROČNÍ průměr přepočtený na měsíc. Proti němu se proto staví tvůj průměr za posledních až
+//  12 DOKONČENÝCH měsíců (jen měsíce, ve kterých máš nějaký výdaj). Dřív se bral jediný vybraný měsíc,
+//  takže rozběhnutý měsíc vycházel „pod průměrem“ a úspory 95 %.
+//  obdobi: 'rok' = průměr dokončených měsíců, 'mesic' = jen vybraný měsíc. now = dnešek (kvůli testům).
+// ══════════════════════════════════════════════════════
+function komunitaMesice(D, m, y, n, now) {
+  const dnes = now || new Date(), cm = dnes.getMonth(), cy = dnes.getFullYear();
+  const jeVydaj = t => t && t.type === 'expense' && !t.isBalancing && !t.splitParent && !(typeof isTransferTx === 'function' && isTransferTx(t));
+  let mm = m, yy = y;
+  if (yy > cy || (yy === cy && mm >= cm)) { mm = cm - 1; yy = cy; if (mm < 0) { mm = 11; yy--; } }   // běžící / budoucí měsíc → od posledního dokončeného
+  const out = [];
+  for (let i = 0; i < 36 && out.length < (n || 12); i++) {
+    if ((getTx(mm, yy, D) || []).some(jeVydaj)) out.push({ m: mm, y: yy });
+    else if (out.length) break;                       // souvislá řada – díra v historii ji ukončí
+    if (--mm < 0) { mm = 11; yy--; }
+  }
+  return out;
+}
+function komunitaMojeVydaje(D, obdobi, m, y, now) {
+  const dnes = now || new Date();
+  const jeVydaj = t => t && t.type === 'expense' && !t.isBalancing && !t.splitParent && !(typeof isTransferTx === 'function' && isTransferTx(t));
+  const jeden = (mm, yy) => {
+    const txs = getTx(mm, yy, D) || [];
+    const a = computeCoicopAggregates(txs, D);
+    return { cats: a.cats, unassigned: a.unassigned, exp: txs.filter(jeVydaj).reduce((s, t) => s + Math.abs(txCZK(t, D)), 0) };
+  };
+  const probiha = (y === dnes.getFullYear() && m === dnes.getMonth());
+  let mesice = obdobi === 'rok' ? komunitaMesice(D, m, y, 12, dnes) : [];
+  if (obdobi !== 'rok' || !mesice.length) {
+    const j = jeden(m, y);
+    return Object.assign(j, { obdobi: 'mesic', n: 1, mesice: [{ m, y }], probiha, bezHistorie: obdobi === 'rok' });
+  }
+  const cats = {}; let unassigned = 0, exp = 0;
+  mesice.forEach(x => { const j = jeden(x.m, x.y); Object.keys(j.cats).forEach(k => { cats[k] = (cats[k] || 0) + j.cats[k]; }); unassigned += j.unassigned; exp += j.exp; });
+  const n = mesice.length;
+  Object.keys(cats).forEach(k => { cats[k] = cats[k] / n; });
+  return { obdobi: 'rok', n, mesice, cats, unassigned: Math.round(unassigned / n), exp: exp / n, probiha: false, bezHistorie: false };
+}
+if (typeof window !== 'undefined') Object.assign(window, { komunitaMesice, komunitaMojeVydaje });
 
 // ══════════════════════════════════════════════════════════════════════
 //  KOMUNITNÍ PSEUDONYM (FIX-307, S21)

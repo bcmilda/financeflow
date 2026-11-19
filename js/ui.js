@@ -1,4 +1,4 @@
-// FinanceFlow · v12.52 · ui.js · 2026-11-15
+// FinanceFlow · v12.54 · ui.js · 2026-11-16
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -1825,7 +1825,7 @@ function renderTx(){
   if(payTypeFilter) txs = txs.filter(t => t.payType===payTypeFilter);
   if(curFilter) txs = txs.filter(t => txCurOf(t,D)===curFilter);   // v9.86 (TODO-214)
   //  v12.42 (TODO-374): filtr tagu i hledání vidí i tagy a poznámky položek účtenky a celého nákupu
-  if(tagFilter) txs = txs.filter(t => (typeof txVsechnyTagy === 'function' ? txVsechnyTagy(t) : parseTxTags(t)).some(tag => tag.includes(tagFilter)));
+  if(tagFilter) txs = txs.filter(t => (typeof txVsechnyTagy === 'function' ? txVsechnyTagy(t) : parseTxTags(t)).some(tag => String(tag).toLowerCase().includes(tagFilter)));   // v12.54: i druhy s velkým písmenem (Hotová jídla)
   if(searchFilter) txs = txs.filter(t => typeof txHledanyText === 'function' ? txHledanyText(t).includes(searchFilter)
     : ((t.name||'').toLowerCase().includes(searchFilter) || (t.note||'').toLowerCase().includes(searchFilter)));
   if(amtMin != null) txs = txs.filter(t => Math.abs(t.amount || t.amt || 0) >= amtMin - 0.005);
@@ -1965,7 +1965,7 @@ if (!window._txResizeBound) {
 function _txStitky(t) {
   const modre = [...new Set([...(Array.isArray(t.tags) ? t.tags : []), ...(Array.isArray(t.tagyNakup) ? t.tagyNakup : []),
     ...(typeof txTagyPolozek === 'function' ? txTagyPolozek(t) : [])])];
-  const zelene = (typeof t.tags === 'string' && t.tags) ? t.tags.split(/[\s,]+/).filter(Boolean) : [];
+  const zelene = (typeof t.tags === 'string' && t.tags) ? (typeof txDruhy === 'function' ? txDruhy(t) : t.tags.split(/[\s,]+/).filter(Boolean)) : [];   // v12.54: víceslovné druhy
   return { modre, zelene };
 }
 function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {

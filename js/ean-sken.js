@@ -1,4 +1,4 @@
-// FinanceFlow · v12.53 · ean-sken.js · 2026-11-15
+// FinanceFlow · v12.54 · ean-sken.js · 2026-11-16
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -1293,8 +1293,10 @@ function eanKartaForm(ean) {
       <div><label style="font-size:.76rem;color:#c9cede">Balení</label><input id="ek_mn" style="${inp};margin-top:3px" maxlength="20" placeholder="např. 100 g, 0,5 l" value="${escHtml(mn)}"></div>
     </div>
     <label style="font-size:.76rem;color:#c9cede;display:block;margin-top:8px">Druh (obecný název)</label>
-    <input id="ek_obecny" list="ekTaxList" style="${inp};margin-top:3px" placeholder="začni psát: čokoláda, jogurt, pivo…" value="${escHtml(p && p.obecny || '')}">
+    <input id="ek_obecny" list="ekTaxList" style="${inp};margin-top:3px" placeholder="začni psát: čokoláda, jogurt, pivo…" value="${escHtml(p && p.obecny || '')}" oninput="eanKartaDruhKontrola()">
     <datalist id="ekTaxList">${tax.map(z => `<option value="${escHtml(z.nazev)}" label="${escHtml(z.podNazev || '')}">`).join('')}</datalist>
+    <div style="font-size:.68rem;color:#8b93ad;margin-top:3px;line-height:1.45">Druh se <b>vybírá ze seznamu</b> (jedno obecné slovo: sušenky, jogurt…). Popis jako „sušenky s náplní a vanilkovou příchutí“ patří do názvu, případně do karty výrobku → <b>Obal – CZ popisek</b>.</div>
+    <div id="ek_druhTip" style="font-size:.74rem;margin-top:5px;line-height:1.5"></div>
     <div id="ek_chyba" style="font-size:.74rem;color:var(--expense);margin-top:8px"></div>
     <div style="display:flex;gap:8px;margin-top:12px">
       <button class="btn btn-ghost" onclick="eanKartaZavri()">Zrušit</button>
@@ -1305,10 +1307,49 @@ function eanKartaForm(ean) {
   const n = document.getElementById('ek_nazev'); if (n && n.focus) n.focus();
 }
 function eanKartaZavri() { const o = document.getElementById('eanKartaOkno'); if (o) o.remove(); }
+//  v12.54 (Milan: „jako druh jsem napsal sušenky s náplní a vanilkovou příchutí, ale nikde ten nápis nevidím“)
+//  cesta: 📷 Skener / karta výrobku → ✍️ Založit celou kartu → pole Druh (obecný název)
+//  Druh se ukládá jen tehdy, když PŘESNĚ odpovídá názvu v taxonomii – jiný text server tiše zahodil.
+//  Nově: formulář to řekne hned, nabídne nejbližší druhy ze seznamu a s neplatným druhem neuloží.
+function eanDruhNorm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+function eanDruhNavrhy(text, tax) {
+  const q = eanDruhNorm(text); if (!q) return { presne: null, navrhy: [] };
+  const seznam = tax || (typeof taxSeznam === 'function' ? taxSeznam() : []);
+  const presne = seznam.find(z => z && eanDruhNorm(z.nazev) === q) || null;
+  if (presne) return { presne, navrhy: [] };
+  const slova = q.split(' ').filter(w => w.length >= 3);
+  const kmen = w => w.slice(0, Math.max(4, w.length - 2));
+  const sk = z => {
+    const n = eanDruhNorm(z.nazev), ns = n.split(' ');
+    let b = 0;
+    if (q.startsWith(n + ' ') || q.includes(' ' + n + ' ') || q.endsWith(' ' + n)) b += 10;      // celý název druhu je v textu
+    slova.forEach((w, i) => { if (ns.some(x => x.length >= 3 && (x.startsWith(kmen(w)) || w.startsWith(kmen(x))))) b += (i === 0 ? 5 : 2); });
+    return b - ns.length * 0.1;
+  };
+  const navrhy = seznam.filter(z => z && z.nazev).map(z => ({ z, b: sk(z) })).filter(x => x.b >= 2).sort((a, b) => b.b - a.b).slice(0, 5).map(x => x.z);
+  return { presne: null, navrhy };
+}
+function eanKartaDruhKontrola() {
+  const el = document.getElementById('ek_obecny'), tip = document.getElementById('ek_druhTip');
+  if (!el || !tip) return true;
+  const v = el.value.trim();
+  if (!v) { tip.innerHTML = ''; return true; }
+  if (!(typeof taxSeznam === 'function' && taxSeznam().length)) { tip.innerHTML = ''; return true; }   // seznam se nenačetl → nejde ověřit, neblokovat
+  const r = eanDruhNavrhy(v);
+  if (r.presne) { tip.innerHTML = `<span style="color:var(--income)">✓ druh ze seznamu${r.presne.podNazev ? ' · ' + escHtml(r.presne.podNazev) : ''}</span>`; return true; }
+  tip.innerHTML = `<span style="color:#fbbf24">⚠️ „${escHtml(v)}“ v seznamu druhů není – takhle by se neuložilo.</span>`
+    + (r.navrhy.length ? `<div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="color:#a8aec8">Nejbližší:</span>${r.navrhy.map(z => `<button type="button" class="ek-druh-navrh" onclick="eanKartaDruhVyber(this.dataset.n)" data-n="${escHtml(z.nazev)}" style="background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.4);color:var(--income);border-radius:12px;padding:4px 11px;font-size:.78rem;font-weight:600;cursor:pointer">${escHtml(z.nazev)}</button>`).join('')}</div>`
+      : `<div style="color:#a8aec8;margin-top:3px">Zkus jedno obecné slovo, nebo pole nech prázdné – druh pak doplní AI podle názvu.</div>`);
+  return false;
+}
+function eanKartaDruhVyber(n) { const el = document.getElementById('ek_obecny'); if (el) { el.value = n || ''; eanKartaDruhKontrola(); } const ch = document.getElementById('ek_chyba'); if (ch) ch.textContent = ''; }
+if (typeof window !== 'undefined') Object.assign(window, { eanDruhNorm, eanDruhNavrhy, eanKartaDruhKontrola, eanKartaDruhVyber });
 async function eanKartaUloz(ean) {
   const g = id => ((document.getElementById(id) || {}).value || '').trim();
   const nazev = g('ek_nazev'), chyba = document.getElementById('ek_chyba'), bt = document.getElementById('ek_ulozit');
   if (nazev.length < 2) { if (chyba) chyba.textContent = 'Napiš název výrobku.'; return; }
+  //  v12.54: druh mimo seznam by server zahodil → neukládat potichu, nabídnout nejbližší
+  if (!eanKartaDruhKontrola()) { if (chyba) chyba.textContent = 'Druh není ze seznamu – vyber některý z nabídnutých, nebo pole Druh vymaž.'; return; }
   if (bt) { bt.disabled = true; bt.textContent = '⏳ Ukládám…'; }
   try {
     await eanKartaUlozData(ean, { nazev, znacka: g('ek_znacka'), mnozstvi: g('ek_mn'), obecny: g('ek_obecny') });
