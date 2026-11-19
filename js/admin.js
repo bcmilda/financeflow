@@ -1,4 +1,4 @@
-// FinanceFlow · v12.52 · admin.js · 2026-11-15
+// FinanceFlow · v12.53 · admin.js · 2026-11-15
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,21 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.53',
+    datum: '2026-11-15',
+    zmeny: [
+      "📷 SKENER ČÁROVÝCH KÓDŮ (Milan: máslo ve fólii – „bílá obrazovka, občas prosvítá kód, nepomůže přiblížení ani ztmavení; z fotky nic; ruční zadání nelze“) · cesta: editor účtenky → 📷 u položky, Mapa položek → 📷.",
+      "🎥 Kamera: na telefonu s víc objektivy se mohl otevřít širokoúhlý objektiv bez ostření (zblízka jen rozmazaná bílá plocha). Skener si teď vybere zadní kameru, která umí průběžně ostřit, volbu si pamatuje a tlačítkem 🔄 Kamera jde přepnout. Obraz 1920×1080 (dřív 1280).",
+      "🔍 Vzdálenost: telefon neostří blíž než asi 10 cm. Skener začíná na 2× přiblížení, takže ho držíš 15–20 cm od obalu (ostré, bez odlesku). Klepnutí do obrazu znovu zaostří. Po 9 s bez úspěchu poradí, co zkusit.",
+      "✨ Čtení: každou vteřinu se navíc zkusí zvýrazněný výřez rámečku – červený kanál (modré čáry) a místní kontrast proti odlesku na fólii – a druhá čtečka (ZXing) vedle vestavěné. Na simulaci kód s odleskem 80–90 % čistý přečíst nejde, zvýrazněný ano.",
+      "🖼️ Fotka: stejné zvýraznění a obě čtečky. Když čáry přečíst nejdou (rozmazaná fotka), ukáže se fotka (jde přiblížit prsty) a výzva opsat číslo pod čarami.",
+      "⌨️ RUČNÍ ZADÁNÍ: pole „Číslo pod čarami“ + Použít. Kontrolní číslice ohlídá překlep; funguje i s mezerami a pro krátké kódy (8 číslic).",
+      "ℹ️ Milanova fotka másla: čáry jsou na ní rozmazané (telefon byl moc blízko), nepřečetla je žádná čtečka ani po úpravách; číslo 8594000785057 pod nimi čitelné je → jde zadat ručně.",
+      "🚀 Nasazení: jen GitHub.",
+      "🧪 tools/smoke_v1253.js (16) – na v12.52 padá. Živou kameru nejde otestovat mimo telefon – ověřeno zvýraznění (i proti dekodéru), výběr kamery, ruční zadání a okno skeneru v Chromiu.",
+    ],
+  },
   {
     verze: 'v12.52',
     datum: '2026-11-15',
