@@ -66,7 +66,7 @@
           //   S28 (oprava 2): prvni trial jen SPOLU se zaznamem trialsUsed/{e-mail} ve stejnem zapisu
           //   (premium.js startTrial – jeden update); driv slo trial zapsat z konzole bez nej.
           //   zapisuje jen admin a worker (Stripe, Database Secret pravidla obchazi).
-          ".write": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1' || (auth.uid === $uid && newData.exists() && (newData.child('type').val() === 'free' || newData.child('type').val() === 'trial') && (!newData.child('premiumUntil').exists() || newData.child('premiumUntil').val() <= now) && (data.child('trialUsed').val() !== true || newData.child('trialUsed').val() === true) && (newData.child('type').val() !== 'trial' || (newData.child('trialUsed').val() === true && newData.child('trialUntil').isNumber() && newData.child('trialUntil').val() <= now + 2764800000 && ((data.child('trialUsed').val() === true && newData.child('trialUntil').val() === data.child('trialUntil').val()) || (data.child('trialUsed').val() !== true && !root.child('deletedAccounts').child($uid).exists() && (auth.token.email == null || newData.parent().parent().parent().child('trialsUsed').child(auth.token.email.toLowerCase().replace('.', '_')).child('uid').val() === auth.uid))))))",
+          ".write": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1' || (auth.uid === $uid && newData.exists() && (newData.child('type').val() === 'free' || newData.child('type').val() === 'trial') && (!newData.child('premiumUntil').exists() || newData.child('premiumUntil').val() <= now) && (data.child('trialUsed').val() !== true || newData.child('trialUsed').val() === true) && (newData.child('type').val() !== 'trial' || (newData.child('trialUsed').val() === true && newData.child('trialUntil').isNumber() && newData.child('trialUntil').val() <= now + 2764800000 && ((data.child('trialUsed').val() === true && newData.child('trialUntil').val() === data.child('trialUntil').val()) || (data.child('trialUsed').val() !== true && !root.child('deletedAccounts').child($uid).exists() && (auth.token.email == null || auth.token.email_verified === true && newData.parent().parent().parent().child('trialsUsed').child(auth.token.email.toLowerCase().replace('.', '_')).child('uid').val() === auth.uid))))))",
           "type": {
             ".validate": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1' || newData.val() === 'trial' || newData.val() === 'free'"
           },
@@ -119,7 +119,9 @@
         //   (pravidlo shared/.read si ji overuje pres root.child), zapisovat smi
         //   jen vlastnik – diky tomu me nikdo nemuze do skupiny vtahnout bez me.
         "householdId": {
-          ".read": "auth != null",
+          // S29 (v12.61, B8): kod domacnosti cetl kazdy prihlaseny → kdo znal uid clena, mohl se pridat do otevrene
+          //   domacnosti. Appka cte vzdy jen vlastni kod.
+          ".read": "auth.uid === $uid || auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
           ".write": "auth.uid === $uid",
           ".validate": "!newData.exists() || (newData.isString() && newData.val().length > 8 && newData.val().length < 64)"
         },
@@ -196,7 +198,9 @@
     "affiliate": {
       ".read": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
       "$affId": {
-        ".write": "auth != null && !data.exists()"
+        ".write": "auth != null && !data.exists()",
+        // S29 (v12.61, B9): jen par jednoduchych poli s omezenou delkou (dřív cokoli libovolne velke)
+        "$f": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 500)" }
       }
     },
     // S28 (oprava 2): citac AI (worker pres Database Secret). Uzivatel jen cte svuj, nesmi ho zmenit ani smazat.
@@ -405,7 +409,8 @@
     "catalog": {
       ".read": "auth != null",
       "$item": {
-        ".write": "auth != null && newData.exists()",
+        // S29 (v12.61, B9): appka zapisuje jen catalog/items a catalog/prices; jiny klic byl otevreny pro spam
+        ".write": false,
         ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 60"
       },
       "prices": {
@@ -432,7 +437,7 @@
           "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 60" },
           "latestPrice": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() < 100000" },
           "latestDate": { ".validate": "newData.isString() && newData.val().matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)" },
-          "latestStore": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "latestStore": { ".validate": "newData.isString() && newData.val().length <= 60 && !newData.val().contains('<') && !newData.val().contains('>')" },
           "$other": { ".validate": false }
         }
       }
@@ -440,29 +445,45 @@
     // S28 (audit bod 17): kod smi zalozit kdokoli (na sve uid), menit a mazat jen jeho vlastnik.
     //   Driv slo cizi kod prepsat na sebe nebo smazat cely uzel.
     "referrals": {
-      ".read": "auth != null",
+      // S29 (v12.61, B7): cely seznam kodu (s uid) cetl kazdy prihlaseny. Nove jen admin; jednotlivy kod dal kazdy.
+      ".read": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
       "$refCode": {
-        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || data.child('uid').val() === auth.uid)",
-        // S28 (kontrola zaplaty): vlastnik se nemeni; ciziho kodu se smi dotknout jen pocitadlo kliku
-        //   a vlastni konverze (share.js checkIncomingRef, zadani kodu, potvrzeni aktivity).
-        ".validate": "newData.hasChildren(['uid','createdAt']) && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && newData.child('uid').val() === data.child('uid').val()))",
+        ".read": "auth != null",
+        // S29 (v12.61, B10): majitel smel kod po zalozeni prepsat cely – vcetne konverzi, tedy si pripsat libovolne
+        //   body. Nove ho jen zalozi; dal se meni jen pocitadlo kliku a konverze podle pravidel nize. Admin smi vse.
+        ".write": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1' || (auth != null && !data.exists() && newData.child('uid').val() === auth.uid)",
+        // S28 (kontrola zaplaty): vlastnik se nemeni
+        ".validate": "newData.hasChildren(['uid','createdAt']) && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && newData.child('uid').val() === data.child('uid').val()) || auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1')",
         "clicks": {
           ".write": "auth != null && data.parent().exists() && newData.exists()",
-          // S28 (oprava 2): jen +1 (share.js zapisuje increment(1); driv zapisoval svuj vlastni pocet + 1)
+          // S28 (oprava 2): jen +1
           ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
         },
         "conversions": {
           "$cuid": {
-            ".write": "auth != null && $cuid === auth.uid && newData.exists() && data.parent().parent().exists() && data.parent().parent().child('uid').val() !== auth.uid"
+            // S29 (v12.61, B10): konverzi zapisuje pozvany sam za sebe (ne majitel kodu), jen s overenym e-mailem.
+            //   Vznikne jako nepotvrzena za 50 bodu; potvrdit ji smi az 14 dni po vzniku (cas hlida server).
+            //   Konverze z doby pred v12.61 (bez addedTs) jde potvrdit jako driv.
+            ".write": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1' || (auth != null && $cuid === auth.uid && newData.exists() && data.parent().parent().exists() && data.parent().parent().child('uid').val() !== auth.uid && ((!data.exists() && auth.token.email_verified === true) || (data.exists() && data.child('confirmed').val() !== true && newData.child('confirmed').val() === true && ((data.child('addedTs').isNumber() && now >= data.child('addedTs').val() + 1209600000) || (!data.child('addedTs').exists() && data.child('addedAt').isString() && data.child('addedAt').val() < '2026-11-18')))))",
+            ".validate": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1' || (newData.hasChildren(['points','type','confirmed']) && newData.child('points').val() === 50 && (newData.child('type').val() === 'signup' || newData.child('type').val() === 'code') && newData.child('confirmed').isBoolean() && (data.exists() || (newData.child('confirmed').val() === false && newData.child('addedTs').isNumber() && newData.child('addedTs').val() <= now && newData.child('addedTs').val() >= now - 300000)) && (!data.exists() || (newData.child('points').val() === data.child('points').val() && newData.child('type').val() === data.child('type').val() && newData.child('addedTs').val() === data.child('addedTs').val() && newData.child('addedAt').val() === data.child('addedAt').val())))",
+            "addedAt": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "confirmedAt": { ".validate": "newData.isString() && newData.val().length <= 40" }
           }
         }
       }
+    },
+    // S29 (v12.61, B10): uplatnene body za doporuceni. Zapisuje jen worker (/redeem-points), uzivatel jen cte svoje.
+    "referralRedeemed": {
+      ".read": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
+      "$uid": { ".read": "auth.uid === $uid || auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'", ".write": false }
     },
     "referral_clicks": {
       ".read": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
       // S28 (audit bod 17): jen pridat novy zaznam
       "$click": {
-        ".write": "auth != null && !data.exists()"
+        ".write": "auth != null && !data.exists()",
+        // S29 (v12.61, B9)
+        "$f": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 500)" }
       }
     },
     "keyword_overrides": {
@@ -506,7 +527,10 @@
       ".read": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
       "$entry": {
         ".write": "auth != null && !data.exists()",
-        ".validate": "newData.hasChildren(['email','message','date'])"
+        ".validate": "newData.hasChildren(['email','message','date'])",
+        // S29 (v12.61, B9): zprava do 5 000 znaku, ostatni pole jednoducha do 500 znaku
+        "message": { ".validate": "newData.isString() && newData.val().length <= 5000" },
+        "$f": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 500)" }
       }
     },
     "welcomeMessage": {

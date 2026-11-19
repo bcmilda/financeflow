@@ -1,4 +1,4 @@
-// FinanceFlow · v12.60 · admin.js · 2026-11-17
+// FinanceFlow · v12.61 · admin.js · 2026-11-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,19 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.61',
+    datum: '2026-11-17',
+    zmeny: [
+      "🛡️ BEZPEČNOSTNÍ OPRAVY 2 (kontrola S29, body B6–B10). Nasazení: pravidla Firebase → worker → GitHub.",
+      "🎁 B10 Body za doporučení · cesta: Sdílení → Doporuč a získej Premium → 💎 Aktivovat Premium. Body si dřív šlo připsat přímo z konzole prohlížeče (vlastní konverze, libovolný počet bodů, okamžité potvrzení) a žádost o Premium šla adminovi s číslem, které si uživatel mohl napsat sám. Nově: konverzi zapisuje jen pozvaný, vždy za 50 bodů, jen s ověřeným e-mailem; potvrdit ji jde nejdřív 14 dní po vzniku (čas hlídá server). Body počítá worker a Premium prodlouží hned sám – bez ruční aktivace adminem. Admin dostane do podpory záznam pro přehled. Dřívější ruční uplatnění se započítají, aby šly body použít jen jednou.",
+      "✉️ B6 Trial jen s ověřeným e-mailem – kontroluje to nově i databáze, ne jen appka. Týká se jakékoli adresy (Seznam, Gmail…), nejen Google účtu. Účet bez e-mailu beze změny (AI má s limity Free).",
+      "🏠 B8 Domácnost: kód domácnosti už nepřečte cizí uživatel, jen jeho majitel. Vstup přes pozvánku funguje dál.",
+      "🔒 B7 Seznam všech kódů doporučení (s uid uživatelů) už nejde vypsat, jednotlivý kód ano.",
+      "🧱 B9 Zápisy: podpora (zpráva do 5 000 znaků), affiliate a kliky na doporučení jen jednoduchá pole do 500 znaků; v katalogu jen položky a ceny, obchod u „naposledy viděno“ bez značek HTML a vypisovaný ošetřeně.",
+      "🧪 Testy: smoke_v1261.js (20 kontrol), test_pravidla_firebase.js rozšířen o 33 případů (154 ✓, na pravidlech v12.60 21 ✗). Celkem 239 testů bez chyby."
+    ]
+  },
   {
     verze: 'v12.60',
     datum: '2026-11-17',

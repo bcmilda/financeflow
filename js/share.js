@@ -1,4 +1,4 @@
-// FinanceFlow · v12.37 · share.js · 2026-11-06
+// FinanceFlow · v12.61 · share.js · 2026-11-17
 // ══════════════════════════════════════════════════════
 //  SDÍLENÍ & REFERRAL SYSTÉM – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -17,7 +17,25 @@ const SHARE_REWARDS = {
 
 // Kolik bodů = 1 měsíc Premium zdarma (Session 11)
 // ⚙️ ZMĚNA POMĚRU: stačí upravit toto jediné číslo.
-const POINTS_PER_PREMIUM_MONTH = 500;
+const POINTS_PER_PREMIUM_MONTH = 500;   // musí sedět s REF_BODY_ZA_MESIC ve workeru
+
+// ══════════════════════════════════════════════════════
+//  S29 (v12.61, bezpečnostní kontrola B10): BODY ZA DOPORUČENÍ
+//  Body = potvrzené konverze (referrals/{kód}/conversions, potvrzení hlídají pravidla) − uplatněné body
+//  (referralRedeemed/{uid}, zapisuje jen worker). Číslo users/{uid}/referral/earned si uživatel smí přepsat,
+//  proto je už jen mezipaměť pro zobrazení – o Premium rozhoduje worker (/redeem-points) stejným výpočtem.
+// ══════════════════════════════════════════════════════
+function refBody(conversions, redeemed) {
+  const cv = (conversions && typeof conversions === 'object') ? Object.values(conversions) : [];
+  const ziskano = cv.reduce((a, c) => a + ((c && c.confirmed === true && Number(c.points) > 0) ? Number(c.points) : 0), 0);
+  const uplatneno = Object.values(redeemed || {}).reduce((a, r) => a + ((r && Number(r.points) > 0) ? Number(r.points) : 0), 0);
+  return { earned: Math.max(0, ziskano - uplatneno), conversions: cv.filter(c => c && c.confirmed === true).length, ziskano, uplatneno };
+}
+async function refNactiBody(code, uid) {
+  const [c, r] = await Promise.all([_get(_ref(_db, `referrals/${code}/conversions`)), _get(_ref(_db, `referralRedeemed/${uid}`)).catch(() => null)]);
+  return refBody(c && c.exists() ? c.val() : null, r && r.exists() ? r.val() : null);
+}
+window.refBody = refBody;
 
 let _myRefCode = null;
 let _refStats = { clicks: 0, conversions: 0, earned: 0, referrals: [] };
@@ -67,12 +85,9 @@ async function initReferral() {
   // zapisovat nesmí – proto si je majitel kódu přepočítá a uloží sám.
   if (_myRefCode && window._db) {
     try {
-      const convSnap = await _get(_ref(_db, `referrals/${_myRefCode}/conversions`));
-      if (convSnap.exists()) {
-        const conv = convSnap.val() || {};
-        const cv = Object.values(conv);
-        const totalEarned = cv.reduce((a,c)=>a+((c&&c.confirmed!==false&&c.points)||0),0);
-        const convCount = cv.filter(c=>c&&c.confirmed!==false).length;
+      {
+        const B = await refNactiBody(_myRefCode, uid);
+        const totalEarned = B.earned, convCount = B.conversions;
         if (totalEarned !== _refStats.earned || convCount !== _refStats.conversions) {
           _refStats.earned = totalEarned;
           _refStats.conversions = convCount;
@@ -149,7 +164,7 @@ async function checkIncomingRef() {
           const convRef = _ref(_db, `referrals/${ref}/conversions/${_myUid}`);
           const existing = await _get(convRef);
           if (!existing.exists()) {
-            await _set(convRef, { points: SHARE_REWARDS.signup, type: 'signup', confirmed: false, addedAt: new Date().toISOString() });
+            await _set(convRef, { points: SHARE_REWARDS.signup, type: 'signup', confirmed: false, addedAt: new Date().toISOString(), addedTs: (window._serverTime ? window._serverTime() : Date.now()) });   // v12.61: čas vzniku hlídá server
           }
           // S14: uloz referredBy (1x) – at to mame i v profilu a jde potvrdit aktivitou
           try {
@@ -197,11 +212,8 @@ async function adminCreditReferralSelf(points){
   try {
     const key = 'manual_' + Date.now();
     await _set(_ref(_db, `referrals/${_myRefCode}/conversions/${key}`), { points: pts, type:'manual', confirmed: true, addedAt: new Date().toISOString() });
-    const convSnap = await _get(_ref(_db, `referrals/${_myRefCode}/conversions`));
-    const conv = convSnap.exists() ? (convSnap.val()||{}) : {};
-    const cv = Object.values(conv);
-    const totalEarned = cv.reduce((a,c)=>a+((c&&c.confirmed!==false&&c.points)||0),0);
-    const cCount = cv.filter(c=>c&&c.confirmed!==false).length;
+    const B = await refNactiBody(_myRefCode, myUid);
+    const totalEarned = B.earned, cCount = B.conversions;
     await _update(_ref(_db, `users/${myUid}/referral`), { earned: totalEarned, conversions: cCount });
     _refStats.earned = totalEarned; _refStats.conversions = cCount;
     if(typeof showToast==='function') showToast('✅ Připsáno '+pts+' bodů (celkem '+totalEarned+')');
@@ -227,7 +239,9 @@ async function confirmReferralIfEligible(){
     if(!snap.exists()) return;
     const conv = snap.val();
     if(conv && conv.confirmed) return;
-    if(referralEligible()){
+    //  v12.61: pravidla pustí potvrzení až 14 dní po vzniku konverze (addedTs); starší konverze bez addedTs jako dřív
+    const lze = (conv && typeof conv.addedTs === 'number') ? (Date.now() >= conv.addedTs + REFERRAL_MIN_DAYS * 86400000) : referralEligible();
+    if(lze){
       await _update(convRef, { confirmed: true, confirmedAt: new Date().toISOString() });
     }
   } catch(e){ console.warn('confirmReferral:', e); }
@@ -286,7 +300,7 @@ async function submitReferralCode(rawCode){
     const convRef = _ref(_db, `referrals/${code}/conversions/${myUid}`);
     const ex = await _get(convRef);
     if(!ex.exists()){
-      await _set(convRef, { points: SHARE_REWARDS.signup, type:'code', confirmed:false, addedAt: new Date().toISOString() });
+      await _set(convRef, { points: SHARE_REWARDS.signup, type:'code', confirmed:false, addedAt: new Date().toISOString(), addedTs: (window._serverTime ? window._serverTime() : Date.now()) });   // v12.61
     }
     if(typeof confirmReferralIfEligible==='function') await confirmReferralIfEligible();
     if(typeof showToast==='function') showToast('✅ Referral kód uložen. Body se pozvateli připíšou po 2 týdnech používání (nebo 7 dnech aktivity + 5 transakcích).');
@@ -691,9 +705,9 @@ async function loadRefStats() {
       // S14: conversions je nyni ledger (objekt referrals/{code}/conversions/{uid}).
       // Drive to byl skalar (pocet) – odtud „[object Object]". Spocitej POTVRZENE.
       if (g.conversions && typeof g.conversions === 'object') {
-        const _cv = Object.values(g.conversions);
-        _refStats.conversions = _cv.filter(c => c && c.confirmed !== false).length;
-        _refStats.earned = _cv.reduce((a,c) => a + ((c && c.confirmed !== false && c.points) || 0), 0);
+        const B = await refNactiBody(_myRefCode, window._currentUser.uid);
+        _refStats.conversions = B.conversions;
+        _refStats.earned = B.earned;
       } else {
         _refStats.conversions = g.conversions || _refStats.conversions;
       }
@@ -832,37 +846,31 @@ async function renderShareSection() {
 //  - Vytvoří požadavek do /support → admin aktivuje Premium ručně
 //    (activatePremiumManually). Klient si Premium NEpřiděluje sám.
 // ══════════════════════════════════════════════════════
+//  v12.61 (B10): Premium za body aktivuje worker – sám spočítá body z potvrzených konverzí a uplatněných bodů.
+//  Dřív šla adminovi žádost s číslem, které si uživatel mohl přepsat, a body se odečítaly v prohlížeči.
 async function redeemPointsForPremium() {
   if (!window._currentUser || _isLocalMode) { showShareToast('⚠️ Přihlas se přes Google'); return; }
   const earned = _refStats.earned || 0;
   const months = Math.floor(earned / POINTS_PER_PREMIUM_MONTH);
   if (months < 1) { showShareToast('Zatím nemáš dost bodů'); return; }
-
-  const spent     = months * POINTS_PER_PREMIUM_MONTH; // uplatněné body
-  const remaining = earned - spent;                    // zbytek se přenese
-
-  const ok = confirm(`Aktivovat Premium na ${months} ${months===1?'měsíc':'měsíce/měsíců'} za ${spent} bodů?\n\nZbyde ti ${remaining} bodů. Požadavek odešleme a Premium ti aktivujeme.`);
-  if (!ok) return;
-
+  const spent = months * POINTS_PER_PREMIUM_MONTH;
+  if (!confirm(`Aktivovat Premium na ${months} ${months===1?'měsíc':(months<5?'měsíce':'měsíců')} za ${spent} bodů?\n\nPremium se prodlouží hned a zbytek bodů ti zůstane.`)) return;
   try {
-    const uid = window._currentUser.uid;
-    const email = window._currentUser.email || window._userProfile?.email || '';
-    // 1) Požadavek pro admina
-    await _set(_ref(_db, `support/redeem_${uid}_${Date.now()}`), {
-      type: 'points_redeem',
-      uid,
-      email: email || 'neuvedeno',
-      message: `Žádost o aktivaci Premium na ${months} měsíc(ů) za ${spent} bodů (uplatnění referral bodů)`,
-      points: spent,
-      months,
-      date: new Date().toISOString(),
-    });
-    // 2) Odečti uplatněné body (zbytek zůstává)
-    await _update(_ref(_db, `users/${uid}/referral`), { earned: remaining });
-    _refStats.earned = remaining;
-
-    showShareToast(`✅ Odesláno – Premium na ${months} měs. brzy aktivujeme · zbývá ${remaining} b.`);
-    // 3) Překresli sekci (aktualizuje stav bodů a počítadlo)
+    const token = await window._currentUser.getIdToken();
+    const r = await fetch((typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://misty-limit-0523.bc-milda.workers.dev') + '/redeem-points',
+      { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: '{}' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) {
+      showShareToast('⚠️ ' + (d.error || 'Něco se pokazilo, zkus to znovu'));
+      //  server zná skutečný stav (i dřív uplatněné body) → zobrazit jeho číslo
+      if (typeof d.zbyva === 'number') { _refStats.earned = d.zbyva; if (typeof renderShareSection === 'function') renderShareSection(); }
+      return;
+    }
+    _refStats.earned = Math.max(0, d.zbyva || 0);
+    try { await _update(_ref(_db, `users/${window._currentUser.uid}/referral`), { earned: _refStats.earned }); } catch (e) {}
+    const doKdy = new Date(d.premiumUntil);
+    showShareToast(`✅ Premium aktivní do ${doKdy.getDate()}. ${doKdy.getMonth() + 1}. ${doKdy.getFullYear()} · zbývá ${_refStats.earned} b.`);
+    if (typeof loadPremiumStatus === 'function') { try { await loadPremiumStatus(window._currentUser.uid); } catch (e) {} }
     if (typeof renderShareSection === 'function') renderShareSection();
   } catch (e) {
     console.log('redeem error:', e);
