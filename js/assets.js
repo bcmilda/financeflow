@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.50 · assets.js · 2026-11-14
+//  FinanceFlow · v12.52 · assets.js · 2026-11-15
 // ══════════════════════════════════════════════════════
 //  FINANČNÍ AKTIVA – FinanceFlow v6.50
 //  Správa majetku: nemovitosti, investice, vozidla, vlastní
@@ -656,7 +656,7 @@ function drawAssetValChart(canvasId, assetId){
     };
     canvas.onmouseleave=function(){ draw(); };
     if(!canvas._touchBound){
-      canvas._touchBound=true; canvas.style.touchAction='pan-y';
+      canvas._touchBound=true; canvas.style.touchAction='pan-x pan-y pinch-zoom';
       const fire=(ev)=>{const t=ev.touches&&ev.touches[0]; if(t&&typeof canvas.onmousemove==='function') canvas.onmousemove({clientX:t.clientX,clientY:t.clientY});};
       canvas.addEventListener('touchstart',fire,{passive:true});
       canvas.addEventListener('touchmove',fire,{passive:true});

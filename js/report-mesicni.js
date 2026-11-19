@@ -1,4 +1,4 @@
-// FinanceFlow · v12.51 · report-mesicni.js · 2026-11-14
+// FinanceFlow · v12.52 · report-mesicni.js · 2026-11-15
 // ══════════════════════════════════════════════════════
 //  S24 (v11.27, TODO-317 F2, Milan): MĚSÍČNÍ REPORT NA SKUTEČNÝCH DATECH
 //  cesta: Report (🗂️) → „📄 Měsíční report"   (matice kategorií = druhá záložka)
@@ -590,27 +590,34 @@ function _rpNakupyHTML(u, str) {
 //  Data z Deníku (denikPredikceTabulka): predikce ze snímku, skutečnost živě.
 function _rpProPredikce(rd, str) {
   const T = rd.pred; if (!T || T.prazdna) return '';
-  const sbal = (S2, max) => {
-    if (S2.radky.length <= max) return S2.radky;
-    const z = S2.radky.slice(max - 1), o = { nazev: `Ostatní (${z.length} kategorií)`, ikona: '', pred: z.reduce((a, x) => a + x.pred, 0), skut: z.reduce((a, x) => a + x.skut, 0) };
-    o.rozdil = o.skut - o.pred; return S2.radky.slice(0, max - 1).concat([o]);
+  //  v12.52: i s podkategoriemi (↳). Aby se strana vešla, má tabulka výdajů nejvýš ~30 řádků: podkategorie
+  //  se ukazují od největších kategorií, dokud je místo; zbytek kategorií se sbalí do „Ostatní“.
+  const rozloz = (S2, maxKat, maxRadku) => {
+    let kat = S2.radky;
+    if (kat.length > maxKat) {
+      const z = kat.slice(maxKat - 1), o = { nazev: `Ostatní (${z.length} kategorií)`, pred: z.reduce((a, x) => a + x.pred, 0), skut: z.reduce((a, x) => a + x.skut, 0), pod: [] };
+      o.rozdil = o.skut - o.pred; kat = kat.slice(0, maxKat - 1).concat([o]);
+    }
+    let volno = maxRadku - kat.length; const out = [];
+    kat.forEach(x => { out.push([x, false]); const p = (x.pod || []).filter(q => q.nazev); if (p.length && p.length <= volno) { p.forEach(q => out.push([q, true])); volno -= p.length; } });
+    return out;
   };
-  const tr = (x, vydaj, sum) => { const maPct = x.pred > 0 && Math.abs(x.rozdil / x.pred) >= 0.05, dobre = vydaj ? x.rozdil <= 0 : x.rozdil >= 0;
+  const tr = (x, vydaj, sum, pod) => { const maPct = x.pred > 0 && Math.abs(x.rozdil / x.pred) >= 0.05, dobre = vydaj ? x.rozdil <= 0 : x.rozdil >= 0;
     const tr2 = !x.pred || !x.rozdil ? 'faint' : Math.abs(x.rozdil / x.pred) < 0.05 ? 'faint' : dobre ? 'up' : 'down';
-    return `<tr${sum ? ' class="sum"' : ''}><td class="t">${sum ? x.nazev : _rpE(x.nazev)}</td><td class="faint">${x.pred ? _rpKc(x.pred) : '–'}</td><td><b>${x.skut ? _rpKc(x.skut) : '–'}</b></td>
+    return `<tr${sum ? ' class="sum"' : ''}${pod ? ' style="font-size:7.8pt"' : ''}><td class="t${pod ? ' faint' : ''}"${pod ? ' style="padding-left:4mm"' : ''}>${sum ? x.nazev : (pod ? '↳ ' : '') + _rpE(x.nazev)}</td><td class="faint">${x.pred ? _rpKc(x.pred) : '–'}</td><td>${pod ? '' : '<b>'}${x.skut ? _rpKc(x.skut) : '–'}${pod ? '' : '</b>'}</td>
       <td class="${tr2}">${x.pred ? (x.rozdil > 0 ? '+' : x.rozdil < 0 ? '−' : '') + _rpKc(Math.abs(x.rozdil)) : '–'}</td><td class="${tr2}">${maPct ? (x.rozdil > 0 ? '+' : '−') + Math.min(999, Math.abs(Math.round(x.rozdil / x.pred * 100))) + ' %' : x.pred ? '≈' : '–'}</td></tr>`; };
-  const tab = (S2, vydaj, max) => `<table><tr><th class="t">Kategorie</th><th>Predikce</th><th>Skutečnost</th><th>Rozdíl</th><th>%</th></tr>
-    ${sbal(S2, max).map(x => tr(x, vydaj)).join('')}${tr({ nazev: 'Celkem', pred: S2.pred, skut: S2.skut, rozdil: S2.rozdil }, vydaj, true)}</table>`;
+  const tab = (S2, vydaj, maxKat, maxRadku) => `<table><tr><th class="t">Kategorie</th><th>Predikce</th><th>Skutečnost</th><th>Rozdíl</th><th>%</th></tr>
+    ${rozloz(S2, maxKat, maxRadku).map(([x, pod]) => tr(x, vydaj, false, pod)).join('')}${tr({ nazev: 'Celkem', pred: S2.pred, skut: S2.skut, rozdil: S2.rozdil }, vydaj, true)}</table>`;
   const v = T.vydaje, pct = v.pred ? Math.round(v.rozdil / v.pred * 100) : 0;
   const nadpis = !v.pred ? 'Predikce a skutečnost' : Math.abs(pct) < 5 ? `Výdaje vyšly podle predikce: ${_rpKc(v.skut)} proti ${_rpKc(v.pred)}`
     : `Výdaje ${_rpKc(v.skut)} – o ${Math.min(999, Math.abs(pct))} % ${pct > 0 ? 'víc' : 'míň'}, než čekala predikce (${_rpKc(v.pred)})`;
-  const zdroj = T.zdroj === 'snimek' ? `predikce zapsaná do Deníku ${new Date(T.kdy).toLocaleDateString('cs-CZ')}${T.pozde ? ' (později než 5. den měsíce)' : ''}` : 'predikce dopočtená zpětně z transakcí před tímto měsícem';
+  const zdroj = typeof denikPredZdrojText === 'function' ? _rpE(denikPredZdrojText(T)) : '';
   return `<section class="page dense" aria-label="Premium strana ${str}">${_rpTop(rd, `${RP_MES[rd.m]} ${rd.y} · predikce a skutečnost`, true)}
-  <div class="c12 sec"><h2>${nadpis}</h2><div class="sub">Tabulka · výdaje po kategoriích · ${zdroj}</div>${tab(v, true, 18)}</div>
-  ${T.prijmy.radky.length ? `<div class="c12 sec"><h2>Příjmy: ${_rpKc(T.prijmy.skut)} proti očekávaným ${_rpKc(T.prijmy.pred)}</h2><div class="sub">Tabulka · příjmy po kategoriích</div>${tab(T.prijmy, false, 7)}</div>` : ''}
+  <div class="c12 sec"><h2>${nadpis}</h2><div class="sub">Tabulka · výdaje po kategoriích a podkategoriích</div>${tab(v, true, 16, 30)}</div>
+  ${T.prijmy.radky.length ? `<div class="c12 sec"><h2>Příjmy: ${_rpKc(T.prijmy.skut)} proti očekávaným ${_rpKc(T.prijmy.pred)}</h2><div class="sub">Tabulka · příjmy po kategoriích a podkategoriích</div>${tab(T.prijmy, false, 6, 10)}</div>` : ''}
   <div class="c12 sec"><div class="sub" style="margin:0">Saldo: predikce <b>${(T.saldoPred < 0 ? '−' : '') + _rpKc(Math.abs(T.saldoPred))}</b> · skutečnost <b class="${T.saldoSkut >= T.saldoPred ? 'up' : 'down'}">${(T.saldoSkut < 0 ? '−' : '') + _rpKc(Math.abs(T.saldoSkut))}</b>.
-    Predikce = průměr kategorie za posledních až 12 měsíců × sezónnost. Skutečnost se počítá živě${T.bezi ? ' – měsíc ještě běží' : ''}; po doplnění transakcí se strana přepočítá.</div></div>
-  <div class="foot"><span>Predikce ze začátku měsíce je uložená v Deníku.</span><span>${str} / ${rd._stran}</span></div></section>`;
+    ${zdroj}. Skutečnost se počítá živě${T.bezi ? ' – měsíc ještě běží' : ''}.</div></div>
+  <div class="foot"><span>Stejná tabulka je v Deníku.</span><span>${str} / ${rd._stran}</span></div></section>`;
 }
 function _rpPro4(rd) {
   const f = rd.fc, rec = [];

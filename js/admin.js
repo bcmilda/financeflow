@@ -1,4 +1,4 @@
-// FinanceFlow · v12.51 · admin.js · 2026-11-14
+// FinanceFlow · v12.52 · admin.js · 2026-11-15
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -13,9 +13,9 @@ function checkAdminNav() {
   const admin = isAdmin();
   const navItem = document.getElementById('adminNavItem');
   if(navItem) navItem.style.display = admin ? 'block' : 'none';
-  // S16 (TODO-174): Deník – predikce vs. skutečnost, zatím jen admin
+  // S16 (TODO-174): Deník – predikce vs. skutečnost · v12.52 (Milan: „Deník není jen pro admina, ale pro všechny“)
   const denikNav = document.getElementById('denikNavItem');
-  if(denikNav) denikNav.style.display = admin ? 'block' : 'none';
+  if(denikNav) denikNav.style.display = 'block';
   // S12.1q: Import z banky (SMS/push parsing) je BETA – zatím jen admin
   const smsNav = document.getElementById('smsImportNavItem');
   if(smsNav) smsNav.style.display = admin ? 'block' : 'none';
@@ -636,6 +636,20 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.52',
+    datum: '2026-11-15',
+    zmeny: [
+      "📋 PREDIKCE × SKUTEČNOST SE PŘEPOČÍTÁVÁ ŽIVĚ (Milan: „zmrazení na začátku měsíce může být problém, pokud budu zpětně doplňovat data“) · cesta: Analýzy → 📖 Deník a 🗂️ Report → strana Predikce a skutečnost. Predikce měsíce se počítá vždy jen z transakcí PŘED ním (stejně jako stránka Predikce) – zpětně doplněná data se promítnou, transakce z tohoto měsíce ji neovlivní. Snímek ze začátku měsíce zůstává jako poznámka („na začátku měsíce appka čekala výdaje …“).",
+      "↳ PODKATEGORIE v tabulce Predikce × skutečnost (jako tabulka na stránce Predikce: Výplata → ↳ Základní plat, Ostatní příjmy → ↳ Příspěvek na cestu…). V Reportu nejvýš 30 řádků výdajů – podkategorie od největších kategorií, dokud se vejdou.",
+      "📖 DENÍK PRO VŠECHNY (Milan: „není jen pro admina“) · menu Analýzy → 📖 Deník je vidět všem uživatelům.",
+      "🐛 DENÍK → „Kde jsi na cestě: Životní styl spotřebuje 0 % příjmu“ (Milan: „to bude chyba“) – byla. Částky v appce jsou kladné i u výdajů (směr určuje typ transakce), ale tady se dělilo podle znaménka → všechny výdaje se přičetly k příjmům, výdaje vyšly 0 a poměr 0 %. Teď stejné součty jako všude jinde (bez přesunů, vyrovnání, rodičů rozdělených plateb, v Kč) a bez běžícího měsíce.",
+      "📈 GRAFY (Milan: „nejde přiblížit roztažením prstů a posunout do stran; po otočení na šířku zůstanou stejně velké; rozlišení je horší“) · cesta: Analýzy → Grafy → Obecné, Měsíční, Roční, Všechny roky. Grafy se kreslí ve 2× vyšším rozlišení než displej (ostré i po přiblížení), dva prsty přibližují a posouvají stránku (dřív to graf blokoval), po otočení telefonu nebo změně šířky okna se překreslí na novou šířku.",
+      "📊 MĚSÍČNÍ PŘEHLED a 📈 TEMPO VÝDAJŮ (Grafy → Měsíční) jsou větší: na telefonu 290 a 270 px místo 220 a 190, na šířku a na PC až 440 px; větší písmo os, na šířku popisek každého dne; opravené překrývání posledních dnů na ose („2930“).",
+      "🚀 Nasazení: jen GitHub.",
+      "🧪 tools/smoke_v1252.js (18) – na v12.51 padá. Chromium 390 px a otočení na 844 px: Grafy (Obecné, Měsíční, Všechny roky), bublina, Deník bez admina – bez chyb.",
+    ],
+  },
   {
     verze: 'v12.51',
     datum: '2026-11-14',

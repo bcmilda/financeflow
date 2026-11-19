@@ -1,4 +1,4 @@
-// FinanceFlow · v12.47 · receipts.js · 2026-11-13
+// FinanceFlow · v12.52 · receipts.js · 2026-11-15
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -7306,7 +7306,7 @@ function drawStoreTrendChart(id, data){
     // S12.1g: dotyk napřímo (touch-action:pan-y = svislý scroll zůstává, tah prstem = scrub)
     if(!canvas._touchBound){
       canvas._touchBound = true;
-      canvas.style.touchAction = 'pan-y';
+      canvas.style.touchAction = 'pan-x pan-y pinch-zoom';
       const fire = (ev)=>{
         const t = ev.touches && ev.touches[0]; if(!t) return;
         if(typeof canvas.onmousemove === 'function') canvas.onmousemove({clientX:t.clientX, clientY:t.clientY});

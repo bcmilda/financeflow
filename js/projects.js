@@ -1,4 +1,4 @@
-// FinanceFlow · v12.51 · projects.js · 2026-11-14
+// FinanceFlow · v12.52 · projects.js · 2026-11-15
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -7545,36 +7545,48 @@ function denikPredKat(D,m,y){
   return out;
 }
 //  v12.51: TABULKA PREDIKCE × SKUTEČNOST po kategoriích. Čte ji Deník i Měsíční report (jeden zdroj).
-//  Predikce: ze snímku v Deníku (zmrazená na začátku měsíce). Měsíc bez snímku po kategoriích se dopočte
-//  zpětně – predikce měsíce stojí jen na transakcích PŘED ním, takže vyjde stejně jako tehdy (pokud se
-//  historie mezitím neupravila). Skutečnost se počítá vždy živě: doplníš transakce → tabulka se přepočítá.
+//  v12.52 (Milan: „zmrazení na začátku měsíce může být problém, pokud budu zpětně doplňovat data“):
+//  PREDIKCE SE PŘEPOČÍTÁVÁ ŽIVĚ – vždy jen z transakcí PŘED tímto měsícem (stejný výpočet jako stránka
+//  Predikce). Doplníš-li zpětně starší měsíce, predikce se upraví; transakce z tohoto měsíce ji neovlivní.
+//  Snímek ze začátku měsíce zůstává jen jako poznámka („na začátku měsíce appka čekala…“).
+//  Řádky mají i PODKATEGORIE (jako tabulka na stránce Predikce).
 function denikPredikceTabulka(D,m,y){
   D=D||getData();
   const cizi=(typeof viewingUid!=='undefined'&&viewingUid);
   const diary=(cizi?D.diary:((typeof S!=='undefined'&&S&&S.diary)||D.diary))||{};
   const snap=diary[_denikKey(y,m)]||null;
-  const zeSnimku=!!(snap&&snap.predKat&&(snap.predKat.e||snap.predKat.i));
   const dnes=new Date(), bezi=y===dnes.getFullYear()&&m===dnes.getMonth(), budouci=y*12+m>dnes.getFullYear()*12+dnes.getMonth();
+  //  predikce jen z historie (kategorie / podkategorie bez historie = 0, ne „přesně“ z tohoto měsíce)
+  const pr=(id,sub,typ)=>(typeof getHistAvg==='function'&&getHistAvg(id,sub,m,y,D,typ)!==null)?Math.round(predictCat(id,sub,m,y,D,typ)||0):0;
+  const sk=(id,sub,typ)=>budouci?0:Math.round(getActual(id,sub,m,y,D,typ)||0);
   const strana=(typ)=>{
-    const klic=typ==='income'?'i':'e', r=[];
+    const r=[];
     (D.categories||[]).filter(c=>c.type===typ||c.type==='both').forEach(c=>{
-      let pred;
-      if(zeSnimku) pred=((snap.predKat[klic]||{})[c.id])||0;
-      else pred=(typeof getHistAvg==='function'&&getHistAvg(c.id,null,m,y,D,typ)!==null)?(predictCat(c.id,null,m,y,D,typ)||0):0;
-      const skut=budouci?0:Math.round(getActual(c.id,null,m,y,D,typ)||0);
+      const pred=pr(c.id,null,typ), skut=sk(c.id,null,typ);
       if(!(pred>0)&&!(skut>0)) return;
-      r.push({id:c.id,nazev:c.name,ikona:c.icon||'',pred:Math.round(pred),skut,rozdil:skut-Math.round(pred)});
+      const pod=[];
+      (c.subs||[]).forEach(sub=>{ const p2=pr(c.id,sub,typ), s2=sk(c.id,sub,typ); if(p2>0||s2>0) pod.push({nazev:sub,pred:p2,skut:s2,rozdil:s2-p2}); });
+      pod.sort((a,b)=>Math.max(b.pred,b.skut)-Math.max(a.pred,a.skut));
+      r.push({id:c.id,nazev:c.name,ikona:c.icon||'',pred,skut,rozdil:skut-pred,pod});
     });
     r.sort((a,b)=>Math.max(b.pred,b.skut)-Math.max(a.pred,a.skut));
     const pred=r.reduce((a,x)=>a+x.pred,0), skut=r.reduce((a,x)=>a+x.skut,0);
     return {radky:r,pred,skut,rozdil:skut-pred};
   };
   const vydaje=strana('expense'), prijmy=strana('income');
-  return {m,y,bezi,budouci,zdroj:zeSnimku?'snimek':'prepocet',kdy:snap&&zeSnimku?snap.createdAt:null,
-    pozde:!!(snap&&zeSnimku&&snap.day>5),vydaje,prijmy,
-    saldoPred:prijmy.pred-vydaje.pred,saldoSkut:prijmy.skut-vydaje.skut,prazdna:!vydaje.radky.length&&!prijmy.radky.length};
+  const snimek=(snap&&snap.predExp>0&&!snap.onlyOvertime)?{kdy:snap.createdAt,den:snap.day||null,vydaje:snap.predExp,prijmy:snap.predInc||0}:null;
+  return {m,y,bezi,budouci,zdroj:'zivy',snimek,
+    snimekJiny:!!(snimek&&vydaje.pred&&Math.abs(snimek.vydaje-vydaje.pred)/vydaje.pred>=0.01),
+    vydaje,prijmy,saldoPred:prijmy.pred-vydaje.pred,saldoSkut:prijmy.skut-vydaje.skut,prazdna:!vydaje.radky.length&&!prijmy.radky.length};
 }
 window.denikPredikceTabulka=denikPredikceTabulka;
+//  Popisek zdroje predikce (Deník i Report)
+function denikPredZdrojText(T){
+  let t='Predikce = průměr za posledních až 12 měsíců před tímto měsícem × sezónnost, přepočítává se živě (zpětně doplněné transakce se promítnou)';
+  if(T.snimekJiny) t+=`. Na začátku měsíce (snímek ${new Date(T.snimek.kdy).toLocaleDateString('cs-CZ')}) appka čekala výdaje ${fmtB(T.snimek.vydaje)}`;
+  return t;
+}
+window.denikPredZdrojText=denikPredZdrojText;
 //  Deník: list „Predikce a skutečnost po kategoriích“.
 function _denikPredTabHTML(D,m,y){
   let T; try{ T=denikPredikceTabulka(D,m,y); }catch(e){ return ''; }
@@ -7585,16 +7597,20 @@ function _denikPredTabHTML(D,m,y){
     <td style="text-align:left;padding:3px 4px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tucne?x.nazev:(x.ikona?x.ikona+' ':'')+escHtml(x.nazev)}</td>
     <td style="padding:3px 4px;color:#6b4b8a">${x.pred?kc(x.pred):'–'}</td><td style="padding:3px 4px">${T.budouci?'–':(x.skut?kc(x.skut):'–')}</td>
     <td style="padding:3px 4px;color:${barva(x.rozdil,vydaj)}">${T.budouci||!x.pred?'':zn(x.rozdil)}${!T.budouci&&x.pred&&Math.abs(x.rozdil/x.pred)>=0.05?` <span style="font-size:.66rem">(${x.rozdil>0?'+':'−'}${Math.min(999,Math.abs(Math.round(x.rozdil/x.pred*100)))} %)</span>`:''}</td></tr>`;
+  const podRadek=(x,vydaj)=>`<tr style="font-size:.74rem;color:#6b5a48">
+    <td style="text-align:left;padding:2px 4px 2px 18px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↳ ${escHtml(x.nazev)}</td>
+    <td style="padding:2px 4px;color:#6b4b8a">${x.pred?kc(x.pred):'–'}</td><td style="padding:2px 4px">${T.budouci?'–':(x.skut?kc(x.skut):'–')}</td>
+    <td style="padding:2px 4px;color:${barva(x.rozdil,vydaj)}">${T.budouci||!x.pred?'':zn(x.rozdil)}</td></tr>`;
   const blok=(nadpis,S2,vydaj)=>!S2.radky.length?'':`<tr><td colspan="4" style="text-align:left;padding:8px 4px 3px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#5b4636;font-weight:700">${nadpis}</td></tr>
-    ${S2.radky.map(x=>radek(x,vydaj)).join('')}${radek({nazev:'Celkem',pred:S2.pred,skut:S2.skut,rozdil:S2.rozdil},vydaj,true)}`;
-  const zdroj=T.zdroj==='snimek'?`predikce zapsaná ${new Date(T.kdy).toLocaleDateString('cs-CZ')}${T.pozde?' (později než 5. den – už znala část měsíce)':''}`:'predikce dopočtená zpětně z transakcí před tímto měsícem';
+    ${S2.radky.map(x=>radek(x,vydaj)+((x.pod||[]).map(p=>podRadek(p,vydaj)).join(''))).join('')}${radek({nazev:'Celkem',pred:S2.pred,skut:S2.skut,rozdil:S2.rozdil},vydaj,true)}`;
+  const zdroj=denikPredZdrojText(T);
   return `<div class="denik-sheet">
     <div class="denik-h" style="margin-bottom:6px">Predikce a skutečnost po kategoriích</div>
     <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem;text-align:right;min-width:300px">
       <tr style="font-size:.7rem;color:#5b4636"><th style="text-align:left;padding:3px 4px">Kategorie</th><th style="padding:3px 4px;color:#6b4b8a">Predikce</th><th style="padding:3px 4px">Skutečnost</th><th style="padding:3px 4px">Rozdíl</th></tr>
       ${blok('Výdaje',T.vydaje,true)}${blok('Příjmy',T.prijmy,false)}
     </table></div>
-    <div style="font-size:.72rem;color:#5b4636;margin-top:8px;line-height:1.5;font-style:italic">${zdroj}. Skutečnost se počítá živě${T.bezi?' – měsíc ještě běží, čísla se budou měnit':''}; když transakce doplníš později, tabulka i Report se přepočítají.</div>
+    <div style="font-size:.72rem;color:#5b4636;margin-top:8px;line-height:1.5;font-style:italic">${zdroj}. Skutečnost se počítá živě${T.bezi?' – měsíc ještě běží, čísla se budou měnit':''}. Stejnou tabulku má Měsíční report.</div>
   </div>`;
 }
 
@@ -7940,7 +7956,7 @@ function msInMonth(m,y){
 function renderDenik(){
   if(typeof msEnsureTrackStart==='function') msEnsureTrackStart();   // v9.50 (5a)
   const el=document.getElementById('denikContent'); if(!el) return;
-  if(typeof isAdmin==='function' && !isAdmin()){ el.innerHTML='<div class="empty"><div class="et">📖 Deník je zatím dostupný jen pro administrátora.</div></div>'; return; }
+  //  v12.52 (Milan): Deník je pro všechny uživatele (dřív jen admin).
   const D=getData();
   const m=S.curMonth, y=S.curYear;  // S16.14: jediný zdroj pravdy = globální přepínač měsíce
   const key=_denikKey(y,m);
@@ -8001,7 +8017,7 @@ function renderDenik(){
 
   el.innerHTML=`
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
-      <div style="font-size:.74rem;color:#a8aec8">📖 Kronika predikcí a skutečnosti · ukládá se do cloudu · zatím jen admin</div>
+      <div style="font-size:.74rem;color:#a8aec8">📖 Kronika predikcí a skutečnosti · ukládá se do cloudu</div>
       <div style="font-size:.86rem;font-weight:700">${CZ_M[m]} ${y} <span style="font-weight:400;font-size:.7rem;color:#a8aec8">· listuj přepínačem měsíce nahoře</span></div>
     </div>
     <div class="denik-book">
@@ -8676,17 +8692,17 @@ function _denikCestaHTML(){
     if(typeof computeObrazSubmetrics!=='function') return '';
     const D = getData();
     const months = 6, series = [];
-    for(let i=months-1;i>=0;i--){
+    const _dnes = new Date(), _bezi = _dnes.getFullYear()*12 + _dnes.getMonth();
+    const _posun = (S.curYear*12 + S.curMonth) >= _bezi ? 1 : 0;      // běžící měsíc vynechat
+    for(let i=months-1+_posun;i>=_posun;i--){
       const dt = new Date(S.curYear, S.curMonth - i, 1);
       const m = dt.getMonth(), y = dt.getFullYear();
-      let inc=0, exp=0;
-      (D.transactions||[]).forEach(t=>{
-        if(!t || !t.date || t.splitParent || t.isBalancing) return;
-        if(typeof isTransferTx==='function' && isTransferTx(t)) return;
-        const d = new Date(t.date); if(d.getMonth()!==m || d.getFullYear()!==y) return;
-        const a = (typeof txCZK==='function') ? txCZK(t,D) : (t.amount||0);
-        if(a>0) inc+=a; else exp+=Math.abs(a);
-      });
+      //  v12.52 (Milan: „životní styl spotřebuje 0 % příjmu?! To bude chyba“): částky v appce jsou KLADNÉ i u výdajů
+      //  (směr určuje t.type), jenže tady se dělilo podle znaménka → každý výdaj se přičetl k příjmům, výdaje
+      //  vyšly 0 a poměr 0 %. Teď stejné součty jako všude jinde (incSum/expSum: bez přesunů, vyrovnání,
+      //  rodičů rozdělených plateb, v Kč). Běžící měsíc se nebere – pár dní výdajů proti celé výplatě by lhalo.
+      const _tx = getTx(m, y, D);
+      const inc = incSum(_tx, D), exp = expSum(_tx, D);
       //  FIX (S22): i tady se plnilo `debt:0` – viz computeObrazScoreBack().
       //  Zůstatek ke konci měsíce = dnešní + splátky zaplacené PO něm (v8.68).
       const _me = new Date(y, m+1, 1).getTime();

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.48 · ui.js · 2026-11-13
+// FinanceFlow · v12.52 · ui.js · 2026-11-15
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -1085,9 +1085,8 @@ function renderBarChart(D){
   const canvas=document.getElementById('barCanvas');if(!canvas)return;
   let W=canvas.parentElement.getBoundingClientRect().width||canvas.parentElement.clientWidth||500;
   if(W<50)W=500;
-  canvas.width=W;canvas.height=180;
   const H=180;
-  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
+  const ctx=(typeof ffPlatno==='function')?ffPlatno(canvas,W,H):(canvas.width=W,canvas.height=H,canvas.getContext('2d'));
   const n=12;
   const data=[];
   // FIX-060 (Session 8): Graf zobrazuje LEDEN–PROSINEC AKTUÁLNÍHO ROKU (kalendářní rok),
