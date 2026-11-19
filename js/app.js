@@ -1,4 +1,4 @@
-// FinanceFlow · v12.59 · app.js · 2026-11-17
+// FinanceFlow · v12.60 · app.js · 2026-11-17
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -824,11 +824,12 @@ async function loadUserProfile(user) {
   if (snap && snap.exists()) {
     window._userProfile = snap.val();
   } else if (navigator.onLine && snap) {
-    window._userProfile = {displayName: user.displayName || user.email, photoURL: user.photoURL || null};
+    //  v12.60 (bezpečnostní kontrola B7): do profilu se jako jméno nezapisuje celý e-mail, jen část před zavináčem
+    window._userProfile = {displayName: user.displayName || String(user.email || '').split('@')[0] || 'Uživatel', photoURL: user.photoURL || null};
     try { await _set(profileRef, window._userProfile); } catch (e) {}
   } else {
     // offline – použij údaje z přihlášeného uživatele (auth session přežívá offline)
-    window._userProfile = window._userProfile || {displayName: user.displayName || user.email, photoURL: user.photoURL || null};
+    window._userProfile = window._userProfile || {displayName: user.displayName || String(user.email || '').split('@')[0] || 'Uživatel', photoURL: user.photoURL || null};
   }
   updateSidebarUser(user);
 }

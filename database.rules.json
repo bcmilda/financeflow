@@ -49,8 +49,13 @@
           }
         },
         "profile": {
-          ".read": "auth != null",
-          ".write": "auth.uid === $uid"
+          // S29 (v12.60, bezpecnostni kontrola B7): profil (jmeno, u uctu bez jmena i e-mail) cetl KAZDY prihlaseny.
+          //   Nove jen majitel, admin, partner a clen stejne domacnosti – stejna podminka jako u vyrezu `shared`
+          //   (appka cte profil vzdy spolu s nim).
+          ".read": "auth.uid === $uid || root.child('users').child($uid).child('partners').child(auth.uid).exists() || (root.child('users').child($uid).child('householdId').val() !== null && root.child('users').child($uid).child('householdId').val() === root.child('users').child(auth.uid).child('householdId').val() && root.child('households').child(root.child('users').child($uid).child('householdId').val()).child('members').child(auth.uid).val() === true) || auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
+          ".write": "auth.uid === $uid",
+          "displayName": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 120)" },
+          "photoURL": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 600)" }
         },
         "premium": {
           ".read": "auth.uid === $uid || auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
@@ -410,7 +415,11 @@
             // S28 (kontrola zaplaty): klic je {den}_{uid} – druhy nakup tehoz vyrobku tyz den prepise
             //   VLASTNI zaznam (nakup.js). Cizi zaznam ani mazani ne.
             ".write": "auth != null && newData.exists() && (!data.exists() || data.child('uid').val() === auth.uid)",
-            ".validate": "newData.hasChildren(['price','date','store']) && newData.child('price').isNumber() && newData.child('price').val() > 0 && newData.child('uid').val() === auth.uid"
+            // S29 (v12.60, B1): obchod a datum nemely typ ani delku a appka je vypisovala bez osetreni → ulozene XSS.
+            //   Nove: obchod text do 60 znaku bez < a >, datum RRRR-MM-DD, cena do 100 000, zadna dalsi pole.
+            ".validate": "newData.hasChildren(['price','date','store','uid']) && newData.child('price').isNumber() && newData.child('price').val() > 0 && newData.child('price').val() < 100000 && newData.child('uid').val() === auth.uid && newData.child('store').isString() && newData.child('store').val().length <= 60 && !newData.child('store').val().contains('<') && !newData.child('store').val().contains('>') && newData.child('date').isString() && newData.child('date').val().matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)",
+            "price": { ".validate": true }, "date": { ".validate": true }, "store": { ".validate": true }, "uid": { ".validate": true },
+            "$jine": { ".validate": false }
           }
         }
       },

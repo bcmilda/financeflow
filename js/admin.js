@@ -1,4 +1,4 @@
-// FinanceFlow · v12.59 · admin.js · 2026-11-17
+// FinanceFlow · v12.60 · admin.js · 2026-11-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,21 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.60',
+    datum: '2026-11-17',
+    zmeny: [
+      "🛡️ BEZPEČNOSTNÍ OPRAVY (kontrola S29, zpráva v Projektu claude/BEZPECNOST-S29.md). Nasazení: pravidla Firebase → worker → GitHub.",
+      "🔴 B1 Cizí kód v Nákupním seznamu · cesta: Nákupní seznam → historie cen položky. Název obchodu u sdílené ceny se vypisoval bez ošetření a pravidla ho nehlídala. Appka ho teď vypisuje ošetřeně; pravidla dovolí jen text do 60 znaků bez značek, datum RRRR-MM-DD, cenu do 100 000 a žádná další pole.",
+      "🔴 B2 Limit AI pro PDF výpis · worker. Typ bank_statement v tabulce limitů chyběl a dostával 999 volání měsíčně i na účtu Free. Doplněn (Free 2, trial a Premium 5); typ, který v tabulce není, má nově limit 0.",
+      "🔴 B3 Kontaktní formulář · worker. Nejvýš 5 zpráv za hodinu na účet (Milan), pole se do e-mailu vkládají ošetřeně a s omezenou délkou, odpověď jde jen na adresu, která vypadá jako e-mail.",
+      "🟠 B4 Souběžná volání AI · worker. Při kolizi zápisu se počítadlo zkusí započítat znovu (až 4×) a pak požadavek odmítne. Dřív prošel bez započtení.",
+      "🟠 B5 Chat · worker. Nejvýš 40 zpráv a 120 000 znaků na jedno volání, jen text.",
+      "🟠 B6 Účty bez e-mailu · worker. Účet bez e-mailu (anonymní přihlášení) má pro AI vždy limity Free, i když má trial. Trial samotný se nemění.",
+      "🟠 B7 Profil · pravidla. Profil (jméno) už nečte každý přihlášený, jen majitel, admin, partner a člen domácnosti. Nově založený profil si jako jméno neukládá celý e-mail, jen část před zavináčem.",
+      "🧪 Testy: smoke_v1260.js (21 kontrol), celkem 238 testů bez chyby. Zbývá z kontroly: B8 domácnost s otevřeným vstupem, B9 zápisy bez omezení, B10 doporučení."
+    ]
+  },
   {
     verze: 'v12.59',
     datum: '2026-11-17',
