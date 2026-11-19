@@ -30,7 +30,7 @@ t('půjčky z karty Půjčky se jen ukazují (S.debts se nemění) a vedou na st
 
 console.log('── listování, obsah, hledání ──');
 t('za posledním listem začíná další měsíc, před prvním končí předchozí', JSON.stringify([C.knihaDalsiList(5, 1, 6), C.knihaDalsiList(0, -1, 6), C.knihaDalsiList(2, 1, 6)]) === '[{"list":0,"mesic":1},{"list":5,"mesic":-1},{"list":3,"mesic":0}]');
-t('šest listů: Měsíc, Čísla, Úkolníček, Dlužníček, Vyhodnocení, Kronika', C.KNIHA_LISTY.map(l => l.id).join() === 'mesic,cisla,ukoly,dluhy,konec,kronika');
+t('listy: Měsíc, Čísla, Úkolníček, Dlužníček, (od v12.56 Vybarvování, Obálky), Vyhodnocení, Kronika', /^mesic,cisla,ukoly,dluhy,(barvy,obalky,)?konec,kronika$/.test(C.KNIHA_LISTY.map(l => l.id).join()));
 TX.push({ type: 'income', amount: 30000, date: '2026-10-08' }, { type: 'expense', amount: 21000, date: '2026-10-12' }, { type: 'expense', amount: 500, date: '2026-11-03' });
 const K = C.knihaDataZ({ mesice: { '2026-12': { predsevzeti: 'Dárky do šesti tisíc' }, '2026-11': { dny: { 14: 'Oběd venku, zbytečné' }, volna: 'Zimní pneumatiky' } }, ukoly: { x: { id: 'x', text: 'Koupit pneumatiky', od: '2026-11' } } });
 const O = C.knihaObsahRoku({}, 2026, new RD(2026, 10, 14), K);
@@ -42,7 +42,7 @@ t('hledání bez ohledu na velikost písmen a diakritiku, výsledek ví, na kter
 console.log('── vzhled ──');
 t('původní vzhled „Starobylá kniha“ zůstal a je výchozí', C.knihaCfgZ({}).skin === 'starobyla' && C.KNIHA_SKINY.starobyla.nazev === 'Starobylá kniha' && /#f3ead2/.test(C.KNIHA_SKINY.starobyla.bg));
 t('šest vzhledů papíru, šest písem, sedm barev písma', Object.keys(C.KNIHA_SKINY).length === 6 && Object.keys(C.KNIHA_PISMA).length === 6 && Object.keys(C.KNIHA_INK).length === 7);
-t('neznámá hodnota v nastavení spadne na výchozí', JSON.stringify(C.knihaCfgZ({ kniha: { skin: 'xx', pismo: 'yy', ink: 'zz' } })) === '{"skin":"starobyla","pismo":"caveat","ink":"modra","mic":true}');
+t('neznámá hodnota v nastavení spadne na výchozí', (c => c.skin === 'starobyla' && c.pismo === 'caveat' && c.ink === 'modra' && c.mic === true)(C.knihaCfgZ({ kniha: { skin: 'xx', pismo: 'yy', ink: 'zz' } })));
 t('tmavý papír má světlé písmo', C.KNIHA_SKINY.nocni.tmavy === true && /b\[sk\.tmavy \? 1 : 0\]/.test(kn));
 const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 const kontrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };

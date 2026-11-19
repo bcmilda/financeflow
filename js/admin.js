@@ -1,4 +1,4 @@
-// FinanceFlow · v12.55 · admin.js · 2026-11-17
+// FinanceFlow · v12.56 · admin.js · 2026-11-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,20 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.56',
+    datum: '2026-11-17',
+    zmeny: [
+      "📖 DENÍK JAKO KNIHA, 2. část · cesta: Analýzy → 📖 Deník. Přibyly listy Vybarvování a Obálky; kniha má osm listů.",
+      "🟦 List Vybarvování: Dny bez útraty (kalendář měsíce, den bez výdaje se vybarví sám z transakcí), Týdny měsíce (útrata a dny bez útraty po týdnech), Razítka měsíce (V plusu, 5 dní bez útraty, 3 dny v řadě, Předsevzetí splněno, Úkoly hotové, Psal jsem každý den), Spořicí teploměr (vlastní cíl, deset dílků se vybarvuje klepnutím) a Výzva 52 týdnů (týden N = N × 10 Kč).",
+      "✉️ List Obálky: jedna obálka na kategorii s limitem – kolik v ní v měsíci zbývá, přečerpané červeně a první. Pod nimi Vlepené účtenky měsíce (obchod, datum, počet položek, částka).",
+      "🖨️ List Vyhodnocení → Na papír: Vytisknout měsíc, Prázdná šablona pro tužku a Celý rok jako kniha. Formát A5; jako tiskárnu jde zvolit Uložit jako PDF.",
+      "🔒 Zámek deníku · cesta: Deník → 🎨 Vzhled knihy → Zámek deníku. Bez zámku / stejný PIN jako při vstupu do aplikace / vlastní PIN jen pro Deník. Ukládá se jen otisk PINu. Je to clona, ne šifrování; odemčení platí do zavření appky nebo do tlačítka 🔒.",
+      "📅 Úkolníček: u nového úkolu jde zadat termín; otevřený úkol po termínu je označený červeně.",
+      "📄 Papír platí pro celou knihu (Milan: „nechápu ten nový papír“): světlé papíry (Školní sešit, Čtverečkovaný, Tečkovaný, Balicí papír) teď přebírají i původní karty Predikce, Skutečnost, tabulka a graf. Starobylá kniha a Noční je nechávají pergamenové.",
+      "🧪 Testy: smoke_v1256.js (18 kontrol), celkem 234 testů bez chyby. Zbývá: sdílená stránka s partnerem (tlačítko Propojit – potřebuje nová pravidla Firebase), večerní připomínka (potřebuje úpravu workeru), týdenní list jako samostatná stránka."
+    ]
+  },
   {
     verze: 'v12.55',
     datum: '2026-11-17',
