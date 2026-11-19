@@ -1,4 +1,4 @@
-// FinanceFlow · v12.57 · admin.js · 2026-11-17
+// FinanceFlow · v12.58 · admin.js · 2026-11-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,18 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.58',
+    datum: '2026-11-17',
+    zmeny: [
+      "🏷️ SKUTEČNÉ SLEVY (nová karta) · cesta: Analýzy → 🧮 Inflace → Skutečné slevy. Kolik jsi za 12 měsíců na akcích opravdu ušetřil proti své běžné ceně (prostřední z cen bez akce) a které „akce“ byly za tvou běžnou cenu nebo dráž. Akce u věci, kterou jsi nikdy nekoupil bez akce, se neposuzuje.",
+      "📈 CO KDYBY ZDRAŽILO (nová karta) · cesta: Analýzy → 🧮 Inflace → Co kdyby zdražilo. Přepínač +5 / +10 / +20 %. Ukáže, kolik by tě zdražení stálo ročně celkem, po kategoriích (průměr dokončených měsíců přepočtený na rok) a po druzích zboží z účtenek.",
+      "🍽️ CENA TALÍŘE (nová karta) · cesta: Účtenky → 🧬 DNA nákupu → Živiny → Cena talíře. Z účtenek za 90 dní: kolik tě stojí 1 000 kcal a 100 g bílkovin, nejlevnější a nejdražší bílkoviny v košíku, nejvíc energie za korunu. Jen potraviny se známými živinami a váhou; u hodnot z NutriDatabáze je uvedená citace.",
+      "⏱️ SKUTEČNÁ HODINOVÁ MZDA (nová karta) · cesta: Nástroje → 🧮 Kalkulačky → dole. Čistá hodinovka z výplatnic po odečtení dojíždění: (čistá mzda − náklady na cestu) ÷ (placené hodiny + hodiny na cestě). Zadáš km, minuty a náklady na km; uvidíš, kolik ti cesta ukrojí z hodiny a kolik hodin a korun stojí za rok.",
+      "⚙️ Nový soubor js/chytre.js. Ukládá se jen nastavení (procento zdražení, údaje o dojíždění) do uiCfg; pravidla Firebase ani worker se nemění.",
+      "🧪 Testy: smoke_v1258.js (25 kontrol), celkem 236 testů bez chyby. TODO-392: cena v hodinách práce jako zajímavost v Reportu. TODO-393: Můj košík podle obchodů."
+    ]
+  },
   {
     verze: 'v12.57',
     datum: '2026-11-17',
