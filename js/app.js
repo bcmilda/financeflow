@@ -1,4 +1,4 @@
-// FinanceFlow · v12.48 · app.js · 2026-11-13
+// FinanceFlow · v12.55 · app.js · 2026-11-17
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -322,6 +322,7 @@ async function saveSnapshot() {
       milestones:    S.milestones    || [],
       reportSectors: S.reportSectors || {},
       pristiCfg:     S.pristiCfg     || {},
+      kniha:         S.kniha         || {},   // v12.55: Deník jako kniha (zápisky, úkolníček, dlužníček)
       uiCfg:         S.uiCfg         || {},   // S25
       _savedAt: Date.now(),
       //  S25 (v11.52): základ pro offline start – co server měl naposledy (podpisy diff-zápisu)
@@ -343,7 +344,7 @@ async function saveSnapshot() {
                  bank:S.bank||{startBalance:0},birthdays:S.birthdays||[],wishes:S.wishes||[],
                  wallets:S.wallets||[],payTypes:S.payTypes||[],sablony:S.sablony||[],
                  projects:S.projects||[],receipts:S.receipts||[],nakupList:S.nakupList||[],
-                 assets:S.assets||[],shareSettings:S.shareSettings||{},calNotes:S.calNotes||{},workCal:S.workCal||{},payslips:S.payslips||[],payslipTemplate:S.payslipTemplate||null,diary:S.diary||{},fixedLog:S.fixedLog||[],idleCfg:S.idleCfg||{},milestones:S.milestones||[],reportSectors:S.reportSectors||{},pristiCfg:S.pristiCfg||{},uiCfg:S.uiCfg||{},_savedAt:Date.now()};
+                 assets:S.assets||[],shareSettings:S.shareSettings||{},calNotes:S.calNotes||{},workCal:S.workCal||{},payslips:S.payslips||[],payslipTemplate:S.payslipTemplate||null,diary:S.diary||{},fixedLog:S.fixedLog||[],idleCfg:S.idleCfg||{},milestones:S.milestones||[],reportSectors:S.reportSectors||{},pristiCfg:S.pristiCfg||{},kniha:S.kniha||{},uiCfg:S.uiCfg||{},_savedAt:Date.now()};
       localStorage.setItem('ff_snapshot_' + uid, JSON.stringify(s));
     } catch (_) {}
   }
@@ -1813,7 +1814,7 @@ function _attachOwnListeners(userRef, uid, initialVal){
 //  Meta sekce → zapíšou se jen ty, které se změnily. Reader (sanitizeUserData) vrací pole.
 //  Bezpečný mezikrok: čtení stále přes onValue celého uzlu; migrace lazy + záloha v1.
 // ══════════════════════════════════════════════════════
-const _DW_META = ['debts','categories','bank','birthdays','wishes','wallets','payTypes','sablony','projects','receipts','nakupList','assets','noSyncKeys','importHistory','shareSettings','calNotes','workCal','payslips','payslipTemplate','diary','fixedLog','idleCfg','milestones','reportSectors','pristiCfg','uiCfg'];
+const _DW_META = ['debts','categories','bank','birthdays','wishes','wallets','payTypes','sablony','projects','receipts','nakupList','assets','noSyncKeys','importHistory','shareSettings','calNotes','workCal','payslips','payslipTemplate','diary','fixedLog','idleCfg','milestones','reportSectors','pristiCfg','kniha','uiCfg'];
 let _dw = { ready:false, metaSig:{}, txSig:null };
 
 //  S25 (v11.52): id staré účtenky z jejího obsahu – dvě zařízení tak stejné účtence dají
@@ -1938,6 +1939,7 @@ function _dwMetaVals(){
     milestones: S.milestones||[],  // v9.45 (TODO-203): Životní mapa – zlomové události
     reportSectors: S.reportSectors||{},  // v9.52 (TODO-208): vlastní sektory Reportu
     pristiCfg: S.pristiCfg||{},  // v9.79 (TODO-211): ruční úpravy odhadu v kartě Příští měsíc
+    kniha: S.kniha||{},  // v12.55: Deník jako kniha – zápisky, úkolníček, dlužníček (osobní, partnerovi se nesdílí)
     uiCfg: S.uiCfg||{}  // S25: peněženka importu, měsíční report e-mailem (zapnuto, odeslané měsíce)
   };
 }

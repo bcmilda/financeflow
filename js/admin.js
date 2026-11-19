@@ -1,4 +1,4 @@
-// FinanceFlow · v12.54 · admin.js · 2026-11-16
+// FinanceFlow · v12.55 · admin.js · 2026-11-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,21 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.55',
+    datum: '2026-11-17',
+    zmeny: [
+      "📖 DENÍK JAKO KNIHA, 1. část (Milan: „alternativa pro lidi, kterým se líbí zápisníky, papír a tužka“) · cesta: Analýzy → 📖 Deník. Deník má listy: Měsíc · Čísla · Úkolníček · Dlužníček · Vyhodnocení · Kronika. Listuje se tažením prstem do stran, šipkami dole nebo záložkami nahoře; za posledním listem začíná další měsíc. Původní obsah (predikce × skutečnost, graf, kronika) zůstal, jen je rozdělený na listy.",
+      "📑 Obsah roku (tlačítko 📑 Obsah): dvanáct měsíců s jedním číslem – zbylo / chybělo, klepnutím se kniha otevře na měsíci. 🔖 Dnes vrací na běžící měsíc. 🔍 hledá v zápiscích celé knihy.",
+      "✍️ Psaní · list Měsíc: předsevzetí měsíce a Den po dni – jedna věta ke dni, vedle ní útrata dne z transakcí. List Vyhodnocení: splnění předsevzetí, co se povedlo, co příště jinak. List Úkolníček: volná stránka k měsíci.",
+      "☑️ Úkolníček · list Úkolníček: nesplněný úkol se sám přepíše do dalšího měsíce s poznámkou „přepsáno z října · potřetí“, splněný zůstane v měsíci, kdy se povedl.",
+      "🤝 Dlužníček · list Dlužníček: nahoře nesplacené půjčky z karty Půjčky (jen přehled, s odkazem), pod nimi vlastní dluhy mimo banku – rodina, známí. Směr dlužím já / dluží mně, splátka v libovolné výši s datem, historie splátek. Tyto záznamy se nepočítají do půjček ani do čistého jmění.",
+      "🎨 Vzhled knihy (tlačítko 🎨): šest papírů – Starobylá kniha (dosavadní vzhled, výchozí), Školní sešit, Čtverečkovaný, Tečkovaný zápisník, Balicí papír, Noční. Šest písem zápisků a sedm barev písma. Nastavení se synchronizuje mezi zařízeními.",
+      "🎤 Diktování: mikrofon u polí pro psaní (česky). Funguje tam, kde ho prohlížeč umí; řeč rozpoznává prohlížeč a potřebuje internet. Jde vypnout ve Vzhledu knihy.",
+      "⚙️ Nový uzel users/{uid}/data/kniha je zapsaný na všech čtyřech místech v app.js; pravidla Firebase se nemění. Zápisky jsou osobní, partnerovi se nesdílí.",
+      "🧪 Testy: smoke_v1255.js (27 kontrol), celkem 233 testů bez chyby. Příště: vybarvování (dny bez útraty, teploměr, razítka, výzva), obálky, vlepené účtenky, týdenní list, tisk A5 a roční PDF, večerní připomínka."
+    ]
+  },
   {
     verze: 'v12.54',
     datum: '2026-11-16',

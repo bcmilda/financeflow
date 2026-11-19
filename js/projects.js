@@ -1,4 +1,4 @@
-// FinanceFlow · v12.52 · projects.js · 2026-11-15
+// FinanceFlow · v12.55 · projects.js · 2026-11-17
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -8015,12 +8015,14 @@ function renderDenik(){
     })()}
   `;
 
-  el.innerHTML=`
+  //  v12.55: Deník jako kniha – obsah se skládá ze tří částí a o listování se stará denik-kniha.js (knihaRender).
+  //  Bez něj (soubor se nenačetl) se vykreslí jako dřív pod sebou.
+  const _hlava=`
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
       <div style="font-size:.74rem;color:#a8aec8">📖 Kronika predikcí a skutečnosti · ukládá se do cloudu</div>
       <div style="font-size:.86rem;font-weight:700">${CZ_M[m]} ${y} <span style="font-weight:400;font-size:.7rem;color:#a8aec8">· listuj přepínačem měsíce nahoře</span></div>
-    </div>
-    <div class="denik-book">
+    </div>`;
+  const _spread=`
       <div class="denik-spread">
         <div class="denik-page denik-page-l">
           <div class="denik-h">📜 Predikce · ${CZ_M[m]} ${y}</div>
@@ -8030,7 +8032,8 @@ function renderDenik(){
           <div class="denik-h">✒️ Skutečnost (živě)</div>
           ${rightBody}
         </div>
-      </div>
+      </div>`;
+  const _cisla=`
       ${_denikPredTabHTML(D,m,y)}
       <div class="denik-sheet">
         <div class="denik-h" style="margin-bottom:6px">${window._denikChart==='daily'?'Denní nákupy (kolik jsem utratil každý den)':'Den po dni · příjem / výdej / predikce'}</div>
@@ -8074,14 +8077,16 @@ function renderDenik(){
               do výplaty ~${toNext} dní</div>`;
           }catch(e){ return ''; }
         })()}
-      </div>
-    </div>
+      </div>`;
+  const _kronika=`
     ${_denikCestaHTML()}
     ${_denikVydajeHTML(m,y)}
     ${_zivotniMapaHTML(m,y)}
     ${_osaZivotaHTML()}
     ${typeof revDenikHTML==='function'?revDenikHTML(m,y):''}
     ${typeof revPatternsHTML==='function'?revPatternsHTML(m,y):''}`;
+  if(typeof knihaRender==='function') knihaRender(el,{mesic:_spread,cisla:_cisla,kronika:_kronika},D,m,y);
+  else el.innerHTML=_hlava+`<div class="denik-book">${_spread}${_cisla}</div>`+_kronika;
   //  S26: Osa života se kreslí na šířku kontejneru. Když byl Deník skrytý
   //  (clientWidth = 0), vzala se náhradní šířka – po zobrazení ji jednou dorovnáme.
   try{ if(typeof _osaObnovPosun==='function') _osaObnovPosun(); }catch(e){}
