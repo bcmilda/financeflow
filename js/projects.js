@@ -1,4 +1,4 @@
-// FinanceFlow · v12.59 · projects.js · 2026-11-17
+// FinanceFlow · v12.62 · projects.js · 2026-11-19
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -3276,7 +3276,9 @@ function radarPaydayDailyCard(W){
   const path=(from,to)=>days.slice(from,to+1).map((x,k)=>`${k?'L':'M'}${X(from+k).toFixed(1)},${Y(x.bal).toFixed(1)}`).join('');
   //  týden před výplatou – tlumená čára (zůstatek z MINULÉ výplaty), pak skok na novou výplatu
   const preLine= nPre>1 ? `<path d="${path(0,nPre-1)}" fill="none" stroke="#4ade80" stroke-width="2" opacity=".5"/>` : '';
-  const solid= lastReal>=nPre ? `<path d="${path(nPre,lastReal)}" fill="none" stroke="#4ade80" stroke-width="2.5"/>` : '';
+  //  v12.62 (Milan: „proč na grafu chybí zelená čára“): plná čára začínala až dnem výplaty, takže mezi týdnem
+  //  před výplatou a výplatou zůstala mezera. Teď navazuje od posledního dne před výplatou.
+  const solid= lastReal>=nPre ? `<path d="${path(Math.max(0,nPre-1),lastReal)}" fill="none" stroke="#4ade80" stroke-width="2.5"/>` : '';
   const dashed= lastReal<days.length-1 ? `<path d="${path(Math.max(nPre,lastReal),days.length-1)}" fill="none" stroke="#4ade80" stroke-width="2" stroke-dasharray="6 5" opacity=".75"/>` : '';
   const fmtD=d=>`${d.getDate()}. ${d.getMonth()+1}.`;
   const iOf=d=>Math.round((d-W.start)/86400000)+nPre;
@@ -7606,7 +7608,7 @@ function _denikPredTabHTML(D,m,y){
   const zdroj=denikPredZdrojText(T);
   return `<div class="denik-sheet">
     <div class="denik-h" style="margin-bottom:6px">Predikce a skutečnost po kategoriích</div>
-    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem;text-align:right;min-width:300px">
+    <div style="overflow-x:auto"><table class="denik-tab" style="width:100%;border-collapse:collapse;font-size:.8rem;text-align:right;min-width:300px">
       <tr style="font-size:.7rem;color:#5b4636"><th style="text-align:left;padding:3px 4px">Kategorie</th><th style="padding:3px 4px;color:#6b4b8a">Predikce</th><th style="padding:3px 4px">Skutečnost</th><th style="padding:3px 4px">Rozdíl</th></tr>
       ${blok('Výdaje',T.vydaje,true)}${blok('Příjmy',T.prijmy,false)}
     </table></div>

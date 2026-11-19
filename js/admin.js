@@ -1,4 +1,4 @@
-// FinanceFlow · v12.61 · admin.js · 2026-11-17
+// FinanceFlow · v12.62 · admin.js · 2026-11-19
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,16 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.62', datum: '2026-11-19', zmeny: [
+    '✨ Admin → 🗺️ Item Tagy: zelené štítky se potvrzují samy – nejčastější štítek s aspoň 2 hlasy a 60 % hlasů položky, jistě napárovaný na taxonomii. Práh 1/2/3/5 nebo vypnout; filtr 🤖 Automaticky; ruční volba se nepřepisuje',
+    '✅ Deník → Predikce a skutečnost po kategoriích: tečkované linky jako v kartách nahoře',
+    '✅ Finanční radar → Do výplaty → Od výplaty den po dni: zelená čára navazuje od týdne před výplatou',
+    '✨ Kalendář → Pracovní → Nastavení úvazku: příplatek 🌇 Odpolední (%) – ve vážených hodinách, hodinové sazbě i odhadu výplaty',
+    '✅ Kalendář → Pracovní → 🧪 Simulace: odpolední jde přepnout vždy (ranní → odpolední → noční → zrušit)',
+    '✅ Transakce → ⚠️ Podezřelé: u duplikátu je vidět druhá transakce páru (název · datum · částka); část rozdělené platby se ukáže i s rodičem',
+    '✅ Měsíční report → Stálo to za to?: skupiny z účtenek (Maso, Mléčné…) po kliknutí svítí; povinné platby (bydlení, splátky, telefon…) se nehodnotí – lze je zobrazit',
+    '✨ Měsíční report → Stálo to za to?: skupina se rozbalí na jednotlivé útraty, každá jde ohodnotit; nahoře průměr Ø a kolik je ohodnoceno',
+  ] },
   {
     verze: 'v12.61',
     datum: '2026-11-17',
@@ -9167,6 +9177,9 @@ async function loadCommunityItemTags() {
     if (typeof loadTaxonomie === 'function') await loadTaxonomie();
     _mapaAdminItems = items;
     _mapaAdminTagy = data;
+    _mapaValData = valData;
+    //  v12.62 (Milan: „položek je 210 a nemám sílu vše potvrzovat – větší počet = potvrzeno, admin zasáhne jen výjimečně“)
+    const _auto = await mapaAutoPotvrd(items, idToken);
     const nemaTax = Object.values(_mapaZaznamy).filter(r => r && !r.obecnyId).length;
     el.innerHTML = `<div class="card-body">
       <div id="mapaAdminStat">${mapaStatKarta(mapaStatistiky(data, _mapaZaznamy, S.categories))}</div>
@@ -9174,6 +9187,7 @@ async function loadCommunityItemTags() {
       ${nemaTax ? `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:12px;font-size:.78rem;color:var(--text)">
           ${nemaTax} uložených záznamů je ještě ve starém tvaru (volný text). <button class="btn btn-sm" onclick="mapaMigrace()">🔄 Převést na taxonomii</button></div>` : ''}
       <datalist id="taxDatalist">${(typeof taxSeznam === 'function' ? taxSeznam() : []).map(z => `<option value="${_vzEsc(z.nazev)}" label="${_vzEsc(z.podNazev)}"></option>`).join('')}</datalist>
+      ${mapaAutoBannerHTML(_auto)}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px" id="mapaAdminFiltry"></div>
       <input class="fi" type="search" placeholder="🔍 Hledat položku, obecný název nebo podkategorii…" value="${_vzEsc(_mapaAdminFiltr.q)}"
         oninput="_mapaAdminFiltr.q=this.value;mapaAdminKresli()" style="font-size:.8rem;margin-bottom:6px">
@@ -9199,8 +9213,89 @@ async function loadCommunityItemTags() {
 //  kategorie se doplní samy (taxDoMapy). Konkrétní název zůstává volný.
 //  Filtr a hledání = TODO-313 (admin část).
 // ══════════════════════════════════════════════════════
-let _mapaAdminItems = [], _mapaAdminTagy = {};
+let _mapaAdminItems = [], _mapaAdminTagy = {}, _mapaValData = {};
 let _mapaAdminFiltr = { stav: 'vse', q: '' };
+
+// ══════════════════════════════════════════════════════
+//  v12.62 · AUTOMATICKÉ POTVRZENÍ DRUHU POLOŽKY (zelené štítky)
+//  Položka bez obecného názvu se potvrdí sama, když:
+//   • nejčastější štítek má aspoň `min` hlasů (výchozí 2) a aspoň `podil` všech hlasů položky (výchozí 60 %),
+//   • štítek není odmítnutý adminem,
+//   • štítek jde jistě napárovat na taxonomii (přesná shoda, víceslovná shoda nebo jiný tvar slova –
+//     ne zkratka, ta je moc nejistá).
+//  Uloží se stejně jako ruční volba (community/productMap) a v itemTagValidation se označí auto: true,
+//  takže ji admin najde ve filtru 🤖 Automaticky a může ji změnit. Ručně vybraný název se nikdy nepřepisuje.
+//  Nastavení (S.uiCfg.mapaAuto): { zapnuto, min, podil }.
+// ══════════════════════════════════════════════════════
+function mapaAutoCfg() {
+  const c = (typeof S !== 'undefined' && S.uiCfg && S.uiCfg.mapaAuto) || {};
+  return { zapnuto: c.zapnuto !== false, min: [1, 2, 3, 5].includes(+c.min) ? +c.min : 2, podil: (+c.podil > 0 && +c.podil <= 1) ? +c.podil : 0.6 };
+}
+//  Čistá funkce (testy): kandidáti na automatické potvrzení. navrh = taxNavrh.
+const MAPA_AUTO_JISTOTY = ['presne', 'past', 'slova', 'tvar'];
+function mapaAutoKandidati(items, zaznamy, valData, cfg, navrh) {
+  const out = [];
+  (items || []).forEach(it => {
+    const k = it.itemKey;
+    if (((zaznamy || {})[k] || {}).obecnyId) return;                                   // ručně / dřív potvrzeno
+    const tagy = (it.tagList || []).filter(t => ((((valData || {})[k] || {})[t.tag] || {}).status) !== 'rejected');
+    if (!tagy.length) return;
+    const celkem = tagy.reduce((a, t) => a + (Number(t.cnt) || 0), 0), top = tagy.slice().sort((a, b) => b.cnt - a.cnt)[0];
+    if (!(top.cnt >= cfg.min) || !(celkem > 0) || top.cnt / celkem < cfg.podil) return;
+    const n = navrh ? navrh(String(top.tag).replace(/_/g, ' ')) : null;
+    if (!n || !n.info || !MAPA_AUTO_JISTOTY.includes(n.jistota)) return;
+    out.push({ klic: k, tag: top.tag, cnt: top.cnt, celkem, podil: top.cnt / celkem, info: n.info, jistota: n.jistota });
+  });
+  return out;
+}
+async function mapaAutoPotvrd(items, token) {
+  const cfg = mapaAutoCfg(), navrh = typeof taxNavrh === 'function' ? taxNavrh : null;
+  const vysl = { cfg, potvrzeno: [], chyba: '', pri1: 0 };
+  if (!navrh || typeof taxDoMapy !== 'function') return vysl;
+  //  kolik by šlo potvrdit při nejnižším prahu – pro nabídku v banneru
+  vysl.pri1 = mapaAutoKandidati(items, _mapaZaznamy, _mapaValData, Object.assign({}, cfg, { min: 1 }), navrh).length;
+  if (!cfg.zapnuto || !token) return vysl;
+  const K = mapaAutoKandidati(items, _mapaZaznamy, _mapaValData, cfg, navrh);
+  if (!K.length) return vysl;
+  const mapa = {}, val = {}, ted = Date.now();
+  K.forEach(x => {
+    const z = Object.assign({}, _mapaZaznamy[x.klic] || {}, taxDoMapy(x.info), { kdy: ted }); delete z.subcat;
+    mapa[x.klic] = z;
+    val[`${x.klic}/${x.tag}`] = { status: 'approved', auto: true, hlasu: x.cnt, kdy: ted };
+  });
+  try {
+    const r = await fetch(`${MAPA_URL}/community/productMap.json?auth=${token}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(mapa) });
+    if (!r.ok) { vysl.chyba = 'HTTP ' + r.status; return vysl; }
+    Object.assign(_mapaZaznamy, mapa);
+    const r2 = await fetch(`${MAPA_URL}/community/itemTagValidation.json?auth=${token}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(val) });
+    if (r2.ok) Object.keys(val).forEach(p => { const [k, t] = p.split('/'); (_mapaValData[k] = _mapaValData[k] || {})[t] = val[p]; });
+    vysl.potvrzeno = K;
+    vysl.pri1 = Math.max(0, vysl.pri1 - K.length);
+  } catch (e) { vysl.chyba = e.message || String(e); }
+  return vysl;
+}
+function mapaAutoBannerHTML(A) {
+  if (!A) return '';
+  const c = A.cfg, pct = Math.round(c.podil * 100);
+  const pocet = (_mapaAdminItems || []).filter(it => Object.values((_mapaValData || {})[it.itemKey] || {}).some(v => v && v.auto)).length;
+  return `<div style="background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.35);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.78rem;line-height:1.55">
+    <b>🤖 Automatické potvrzení ${c.zapnuto ? 'zapnuto' : 'vypnuto'}</b> · položka se potvrdí sama, když nejčastější štítek má aspoň <b>${c.min} ${c.min === 1 ? 'hlas' : c.min < 5 ? 'hlasy' : 'hlasů'}</b> a <b>${pct} %</b> hlasů a jistě sedí na taxonomii.
+    ${A.potvrzeno.length ? `<br>✅ Teď potvrzeno <b>${A.potvrzeno.length}</b>: ${A.potvrzeno.slice(0, 8).map(x => _vzEsc(x.klic.replace(/_/g, ' ')) + ' → ' + _vzEsc(x.info.nazev)).join(', ')}${A.potvrzeno.length > 8 ? ' …' : ''}` : ''}
+    ${A.chyba ? `<br><span style="color:var(--expense)">⚠️ Uložení selhalo (${_vzEsc(A.chyba)})</span>` : ''}
+    <br>Celkem automaticky potvrzeno ${pocet} – najdeš je ve filtru 🤖 Automaticky a můžeš je přepsat ručně.
+    ${c.min > 1 && A.pri1 ? `<br>Při 1 hlasu by šlo potvrdit ještě <b>${A.pri1}</b> položek.` : ''}
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;align-items:center">
+      <span style="color:#a8aec8">Práh:</span>${[1, 2, 3, 5].map(n => `<button class="tx-filt-btn${c.min === n ? ' active' : ''}" onclick="mapaAutoNastav('min',${n})">${n} ${n === 1 ? 'hlas' : n < 5 ? 'hlasy' : 'hlasů'}</button>`).join('')}
+      <button class="tx-filt-btn" onclick="mapaAutoNastav('zapnuto',${!c.zapnuto})">${c.zapnuto ? '⏸ Vypnout' : '▶ Zapnout'}</button>
+    </div></div>`;
+}
+function mapaAutoNastav(klic, v) {
+  if (!S.uiCfg) S.uiCfg = {};
+  S.uiCfg.mapaAuto = Object.assign({}, S.uiCfg.mapaAuto || {}, { [klic]: v });
+  if (typeof save === 'function') save();
+  loadCommunityItemTags();
+}
+window.mapaAutoNastav = mapaAutoNastav; window.mapaAutoKandidati = mapaAutoKandidati;
 const MAPA_ADMIN_LIMIT = 120;
 
 //  Čistý výběr podle filtru (testuje smoke_taxonomie_t2.js).
@@ -9212,6 +9307,8 @@ function mapaAdminFiltruj(items, zaznamy, f) {
     const hotovo = !!z.obecnyId;
     if (f.stav === 'bez' && hotovo) return false;
     if (f.stav === 'hotove' && !hotovo) return false;
+    //  v12.62: 🤖 automaticky potvrzené (valData z community/itemTagValidation)
+    if (f.stav === 'auto' && !Object.values(((f.val || {})[it.itemKey]) || {}).some(v => v && v.auto)) return false;
     if (!q) return true;
     const info = (hotovo && typeof taxInfo === 'function') ? taxInfo(z.obecnyId) : null;
     const kde = [it.itemKey.replace(/_/g, ' '), z.obecny, z.konkretni, info && info.podNazev, info && info.oblastNazev,
@@ -9231,11 +9328,12 @@ function mapaAdminKresli() {
   const stEl = document.getElementById('mapaAdminStat');
   if (stEl) stEl.innerHTML = mapaStatKarta(mapaStatistiky(_mapaAdminTagy, _mapaZaznamy, S.categories));
   const hot = _mapaAdminItems.filter(it => (_mapaZaznamy[it.itemKey] || {}).obecnyId).length;
-  const pocty = { vse: _mapaAdminItems.length, bez: _mapaAdminItems.length - hot, hotove: hot };
+  const auto = _mapaAdminItems.filter(it => Object.values((_mapaValData || {})[it.itemKey] || {}).some(v => v && v.auto)).length;
+  const pocty = { vse: _mapaAdminItems.length, bez: _mapaAdminItems.length - hot, hotove: hot, auto };
   const f = document.getElementById('mapaAdminFiltry');
-  if (f) f.innerHTML = [['vse', 'Vše'], ['bez', '📦 Bez obecného názvu'], ['hotove', '✅ V taxonomii']].map(([id, t]) =>
+  if (f) f.innerHTML = [['vse', 'Vše'], ['bez', '📦 Bez obecného názvu'], ['hotove', '✅ V taxonomii'], ['auto', '🤖 Automaticky']].map(([id, t]) =>
     `<button class="tx-filt-btn${_mapaAdminFiltr.stav === id ? ' active' : ''}" onclick="mapaAdminStav('${id}')">${t} <span style="opacity:.7">${pocty[id]}</span></button>`).join('');
-  const vyber = mapaAdminFiltruj(_mapaAdminItems, _mapaZaznamy, _mapaAdminFiltr);
+  const vyber = mapaAdminFiltruj(_mapaAdminItems, _mapaZaznamy, Object.assign({}, _mapaAdminFiltr, { val: _mapaValData }));
   if (!vyber.length) { el.innerHTML = '<div style="font-size:.78rem;color:var(--text3);padding:10px 0">Nic neodpovídá filtru.</div>'; return; }
   el.innerHTML = vyber.slice(0, MAPA_ADMIN_LIMIT).map(mapaAdminRadek).join('')
     + (vyber.length > MAPA_ADMIN_LIMIT ? `<div style="font-size:.74rem;color:var(--text3);padding:10px 0">Zobrazeno ${MAPA_ADMIN_LIMIT} z ${vyber.length} – zúž hledáním.</div>` : '');
@@ -9267,7 +9365,7 @@ function mapaAdminRadek(item) {
     </div>`;
   }).join('');
   return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
-    <div style="font-size:.85rem;font-weight:600;color:var(--text);margin-bottom:5px">📦 ${_vzEsc(k.replace(/_/g, ' '))}${info ? ' <span style="font-size:.66rem;color:var(--income)">✓ v taxonomii</span>' : ''}</div>
+    <div style="font-size:.85rem;font-weight:600;color:var(--text);margin-bottom:5px">📦 ${_vzEsc(k.replace(/_/g, ' '))}${info ? ' <span style="font-size:.66rem;color:var(--income)">✓ v taxonomii</span>' : ''}${Object.values(((typeof _mapaValData !== 'undefined' && _mapaValData) || {})[k] || {}).some(v => v && v.auto) ? ' <span style="font-size:.66rem;color:#60a5fa">🤖 automaticky</span>' : ''}</div>
     <div style="font-size:.64rem;color:#8b93ad;margin-bottom:3px">Tagy od uživatelů</div>
     <div style="display:flex;flex-wrap:wrap;gap:5px">${tagy}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;margin-top:8px">

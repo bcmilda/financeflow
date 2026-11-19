@@ -1,4 +1,4 @@
-/* FinanceFlow · v12.50 · styles.css · 2026-11-14 */
+/* FinanceFlow · v12.62 · styles.css · 2026-11-19 */
 :root{
   --bg:#0f1117;--bg2:#151820;--surface:#1a1d27;--surface2:#1f2330;--surface3:#252a38;
   --border:#2e3347;--border2:#3a4158;
@@ -704,6 +704,10 @@ img, svg, canvas { max-width: 100%; }
 .denik-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dotted rgba(90,60,30,.35);font-size:.84rem}
 .denik-row .dl{color:#6b5741}
 .denik-row .dv{font-weight:700;color:#3d2f22;text-align:right}
+/* v12.62 (Milan): tabulka Predikce a skutečnost po kategoriích má linky jako řádky nahoře */
+.denik-tab td{border-bottom:1px dotted rgba(90,60,30,.35)}
+.denik-tab tr:last-child td{border-bottom:none}
+.kniha[data-papir="1"] .denik-tab td{border-bottom-color:var(--kp-linka)}
 .denik-ink-inc{color:#2e6b3f!important}
 .denik-ink-exp{color:#8c2f2f!important}
 .denik-ink-pred{color:#6b4b8a!important}

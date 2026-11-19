@@ -1,5 +1,5 @@
 /**
- * FinanceFlow · Cloudflare Worker · v12.49 · 2026-11-13  (S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
+ * FinanceFlow · Cloudflare Worker · v12.61 · 2026-11-17  (S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
  * Proxy pro Claude API – ověřuje Firebase token, rate limiting (ADR-041), volá Claude
  * Změny v6: Firebase Admin SDK (JWT/WebCrypto), per-type měsíční kvóty Free/Trial/Premium
  *
@@ -77,10 +77,13 @@ async function getFirebaseAdminToken(env) {
 // Limity dle ADR-041 (Free / Trial / Premium)
 const AI_LIMITS = {
   //  S24 (v11.16, Milan): Free = 3 naskenované účtenky měsíčně (dřív 15). Appka ukazuje „zbývá X ze 3".
-  free:    { receipt: 3,  bank_statement_text: 2,  chat: 20, advisor_report: 1, wish_url: 5,  price_alert: 5,  contact_form: 1, ean_foto: 3, report_ai: 0 },   // S24 v11.24: ean_foto = fotka obalu / tabulky živin
-  trial:   { receipt: 50, bank_statement_text: 5,  chat: 80, advisor_report: 5, wish_url: 15, price_alert: 15, contact_form: 3, ean_foto: 30, report_ai: 5 },
-  premium: { receipt: 50, bank_statement_text: 5,  chat: 80, advisor_report: 5, wish_url: 15, price_alert: 15, contact_form: 3, ean_foto: 100, report_ai: 15 },
-  admin:   { receipt: 9999, bank_statement_text: 9999, chat: 9999, advisor_report: 9999, wish_url: 9999, price_alert: 9999, contact_form: 9999, ean_foto: 9999, report_ai: 9999 },
+  //  S29 (v12.60, bezpečnostní kontrola B2): typ `bank_statement` (PDF výpis, odpověď až 16 384 tokenů) v tabulce
+  //  chyběl a neznámý typ dostával limit 999 → i účet Free mohl volat AI skoro bez omezení. Doplněno; typ, který
+  //  v tabulce není, má nově limit 0 (viz checkAndIncrementQuota).
+  free:    { receipt: 3,  bank_statement: 2, bank_statement_text: 2,  chat: 20, advisor_report: 1, wish_url: 5,  price_alert: 5,  contact_form: 1, ean_foto: 3, report_ai: 0 },   // S24 v11.24: ean_foto = fotka obalu / tabulky živin
+  trial:   { receipt: 50, bank_statement: 5, bank_statement_text: 5,  chat: 80, advisor_report: 5, wish_url: 15, price_alert: 15, contact_form: 3, ean_foto: 30, report_ai: 5 },
+  premium: { receipt: 50, bank_statement: 5, bank_statement_text: 5,  chat: 80, advisor_report: 5, wish_url: 15, price_alert: 15, contact_form: 3, ean_foto: 100, report_ai: 15 },
+  admin:   { receipt: 9999, bank_statement: 9999, bank_statement_text: 9999, chat: 9999, advisor_report: 9999, wish_url: 9999, price_alert: 9999, contact_form: 9999, ean_foto: 9999, report_ai: 9999 },
 };
 
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -123,39 +126,78 @@ async function _aiUsageNacti(env, uid, monthKey, token) {
   return { url, etag, curr: curr || {} };
 }
 
-async function checkAndIncrementQuota(uid, type, env) {
+//  S29 (v12.60, bezpečnostní kontrola):
+//   B2 – typ, který není v AI_LIMITS, má limit 0 (dřív 999).
+//   B4 – souběžná volání: při kolizi zápisu (412) se dřív vrátilo „povoleno, nezapočteno“, takže kdo poslal
+//        víc požadavků naráz, zaplatil limitem jen jeden. Nově se čtení a zápis zkusí až 4× a teprve pak odmítne.
+//   B6 – opts.bezEmailu: účet bez e-mailu (anonymní přihlášení) má pro AI vždy limity Free, i když má trial.
+//  Limit pro tier a typ – čistá funkce (testy).
+function aiLimitPro(tier, type, bezEmailu) {
+  const t = (bezEmailu && tier !== 'admin') ? 'free' : tier;
+  const v = (AI_LIMITS[t] || AI_LIMITS.free)[type];
+  return typeof v === 'number' ? v : 0;
+}
+const KONTAKT_ZA_HODINU = 5;
+//  Text z formuláře bezpečně do HTML e-mailu + omezení délky. Čistá funkce (testy).
+function htmlOsetri(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function kontaktOsetri(p) {
+  p = p || {};
+  const surovy = String(p.from_email || '').trim().slice(0, 200);
+  const platny = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(surovy);
+  const typ = ['bug', 'feature', 'support', 'other'].includes(p.msg_type) ? p.msg_type : 'other';
+  return { jmeno: htmlOsetri(String(p.from_name || '').slice(0, 120)), email: htmlOsetri(surovy), emailSurovy: surovy, emailPlatny: platny, typ,
+    zprava: htmlOsetri(String(p.message || '').slice(0, 5000)) };
+}
+//  Strop pro chat: nejvýš 40 zpráv a 120 000 znaků dohromady (appka posílá nejvýš 11 zpráv + souhrn dat uživatele).
+//  Vrací text chyby, nebo '' když je vstup v pořádku.
+const CHAT_MAX_ZPRAV = 40, CHAT_MAX_ZNAKU = 120000;
+function chatVstupChyba(messages) {
+  if (!Array.isArray(messages) || !messages.length) return 'Chybí zprávy';
+  if (messages.length > CHAT_MAX_ZPRAV) return 'Konverzace je příliš dlouhá – začni novou.';
+  let znaku = 0;
+  for (const m of messages) {
+    if (!m || (m.role !== 'user' && m.role !== 'assistant')) return 'Neplatná zpráva';
+    if (typeof m.content !== 'string') return 'Neplatná zpráva';      // jen text – žádné obrázky ani dokumenty přes chat
+    znaku += m.content.length;
+  }
+  return znaku > CHAT_MAX_ZNAKU ? 'Zpráva je příliš dlouhá.' : '';
+}
+async function checkAndIncrementQuota(uid, type, env, opts) {
   // Pokud secret neni nastaven -> fail-open (nezablokuj uzivatele)
   if (!env.FIREBASE_SERVICE_ACCOUNT || !env.FIREBASE_DB_URL) return { ok: true, skipped: true };
   try {
     const token = await getFirebaseAdminToken(env);
     const tier  = await getPremiumTier(uid, token, env);
-    const limit = AI_LIMITS[tier]?.[type] ?? AI_LIMITS.free[type] ?? 999;
+    const limit = aiLimitPro(tier, type, !!(opts && opts.bezEmailu));
     const monthKey = new Date().toISOString().slice(0, 7);
-    const { url, etag, curr } = await _aiUsageNacti(env, uid, monthKey, token);
-    const used = curr[type] || 0;
+    for (let pokus = 0; pokus < 4; pokus++) {
+      const { url, etag, curr } = await _aiUsageNacti(env, uid, monthKey, token);
+      const used = curr[type] || 0;
 
-    if (used >= limit) {
-      return { ok: false, used, limit, tier, type };
+      if (used >= limit) {
+        return { ok: false, used, limit, tier, type };
+      }
+
+      const updated = {
+        ...curr,
+        [type]: used + 1,
+        total: (curr.total || 0) + 1,
+        lastCallAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      const putRes = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'if-match': etag
+        },
+        body: JSON.stringify(updated)
+      });
+      if (putRes.status !== 412) return { ok: true, used: used + 1, limit, tier };
+      //  412 = mezitím zapsal souběžný požadavek → načíst znovu a zkusit započítat
     }
-
-    const updated = {
-      ...curr,
-      [type]: used + 1,
-      total: (curr.total || 0) + 1,
-      lastCallAt: Date.now(),
-      updatedAt: Date.now()
-    };
-    const putRes = await fetch(url, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'if-match': etag
-      },
-      body: JSON.stringify(updated)
-    });
-    if (putRes.status === 412) return { ok: true, skipped: true };
-    return { ok: true, used: used + 1, limit, tier };
+    return { ok: false, used: limit, limit, tier, type, soubeh: true };
   } catch (e) {
     console.log('checkAndIncrementQuota error:', e.message);
     return { ok: true, skipped: true };
@@ -1510,6 +1552,83 @@ async function handleCoicop(request, env, cors) {
   }) }, 200, cors);
 }
 
+// ══════════════════════════════════════════════════════
+//  S29 (v12.61, bezpečnostní kontrola B10): UPLATNĚNÍ BODŮ ZA DOPORUČENÍ
+//  Dřív si appka počítala body sama a stav ukládala do users/{uid}/referral/earned – do uzlu, který si
+//  uživatel smí přepsat. Žádost o Premium pak šla adminovi s číslem, které si uživatel mohl napsat sám.
+//  Nově body spočítá worker z dat, která uživatel zfalšovat nemůže:
+//   • potvrzené konverze v referrals/{kód}/conversions (pravidla: 50 bodů za registraci, potvrdit
+//     nejdřív 14 dní po vzniku, vlastní kód si nikdo připsat nemůže),
+//   • minus už uplatněné body v referralRedeemed/{uid} (zapisuje jen worker).
+//  Kód se ověřuje proti referrals/{kód}/uid – nestačí, co má uživatel ve svém profilu.
+//  Premium se prodlouží rovnou, bez ruční aktivace adminem; admin dostane do podpory záznam pro přehled.
+// ══════════════════════════════════════════════════════
+const REF_BODY_ZA_MESIC = 500;
+const REF_MESIC_MS = 30 * 86400000;
+//  Čistá funkce (testy): kolik bodů má uživatel k dispozici a na kolik měsíců to stačí.
+function refZustatek(conversions, redeemed) {
+  const ziskano = Object.values(conversions || {}).reduce((a, c) => a + ((c && c.confirmed === true && Number(c.points) > 0) ? Number(c.points) : 0), 0);
+  const uplatneno = Object.values(redeemed || {}).reduce((a, r) => a + ((r && Number(r.points) > 0) ? Number(r.points) : 0), 0);
+  const zbyva = Math.max(0, ziskano - uplatneno);
+  return { ziskano, uplatneno, zbyva, mesicu: Math.floor(zbyva / REF_BODY_ZA_MESIC) };
+}
+//  Čistá funkce (testy): nový stav uzlu premium po přidání N měsíců. Prodlužuje se od pozdějšího z dneška
+//  a konce stávajícího Premium.
+function refPremiumPo(premium, mesicu, nyni) {
+  const p = Object.assign({}, premium || {});
+  const konec = ((p.type === 'premium' || p.type === 'pro') && Number(p.premiumUntil) > nyni) ? Number(p.premiumUntil) : nyni;
+  p.type = p.type === 'pro' ? 'pro' : 'premium';
+  p.premiumUntil = konec + mesicu * REF_MESIC_MS;
+  p.zdroj = p.zdroj || 'referral';
+  return p;
+}
+async function handleRedeemPoints(request, env, cors) {
+  const a = await archivAuth(request);
+  if (a.err) return new Response(a.err.body, { status: a.err.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  const uid = a.uid;
+  const DB = env.FIREBASE_DB_URL || FIREBASE_DB_URL, S = env.FIREBASE_DB_SECRET;
+  if (!S) return json({ error: 'Server není nastavený' }, 500, cors);
+  const get = async p => { const r = await fetch(`${DB}/${p}.json?auth=${S}`); return r.ok ? r.json() : null; };
+  const put = (p, v) => fetch(`${DB}/${p}.json?auth=${S}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+  //  Zámek proti dvojímu klepnutí (dvě žádosti naráz by jinak mohly uplatnit tytéž body dvakrát).
+  const zamek = new Request(`https://ff-ratelimit-redeem/${uid}`);
+  try { if (await caches.default.match(zamek)) return json({ error: 'Žádost se už zpracovává, zkus to za minutu.' }, 429, cors);
+        await caches.default.put(zamek, new Response('1', { headers: { 'Cache-Control': 'max-age=60' } })); } catch (e) {}
+  const ref = await get(`users/${uid}/referral`);
+  const kod = ref && typeof ref.code === 'string' && /^[A-Z0-9]{4,12}$/.test(ref.code) ? ref.code : null;
+  if (!kod) return json({ error: 'Nemáš ještě kód pro doporučení.' }, 400, cors);
+  const vlastnik = await get(`referrals/${kod}/uid`);
+  if (vlastnik !== uid) return json({ error: 'Kód doporučení nepatří tomuto účtu.' }, 403, cors);
+  //  Uplatnění z doby před v12.61 (žádost do podpory, Premium aktivoval admin ručně) se jednou přepíše do
+  //  referralRedeemed, ať se tytéž body nedají uplatnit podruhé.
+  let ledger = (await get(`referralRedeemed/${uid}`)) || {};
+  try {
+    const sup = (await get('support')) || {};
+    for (const [k, v] of Object.entries(sup)) {
+      if (!v || v.type !== 'points_redeem' || v.uid !== uid || v.auto === true || !(Number(v.points) > 0)) continue;
+      const lk = 'legacy_' + String(k).replace(/[.#$\[\]\/]/g, '_');
+      if (ledger[lk]) continue;
+      const zaznam = { points: Number(v.points), months: Number(v.months) || 0, kdy: Date.parse(v.date) || 0, legacy: true };
+      if ((await put(`referralRedeemed/${uid}/${lk}`, zaznam)).ok) ledger[lk] = zaznam;
+    }
+  } catch (e) { return json({ error: 'Nepodařilo se ověřit dřívější uplatnění, zkus to později.' }, 502, cors); }
+  const Z = refZustatek(await get(`referrals/${kod}/conversions`), ledger);
+  if (Z.mesicu < 1) return json({ error: `Zatím nemáš dost bodů (${Z.zbyva} z ${REF_BODY_ZA_MESIC}).`, ...Z }, 400, cors);
+  const nyni = Date.now(), body = Z.mesicu * REF_BODY_ZA_MESIC;
+  //  Nejdřív záznam o uplatnění, pak Premium: kdyby druhý krok selhal, body nejdou uplatnit znovu a admin to vidí.
+  const zap = await put(`referralRedeemed/${uid}/${nyni}`, { points: body, months: Z.mesicu, kdy: nyni });
+  if (!zap.ok) return json({ error: 'Uplatnění se nepodařilo, zkus to znovu.' }, 502, cors);
+  const novy = refPremiumPo(await get(`users/${uid}/premium`), Z.mesicu, nyni);
+  const zp = await put(`users/${uid}/premium`, novy);
+  try {
+    await put(`support/redeem_${uid}_${nyni}`, { type: 'points_redeem', auto: true, uid, email: '—', date: new Date(nyni).toISOString(), status: zp.ok ? 'done' : 'new',
+      message: zp.ok ? `Automaticky aktivováno Premium na ${Z.mesicu} měs. za ${body} bodů (do ${new Date(novy.premiumUntil).toISOString().slice(0, 10)}).`
+                     : `POZOR: body ${body} uplatněny, ale zápis Premium selhal – aktivuj ručně ${Z.mesicu} měs.`, points: body, months: Z.mesicu });
+  } catch (e) {}
+  if (!zp.ok) return json({ error: 'Body jsou uplatněné, ale Premium se nepodařilo zapsat – admin ho aktivuje ručně.' }, 502, cors);
+  return json({ ok: true, mesicu: Z.mesicu, body, premiumUntil: novy.premiumUntil, zbyva: Z.zbyva - body }, 200, cors);
+}
+
 // ===================================================
 export default {
   async fetch(request, env) {
@@ -1562,6 +1681,11 @@ export default {
     //   aby nešlo zrušit cizí.
     if (request.method === 'POST' && new URL(request.url).pathname === '/cancel-subscription') {
       return handleCancelSubscription(request, env, corsHeaders);
+    }
+
+    //  S29 (v12.61): uplatnění bodů za doporučení – body počítá a Premium zapisuje server.
+    if (request.method === 'POST' && new URL(request.url).pathname === '/redeem-points') {
+      return handleRedeemPoints(request, env, corsHeaders);
     }
 
     if (request.method === 'POST' && new URL(request.url).pathname === '/stripe-webhook') {
@@ -1669,11 +1793,30 @@ export default {
       const { type, payload } = body;
       if (!type || !payload) return json({ error: 'Chybí type nebo payload' }, 400, corsHeaders);
 
+      //  S29 (v12.60, B3, Milan: „60 volání za hodinu je moc, max 5“): kontaktní formulář neprocházel žádným
+      //  limitem kromě obecných 60 volání za hodinu. Nově vlastní počítadlo – nejvýš 5 zpráv za hodinu na účet.
+      if (type === 'contact_form') {
+        try {
+          const klic = new Request(`https://ff-ratelimit-kontakt/${uid}/${new Date().toISOString().slice(0,13)}`);
+          const c = await caches.default.match(klic);
+          const n = c ? (parseInt(await c.text()) || 0) : 0;
+          if (n >= KONTAKT_ZA_HODINU) return json({ error: 'rate_limit', message: `Za hodinu jde poslat nejvýš ${KONTAKT_ZA_HODINU} zpráv. Zkus to později.` }, 429, corsHeaders);
+          await caches.default.put(klic, new Response(String(n + 1), { headers: { 'Cache-Control': 'max-age=3600' } }));
+        } catch (e) { /* počítadlo selhalo – zprávu z podpory nezahazovat */ }
+      }
+      //  S29 (v12.60, B5): chat posílal do AI cokoli, bez stropu na délku → jedno volání mohlo být velmi drahé.
+      if (type === 'chat') {
+        const chyba = chatVstupChyba(payload.messages);
+        if (chyba) return json({ error: chyba }, 400, corsHeaders);
+      }
+
       // === QUOTA CHECK (ADR-041) ===
       // contact_form nepoužívá Claude API – kontrolujeme jen AI typy
       if (type !== 'contact_form') {
-        const quota = await checkAndIncrementQuota(uid, type, env);
+        //  S29 (v12.60, B6): účet bez e-mailu (anonymní přihlášení) má pro AI limity Free i s trialem
+        const quota = await checkAndIncrementQuota(uid, type, env, { bezEmailu: !verifyData.users[0].email });
         if (!quota.ok) {
+          if (quota.soubeh) return json({ error: 'rate_limit', message: 'Příliš mnoho požadavků naráz. Zkus to za chvíli.' }, 429, corsHeaders);
           return json({
             error: 'rate_limit',
             message: `Měsíční limit pro ${type} byl vyčerpán (${quota.used}/${quota.limit}). Resetuje se 1. dalšího měsíce.`,
@@ -1948,7 +2091,9 @@ Formát: jen text emailu bez hlavičky/podpisu.`
         return json({ ok: true, emailText, items: payload.items }, 200, corsHeaders);
 
       } else if (type === 'contact_form') {
-        const { from_name, from_email, msg_type, message } = payload;
+        //  S29 (v12.60, B3): pole z formuláře se do HTML e-mailu vkládala bez ošetření a bez omezení délky.
+        const K = kontaktOsetri(payload);
+        const from_name = K.jmeno, from_email = K.email, msg_type = K.typ, message = K.zprava;
         const typeLabel = msg_type==='bug'?'🐛 Chyba':msg_type==='feature'?'💡 Návrh funkce':msg_type==='support'?'❓ Podpora':'📧 Zpráva';
 
         if (!env.RESEND_API_KEY) {
@@ -1966,7 +2111,7 @@ Formát: jen text emailu bez hlavičky/podpisu.`
             body: JSON.stringify({
               from: 'FinanceFlow <info@financeflow.cz>',
               to: ['bc.milda@gmail.com'],
-              reply_to: from_email || 'info@financeflow.cz',
+              reply_to: K.emailPlatny ? K.emailSurovy : 'info@financeflow.cz',
               subject: `[FinanceFlow] ${typeLabel} od ${from_name||from_email||'Uživatel'}`,
               html: `<h2>${typeLabel}</h2>
                      <p><strong>Od:</strong> ${from_name||'–'} &lt;${from_email}&gt;</p>

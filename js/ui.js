@@ -1,4 +1,4 @@
-// FinanceFlow · v12.54 · ui.js · 2026-11-16
+// FinanceFlow · v12.62 · ui.js · 2026-11-19
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -1833,7 +1833,12 @@ function renderTx(){
   if(typeof getDupFilterActive === 'function' && getDupFilterActive()) {
     //  v12.04 (FIX-489): žádný podezřelý pár → filtr vypnout, jinak by zůstal prázdný seznam bez vypínače
     if(!Object.keys(_dupMap||{}).length && typeof setDupFilter === 'function') setDupFilter(false);
-    else txs = txs.filter(t => (_dupMap||{})[t.id]?.length > 0);
+    else {
+      //  v12.62 (Milan: „nevidím, s čím se duplikuje“): druhá transakce páru, která je ČÁSTÍ rozdělené platby,
+      //  se v seznamu kreslí uvnitř rodiče – rodič musí projít filtrem, jinak protějšek chybí.
+      const _dm = _dupMap || {}, _rod = new Set(txs.filter(t => _dm[t.id]?.length && t.splitId && !t.splitParent).map(t => t.splitId));
+      txs = txs.filter(t => _dm[t.id]?.length > 0 || (t.splitParent && _rod.has(t.splitId)));
+    }
   }
   _txFiltryUkaz(D, { catFilter, subFilter, projectFilter, walletFilter, payTypeFilter, curFilter, tagFilter, searchFilter, searchAllMonths, amtMin, amtMax });
 
