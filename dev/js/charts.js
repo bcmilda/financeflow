@@ -1,6 +1,27 @@
-// FinanceFlow · v12.11 · charts.js · 2026-10-25
+// FinanceFlow · v12.52 · charts.js · 2026-11-15
 //  GRAFY (simplified)
 // ══════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════
+//  v12.52 (Milan: „grafy nejde přiblížit roztažením prstů a posunout do stran; po otočení na šířku zůstanou
+//  stejně velké; rozlišení je horší“) – PLÁTNO GRAFU:
+//   • kreslí se ve 2× vyšším rozlišení než obrazovka (max 4×) → ostré i po přiblížení prsty
+//   • W/H jsou LOGICKÉ rozměry (CSS px) – kreslicí kód beze změny díky setTransform
+//   • výška z HTML atributu se zapamatuje (canvas.height se pak mění s rozlišením)
+// ══════════════════════════════════════════════════════
+function ffPlatno(cv, W, H) {
+  if (!cv.dataset.hLog) cv.dataset.hLog = cv.getAttribute('height') || '160';
+  H = H || +cv.dataset.hLog || 160;
+  const dpr = Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  const k = Math.max(1, Math.min(dpr * 2, 4, 4096 / Math.max(1, W)));
+  cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, W, H);
+  return ctx;
+}
+//  Výška velkých grafů (Měsíční přehled, Tempo výdajů): roste se šířkou – na šířku telefonu i na PC je graf větší.
+function ffVyskaGrafu(W, min, max) { return Math.round(Math.min(max || 440, Math.max(min || 290, W * 0.58))); }
+if (typeof window !== 'undefined') { window.ffPlatno = ffPlatno; window.ffVyskaGrafu = ffVyskaGrafu; }
+
 function renderGrafy(){
   const D=getData();
   document.getElementById('grafYear').textContent=S.curYear;
@@ -26,8 +47,7 @@ function renderDebtChart(D) {
   const canvas=document.getElementById('debtChart'); if(!canvas) return;
   const debts=(D.debts||[]).filter(d=>d.remaining>0&&d.schedule?.length);
   const W=canvas.parentElement.clientWidth||400;
-  canvas.width=W; canvas.height=200;
-  const ctx=canvas.getContext('2d');
+  const ctx=ffPlatno(canvas,W,200);
   ctx.clearRect(0,0,W,200);
   if(!debts.length){
     ctx.fillStyle='#a8aec8';ctx.font='13px Instrument Sans';ctx.textAlign='center';
@@ -145,9 +165,8 @@ function drawSimpleAreaChart(id,labels,data,color,_retryCount){
     }
     return;
   }
-  canvas.width=W;
-  const H=canvas.height||160;
-  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
+  const H=+(canvas.dataset.hLog||(canvas.dataset.hLog=canvas.getAttribute('height')||160));
+  const ctx=ffPlatno(canvas,W,H);
   const maxV=Math.max(...data,1);
   const pad={l:52,r:12,t:14,b:28};
   const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
@@ -229,9 +248,8 @@ function drawSaldoBars(id,labels,data){
   const canvas=document.getElementById(id);if(!canvas)return;
   let W=canvas.parentElement.getBoundingClientRect().width;
   if(!W||W<50) W=canvas.parentElement.clientWidth||canvas.parentElement.offsetWidth||500;
-  canvas.width=W;
-  const H=canvas.height||150;
-  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
+  const H=+(canvas.dataset.hLog||(canvas.dataset.hLog=canvas.getAttribute('height')||150));
+  const ctx=ffPlatno(canvas,W,H);
   const maxA=Math.max(...data.map(Math.abs),1);
   const pad={l:52,r:12,t:10,b:28};
   const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
@@ -949,12 +967,11 @@ function renderMesicniGraf(_tipOnly) {
   const canvas = document.getElementById('mesicniChart');
   if(!canvas) return;
   const W = canvas.parentElement.clientWidth||400;
-  canvas.width=W; canvas.height=220;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0,0,W,220);
+  const H = ffVyskaGrafu(W, 290, 440);                 // v12.52: větší, na šířku roste
+  const ctx = ffPlatno(canvas, W, H);
 
-  const pad={l:55,r:16,t:20,b:30};
-  const cW=W-pad.l-pad.r, cH=220-pad.t-pad.b;
+  const pad={l:58,r:16,t:20,b:32};
+  const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
   const maxCumul = cumul.length ? cumul[cumul.length-1] : 0;
   const maxVal = Math.max(...daily, maxCumul, medVal||0, 1);
   const xf=i=>pad.l+(i+0.5)*(cW/days);
@@ -965,7 +982,7 @@ function renderMesicniGraf(_tipOnly) {
   [0.25,0.5,0.75,1].forEach(f=>{
     const y2=pad.t+cH*(1-f);
     ctx.beginPath();ctx.moveTo(pad.l,y2);ctx.lineTo(W-pad.r,y2);ctx.stroke();
-    ctx.fillStyle='#a8aec8';ctx.font='10px Instrument Sans';ctx.textAlign='right';
+    ctx.fillStyle='#a8aec8';ctx.font='11px Instrument Sans';ctx.textAlign='right';
     ctx.fillText(fmt(Math.round(czkToBase(maxVal*f))),pad.l-4,y2+3);
   });
 
@@ -1019,9 +1036,10 @@ function renderMesicniGraf(_tipOnly) {
 
   // Osy X - dny
   // S16 (TODO-168): osa X po 2 dnech, čitelnější barva
-  ctx.fillStyle='#a8aec8';ctx.font='10px Instrument Sans';ctx.textAlign='center';ctx.setLineDash([]);
-  for(let d=1;d<=days;d+=2){ ctx.fillText(d,xf(d-1),pad.t+cH+14); }
-  if(days%2===0) ctx.fillText(days,xf(days-1),pad.t+cH+14);
+  ctx.fillStyle='#a8aec8';ctx.font='11px Instrument Sans';ctx.textAlign='center';ctx.setLineDash([]);
+  const _krokX = W >= 640 ? 1 : 2;                     // v12.52: na šířku každý den
+  for(let d=1;d<=days;d+=_krokX){ if(_krokX===2 && days%2===0 && d===days-1) continue; ctx.fillText(d,xf(d-1),pad.t+cH+16); }   // „2930“ se už nepřekrývá
+  if(_krokX===2 && days%2===0) ctx.fillText(days,xf(days-1),pad.t+cH+16);
 
   // S16 (TODO-168): interaktivní tooltip (hover + dotyk)
   canvas.onmousemove=function(e){
@@ -1426,7 +1444,7 @@ function renderVsechnyRoky() {
 //  by na dlouhé historii sekalo.
 function _vrAttachTip(cv, ctx, W, H, hit) {
   let base = null;
-  try { base = ctx.getImageData(0, 0, W, H); } catch (e) { return; }
+  try { base = ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height); } catch (e) { return; }
   cv.onmousemove = function (e) {
     const rect = cv.getBoundingClientRect();
     const mx = (e.clientX - rect.left) * (W / rect.width);
@@ -1457,8 +1475,7 @@ function drawVrBars(years, totals, kindLbl, canvasId) {
   const cv = document.getElementById(canvasId || 'vrBarsCanvas'); if (!cv) return;
   const W = (cv.parentElement && cv.parentElement.clientWidth) || 600;  // skrytý tab má 0 → fallback
   if (!W) return;
-  const H = 210; cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H);
+  const H = 210; const ctx = ffPlatno(cv, W, H);
   const n = years.length; if (!n) return;
   const maxV = Math.max(...totals, 1);
   const avg = totals.reduce((a, b) => a + b, 0) / n;
@@ -1513,8 +1530,7 @@ function drawVrBars(years, totals, kindLbl, canvasId) {
 function drawVrCum(years, totals, canvasId) {
   const cv = document.getElementById(canvasId || 'vrCumCanvas'); if (!cv) return;
   const W = (cv.parentElement && cv.parentElement.clientWidth) || 600; if (!W) return;
-  const H = 190; cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H);
+  const H = 190; const ctx = ffPlatno(cv, W, H);
   const n = years.length; if (!n) return;
   let run = 0; const cum = totals.map(v => (run += v));
   const maxV = Math.max(...cum, 1);
@@ -1558,8 +1574,7 @@ function drawVrCum(years, totals, canvasId) {
 function drawVsechnyBoxPlot(years, data) {
   const cv = document.getElementById('vsechnyBoxCanvas'); if(!cv) return;
   const W = cv.parentElement.clientWidth || 600;
-  cv.width = W; cv.height = 220;
-  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, 220);
+  const ctx = ffPlatno(cv, W, 220);
 
   const n = years.length;
   if(!n) return;
@@ -1629,7 +1644,7 @@ function drawVsechnyBoxPlot(years, data) {
   });
 
   // S16.7 (T1): tooltip – rok pod kurzorem
-  const baseImg = ctx.getImageData(0,0,W,220);
+  const baseImg = ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height);
   cv.onmousemove = function(e){
     const rect=cv.getBoundingClientRect();
     const mx=e.clientX-rect.left;
@@ -1654,8 +1669,7 @@ function drawVsechnyBoxPlot(years, data) {
 function drawVsechnyLine(years, data) {
   const cv = document.getElementById('vsechnyLineCanvas'); if(!cv) return;
   const W = cv.parentElement.clientWidth || 600;
-  cv.width = W; cv.height = 160;
-  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, 160);
+  const ctx = ffPlatno(cv, W, 160);
 
   const totals = years.map(y => data[y].reduce((a,b)=>a+b,0));
   const maxV = Math.max(...totals, 1);
@@ -1694,7 +1708,7 @@ function drawVsechnyLine(years, data) {
   years.forEach((y,i) => ctx.fillText(y, xf(i), 160-6));
 
   // S16.7 (T1): tooltip – roční součet + srovnání s předchozím rokem
-  const baseImg = ctx.getImageData(0,0,W,160);
+  const baseImg = ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height);
   cv.onmousemove = function(e){
     const rect=cv.getBoundingClientRect();
     const mx=e.clientX-rect.left;
@@ -1721,8 +1735,8 @@ function renderKumulChart(days, cumul, medVal, m, y, allTxs) {
   const canvas=document.getElementById('kumulChart'); if(!canvas) return;
   let W=canvas.parentElement.getBoundingClientRect().width;
   if(!W||W<50) W=canvas.parentElement.clientWidth||400;
-  canvas.width=W; canvas.height=190;
-  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,190);
+  const H=ffVyskaGrafu(W, 270, 420);                   // v12.52: větší, na šířku roste
+  const ctx=ffPlatno(canvas,W,H);
 
   // S16 (TODO-168): graf přepracován – dřív duplikoval horní (stejná kumulace + medián).
   // Nově SROVNÁNÍ TEMPA den po dni: tento měsíc vs minulý měsíc vs průměr 6 měsíců.
@@ -1741,7 +1755,7 @@ function renderKumulChart(days, cumul, medVal, m, y, allTxs) {
 
   const maxVal=Math.max(medVal||0, cumul[cumul.length-1]||0, prevCumul[prevCumul.length-1]||0, ...avgCumul.filter(v=>v!==null), 1);
   const pad={l:55,r:16,t:14,b:30};
-  const cW=W-pad.l-pad.r,cH=190-pad.t-pad.b;
+  const cW=W-pad.l-pad.r,cH=H-pad.t-pad.b;
   const xf=i=>pad.l+(i+0.5)*(cW/days);
   const yf=v=>pad.t+cH*(1-v/maxVal);
 
@@ -1786,7 +1800,7 @@ function renderKumulChart(days, cumul, medVal, m, y, allTxs) {
   for(let d=1;d<=days;d+=2){ ctx.fillText(d,xf(d-1),pad.t+cH+14); }
   if(days%2===0) ctx.fillText(days,xf(days-1),pad.t+cH+14);
   ctx.font='10px Instrument Sans';
-  ctx.fillText('den v měsíci',pad.l+cW/2,190-2);
+  ctx.fillText('den v měsíci',pad.l+cW/2,H-2);
   ctx.save();ctx.translate(11,pad.t+cH/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(curSym()+' (kumulativně)',0,0);ctx.restore();
 
   // Legenda – HTML pod canvasem (vytvoří se, pokud chybí)
@@ -1837,12 +1851,31 @@ function renderKumulChart(days, cumul, medVal, m, y, allTxs) {
 function attachChartTouch(canvas){
   if(!canvas || canvas._touchAttached) return;
   canvas._touchAttached = true;
-  canvas.style.touchAction = 'pan-y';
+  //  v12.52 (Milan): pan-y blokovalo přiblížení dvěma prsty a posun do stran – teď prohlížeč smí obojí
+  canvas.style.touchAction = 'pan-x pan-y pinch-zoom';
   const fire = (ev)=>{
+    if(ev.touches && ev.touches.length > 1) return;         // dva prsty = přibližování, ne bublina
     const t = ev.touches && ev.touches[0]; if(!t) return;
     if(typeof canvas.onmousemove === 'function') canvas.onmousemove({clientX:t.clientX, clientY:t.clientY});
   };
   canvas.addEventListener('touchstart', fire, {passive:true});
   canvas.addEventListener('touchmove',  fire, {passive:true});
   // tooltip po zvednutí prstu necháme zobrazený (zmizí dalším překreslením)
+}
+
+//  v12.52: po otočení telefonu / změně šířky okna se grafy na stránce Grafy překreslí na novou šířku
+//  (dřív zůstaly v původní velikosti). Jen při změně ŠÍŘKY – schovávání lišty prohlížeče mění jen výšku.
+if (typeof window !== 'undefined' && !window._grafResizeBound) {
+  window._grafResizeBound = true;
+  let _gw = document.documentElement.clientWidth, _gt = null;
+  window.addEventListener('resize', () => {
+    const w = document.documentElement.clientWidth;
+    if (Math.abs(w - _gw) < 30) return;
+    _gw = w; clearTimeout(_gt);
+    _gt = setTimeout(() => {
+      if (typeof curPage === 'undefined' || curPage !== 'grafy') return;
+      const tab = ['obecne', 'mesicni', 'rocni', 'vsechny', 'denni', 'obchody'].find(t => { const el = document.getElementById('gtab-' + t + '-content'); return el && el.style.display !== 'none'; });
+      if (tab) switchGrafTab(tab, document.getElementById('gtab-' + tab));
+    }, 250);
+  });
 }

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.37 · ai.js · 2026-11-06
+// FinanceFlow · v12.49 · ai.js · 2026-11-13
 //  AI RÁDCE
 // ══════════════════════════════════════════════════════
 // Worker URL – sem doplňte URL po vytvoření Workeru
@@ -40,9 +40,12 @@ async function callClaude(userMessage, systemExtra='') {
     return null;
   }
   const ctx = buildFinanceContext();
+  //  v12.49 (audit S29 A5): volající (chat, rychlé akce, tip) vkládali kontext do zprávy a tady se přidal podruhé
+  //  → každý dotaz platil dvojí vstup. Kontext jde do zprávy právě jednou.
+  const _bezCtx = String(userMessage || '').split(ctx).join('').trim();
   const messages = [
     ..._aiChatHistory.slice(-10),
-    { role: 'user', content: `${ctx}\n\n${userMessage}` }
+    { role: 'user', content: `${ctx}\n\n${_bezCtx}` }
   ];
   try {
     const res = await fetch(WORKER_URL, {
@@ -99,9 +102,12 @@ function buildFinanceContext(){
 
   // Peněženky
   const wallets = D.wallets||[];
-  const walletTotal = wallets.reduce((a,w)=>a+(w.balance||0),0);
+  //  v12.49 (audit S29 A1): w.balance je POČÁTEČNÍ zůstatek „ke dni“ v měně peněženky – bez transakcí a bez kurzu
+  //  (10 000 Kč + 500 € = „10 500 Kč“). AI teď dostane skutečný dnešní zůstatek v Kč jako Peněženky a Dashboard.
+  const _wZ = w => (typeof walletBalanceCZK==='function') ? walletBalanceCZK(w.id, D) : (w.balance||0);
+  const walletTotal = wallets.reduce((a,w)=>a+_wZ(w),0);
   const savWallets = wallets.filter(w=>w.type==='savings'||w.type==='investment');
-  const savTotal = savWallets.reduce((a,w)=>a+(w.balance||0),0);
+  const savTotal = savWallets.reduce((a,w)=>a+_wZ(w),0);
 
   // Projekty
   const projects = (D.projects||[]).filter(p=>!p.closed);
@@ -158,14 +164,50 @@ AKTIVNÍ PROJEKTY: ${projects.length > 0 ? projDetails : 'žádné'}
 
 ÚČTENKY: ${receiptSummary}
 
+${aiPredpocty(D, walletTotal)}
+
 POČET TRANSAKCÍ: ${txs.length} tento měsíc`;
 }
+
+//  v12.49 (audit S29 A4): rychlé akce chtěly po AI počítat (úroky, rezerva, strategie splácení) – jazykový model se
+//  v aritmetice plete. Čísla spočítá aplikace a AI je jen komentuje (stejné pravidlo jako AI komentář reportu).
+function aiSporeniFV(mesicne, rocniPct, let_) {       // budoucí hodnota pravidelného měsíčního vkladu, měsíční úročení
+  const r = rocniPct / 100 / 12, n = let_ * 12;
+  return Math.round(r ? mesicne * (Math.pow(1 + r, n) - 1) / r : mesicne * n);
+}
+function aiPredpocty(D, walletTotal) {
+  const r = [];
+  //  průměrné výdaje za 3 dokončené měsíce
+  let s = 0, k = 0;
+  for (let i = 1; i <= 3; i++) { let m = S.curMonth - i, y = S.curYear; while (m < 0) { m += 12; y--; } const e = expSum(getTx(m, y, D), D); if (e > 0) { s += e; k++; } }
+  const prumVyd = k ? s / k : 0;
+  if (prumVyd > 0) {
+    const mes = walletTotal / prumVyd, ch3 = Math.max(0, 3 * prumVyd - walletTotal), ch6 = Math.max(0, 6 * prumVyd - walletTotal);
+    r.push(`- Průměrné měsíční výdaje (poslední ${k} dokončené měsíce): ${fmt(Math.round(prumVyd))} Kč`);
+    r.push(`- Rezerva: peněženky ${fmt(Math.round(walletTotal))} Kč = ${(Math.round(mes * 10) / 10).toString().replace('.', ',')} měsíce výdajů. Do 3měsíční rezervy chybí ${fmt(Math.round(ch3))} Kč, do 6měsíční ${fmt(Math.round(ch6))} Kč.`);
+    if (ch3 > 0) r.push(`- Doplnění 3měsíční rezervy: ${fmt(Math.ceil(ch3 / 6))} Kč měsíčně po 6 měsíců, nebo ${fmt(Math.ceil(ch3 / 12))} Kč měsíčně po 12 měsíců.`);
+    r.push(`- Finanční nezávislost (25× roční výdaje): ${fmt(Math.round(prumVyd * 12 * 25))} Kč`);
+  }
+  r.push('- Spoření (měsíční vklad → naspořeno za 1 / 3 / 5 / 10 let): ' + [500, 1000, 2000].map(v =>
+    [3, 5].map(p => `${fmt(v)} Kč při ${p} %: ${[1, 3, 5, 10].map(l => fmt(aiSporeniFV(v, p, l))).join(' / ')} Kč`).join('; ')).join('; '));
+  try {
+    if (typeof _payoffSim === 'function' && (D.debts || []).filter(d => d.remaining > 0).length >= 2) {
+      const a = _payoffSim('avalanche', 0), b = _payoffSim('snowball', 0);
+      if (a && b) r.push(`- Splácení dluhů beze změny splátek: Avalanche (nejvyšší úrok první) ${a.months} měsíců, úroky celkem ${fmt(a.totalInterest)} Kč; Sněhová koule (nejmenší dluh první) ${b.months} měsíců, úroky ${fmt(b.totalInterest)} Kč; rozdíl na úrocích ${fmt(Math.abs(b.totalInterest - a.totalInterest))} Kč.`);
+    }
+  } catch (e) {}
+  return 'PŘEDPOČÍTÁNO APLIKACÍ (tato čísla používej tak, jak jsou; sám nic nepřepočítávej ani nedopočítávej):\n' + r.join('\n');
+}
+window.aiPredpocty = aiPredpocty; window.aiSporeniFV = aiSporeniFV;
 
 function addAiMsg(role, text) {
   const log = document.getElementById('aiChatLog'); if(!log) return;
   const div = document.createElement('div');
   div.className = `ai-msg ai-msg-${role}`;
-  div.innerHTML = text
+  //  v12.49 (audit S29 A6): nejdřív escapovat, až potom tučné písmo a odrážky. Dřív šel text AI i vlastní zpráva do
+  //  innerHTML tak, jak přišel – název kategorie nebo dluhu s HTML (i od partnera ve sdílení) by prohlížeč vykonal.
+  const _e = (typeof escHtml === 'function') ? escHtml : (x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  div.innerHTML = _e(String(text == null ? '' : text))
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/^#{1,3}\s+(.+)$/gm, '<div style="font-weight:700;font-size:.9rem;margin:8px 0 4px;color:var(--text)">$1</div>')
     .replace(/^[-•]\s+(.+)$/gm, '<li style="margin-left:16px;margin-bottom:2px">$1</li>')
@@ -254,7 +296,7 @@ Předpověz moje výdaje na příští měsíc (${CZ_M[(S.curMonth+1)%12]}) a od
 
     debts: `${ctx}
 
-Analyzuj moje dluhy a doporučení pro splácení:
+Analyzuj moje dluhy a doporučení pro splácení (měsíce a úroky ber z bloku PŘEDPOČÍTÁNO APLIKACÍ, sám nepočítej):
 
 **Metoda Snowball** (od nejmenší dluh):
 - Pořadí splácení a proč
@@ -269,7 +311,7 @@ Kolik přeplatím celkem? Doporučuješ konsolidaci?`,
 
     reserve: `${ctx}
 
-Analyzuj moji finanční rezervu:
+Analyzuj moji finanční rezervu (čísla ber z bloku PŘEDPOČÍTÁNO APLIKACÍ, sám nepočítej):
 1. **Aktuální rezerva** – kolik měsíců výdajů mám pokryto?
 2. **Doporučená rezerva** – pro mé výdaje je ideálních X Kč (3-6 měsíců)
 3. **Chybí mi** – X Kč pro dosažení bezpečné rezervy
@@ -278,10 +320,10 @@ Analyzuj moji finanční rezervu:
 
     simulate: `${ctx}
 
-Proveď finanční simulaci spoření. Spočítej:
-1. Odložím 500 Kč/měs → za 1/3/5/10 let mám? (při 3% a 5% úroku)
-2. Odložím 1 000 Kč/měs → za 1/3/5/10 let mám?
-3. Odložím 2 000 Kč/měs → za 1/3/5/10 let mám?
+Proveď finanční simulaci spoření. Čísla ber z bloku PŘEDPOČÍTÁNO APLIKACÍ, sám nepočítej:
+1. Odložím 500 Kč/měs → za 1/3/5/10 let mám? (při 3% a 5% úroku) – použij řádek „Spoření“ z PŘEDPOČÍTÁNO
+2. Odložím 1 000 Kč/měs → za 1/3/5/10 let mám? (stejný řádek)
+3. Odložím 2 000 Kč/měs → za 1/3/5/10 let mám? (stejný řádek)
 4. Pro můj příjem – kolik % doporučuješ odkládat?
 5. Kdy dosáhnu finanční nezávislosti (25× roční výdaje)?`,
 

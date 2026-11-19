@@ -1,4 +1,4 @@
-// FinanceFlow · v12.47 · admin.js · 2026-11-13
+// FinanceFlow · v12.54 · admin.js · 2026-11-16
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -13,9 +13,9 @@ function checkAdminNav() {
   const admin = isAdmin();
   const navItem = document.getElementById('adminNavItem');
   if(navItem) navItem.style.display = admin ? 'block' : 'none';
-  // S16 (TODO-174): Deník – predikce vs. skutečnost, zatím jen admin
+  // S16 (TODO-174): Deník – predikce vs. skutečnost · v12.52 (Milan: „Deník není jen pro admina, ale pro všechny“)
   const denikNav = document.getElementById('denikNavItem');
-  if(denikNav) denikNav.style.display = admin ? 'block' : 'none';
+  if(denikNav) denikNav.style.display = 'block';
   // S12.1q: Import z banky (SMS/push parsing) je BETA – zatím jen admin
   const smsNav = document.getElementById('smsImportNavItem');
   if(smsNav) smsNav.style.display = admin ? 'block' : 'none';
@@ -89,7 +89,6 @@ async function renderAdmin() {
       <button class="tx-filt-btn"        id="atab-suggestions" onclick="switchAdminTab('suggestions',this)">🤖 Doporučení</button>
       <button class="tx-filt-btn"        id="atab-leads"    onclick="switchAdminTab('leads',this)">📋 Leady</button>
       <button class="tx-filt-btn"        id="atab-announce" onclick="switchAdminTab('announce',this)">📢 Oznámení</button>
-      <button class="tx-filt-btn"        id="atab-verze"    onclick="switchAdminTab('verze',this)">📝 Verze</button>
       <button class="tx-filt-btn"        id="atab-audit"    onclick="switchAdminTab('audit',this)">💳 Audit plateb</button>
       <button class="tx-filt-btn"        id="atab-skore"   onclick="switchAdminTab('skore',this)">⚖️ Skóre</button>
       <button class="tx-filt-btn"        id="atab-reports" onclick="switchAdminTab('reports',this)">🚩 Hlášení účtenek</button>
@@ -97,6 +96,7 @@ async function renderAdmin() {
       <button class="tx-filt-btn"        id="atab-reviews"  onclick="switchAdminTab('reviews',this)">⭐ Recenze</button>
       <button class="tx-filt-btn"        id="atab-uloziste" onclick="switchAdminTab('uloziste',this)">💾 Úložiště</button>
       <button class="tx-filt-btn"        id="atab-nutri"    onclick="switchAdminTab('nutri',this)">🥕 NutriDatabáze</button>
+      <button class="tx-filt-btn"        id="atab-verze"    onclick="switchAdminTab('verze',this)">📝 Verze</button>   <!-- v12.51 (Milan): Verze úplně na konec -->
     </div>
 
     <!-- v12.47 (S29): 🥕 NUTRIDATABÁZE – nahrání CSV a kontrola párů obecný název → potravina (nutri.js) -->
@@ -636,6 +636,111 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.54',
+    datum: '2026-11-16',
+    zmeny: [
+      "⚖️ PŘÍŠTÍ MĚSÍC – VÁHA STABILITY (Milan: „ukazuje 0 u příjmů, i když je výplata zapsaná“) · cesta: Příští měsíc → 💰 Příjmy → řádek příjmu z historie → ⚖️ Nastavit váhu stability. Tlačítko otevře okno kategorie (Charakter příjmu + Váha stability příjmu); od 50 % se příjem počítá do „Zbude odhadem“. Místo věty „nemám žádnou historii příjmů“ teď appka řekne, že příjmy v historii jsou, jen jejich kategorie nemá váhu.",
+      "💸 PŘÍŠTÍ MĚSÍC – OD VÝPLATY K VÝPLATĚ (Milan: „změní se jen hlavička, data nereagují“) · cesta: Příští měsíc → přepínač 💸 Od výplaty k výplatě. Ověřeno: období a data plateb se měnila správně, ale odhad běžných výdajů se bral jen z prvního měsíce, takže vyšel stejně jako v kalendářním režimu. Nově se skládá z predikce obou měsíců podle počtu dní (8. 12. – 7. 1. = 24 dní prosince + 7 dní ledna). Den začátku cyklu se pozná i z výplaty bez váhy stability.",
+      "🌍 KOMUNITNÍ PŘEHLED – PRŮMĚR 12 MĚSÍCŮ (Milan: „mělo by to být celoroční, ne v daném měsíci“) · cesta: Komunitní přehled → 🔢 Já vs. ČSÚ → 🇨🇿 Jak utrácíš proti průměru. ČSÚ uvádí roční průměr na měsíc, proto proti němu nově stojí tvůj průměr za posledních až 12 dokončených měsíců (rozběhnutý měsíc se nepočítá). Přepínačem 📅 jde zobrazit jen vybraný měsíc – u běžícího je u výdajů a úspor text ⏳ probíhá místo hodnocení.",
+      "🔤 Komunitní přehled: slepený podtitulek („měsíční průměrměsíc“) nahradil jeden řádek s obdobím a režimem (osoba / domácnost). Dlaždice průměrů ČR jsou popsané jako příjem a výdaje domácnosti.",
+      "🏷️ VÍCESLOVNÉ TAGY (Milan) · cesta: transakce → 🏷️ Tagy, šablona → Tagy, editor účtenky → modré tagy, stránka 🏷️ Tagy. Tag může mít víc slov: „#letní dovolená #děti“. Odděluje se znakem # nebo čárkou, mezera je součást tagu. Zelený druh „Hotová jídla“ se už nerozpadá na #Hotová a #jídla – na stránce Tagy, v seznamu transakcí, ve filtru ani ve statistice položek.",
+      "📇 KARTA VÝROBKU – DRUH (Milan: „napsal jsem sušenky s náplní a vanilkovou příchutí a nikde to nevidím“) · cesta: 📷 Skener → ✍️ Založit celou kartu → Druh (obecný název). Druh se ukládá jen ze seznamu; jiný text se dřív tiše zahodil. Formulář to teď řekne hned, nabídne nejbližší druhy (Sušenky) a s druhem mimo seznam kartu neuloží. Popis výrobku patří do názvu nebo do Obal – CZ popisek.",
+      "🧪 Testy: smoke_v1254.js (35 kontrol), celkem 232 testů bez chyby."
+    ]
+  },
+  {
+    verze: 'v12.53',
+    datum: '2026-11-15',
+    zmeny: [
+      "📷 SKENER ČÁROVÝCH KÓDŮ (Milan: máslo ve fólii – „bílá obrazovka, občas prosvítá kód, nepomůže přiblížení ani ztmavení; z fotky nic; ruční zadání nelze“) · cesta: editor účtenky → 📷 u položky, Mapa položek → 📷.",
+      "🎥 Kamera: na telefonu s víc objektivy se mohl otevřít širokoúhlý objektiv bez ostření (zblízka jen rozmazaná bílá plocha). Skener si teď vybere zadní kameru, která umí průběžně ostřit, volbu si pamatuje a tlačítkem 🔄 Kamera jde přepnout. Obraz 1920×1080 (dřív 1280).",
+      "🔍 Vzdálenost: telefon neostří blíž než asi 10 cm. Skener začíná na 2× přiblížení, takže ho držíš 15–20 cm od obalu (ostré, bez odlesku). Klepnutí do obrazu znovu zaostří. Po 9 s bez úspěchu poradí, co zkusit.",
+      "✨ Čtení: každou vteřinu se navíc zkusí zvýrazněný výřez rámečku – červený kanál (modré čáry) a místní kontrast proti odlesku na fólii – a druhá čtečka (ZXing) vedle vestavěné. Na simulaci kód s odleskem 80–90 % čistý přečíst nejde, zvýrazněný ano.",
+      "🖼️ Fotka: stejné zvýraznění a obě čtečky. Když čáry přečíst nejdou (rozmazaná fotka), ukáže se fotka (jde přiblížit prsty) a výzva opsat číslo pod čarami.",
+      "⌨️ RUČNÍ ZADÁNÍ: pole „Číslo pod čarami“ + Použít. Kontrolní číslice ohlídá překlep; funguje i s mezerami a pro krátké kódy (8 číslic).",
+      "ℹ️ Milanova fotka másla: čáry jsou na ní rozmazané (telefon byl moc blízko), nepřečetla je žádná čtečka ani po úpravách; číslo 8594000785057 pod nimi čitelné je → jde zadat ručně.",
+      "🚀 Nasazení: jen GitHub.",
+      "🧪 tools/smoke_v1253.js (16) – na v12.52 padá. Živou kameru nejde otestovat mimo telefon – ověřeno zvýraznění (i proti dekodéru), výběr kamery, ruční zadání a okno skeneru v Chromiu.",
+    ],
+  },
+  {
+    verze: 'v12.52',
+    datum: '2026-11-15',
+    zmeny: [
+      "📋 PREDIKCE × SKUTEČNOST SE PŘEPOČÍTÁVÁ ŽIVĚ (Milan: „zmrazení na začátku měsíce může být problém, pokud budu zpětně doplňovat data“) · cesta: Analýzy → 📖 Deník a 🗂️ Report → strana Predikce a skutečnost. Predikce měsíce se počítá vždy jen z transakcí PŘED ním (stejně jako stránka Predikce) – zpětně doplněná data se promítnou, transakce z tohoto měsíce ji neovlivní. Snímek ze začátku měsíce zůstává jako poznámka („na začátku měsíce appka čekala výdaje …“).",
+      "↳ PODKATEGORIE v tabulce Predikce × skutečnost (jako tabulka na stránce Predikce: Výplata → ↳ Základní plat, Ostatní příjmy → ↳ Příspěvek na cestu…). V Reportu nejvýš 30 řádků výdajů – podkategorie od největších kategorií, dokud se vejdou.",
+      "📖 DENÍK PRO VŠECHNY (Milan: „není jen pro admina“) · menu Analýzy → 📖 Deník je vidět všem uživatelům.",
+      "🐛 DENÍK → „Kde jsi na cestě: Životní styl spotřebuje 0 % příjmu“ (Milan: „to bude chyba“) – byla. Částky v appce jsou kladné i u výdajů (směr určuje typ transakce), ale tady se dělilo podle znaménka → všechny výdaje se přičetly k příjmům, výdaje vyšly 0 a poměr 0 %. Teď stejné součty jako všude jinde (bez přesunů, vyrovnání, rodičů rozdělených plateb, v Kč) a bez běžícího měsíce.",
+      "📈 GRAFY (Milan: „nejde přiblížit roztažením prstů a posunout do stran; po otočení na šířku zůstanou stejně velké; rozlišení je horší“) · cesta: Analýzy → Grafy → Obecné, Měsíční, Roční, Všechny roky. Grafy se kreslí ve 2× vyšším rozlišení než displej (ostré i po přiblížení), dva prsty přibližují a posouvají stránku (dřív to graf blokoval), po otočení telefonu nebo změně šířky okna se překreslí na novou šířku.",
+      "📊 MĚSÍČNÍ PŘEHLED a 📈 TEMPO VÝDAJŮ (Grafy → Měsíční) jsou větší: na telefonu 290 a 270 px místo 220 a 190, na šířku a na PC až 440 px; větší písmo os, na šířku popisek každého dne; opravené překrývání posledních dnů na ose („2930“).",
+      "🚀 Nasazení: jen GitHub.",
+      "🧪 tools/smoke_v1252.js (18) – na v12.51 padá. Chromium 390 px a otočení na 844 px: Grafy (Obecné, Měsíční, Všechny roky), bublina, Deník bez admina – bez chyb.",
+    ],
+  },
+  {
+    verze: 'v12.51',
+    datum: '2026-11-14',
+    zmeny: [
+      "📋 PREDIKCE × SKUTEČNOST PO KATEGORIÍCH (Milan: „do Reportu zakomponovat svou tabulku Predikce a skutečný výsledek… mohlo by to být v Deníku a z Deníku by si to přebral Report“) · cesta: Analýzy → 📖 Deník → list „Predikce a skutečnost po kategoriích“ (pod dvoustranou). Tabulka Kategorie / Predikce / Skutečnost / Rozdíl zvlášť pro výdaje a příjmy, s řádkem Celkem.",
+      "📸 Snímek predikce na začátku měsíce nově ukládá i predikci PO KATEGORIÍCH (dřív jen součet). Starší snímek běžícího měsíce se o ni doplní. Měsíce bez takového snímku se dopočtou zpětně – predikce měsíce stojí jen na transakcích před ním, takže vyjde stejně jako tehdy. SKUTEČNOST se počítá vždy živě: když transakce doplníš po konci měsíce, Deník i Report se přepočítají.",
+      "🗂️ MĚSÍČNÍ REPORT (Premium) – nová strana „Predikce a skutečnost“ před Výhledem a doporučeními: nadpis říká výsledek („Výdaje 22 200 Kč – o 6 % víc, než čekala predikce“), tabulka výdajů (nejvýš 18 řádků, zbytek „Ostatní“), tabulka příjmů, saldo. Bere se z Deníku. Report má 4–6 stran.",
+      "🔐 Admin panel: záložka 📝 Verze je úplně na konci.",
+      "ℹ️ Hlasování o zelených štítcích (druh položky): samostatná obrazovka pro uživatele není – hlasem je štítek, který uživatel dá položce v editoru účtenky. Počty hlasů vidí admin v Admin panel → 🗺️ Item Tagy (Mapa položek), kde štítek schválí nebo odmítne.",
+      "🚀 Nasazení: jen GitHub.",
+      "🧪 tools/smoke_v1251.js (20) – na v12.50 padá. Chromium 390 px: Deník a Report se stranou Predikce bez chyb.",
+    ],
+  },
+  {
+    verze: 'v12.50',
+    datum: '2026-11-14',
+    zmeny: [
+      "⚠️ DUPLIKÁTY (Milan: „Příspěvek na cestu – David“ 4. 10. a 27. 10. – „jde o jiný datum, 23 dní“) · cesta: Transakce → ⚠️ Podezřelé páry. Pravidlo „podobný název“ platilo do 31 dní, takže hlásilo každou opakovanou platbu se stejnou částkou (předplatné, příspěvek). Teď jen do 5 dní – duplikát vzniká dvojím zápisem téže platby a ten se liší nanejvýš o pár dní. Dvě platby zapsané šablonou se nehlásí nikdy. Přesný duplikát (stejný den, částka, kategorie) a „možný“ (do 5 dní ve stejné kategorii) beze změny.",
+      "🎯 FINANČNÍ RADAR → 💸 DO VÝPLATY · hlavní karta má ikonu radaru a stav 🟢 V pohodě / 🟡 Pozor / 🔴 Riziko! jako záložka Měsíc (zbývající dny jsou v řádku pod nadpisem).",
+      "📈 OD VÝPLATY DEN PO DNI (Milan: interaktivita, víc dní na ose, větší, týden před výplatou, modré sloupečky) · cesta: Finanční radar → 💸 Do výplaty. Graf je vyšší, má modré sloupečky útraty po dnech, tlumenou čáru týdne PŘED výplatou (zůstatek z minulé výplaty), popisky osy po pár dnech (výplata a 1. den měsíce vždy) a po klepnutí nebo najetí ukáže nad grafem vybraný den: datum, zůstatek, útratu, příjem.",
+      "📊 OD VÝPLATY K VÝPLATĚ · stejná stránka: týdny s výplatou už neuskakují – 💰 má vlastní řádek pod každým sloupcem; u víc než 5 týdnů kratší popisky, částky bez „Kč“ (měna je v záhlaví karty).",
+      "📅 PŘÍŠTÍ MĚSÍC – přepínač Kalendářní měsíc / Od výplaty k výplatě · vybraný režim je zeleně; v režimu Od výplaty je v nadpisu období cyklu (8. 12. – 7. 1.) místo „Prosinec 2026“ a vysvětlení, proč odhady z historie vycházejí stejně (stejně dlouhé období) – mění se období a platby s datem.",
+      "🏷️ TAGY – zelený druh × modrý tag (Milan) · cesta: Analýzy → 🏷️ Tagy. Druh položky z účtenky je zelený štítek 🏷️ (jako v Transakcích), tag nebo poznámka k nákupu modrý #tag; legenda nahoře, v Nedávných transakcích modré první.",
+      "🔢 ČÍSLA V DLAŽDICÍCH · Finanční aktiva → Čisté jmění: částky bez desetin a celé i u statisíců (písmo se zmenší podle délky, žádné „…“) · Přehled → 🌍 Komunitní přehled → Já vs. ČSÚ: „20 620 Kč“ se nezalamuje.",
+      "🧪 PRACOVNÍ KALENDÁŘ – simulace směny · kdo má v kalendáři odpolední směny, tomu klepání jde ranní → odpolední → noční → zrušit; ostatním jako dřív (ranní → noční → zrušit).",
+      "📍 TRACKER · cesta: Měřidla → 📍 Tracker: pod každým řádkem tlačítko „📊 Kalendář, grafy a statistiky“ (detail byl dostupný jen klepnutím na název a nebyl vidět).",
+      "🧭 Menu: odznaky NOVÉ / BETA zarovnané vpravo do jedné linie.",
+      "🗂️ MĚSÍČNÍ REPORT – graf 2.1 Od příjmu k úspoře: při výdajích nad příjmy šly sloupce pod osu do popisků; osa teď počítá se schodkem a částky se u spodních sloupců píší nad ně.",
+      "🚀 Nasazení: jen GitHub (rules ani worker se proti v12.49 nemění).",
+      "🧪 tools/smoke_v1250.js (25) – na v12.49 padá. Chromium 390 px a 1350 px: Radar → Do výplaty, Tagy, Finanční aktiva, Tracker, menu – bez chyb a bez přetečení.",
+    ],
+  },
+  {
+    verze: 'v12.49',
+    datum: '2026-11-13',
+    zmeny: [
+      "📅 TVOJE INFLACE PO MĚSÍCÍCH (Milan: „čekat 24 měsíců na data nelze… jednu kartu se třemi čísly“) · cesta: Analýza účtenek → 📈 Inflace → první karta. Tři čísla k poslednímu dokončenému měsíci: Za měsíc (od 2. měsíce účtenek), Od začátku roku (proti prosinci, jinak od prvního měsíce účtenek), Meziročně (po 13 měsících, ne po 24). Pod každým číslo ČSÚ ke stejnému měsíci. Běžící měsíc zvlášť („Listopad zatím“), graf „o kolik zdražil tvůj koš“ proti ČSÚ a tabulka měsíc po měsíci. Počítá se řetězově jako u ČSÚ: cena položky v měsíci proti její poslední známé ceně, váženo útratou; nekoupená položka drží cenu. Číslo se ukáže od 5 položek.",
+      "🏷️ PŘEPÍNAČ AKČNÍCH CEN NAHOŘE (Milan: „skryté a lehce přehlédnutelné“) · cesta: Analýza účtenek → 📈 Inflace → lišta nad kartami. „Započítat / Bez akcí“ platí pro CELOU stránku (dřív jen pro 🧮 Tvoje inflace a tabulky pod ní – horní karty akce počítaly vždy, proto dvě různá čísla). Výchozí Započítat, volba se pamatuje. Starý zaškrtávací řádek u filtrů zmizel.",
+      "🧭 „Co tě zdražuje nejvíc“ → „POHYB CEN“ (Milan: gramaticky špatně a s mínusy to vypadá jako úspora) · Inflace i 🗂️ Měsíční report (graf 3.2). Popis říká + zdražilo / − zlevnilo; řádky bez meziročních dat nesou poznámku „od první ceny“.",
+      "⚠️ PODEZŘELÁ CENA (audit I1) · cesta: Analýza účtenek → 📈 Inflace → karta „⚠️ Podezřelá cena – zkontroluj“. Cena víc než 2,5× jiná než obvykle u téže položky (12,90 → 129 kvůli chybě čtení) se do inflace NEPOČÍTÁ; dřív jedna taková cena udělala z indexu +433 %. U každé: Otevřít účtenku / Cena je správně (pak se počítá). Platí i pro Report a Finanční obraz.",
+      "📦 Shrinkflace v indexu (audit I6): když mají všechny nákupy položky známou gramáž, srovnává se cena za kg/l – káva 500 g → 400 g za stejnou cenu je +25 %, ne 0 %.",
+      "🔧 FINANČNÍ OBRAZ A REÁLNÝ RŮST PŘÍJMU (audit I7) · cesta: Přehled → Finanční obraz. Volání osobní inflace padalo (předával se objekt místo seznamu cen) a chyba se spolkla → vždy se použila oficiální inflace. Teď se tvoje inflace z účtenek opravdu použije (od 5 položek).",
+      "🤖 AI RÁDCE (audit A1, A4, A5, A6) · cesta: AI Asistent → ✦ AI rádce. A1: AI dostávala počáteční zůstatky peněženek bez transakcí a bez kurzu (10 500 místo 36 650 Kč) – teď skutečné dnešní zůstatky v Kč. A4: rezervu, simulaci spoření a Avalanche vs Sněhová koule počítá aplikace (blok „Předpočítáno“), AI čísla jen komentuje. A5: podklady se posílaly v každé zprávě dvakrát – teď jednou (poloviční vstup). A6: text v chatu se před vložením escapuje. Běžící měsíc se nemění (Milan: „aspoň to vidíš online“).",
+      "🗂️ AI komentář reportu – přísnější kontrola čísel (audit A3, worker): procento se ověřuje jen proti procentům (±0,15 p. b.), částka jen proti částkám (±0,5 %, zaokrouhlení na stovky a tisíce). Dřív prošlo „Míra úspor 87 %“, protože 87 byl počet transakcí.",
+      "🌍 KOMUNITA (audit K1–K3) · cesta: Přehled → 🌍 Komunitní přehled. K1: do komunity zapisuje jediná funkce (dřív dvě s různými čísly: rozdělená platba 2×, cizí měna v nominále, bez velikosti domácnosti); tvoje výdaje po skupinách ve srovnání se počítají stejně. K2: Medián příjmu a výdajů je přepočtený na tvou domácnost. K3: worker vyřadí nesmyslné záznamy a průměry skupin počítá bez krajních 10 %; pseudonym jde zapsat jen jednou (Firebase rules).",
+      "🚀 NASAZENÍ: 1) Firebase rules (communityId jen jednou) → 2) worker v12.49 (/inflace s měsíčním indexem ČSÚ, kontrola čísel, komunita) → 3) GitHub. Bez nového workeru karta 📅 ukáže tvoje čísla, jen bez ČSÚ u „Za měsíc“ a „Od začátku roku“.",
+      "⏸ Neopravováno (rozhodnutí Milana): změna obchodu v inflaci (funguje správně, položka je nezávislá na obchodě), Čistý náklad u vozidel (probereme zvlášť), celkové náklady auta na km, běžící měsíc v AI rádci.",
+      "🧪 tools/smoke_v1249.js (44) – na v12.48 padá; test pravidel +4 (pseudonym). Chromium 390 px a 1350 px: stránka Inflace s novou kartou, přepínačem a podezřelou cenou.",
+    ],
+  },
+  {
+    verze: 'v12.48',
+    datum: '2026-11-13',
+    zmeny: [
+      "📍 TRACKER – JAK ČASTO NĚCO DĚLÁŠ (Milan: „tenká čára což budou dny a výstupky to jsou četnosti a na konci je gradientní koule s nápisem Dnes“) · cesta: Měřidla → 📍 Tracker. Každý tracker (holič, pivo, běh, vitamíny…) má řádek: kroužek s názvem, tenká čára dnů s výstupky a gradientní koule „Dnes“. Klepnutím na kouli se zapíše výstupek, nad posledním výstupkem je datum. Pod čárou „tento měsíc 7×“ a „průměrně každé 3,5 dne“ nebo série. Přepínač 30 dní / 3 měsíce / Rok (rok po týdnech). Zdarma.",
+      "🔢 DVA REŽIMY (Milan: ano) · „Jen ano / ne“ (holič, běh): druhé klepnutí v témže dni záznam zruší. „Počet za den“ (pivo, káva): každé klepnutí +1 a výstupek je vyšší. Volí se u každého trackeru, jde změnit v Upravit.",
+      "📊 DETAIL · cesta: Měřidla → 📍 Tracker → klepni na název. Velká koule Dnes (u počtu „Vrátit poslední“), dlaždice Tento měsíc (proti minulému), Průměrný odstup, Naposledy, Nejdelší pauza / Série. Kalendář měsíce – klepnutím na den záznam zpětně zapíšeš, ubereš nebo zrušíš. Graf výskytu po měsících (12 měsíců, čára průměru) a rozložení podle dne v týdnu. Upravit: název, barva, režim; Smazat tracker.",
+      "🧭 Průvodce: nová kapitola Tracker v oddílu 5 (33 kapitol). Na stránce Trackeru se skrývá přepínač měsíců v horní liště (s trackerem nesouvisí).",
+      "🔐 Data: users/{uid}/tracker/{id}. Klepnutí zapisuje jen jeden den, úprava trackeru dny nepřepíše; když se zápis nepovede, displej se vrátí a ukáže chybu. Pravidla Firebase se NEMĚNÍ (uzel kryje users/$uid/$other) – nic se nenasazuje předem.",
+      "📝 TODO-389: propojení trackeru s financemi (útrata, automatické výstupky z plateb a účtenek, „zapsat i výdaj“) – zapsáno na později.",
+      "🧪 tools/smoke_tracker.js (58) – na v12.47 padá; test pravidel kryje users/u1/tracker; smoke_pruvodce.js 33 kapitol. Chromium 390 px a 1350 px: zápis Dnes, rok, detail, nový tracker, prázdný stav – bez chyb a bez přetečení do stran.",
+    ],
+  },
   {
     verze: 'v12.47',
     datum: '2026-11-13',
@@ -9577,6 +9682,9 @@ async function publishCommunityStats(D) {
 // Session 10: režim srovnání s ČSÚ – 'osoba' (Kč/os/měs) nebo 'domacnost' (× OECD ekvivalent)
 let _csuMode = 'domacnost';
 function setCsuMode(m){ _csuMode = m; if(typeof renderKomunita==='function') renderKomunita(); }
+//  v12.54: období karty „Jak utrácíš proti průměru“ – 'rok' = průměr dokončených měsíců (výchozí), 'mesic' = vybraný měsíc
+let _csuObdobi = (() => { try { return localStorage.getItem('ff_csuObdobi') === 'mesic' ? 'mesic' : 'rok'; } catch(e) { return 'rok'; } })();
+function setCsuObdobi(o){ _csuObdobi = (o === 'mesic') ? 'mesic' : 'rok'; try { localStorage.setItem('ff_csuObdobi', _csuObdobi); } catch(e) {} if(typeof renderKomunita==='function') renderKomunita(); }
 // rozklikávání oddílů v ČSÚ tabulce (zobrazení skupin 2. úrovně)
 const _csuExpanded = new Set();
 const _csuExpGroup = new Set(); // Session 10: rozbalené skupiny (3. úroveň – třídy)
@@ -9719,6 +9827,7 @@ async function _renderKomunitaImpl(el) {
         avgExp: A.expenseMedian || 0,
         avgIncome: A.incomeMedian || 0,
         avgSaving: A.savingRateMedian || 0,
+        avgIncomeJ: A.incomeMedianJ || 0, avgExpJ: A.expenseMedianJ || 0,   // v12.49 (K2): na spotřební jednotku
         statLabel: 'medián',
         cats: Object.entries(A.cats || {}).map(([coicopId, o]) => {
           if(!/^\d+$/.test(String(coicopId))) return null;
@@ -9759,9 +9868,23 @@ async function _renderKomunitaImpl(el) {
     <!-- TAB: COICOP přehled (nový, přesný) -->
     <div id="ktab-coicop-content">
       ${(() => {
-        const {cats: myCats, unassigned} = computeCoicopAggregates(myTxs, D);
+        //  v12.54: proti ČSÚ (roční průměr na měsíc) stojí tvůj průměr za dokončené měsíce; přepínačem jde vybraný měsíc
+        const V = (typeof komunitaMojeVydaje === 'function')
+          ? komunitaMojeVydaje(D, _csuObdobi, S.curMonth, S.curYear)
+          : Object.assign(computeCoicopAggregates(myTxs, D), { obdobi:'mesic', n:1, mesice:[{m:S.curMonth,y:S.curYear}], exp:myExp, probiha:false });
+        const myCats = V.cats, unassigned = V.unassigned;
         const totalAssigned = Object.values(myCats).reduce((a,v)=>a+v,0);
         const totalExp = Math.round(totalAssigned + unassigned);
+        const vExp = V.exp;                                   // moje výdaje za zvolené období (měsíc / průměr)
+        const vSaving = myBaseIncome > 0 ? Math.round((myBaseIncome - vExp) / myBaseIncome * 100) : 0;
+        //  rodina: partneři stejným obdobím jako já
+        let vFamilyExp = vExp;
+        try { Object.values((typeof partnerData !== 'undefined') ? partnerData : {}).forEach(p => { if (p && p.data && typeof komunitaMojeVydaje === 'function') vFamilyExp += komunitaMojeVydaje(p.data, V.obdobi, S.curMonth, S.curYear).exp; }); } catch(e) {}
+        const _mr = x => `${x.m + 1}/${x.y}`;
+        const obdobiLabel = V.obdobi === 'rok'
+          ? `tvůj průměr za ${V.n} ${V.n === 1 ? 'dokončený měsíc' : (V.n < 5 ? 'dokončené měsíce' : 'dokončených měsíců')} (${V.n > 1 ? _mr(V.mesice[V.n - 1]) + ' – ' : ''}${_mr(V.mesice[0])})`
+          : `jen ${CZ_M[S.curMonth].toLowerCase()} ${S.curYear}${V.probiha ? ' · ⏳ měsíc probíhá' : ''}`;
+        const probihaTxt = V.probiha ? ' <span class="kom-probiha" style="color:#fbbf24;font-weight:700">⏳ probíhá</span>' : '';
         const groups = COICOP_GROUPS_DEF||[];
         // Session 10: OECD ekvivalent domácnosti z nastavení (2 dosp = 1,5 atd.)
         const oecd = (typeof calcOECD==='function')
@@ -9823,11 +9946,21 @@ async function _renderKomunitaImpl(el) {
         const csuTotal = groups.reduce((a,g)=>a+csuRef(g),0);
         const modeLabel = _csuMode==='osoba' ? 'na osobu / měsíc' : `domácnost / měsíc (OECD ${oecd.toFixed(2).replace('.',',')}×)`;
         return `<div class="card" style="margin-bottom:12px">
-          <div class="card-header">
-            <span class="card-title">🇨🇿 Jak utrácíš proti průměru</span><span style="font-size:.66rem;color:#a8aec8;text-align:right;max-width:60%">ze VŠECH transakcí · měsíční průměr</span>
-            <span style="font-size:.7rem;color:var(--text3)">${modeLabel}</span>
+          <div class="card-header" style="flex-wrap:wrap;row-gap:3px">
+            <span class="card-title">🇨🇿 Jak utrácíš proti průměru</span>
+            <span class="kom-podtitulek" style="flex-basis:100%;font-size:.7rem;color:#a8aec8;line-height:1.45">${obdobiLabel} · ${modeLabel}</span>
           </div>
           <div class="card-body">
+            <!-- v12.54: období – průměr dokončených měsíců (srovnatelné s ročním průměrem ČSÚ) × jen vybraný měsíc -->
+            <div style="display:flex;gap:3px;background:var(--surface2);border-radius:9px;padding:3px;margin-bottom:6px">
+              <button class="tx-filt-btn" onclick="setCsuObdobi('rok')" style="flex:1;${V.obdobi==='rok'?'background:var(--income-bg);color:var(--income);font-weight:700':''}">📆 Průměr 12 měsíců</button>
+              <button class="tx-filt-btn" onclick="setCsuObdobi('mesic')" style="flex:1;${V.obdobi==='mesic'?'background:var(--income-bg);color:var(--income);font-weight:700':''}">📅 ${CZ_M[S.curMonth]} ${S.curYear}</button>
+            </div>
+            <div style="font-size:.7rem;color:var(--text3);margin-bottom:8px;line-height:1.5;padding:0 2px">
+              ${V.obdobi==='rok'
+                ? 'ČSÚ uvádí <strong>roční průměr přepočtený na měsíc</strong>. Proto proti němu stojí tvůj měsíční průměr ze všech transakcí za dokončené měsíce – jeden měsíc (natož rozběhnutý) by srovnání zkreslil.'
+                : (V.bezHistorie ? 'Zatím nemáš žádný dokončený měsíc s výdaji, proto vidíš jen vybraný měsíc. ' : '') + (V.probiha ? '⏳ <strong>Měsíc ještě probíhá</strong> – výdaje jsou jen za jeho část, průměr ČSÚ je za celý měsíc. Čísla „méně než průměr“ a úspory ber s rezervou.' : 'Jeden vybraný měsíc proti ročnímu průměru ČSÚ – velká jednorázová platba ho může vychýlit.')}
+            </div>
             <!-- Session 10: přepínač osoba/domácnost -->
             <div style="display:flex;gap:3px;background:var(--surface2);border-radius:9px;padding:3px;margin-bottom:8px">
               <button class="tx-filt-btn" onclick="setCsuMode('osoba')" style="flex:1;${_csuMode==='osoba'?'background:var(--income-bg);color:var(--income);font-weight:700':''}">👤 Já (osoba)</button>
@@ -9845,12 +9978,12 @@ async function _renderKomunitaImpl(el) {
               <button class="tx-filt-btn" onclick="goToSharing()" style="font-size:.72rem">👥 Sdílení &amp; partneři →</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
-              <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
-                <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--expense)">${fmt(_csuMode==='domacnost'&&hasFamily?Math.round(familyExp):totalExp)} Kč</div>
-                <div style="font-size:.68rem;color:#a8aec8">${_csuMode==='domacnost'&&hasFamily?`Výdaje rodiny (${familyMemberCount})`:'Moje výdaje'}</div>
+              <div style="background:var(--surface2);border-radius:8px;padding:10px 6px;text-align:center;border:1px solid var(--border);container-type:inline-size">
+                <div style="font-family:Syne;font-weight:800;color:var(--expense);${ffCisloStyl(fmt(_csuMode==='domacnost'&&hasFamily?Math.round(vFamilyExp):totalExp)+' Kč', 1.1)}">${fmt(_csuMode==='domacnost'&&hasFamily?Math.round(vFamilyExp):totalExp)} Kč</div>
+                <div style="font-size:.68rem;color:#a8aec8">${_csuMode==='domacnost'&&hasFamily?`Výdaje rodiny (${familyMemberCount})`:'Moje výdaje'}${V.obdobi==='rok'?' · Ø měsíc':''}${probihaTxt}</div>
               </div>
-              <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
-                <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--bank)">${fmt(csuTotal)} Kč</div>
+              <div style="background:var(--surface2);border-radius:8px;padding:10px 6px;text-align:center;border:1px solid var(--border);container-type:inline-size">
+                <div style="font-family:Syne;font-weight:800;color:var(--bank);${ffCisloStyl(fmt(csuTotal)+' Kč', 1.1)}">${fmt(csuTotal)} Kč</div>
                 <div style="font-size:.68rem;color:#a8aec8">ČSÚ ${_csuMode==='osoba'?'osoba':'domácnost'}</div>
               </div>
               <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
@@ -9861,24 +9994,24 @@ async function _renderKomunitaImpl(el) {
             <!-- Klíčové metriky ČR (sjednoceno s horní řadou: text na střed, stejný font) -->
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px" class="csu-cr-grid">
               <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
-                <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrný příjem ČR</div>
+                <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrný příjem domácnosti ČR</div>
                 <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--income)">${fmt(CSU.avgIncome)} Kč</div>
                 <div style="font-size:.66rem;margin-top:3px;color:${myBaseIncome>CSU.avgIncome?'var(--income)':'var(--expense)'}">
                   Vy: ${fmt(Math.round(myBaseIncome))} Kč ${myBaseIncome>CSU.avgIncome?'↑ nad':'↓ pod'} průměrem
                 </div>
               </div>
               <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
-                <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrné výdaje ČR</div>
+                <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrné výdaje domácnosti ČR</div>
                 <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--expense)">${fmt(CSU.avgExp)} Kč</div>
-                <div style="font-size:.66rem;margin-top:3px;color:${myExp<CSU.avgExp?'var(--income)':'var(--expense)'}">
-                  Vy: ${fmt(Math.round(myExp))} Kč ${myExp<CSU.avgExp?'✅ méně':'⚠️ více'}
+                <div style="font-size:.66rem;margin-top:3px;color:${V.probiha?'#a8aec8':(vExp<CSU.avgExp?'var(--income)':'var(--expense)')}">
+                  Vy: ${fmt(Math.round(vExp))} Kč ${V.probiha?'':(vExp<CSU.avgExp?'✅ méně':'⚠️ více')}${probihaTxt}
                 </div>
               </div>
               <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)">
                 <div style="font-size:.68rem;color:#a8aec8;margin-bottom:4px">Průměrné úspory ČR</div>
                 <div style="font-family:Syne;font-size:1.1rem;font-weight:800;color:var(--bank)">${CSU.savingRate}%</div>
-                <div style="font-size:.66rem;margin-top:3px;color:${mySaving>CSU.savingRate?'var(--income)':'var(--expense)'}">
-                  Vy: ${mySaving}% ${mySaving>CSU.savingRate?'↑ nad':'↓ pod'} průměrem
+                <div style="font-size:.66rem;margin-top:3px;color:${V.probiha?'#a8aec8':(vSaving>CSU.savingRate?'var(--income)':'var(--expense)')}">
+                  Vy: ${vSaving}% ${V.probiha?'':(vSaving>CSU.savingRate?'↑ nad':'↓ pod')+' průměrem'}${probihaTxt}
                 </div>
               </div>
             </div>
@@ -9999,8 +10132,15 @@ async function _renderKomunitaImpl(el) {
           👥 Anonymní data od <strong>${communityData.count} uživatelů</strong> FinanceFlow · ${CZ_M[S.curMonth]} ${S.curYear}
         </div>
         <div class="community-stat-grid">
-          <div class="stat-card income"><div class="stat-label">Medián příjmu</div><div class="stat-value up">${fmtB(communityData.avgIncome)}</div></div>
-          <div class="stat-card expense"><div class="stat-label">Medián výdajů</div><div class="stat-value down">${fmtB(communityData.avgExp)}</div></div>
+          ${(()=>{
+            //  v12.49 (audit S29 K2): medián příjmu a výdajů přepočtený na TVOU domácnost (medián na spotřební
+            //  jednotku × tvůj OECD ekvivalent) – jednotlivec se nesrovnává s rodinou. Starý agregát = jako dřív.
+            const _eqM = (typeof calcOECD==='function') ? calcOECD(_settings?.household_adults||2, _settings?.household_ch013||0, _settings?.household_ch14||0) : 1;
+            const _j = communityData.avgIncomeJ > 0 && communityData.avgExpJ > 0;
+            const _p = _j ? Math.round(communityData.avgIncomeJ * _eqM) : communityData.avgIncome, _v = _j ? Math.round(communityData.avgExpJ * _eqM) : communityData.avgExp;
+            const _pod = _j ? '<div style="font-size:.6rem;color:#8b93ad">na tvou domácnost</div>' : '';
+            return `<div class="stat-card income"><div class="stat-label">Medián příjmu</div><div class="stat-value up">${fmtB(_p)}</div>${_pod}</div>
+          <div class="stat-card expense"><div class="stat-label">Medián výdajů</div><div class="stat-value down">${fmtB(_v)}</div>${_pod}</div>`; })()}
           <div class="stat-card balance"><div class="stat-label">Medián úspor</div><div class="stat-value">${communityData.avgSaving}%</div></div>
         </div>
         <div class="card">
@@ -10082,10 +10222,14 @@ function switchKomunitaTab(tab, btn) {
 //  TAGY
 // ══════════════════════════════════════════════════════
 function parseTags(input) {
-  // Parsuje "#dovolená #děti práce" → ['dovolená','děti','práce']
-  return input.split(/[\s,]+/)
-    .map(t => t.replace(/^#+/, '').trim().toLowerCase())
-    .filter(t => t.length >= 1 && t.length <= 30);
+  //  v12.54 (Milan: „aby bylo možné psát víceslovné tvary“): oddělovač je # , ; nebo nový řádek – mezera je
+  //  součást tagu. "#letní dovolená #děti, práce" → ['letní dovolená','děti','práce']. Dřív dělila i mezera.
+  const out = [];
+  String(input == null ? '' : input).split(/[#,;\n]+/).forEach(x => {
+    const t = x.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (t.length >= 1 && t.length <= 40 && !out.includes(t)) out.push(t);
+  });
+  return out;
 }
 
 // ══════════════════════════════════════════════════════
@@ -10105,6 +10249,21 @@ function parseTags(input) {
 //  může o zaokrouhlení lišit (SOUČET 122,60 · CELKEM 123,00) a transakce je
 //  navíc už přepočtená přes txCZK, takže se tím zároveň ošetří cizí měny.
 // ══════════════════════════════════════════════════════
+//  v12.50 (Milan: „do modrých tagů se promítají zelené štítky z účtenek, bylo by fajn je odlišit“):
+//  zelený = DRUH POLOŽKY z účtenky (it.tag), modrý = tag / poznámka k nákupu (ruční, celého nákupu, modrý tag položky).
+function tagyDruhyTx(t) {
+  //  v12.54: víceslovný druh (Hotová jídla) zůstává vcelku; části rozdělené účtenky mají druhy jen v textu t.tags
+  if (typeof txDruhy === 'function') return new Set(txDruhy(t));
+  const out = new Set();
+  (t && Array.isArray(t.receiptItems) ? t.receiptItems : []).forEach(it => { if (it && it.tag) out.add(it.tag); });
+  return out;
+}
+function tagChipHTML(tag, druh, velky, onclick) {
+  const e = (typeof escHtml === 'function') ? escHtml(tag) : tag;
+  return druh
+    ? `<span ${onclick ? `onclick="${onclick}"` : ''} style="background:rgba(74,222,128,.14);color:var(--income);border:1px solid rgba(74,222,128,.4);padding:${velky ? '2px 10px' : '1px 6px'};border-radius:${velky ? 12 : 8}px;font-size:${velky ? '.78rem' : '.68rem'};font-weight:600;${onclick ? 'cursor:pointer;' : ''}white-space:nowrap">🏷️ ${e}</span>`
+    : `<span ${onclick ? `onclick="${onclick}"` : ''} style="background:var(--bank);color:white;border:1px solid transparent;padding:${velky ? '2px 10px' : '1px 6px'};border-radius:${velky ? 12 : 8}px;font-size:${velky ? '.78rem' : '.68rem'};font-weight:600;${onclick ? 'cursor:pointer;' : ''}white-space:nowrap">#${e}</span>`;
+}
 function getAllTags(D) {
   const D2 = D || getData();
   const tagMap = {};
@@ -10120,13 +10279,16 @@ function getAllTags(D) {
     const celeTx = new Set([...(Array.isArray(t.tags) ? t.tags : []), ...(Array.isArray(t.tagyNakup) ? t.tagyNakup : [])]);
     const vsechny = [...new Set([...parseTxTags(t), ...(typeof txTagyPolozek === 'function' ? txTagyPolozek(t) : [])])];
 
+    const _dp = it => (typeof ffDruhyPolozky === 'function') ? ffDruhyPolozky(it) : ((it && it.tag) ? [it.tag] : []);
+    const druhy = (typeof tagyDruhyTx === 'function') ? tagyDruhyTx(t) : new Set(polozky.flatMap(_dp));   // zelené druhy (v12.54: víceslovné vcelku, i u částí rozdělené účtenky)
     vsechny.forEach(tag => {
-      if(!tagMap[tag]) tagMap[tag] = {name:tag, count:0, total:0, txs:[]};
+      if(!tagMap[tag]) tagMap[tag] = {name:tag, count:0, total:0, txs:[], druhN:0};
       tagMap[tag].count++;
+      if(druhy.has(tag)) tagMap[tag].druhN++;      // v12.50: zelený druh položky × modrý tag (poznámka k nákupu)
 
       let castkaTagu = castka;
       if(!celeTx.has(tag) && polozky.length && soucetPolozek > 0){
-        const sTagem = polozky.filter(it => it && (it.tag === tag || (Array.isArray(it.tagy) && it.tagy.includes(tag))));
+        const sTagem = polozky.filter(it => it && (_dp(it).includes(tag) || (Array.isArray(it.tagy) && it.tagy.includes(tag))));
         if(sTagem.length){
           const cast = sTagem.reduce((a,it)=>a + kcPol(it), 0);
           //  Podíl z celku – drží to i při zaokrouhlení a cizí měně.
@@ -10159,14 +10321,14 @@ function updateTagsPreview() {
 
 function showTagsSuggestions(input) {
   const suggest = document.getElementById('tagsSuggest'); if(!suggest) return;
-  const val = input.value.split(/[\s,]+/).pop().replace(/^#+/,'').toLowerCase();
+  const val = input.value.split(/[#,;\n]+/).pop().replace(/\s+/g,' ').trim().toLowerCase();   // v12.54: rozepsaný tag může mít víc slov
   if(val.length < 1) { suggest.style.display='none'; return; }
   const allTags = getAllTags();
-  const matches = allTags.filter(t => t.name.includes(val)).slice(0,6);
+  const matches = allTags.filter(t => String(t.name).toLowerCase().includes(val)).slice(0,6);
   if(!matches.length) { suggest.style.display='none'; return; }
   suggest.style.display = 'block';
   suggest.innerHTML = matches.map(t =>
-    `<div onclick="addTagFromSuggest('${t.name}')"
+    `<div onclick="addTagFromSuggest('${String(t.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')}')"
       style="padding:6px 10px;cursor:pointer;font-size:.8rem;border-bottom:1px solid var(--border)"
       onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background=''">
       <span style="color:var(--bank);font-weight:600">#${t.name}</span>
@@ -10177,15 +10339,11 @@ function showTagsSuggestions(input) {
 
 function addTagFromSuggest(tag) {
   const input = document.getElementById('txTags'); if(!input) return;
-  // Nahraď poslední částečně napsaný tag
-  const parts = input.value.split(/(?=\s#|\s(?!#))/);
-  const last = parts[parts.length-1].replace(/^[\s#]+/,'');
-  if(tag.startsWith(last)) {
-    parts[parts.length-1] = ' #'+tag;
-  } else {
-    parts.push(' #'+tag);
-  }
-  input.value = parts.join('').trim();
+  //  v12.54: nahradí poslední rozepsaný tag (od posledního # , ;) – tag může mít víc slov
+  const v = input.value;
+  const i = Math.max(v.lastIndexOf('#'), v.lastIndexOf(','), v.lastIndexOf(';'));
+  const pred = i >= 0 ? v.slice(0, i).replace(/[\s,;#]+$/, '') : '';
+  input.value = (pred ? pred + ' ' : '') + '#' + tag + ' #';
   document.getElementById('tagsSuggest').style.display='none';
   updateTagsPreview();
   input.focus();
@@ -10228,6 +10386,7 @@ function renderTagy() {
     <div class="card" style="margin-bottom:14px">
       <div class="card-header"><span class="card-title">🏷️ Všechny tagy</span></div>
       <div class="card-body" style="padding:8px 14px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.72rem;color:var(--text2);margin-bottom:10px">${tagChipHTML('tag', false)} tag nebo poznámka k nákupu ${tagChipHTML('druh', true)} druh položky z účtenky</div>
         ${(()=>{ const maxCastka = Math.max(...tags.map(x=>x.total), 1); return tags.map(tag => {
           //  S22: proužek měří PENÍZE, ne počet transakcí. Dřív stál vedle sebe
           //  údaj o částce a proužek o něčem úplně jiném.
@@ -10235,14 +10394,13 @@ function renderTagy() {
           return `<div style="margin-bottom:12px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
               <div style="display:flex;align-items:center;gap:8px">
-                <span style="background:var(--bank);color:white;padding:2px 10px;border-radius:12px;font-size:.78rem;font-weight:600;cursor:pointer"
-                  onclick="filterByTag('${tag.name}')">#${tag.name}</span>
+                ${tagChipHTML(tag.name, tag.druhN * 2 > tag.count, true, `filterByTag('${String(tag.name).replace(/'/g, "\\'")}')`)}
                 <span style="font-size:.76rem;color:var(--text2)">${tag.count} transakcí</span>
               </div>
               <span style="font-size:.82rem;font-weight:700;color:var(--expense)">−${fmtB(Math.round(tag.total))}</span>
             </div>
             <div style="height:6px;background:var(--surface3);border-radius:3px;overflow:hidden">
-              <div style="height:100%;width:${pct}%;background:var(--bank);border-radius:3px"></div>
+              <div style="height:100%;width:${pct}%;background:${tag.druhN * 2 > tag.count ? 'var(--income)' : 'var(--bank)'};border-radius:3px"></div>
             </div>
           </div>`;
         }).join(''); })()}
@@ -10260,7 +10418,7 @@ function renderTagy() {
             <div style="flex:1">
               <div style="font-size:.84rem;font-weight:600">${t.name||cat.name}</div>
               <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px">
-                ${parseTxTags(t).map(tag=>`<span style="background:var(--bank);color:white;padding:1px 6px;border-radius:8px;font-size:.68rem">#${tag}</span>`).join('')}
+                ${(()=>{ const _dr = tagyDruhyTx(t); return [...new Set([...parseTxTags(t), ...(typeof txTagyPolozek==='function' ? txTagyPolozek(t) : [])])].sort((a,b)=>_dr.has(a)-_dr.has(b)).map(tag=>tagChipHTML(tag, _dr.has(tag))).join(''); })()}
               </div>
             </div>
             <div style="text-align:right">

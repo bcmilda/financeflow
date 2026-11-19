@@ -1,4 +1,4 @@
-// FinanceFlow · v12.32 · ean-sken.js · 2026-11-05
+// FinanceFlow · v12.54 · ean-sken.js · 2026-11-16
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -8,8 +8,8 @@
 //  Zároveň vznikne spojení „obchod + zkratka → EAN", přes které Mapa položek
 //  pozná stejný výrobek v různých obchodech.
 //
-//  Bez ručního psaní (Milan, S24): živá kamera, a když nejde (starší telefon,
-//  appka z Play), „📸 Vyfotit kód" = fotka z fotoaparátu, kód se přečte z ní.
+//  Živá kamera, a když nejde (starší telefon, appka z Play), „📸 Vyfotit kód" = fotka z fotoaparátu.
+//  v12.53 (Milan): přibylo i ruční zadání čísla pod čarami – když čáry přečíst nejdou.
 //
 //  Data jdou přes worker (/ean): databáze chtějí vlastní User-Agent, výsledek
 //  se sdílí v community/eanProdukty. Klient do komunity nikdy nezapisuje.
@@ -184,20 +184,27 @@ function eanOkno() {
         💡 Na účtence je jen zkratka. Čárový kód z obalu řekne, co to <b style="color:var(--text)">přesně je</b> – název, značku, gramáž, složení a Nutri-Score –
         a appka pak pozná stejný výrobek i v jiném obchodě. Stačí jednou; ostatním uživatelům se kód ke stejné zkratce nabídne sám.</div>
       <div id="eanKamera" style="position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;display:none">
-        <video id="eanVideo" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
-        <div style="position:absolute;left:10%;right:10%;top:42%;height:16%;border:2px solid #60a5fa;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.25)"></div>
+        <video id="eanVideo" playsinline muted onclick="eanZaostri()" style="width:100%;height:100%;object-fit:cover"></video>
+        <div style="position:absolute;left:10%;right:10%;top:42%;height:16%;border:2px solid #60a5fa;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.25);pointer-events:none"></div>
       </div>
       <div id="eanZprava" style="font-size:.8rem;color:var(--text);margin:10px 0;line-height:1.5"></div>
       <div id="eanTlacitka" style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-sm" id="eanSvetlo" style="display:none" onclick="eanSvetlo()">🔦 Světlo</button>
         <button class="btn btn-sm" id="eanZoom" style="display:none" onclick="eanZoom()">🔍 Přiblížit</button>
         <button class="btn btn-sm" id="eanJas" style="display:none" onclick="eanJas()">🔅 Ztmavit</button>
+        <button class="btn btn-sm" id="eanKameraDalsi" style="display:none" onclick="eanDalsiKamera()">🔄 Kamera</button>
         <label class="btn btn-sm" style="cursor:pointer">📸 Vyfotit kód
           <input type="file" accept="image/*" capture="environment" style="display:none" onchange="eanZFotky(this.files[0]);this.value=''">
         </label>
         <label class="btn btn-sm" style="cursor:pointer">🖼️ Ze souboru
           <input type="file" accept="image/*" style="display:none" onchange="eanZFotky(this.files[0]);this.value=''">
         </label>
+      </div>
+      <div id="eanFotoNahled" style="display:none;margin-top:10px"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+        <input id="eanRucneVstup" type="text" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="⌨️ Číslo pod čarami (13 číslic)" aria-label="Číslo pod čárovým kódem"
+          onkeydown="if(event.key==='Enter')eanRucne()" style="flex:1;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--border2);background:var(--bg);color:var(--text)">
+        <button class="btn btn-sm" style="min-height:44px" onclick="eanRucne()">Použít</button>
       </div>
       <div id="eanVysledek" style="margin-top:12px"></div>
       <button class="btn" style="width:100%;margin-top:14px" onclick="eanZavri()">✕ Zavřít</button>
@@ -232,18 +239,148 @@ async function eanSkenujPolozku(cil) {
   await eanStartKamery();
 }
 
-async function eanStartKamery() {
-  eanZprava('⏳ Zapínám kameru…');
-  //  1) kamera hned po kliknutí (Android chce žádost přímo z dotyku)
+// ══════════════════════════════════════════════════════
+//  v12.53 (S29, Milan: „skener má problém zaměřit a přečíst kód na másle – bílá obrazovka, občas prosvítá kód,
+//  nepomůže přiblížení ani ztmavení; z fotky nic; ruční zadání nelze“). Co bylo špatně a co je nově:
+//   1) KAMERA: telefon s víc objektivy dal na „zadní kameru“ i širokoúhlý objektiv bez ostření → zblízka
+//      rozmazaná bílá plocha. Teď se vybírá zadní kamera, která UMÍ průběžně ostřit, volba se pamatuje
+//      a jde přepnout tlačítkem 🔄. Žádá se 1920×1080 (dřív 1280).
+//   2) VZDÁLENOST: telefon neostří blíž než ~10 cm. Skener začíná na 2× přiblížení, takže ho držíš dál
+//      (kód je ostrý a bez odlesku). Klepnutí do obrazu znovu zaostří.
+//   3) ČTENÍ: kromě původního čtení se každou vteřinu zkusí i ZVÝRAZNĚNÝ výřez rámečku (červený kanál +
+//      kontrast – modré čáry na lesklé fólii) a druhá čtečka (ZXing), ne jen ta vestavěná.
+//   4) FOTKA: víc pokusů (zvýraznění, obě čtečky). Když čáry přečíst nejdou (rozmazaná fotka), ukáže se
+//      fotka a pole na číslo pod čarami.
+//   5) RUČNÍ ZADÁNÍ: pole „⌨️ Číslo pod čarami“ – kontrolní číslice ohlídá překlep.
+// ══════════════════════════════════════════════════════
+//  Zvýraznění pro čtečku (čistá funkce nad polem RGBA, testuje smoke_v1253.js):
+//   • šedá z ČERVENÉHO kanálu – modrá i černá čára jsou v něm tmavé
+//   • MÍSTNÍ roztažení kontrastu: obraz se rozdělí na 16 svislých pruhů, v každém se najde 3. a 97. percentil
+//     a mezi pruhy se plynule přechází. Odlesk na fólii zesvětlí jen část kódu – celkové roztažení by ho
+//     nespravilo, místní ano (ověřeno na simulaci: kód s odleskem 80–90 % čistý nepřečte, zvýrazněný ano).
+function eanZvyrazni(px, w, h) {
+  const N = 16, lo = new Float32Array(N), hi = new Float32Array(N), cx = new Float32Array(N);
+  for (let b = 0; b < N; b++) {
+    const x0 = Math.floor(b * w / N), x1 = Math.floor((b + 1) * w / N), hist = new Uint32Array(256); let n = 0;
+    for (let y = 0; y < h; y += 2) { let j = (y * w + x0) << 2; for (let x = x0; x < x1; x++, j += 4) { hist[px[j]]++; n++; } }
+    let a = 0, l = 0, u = 255; const c = n * 0.03;
+    for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= c) { l = v; break; } }
+    a = 0; for (let v = 255; v >= 0; v--) { a += hist[v]; if (a >= c) { u = v; break; } }
+    lo[b] = l; hi[b] = u; cx[b] = (x0 + x1) / 2;
+  }
+  const L = new Float32Array(w), K = new Float32Array(w);
+  for (let x = 0; x < w; x++) {
+    let b = 0; while (b < N - 1 && cx[b + 1] < x) b++;
+    const t = x <= cx[0] ? 0 : (b >= N - 1 ? 0 : Math.min(1, (x - cx[b]) / (cx[b + 1] - cx[b])));
+    const b2 = Math.min(N - 1, b + 1), l = lo[b] + (lo[b2] - lo[b]) * t, u = hi[b] + (hi[b2] - hi[b]) * t;
+    L[x] = l; K[x] = 255 / Math.max(12, u - l);
+  }
+  for (let y = 0, j = 0; y < h; y++) for (let x = 0; x < w; x++, j += 4) {
+    let v = (px[j] - L[x]) * K[x]; v = v < 0 ? 0 : v > 255 ? 255 : v; px[j] = px[j + 1] = px[j + 2] = v;
+  }
+  return px;
+}
+//  Výběr zadních kamer ze seznamu zařízení (čistá funkce). Bez popisků (před povolením) vrací všechny.
+function eanZadniKamery(zarizeni) {
+  const v = (zarizeni || []).filter(d => d && d.kind === 'videoinput');
+  const zadni = v.filter(d => /back|rear|environment|zadn/i.test(d.label || ''));
+  return zadni.length ? zadni : v;
+}
+//  Přečte kód z plátna všemi dostupnými způsoby: vestavěná čtečka → ZXing, obojí i na zvýrazněném obraze.
+async function eanCtiPlatno(cv, jenZvyraznene) {
+  const zkus = async (c) => {
+    if (_eanStav.detektor) { try { const k = (await _eanStav.detektor.detect(c)).find(x => eanKontrola(x.rawValue)); if (k) return k.rawValue; } catch (e) {} }
+    if (_eanStav.zxing) { try { const r = _eanStav.zxing.decodeFromCanvas(c), t = r && r.getText(); if (t && eanKontrola(t)) return t; } catch (e) {} }
+    return null;
+  };
+  let kod = jenZvyraznene ? null : await zkus(cv);
+  if (kod) return kod;
   try {
-    try {
-      _eanStav.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } } });
-    } catch (e1) {
-      if (e1.name === 'OverconstrainedError' || e1.name === 'NotFoundError') _eanStav.stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      else throw e1;
+    const ctx = cv.getContext('2d', { willReadFrequently: true }), d = ctx.getImageData(0, 0, cv.width, cv.height);
+    eanZvyrazni(d.data, cv.width, cv.height); ctx.putImageData(d, 0, 0);
+    kod = await zkus(cv);
+  } catch (e) {}
+  return kod;
+}
+//  Druhá čtečka (ZXing) na pozadí – i když má telefon vestavěnou.
+function eanNactiZxing() {
+  if (_eanStav.zxing || _eanStav.zxingNacitam) return;
+  _eanStav.zxingNacitam = true;
+  (async () => {
+    for (const url of EAN_ZXING) {
+      try {
+        if (!window.ZXingBrowser) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = url; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+        _eanStav.zxing = new window.ZXingBrowser.BrowserMultiFormatReader(); break;
+      } catch (e) {}
+    }
+    _eanStav.zxingNacitam = false;
+  })();
+}
+//  Ruční zadání čísla pod čarami.
+function eanRucne() {
+  const i = document.getElementById('eanRucneVstup'); if (!i) return;
+  const s = String(i.value || '').replace(/\D/g, '');
+  if (!s) { i.focus(); return; }
+  if (!eanKontrola(s)) { eanZprava(`Číslo <b>${escHtml(s)}</b> nesedí (${s.length} číslic, kontrolní číslice nevychází). Opiš všechny číslice pod čarami – obvykle 13, na malých obalech 8.`, true); i.focus(); return; }
+  eanStopKamery(); i.value = ''; eanFotoNahled(null); eanNalezen(s);
+}
+function eanFotoNahled(url) {
+  const el = document.getElementById('eanFotoNahled'); if (!el) return;
+  if (_eanStav.nahledUrl) { try { URL.revokeObjectURL(_eanStav.nahledUrl); } catch (e) {} _eanStav.nahledUrl = null; }
+  if (!url) { el.innerHTML = ''; el.style.display = 'none'; return; }
+  _eanStav.nahledUrl = url; el.style.display = 'block';
+  el.innerHTML = `<img src="${url}" alt="Vyfocený kód" style="width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:#000;touch-action:pinch-zoom pan-x pan-y">`;
+}
+//  Přepnutí na další zadní kameru (🔄) – volba se pamatuje.
+async function eanDalsiKamera() {
+  const k = _eanStav.kamery || []; if (k.length < 2) return;
+  const ted = k.findIndex(d => d.deviceId === _eanStav.kameraId);
+  const dalsi = k[(ted + 1) % k.length];
+  try { localStorage.setItem('ff_eanKamera', dalsi.deviceId); } catch (e) {}
+  eanStopKamery(); await eanStartKamery(dalsi.deviceId);
+}
+//  Klepnutí do obrazu = zaostřit znovu.
+async function eanZaostri() {
+  const t = _eanStav.stream && _eanStav.stream.getVideoTracks()[0]; if (!t || !t.getCapabilities) return;
+  const f = t.getCapabilities().focusMode || [];
+  try {
+    if (f.includes('single-shot')) { await t.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }); setTimeout(() => { if (f.includes('continuous')) t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); }, 900); }
+    else if (f.includes('continuous')) { await t.applyConstraints({ advanced: [{ focusMode: 'manual' }] }).catch(() => {}); await t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); }
+  } catch (e) {}
+}
+async function _eanOtevriKameru(id) {
+  const roz = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video: id ? Object.assign({ deviceId: { exact: id } }, roz) : Object.assign({ facingMode: { ideal: 'environment' } }, roz) });
+  } catch (e1) {
+    if (e1.name === 'OverconstrainedError' || e1.name === 'NotFoundError') return await navigator.mediaDevices.getUserMedia({ video: id ? true : { facingMode: { ideal: 'environment' } } });
+    throw e1;
+  }
+}
+const _eanUmiOstrit = s => { try { const t = s.getVideoTracks()[0]; return ((t.getCapabilities ? t.getCapabilities() : {}).focusMode || []).includes('continuous'); } catch (e) { return false; } };
+
+async function eanStartKamery(vynucenaId) {
+  eanZprava('⏳ Zapínám kameru…');
+  eanFotoNahled(null);
+  //  1) kamera hned po kliknutí (Android chce žádost přímo z dotyku)
+  let ulozena = null; try { ulozena = localStorage.getItem('ff_eanKamera'); } catch (e) {}
+  try {
+    try { _eanStav.stream = await _eanOtevriKameru(vynucenaId || ulozena || null); }
+    catch (e0) { if (vynucenaId || ulozena) { try { localStorage.removeItem('ff_eanKamera'); } catch (e) {} _eanStav.stream = await _eanOtevriKameru(null); } else throw e0; }
+    //  seznam zadních kamer (popisky jsou až po povolení)
+    try { _eanStav.kamery = eanZadniKamery(await navigator.mediaDevices.enumerateDevices()); } catch (e) { _eanStav.kamery = []; }
+    //  první spuštění: když vybraný objektiv neumí ostřit a je na výběr, najdi takový, který umí
+    if (!vynucenaId && !ulozena && !_eanUmiOstrit(_eanStav.stream) && _eanStav.kamery.length > 1) {
+      const ted = (_eanStav.stream.getVideoTracks()[0].getSettings() || {}).deviceId;
+      for (const d of _eanStav.kamery) {
+        if (d.deviceId === ted) continue;
+        let s2 = null; try { s2 = await _eanOtevriKameru(d.deviceId); } catch (e) { continue; }
+        if (_eanUmiOstrit(s2)) { _eanStav.stream.getTracks().forEach(t => t.stop()); _eanStav.stream = s2; try { localStorage.setItem('ff_eanKamera', d.deviceId); } catch (e) {} break; }
+        s2.getTracks().forEach(t => t.stop());
+      }
     }
   } catch (e) {
-    eanZprava('Kamera se nespustila' + (e && e.name ? ' (' + escHtml(e.name) + ')' : '') + '. Použij <b>📸 Vyfotit kód</b> – kód se přečte z fotky.', true);
+    eanZprava('Kamera se nespustila' + (e && e.name ? ' (' + escHtml(e.name) + ')' : '') + '. Použij <b>📸 Vyfotit kód</b>, nebo napiš číslo pod čarami do pole níž.', true);
     return;
   }
   const v = document.getElementById('eanVideo');
@@ -252,26 +389,34 @@ async function eanStartKamery() {
   try { await v.play(); } catch (e) {}
   try {
     const t = _eanStav.stream.getVideoTracks()[0];
+    _eanStav.kameraId = (t.getSettings() || {}).deviceId || null;
     const c = t.getCapabilities ? t.getCapabilities() : {};
     if (c.torch) document.getElementById('eanSvetlo').style.display = '';
-    //  S26 (v11.72, Milan: „kód nebyl vidět“ – lesklá etiketa se přepálila do bíla): průběžné ostření
-    //  a expozice, a když to telefon umí, tlačítka Přiblížit (kód z dálky = bez odlesku a ostře)
-    //  a Ztmavit (přepálená bílá etiketa).
     const adv = [];
     if ((c.focusMode || []).includes('continuous')) adv.push({ focusMode: 'continuous' });
     if ((c.exposureMode || []).includes('continuous')) adv.push({ exposureMode: 'continuous' });
+    if ((c.whiteBalanceMode || []).includes('continuous')) adv.push({ whiteBalanceMode: 'continuous' });
     if (adv.length) t.applyConstraints({ advanced: adv }).catch(() => {});
     _eanStav.zoomKrok = 0; _eanStav.jasKrok = 0;
-    if (c.zoom && c.zoom.max > 1) document.getElementById('eanZoom').style.display = '';
+    const bz = document.getElementById('eanZoom');
+    if (c.zoom && c.zoom.max > 1) {
+      bz.style.display = '';
+      //  začít na 2× – telefon se drží dál, kde ostří (krok 1 v eanZoom = 2×)
+      const z = Math.min(c.zoom.max, 2);
+      if (z > (c.zoom.min || 1)) { t.applyConstraints({ advanced: [{ zoom: z }] }).then(() => { _eanStav.zoomKrok = 1; bz.textContent = `🔍 ${Math.round(z * 10) / 10}×`; }).catch(() => {}); }
+    }
     if (c.exposureCompensation && c.exposureCompensation.min < 0) document.getElementById('eanJas').style.display = '';
+    const bk = document.getElementById('eanKameraDalsi');
+    if (bk) { const k = _eanStav.kamery || []; bk.style.display = k.length > 1 ? '' : 'none'; const i = k.findIndex(d => d.deviceId === _eanStav.kameraId); bk.textContent = `🔄 Kamera ${i >= 0 ? i + 1 : 1}/${k.length}`; }
   } catch (e) {}
-  //  2) čtečka až po kameře – když se nenačte, zbývá fotka
+  //  2) čtečka až po kameře – když se nenačte, zbývá fotka a ruční zadání
   eanZprava('⏳ Připravuji čtečku…');
   const jak = await eanPripravCtecku();
-  if (!jak) { eanZprava('Čtečku se nepodařilo načíst (jsi online?). Zkus <b>📸 Vyfotit kód</b>.', true); return; }
-  eanZprava('Namiř kameru na čárový kód na obalu.');
-  _eanStav.bezi = true;
-  if (_eanStav.detektor) eanSmyckaNativni(); else eanSmyckaZxing();
+  if (!jak) { eanZprava('Čtečku se nepodařilo načíst (jsi online?). Zkus <b>📸 Vyfotit kód</b>, nebo napiš číslo pod čarami.', true); return; }
+  eanNactiZxing();
+  eanZprava('Namiř kameru na čárový kód a drž telefon asi <b>15–20 cm</b> od obalu (blíž neostří). Klepnutím do obrazu zaostříš.');
+  _eanStav.bezi = true; _eanStav.start = Date.now(); _eanStav.radaDana = false;
+  eanSmyckaZive();
 }
 
 async function eanPripravCtecku() {
@@ -294,41 +439,56 @@ async function eanPripravCtecku() {
   return false;
 }
 
-async function eanSmyckaNativni() {
+//  Živé čtení: 4× za vteřinu vestavěná čtečka nad obrazem; každý 4. pokus navíc výřez rámečku
+//  (plná šířka, prostřední polovina výšky) – nejdřív čistý přes ZXing, pak zvýrazněný oběma čtečkami.
+async function eanSmyckaZive() {
   const v = document.getElementById('eanVideo');
+  const cv = document.createElement('canvas');
+  const nasel = k => { navigator.vibrate?.(60); eanStopKamery(); eanNalezen(k); };
+  let n = 0;
   while (_eanStav.bezi) {
+    n++;
     try {
-      const kody = await _eanStav.detektor.detect(v);
-      const k = kody.find(x => eanKontrola(x.rawValue));
-      if (k) { navigator.vibrate?.(60); eanStopKamery(); eanNalezen(k.rawValue); return; }
+      if (_eanStav.detektor) {
+        const k = (await _eanStav.detektor.detect(v)).find(x => eanKontrola(x.rawValue));
+        if (k) return nasel(k.rawValue);
+      }
+      if ((n % 4 === 0 || !_eanStav.detektor) && v.videoWidth) {
+        const sw = v.videoWidth, sh = Math.round(v.videoHeight * 0.5), sy = Math.round(v.videoHeight * 0.25), k = Math.min(1, 1280 / sw);
+        cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+        cv.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, sy, sw, sh, 0, 0, cv.width, cv.height);
+        const kod = await eanCtiPlatno(cv, false);
+        if (kod && _eanStav.bezi) return nasel(kod);
+      }
     } catch (e) {}
+    if (!_eanStav.radaDana && Date.now() - _eanStav.start > 9000) {
+      _eanStav.radaDana = true;
+      eanZprava('Nejde to? <b>Oddal telefon</b> (15–20 cm) a klepni do obrazu pro zaostření' + ((_eanStav.kamery || []).length > 1 ? ', zkus <b>🔄 jinou kameru</b>' : '') + ', u lesklého obalu ho nakloň, ať se neleskne. Nebo napiš <b>číslo pod čarami</b> do pole níž.');
+    }
     await new Promise(r => setTimeout(r, 250));
   }
 }
-function eanSmyckaZxing() {
-  _eanStav.zxing.decodeFromVideoElement(document.getElementById('eanVideo'), (res) => {
-    if (!res || !_eanStav.bezi) return;
-    const k = res.getText(); if (!eanKontrola(k)) return;
-    navigator.vibrate?.(60); eanStopKamery(); eanNalezen(k);
-  }).catch(() => {});
-}
 
-//  Fotka místo živé kamery. Přečte kód z obrázku stejnou čtečkou.
+//  Fotka místo živé kamery. Přečte kód z obrázku oběma čtečkami, i ze zvýrazněného obrazu.
 async function eanZFotky(soubor) {
   if (!soubor) return;
   eanStopKamery();
   eanZprava('⏳ Čtu kód z fotky…');
   const ok = await eanPripravCtecku();
-  if (!ok) { eanZprava('Čtečku se nepodařilo načíst (jsi online?).', true); return; }
-  //  S26 (v11.72, Milan: „kód z fotky se nepřečetl a na druhý pokus spadla celá aplikace“):
-  //  fotka z telefonu (12–50 Mpx) se dřív dekódovala CELÁ (desítky MB) a obraz se neuvolnil →
-  //  druhý pokus vyčerpal paměť prohlížeče. Teď se čte zmenšená (1600, pak 2600 px) a hned se uvolní.
+  if (!ok) { eanZprava('Čtečku se nepodařilo načíst (jsi online?). Napiš číslo pod čarami do pole níž.', true); try { eanFotoNahled(URL.createObjectURL(soubor)); } catch (e) {} return; }
+  eanNactiZxing();
+  //  S26 (v11.72): fotka z telefonu (12–50 Mpx) se čte zmenšená (1600, pak 2600 px) a hned se uvolní – paměť.
   let kod = null;
   try {
     for (const max of [1600, 2600]) { kod = await eanKodZObrazku(soubor, max); if (kod) break; }
+    //  ZXing se mohl dočíst až teď → ještě jeden pokus s ním
+    if (!kod && !_eanStav.zxing) { for (let i = 0; i < 12 && _eanStav.zxingNacitam; i++) await new Promise(r => setTimeout(r, 250)); if (_eanStav.zxing) kod = await eanKodZObrazku(soubor, 1600); }
   } catch (e) { kod = null; }
-  if (kod && eanKontrola(kod)) eanNalezen(kod);
-  else eanZprava('Na fotce jsem kód nenašel. Vyfoť ho zblízka, ostře, bez odlesku a celý (i s čísly pod čarami).', true);
+  if (kod && eanKontrola(kod)) { eanFotoNahled(null); eanNalezen(kod); return; }
+  //  čáry přečíst nejdou (rozmazané, zmačkaná fólie) → ukázat fotku a nechat opsat číslo pod čarami
+  try { eanFotoNahled(URL.createObjectURL(soubor)); } catch (e) {}
+  eanZprava('Čáry se z fotky přečíst nepodařilo (bývá to rozmazáním nebo odleskem). <b>Opiš číslo pod čarami</b> do pole níž – fotku si můžeš přiblížit prsty. Nebo vyfoť znovu z větší dálky, ostře.', true);
+  const i = document.getElementById('eanRucneVstup'); if (i) { try { i.scrollIntoView({ block: 'center' }); } catch (e) {} }
 }
 async function eanKodZObrazku(soubor, max) {
   let bmp = null, cv = null, url = null;
@@ -347,13 +507,9 @@ async function eanKodZObrazku(soubor, max) {
     }
     const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight, k = Math.min(1, max / Math.max(w0, h0));
     cv = document.createElement('canvas'); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
-    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    cv.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, cv.width, cv.height);
     if (bmp.close) { bmp.close(); } bmp = null;
-    if (_eanStav.detektor) {
-      const kody = await _eanStav.detektor.detect(cv);
-      return (kody.find(x => eanKontrola(x.rawValue)) || {}).rawValue || null;
-    }
-    try { const res = _eanStav.zxing.decodeFromCanvas(cv); const t = res && res.getText(); return t && eanKontrola(t) ? t : null; } catch (e) { return null; }
+    return await eanCtiPlatno(cv, false);      // v12.53: obě čtečky, čistý i zvýrazněný obraz
   } finally {
     if (bmp && bmp.close) bmp.close();
     if (cv) { cv.width = 0; cv.height = 0; }
@@ -361,6 +517,7 @@ async function eanKodZObrazku(soubor, max) {
   }
 }
 window.eanKodZObrazku = eanKodZObrazku; window.eanZoom = eanZoom; window.eanJas = eanJas;
+Object.assign(window, { eanZvyrazni, eanZadniKamery, eanRucne, eanDalsiKamera, eanZaostri });
 
 function eanStopKamery() {
   _eanStav.bezi = false;
@@ -368,7 +525,7 @@ function eanStopKamery() {
   if (_eanStav.stream) { _eanStav.stream.getTracks().forEach(t => t.stop()); _eanStav.stream = null; }
   const k = document.getElementById('eanKamera'); if (k) k.style.display = 'none';
   const s = document.getElementById('eanSvetlo'); if (s) s.style.display = 'none';
-  ['eanZoom', 'eanJas'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
+  ['eanZoom', 'eanJas', 'eanKameraDalsi'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
 }
 async function eanZoom() {
   const t = _eanStav.stream && _eanStav.stream.getVideoTracks()[0]; if (!t || !t.getCapabilities) return;
@@ -395,7 +552,7 @@ async function eanSvetlo() {
 }
 
 function eanZavri() {
-  eanStopKamery();
+  eanStopKamery(); eanFotoNahled(null);
   const o = document.getElementById('eanOkno'); if (o) o.remove();
   if (typeof eanNaskenovaneKresli === 'function') setTimeout(eanNaskenovaneKresli, 0);   // S25
 }
@@ -1136,8 +1293,10 @@ function eanKartaForm(ean) {
       <div><label style="font-size:.76rem;color:#c9cede">Balení</label><input id="ek_mn" style="${inp};margin-top:3px" maxlength="20" placeholder="např. 100 g, 0,5 l" value="${escHtml(mn)}"></div>
     </div>
     <label style="font-size:.76rem;color:#c9cede;display:block;margin-top:8px">Druh (obecný název)</label>
-    <input id="ek_obecny" list="ekTaxList" style="${inp};margin-top:3px" placeholder="začni psát: čokoláda, jogurt, pivo…" value="${escHtml(p && p.obecny || '')}">
+    <input id="ek_obecny" list="ekTaxList" style="${inp};margin-top:3px" placeholder="začni psát: čokoláda, jogurt, pivo…" value="${escHtml(p && p.obecny || '')}" oninput="eanKartaDruhKontrola()">
     <datalist id="ekTaxList">${tax.map(z => `<option value="${escHtml(z.nazev)}" label="${escHtml(z.podNazev || '')}">`).join('')}</datalist>
+    <div style="font-size:.68rem;color:#8b93ad;margin-top:3px;line-height:1.45">Druh se <b>vybírá ze seznamu</b> (jedno obecné slovo: sušenky, jogurt…). Popis jako „sušenky s náplní a vanilkovou příchutí“ patří do názvu, případně do karty výrobku → <b>Obal – CZ popisek</b>.</div>
+    <div id="ek_druhTip" style="font-size:.74rem;margin-top:5px;line-height:1.5"></div>
     <div id="ek_chyba" style="font-size:.74rem;color:var(--expense);margin-top:8px"></div>
     <div style="display:flex;gap:8px;margin-top:12px">
       <button class="btn btn-ghost" onclick="eanKartaZavri()">Zrušit</button>
@@ -1148,10 +1307,49 @@ function eanKartaForm(ean) {
   const n = document.getElementById('ek_nazev'); if (n && n.focus) n.focus();
 }
 function eanKartaZavri() { const o = document.getElementById('eanKartaOkno'); if (o) o.remove(); }
+//  v12.54 (Milan: „jako druh jsem napsal sušenky s náplní a vanilkovou příchutí, ale nikde ten nápis nevidím“)
+//  cesta: 📷 Skener / karta výrobku → ✍️ Založit celou kartu → pole Druh (obecný název)
+//  Druh se ukládá jen tehdy, když PŘESNĚ odpovídá názvu v taxonomii – jiný text server tiše zahodil.
+//  Nově: formulář to řekne hned, nabídne nejbližší druhy ze seznamu a s neplatným druhem neuloží.
+function eanDruhNorm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+function eanDruhNavrhy(text, tax) {
+  const q = eanDruhNorm(text); if (!q) return { presne: null, navrhy: [] };
+  const seznam = tax || (typeof taxSeznam === 'function' ? taxSeznam() : []);
+  const presne = seznam.find(z => z && eanDruhNorm(z.nazev) === q) || null;
+  if (presne) return { presne, navrhy: [] };
+  const slova = q.split(' ').filter(w => w.length >= 3);
+  const kmen = w => w.slice(0, Math.max(4, w.length - 2));
+  const sk = z => {
+    const n = eanDruhNorm(z.nazev), ns = n.split(' ');
+    let b = 0;
+    if (q.startsWith(n + ' ') || q.includes(' ' + n + ' ') || q.endsWith(' ' + n)) b += 10;      // celý název druhu je v textu
+    slova.forEach((w, i) => { if (ns.some(x => x.length >= 3 && (x.startsWith(kmen(w)) || w.startsWith(kmen(x))))) b += (i === 0 ? 5 : 2); });
+    return b - ns.length * 0.1;
+  };
+  const navrhy = seznam.filter(z => z && z.nazev).map(z => ({ z, b: sk(z) })).filter(x => x.b >= 2).sort((a, b) => b.b - a.b).slice(0, 5).map(x => x.z);
+  return { presne: null, navrhy };
+}
+function eanKartaDruhKontrola() {
+  const el = document.getElementById('ek_obecny'), tip = document.getElementById('ek_druhTip');
+  if (!el || !tip) return true;
+  const v = el.value.trim();
+  if (!v) { tip.innerHTML = ''; return true; }
+  if (!(typeof taxSeznam === 'function' && taxSeznam().length)) { tip.innerHTML = ''; return true; }   // seznam se nenačetl → nejde ověřit, neblokovat
+  const r = eanDruhNavrhy(v);
+  if (r.presne) { tip.innerHTML = `<span style="color:var(--income)">✓ druh ze seznamu${r.presne.podNazev ? ' · ' + escHtml(r.presne.podNazev) : ''}</span>`; return true; }
+  tip.innerHTML = `<span style="color:#fbbf24">⚠️ „${escHtml(v)}“ v seznamu druhů není – takhle by se neuložilo.</span>`
+    + (r.navrhy.length ? `<div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="color:#a8aec8">Nejbližší:</span>${r.navrhy.map(z => `<button type="button" class="ek-druh-navrh" onclick="eanKartaDruhVyber(this.dataset.n)" data-n="${escHtml(z.nazev)}" style="background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.4);color:var(--income);border-radius:12px;padding:4px 11px;font-size:.78rem;font-weight:600;cursor:pointer">${escHtml(z.nazev)}</button>`).join('')}</div>`
+      : `<div style="color:#a8aec8;margin-top:3px">Zkus jedno obecné slovo, nebo pole nech prázdné – druh pak doplní AI podle názvu.</div>`);
+  return false;
+}
+function eanKartaDruhVyber(n) { const el = document.getElementById('ek_obecny'); if (el) { el.value = n || ''; eanKartaDruhKontrola(); } const ch = document.getElementById('ek_chyba'); if (ch) ch.textContent = ''; }
+if (typeof window !== 'undefined') Object.assign(window, { eanDruhNorm, eanDruhNavrhy, eanKartaDruhKontrola, eanKartaDruhVyber });
 async function eanKartaUloz(ean) {
   const g = id => ((document.getElementById(id) || {}).value || '').trim();
   const nazev = g('ek_nazev'), chyba = document.getElementById('ek_chyba'), bt = document.getElementById('ek_ulozit');
   if (nazev.length < 2) { if (chyba) chyba.textContent = 'Napiš název výrobku.'; return; }
+  //  v12.54: druh mimo seznam by server zahodil → neukládat potichu, nabídnout nejbližší
+  if (!eanKartaDruhKontrola()) { if (chyba) chyba.textContent = 'Druh není ze seznamu – vyber některý z nabídnutých, nebo pole Druh vymaž.'; return; }
   if (bt) { bt.disabled = true; bt.textContent = '⏳ Ukládám…'; }
   try {
     await eanKartaUlozData(ean, { nazev, znacka: g('ek_znacka'), mnozstvi: g('ek_mn'), obecny: g('ek_obecny') });

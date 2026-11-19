@@ -1,4 +1,4 @@
-// FinanceFlow · v11.88 · kalendar.js · 2026-10-17
+// FinanceFlow · v12.50 · kalendar.js · 2026-11-14
 // ══════════════════════════════════════════════════════
 //  KALENDÁŘ – FinanceFlow
 //  Režimy (window._calMode): 'finance' (transakce) | 'work' (pracovní kalendář).
@@ -819,10 +819,14 @@ function workSimKlik(d, m, y) {
   if (real && real.type !== 'volno') { if (typeof showToast === 'function') showToast('🧪 Simulovat jde jen na volný den'); return; }
   const cur = SIM.days[k];
   if (!cur) SIM.days[k] = { type: 'prescas', hours: cfg.hpd, shift: 'ranni', _sim: true };
-  else if (cur.shift !== 'nocni') SIM.days[k] = Object.assign({}, cur, { shift: 'nocni' });
+  //  v12.50 (Milan: „mně to stačí, ale ten kdo má odpolední…“): ranní → odpolední → noční → zrušit
+  //  odpolední je v koloběhu jen u toho, kdo ji v kalendáři někdy použil (ostatním by přidala klik navíc)
+  else if (cur.shift === 'ranni') SIM.days[k] = Object.assign({}, cur, { shift: workSimMaOdpoledni() ? 'odpoledni' : 'nocni' });
+  else if (cur.shift === 'odpoledni') SIM.days[k] = Object.assign({}, cur, { shift: 'nocni' });
   else delete SIM.days[k];
   renderKalendar();
 }
+function workSimMaOdpoledni() { return Object.values((S.workCal || {}).days || {}).some(d => d && d.shift === 'odpoledni'); }
 function workSimZrusit() { if (window._workSim) window._workSim.days = {}; renderKalendar(); }
 window.workSimToggle = workSimToggle; window.workSimKlik = workSimKlik; window.workSimZrusit = workSimZrusit;
 
@@ -853,7 +857,7 @@ function _workSimBar(cfg, y, m) {
   const btn = `<button onclick="workSimToggle()" style="padding:8px 12px;border-radius:9px;cursor:pointer;font-size:.78rem;font-weight:700;border:1px solid ${SIM.on ? 'rgba(225,29,72,.6)' : 'var(--border)'};background:${SIM.on ? 'rgba(225,29,72,.12)' : 'transparent'};color:${SIM.on ? '#fb7185' : 'var(--text3)'}">🧪 ${SIM.on ? 'Ukončit simulaci' : 'Simulovat přesčasy'}</button>`;
   if (!SIM.on) return `<div style="margin-bottom:10px">${btn}</div>`;
   const r = workSimVysledek(y, m);
-  let vys = `<span style="font-size:.74rem;color:#a8aec8;flex:1;min-width:180px">Klepni na volný den: 1× denní přesčas (${cfg.hpd} h), 2× noční, 3× zrušit. Nic se neukládá.</span>`;
+  let vys = `<span style="font-size:.74rem;color:#a8aec8;flex:1;min-width:180px">Klepni na volný den: ${workSimMaOdpoledni() ? `1× ranní přesčas (${cfg.hpd} h), 2× odpolední, 3× noční, 4× zrušit` : `1× denní přesčas (${cfg.hpd} h), 2× noční, 3× zrušit`}. Nic se neukládá.</span>`;
   if (r && !r.bezOdhadu) vys = `<div style="flex:1 1 100%;padding:9px 11px;border-radius:9px;background:rgba(225,29,72,.08);border:1px solid rgba(225,29,72,.35);font-size:.76rem;color:#c9cede;line-height:1.55">
       🧪 <b style="color:#e8eaf2">+${r.dny} ${r.dny === 1 ? 'přesčasová směna' : r.dny < 5 ? 'přesčasové směny' : 'přesčasových směn'}</b> (${fmt1(r.h)} h${r.nocni ? `, z toho noční ${fmt1(r.nocni)} h` : ''}${r.vikend ? `, o víkendu ${fmt1(r.vikend)} h` : ''}${r.svatek ? `, ve svátek ${fmt1(r.svatek)} h` : ''})
       → na účet <b style="color:var(--income);font-size:.9rem">+${fmt(Math.round(r.navic))} Kč</b>

@@ -7,7 +7,7 @@ global._settings={firstDay:17,payFreq:'monthly'};
 global.isTransferTx=t=>!!t.transferId; global.txCZK=t=>t.amount; global.fmtB=v=>v+' Kč';
 global.radarAdjustWeekend=d=>d; global.radarDetectPaydayDay=()=>17;
 global.getTxByRange=(f,t,D)=>{const a=new Date(f),b=new Date(t);b.setHours(23,59,59);return D.transactions.filter(x=>{const d=new Date(x.date);return d>=a&&d<=b;});};
-['radarCharGroupOf','radarPaydayInfo','radarPaydayWindow','radarPaydayDailyCard','radarPaydayWeeksPlanCard'].forEach(g);
+['radarCharGroupOf','radarPaydayInfo','radarPaydayWindow','radarPaydayDailyCard','radarPdTipHTML','radarPaydayWeeksPlanCard'].forEach(g);   // v12.50: + popisek vybraného dne
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
 // ── Uzavřený měsíc (srpen 2025) – celé okno je skutečnost ──
@@ -58,6 +58,7 @@ T('týdny rozlišují skutečnost a odhad (actTotal ≤ total)', W2.weeks.every(
 const h1=radarPaydayDailyCard(W), h2=radarPaydayWeeksPlanCard(W);
 T('graf den po dni se vykreslí s oběma výplatami', /Od výplaty den po dni/.test(h1) && (h1.match(/💰 /g)||[]).length>=2);
 T('graf ukazuje začátek měsíce', /1\. 8\./.test(h1));
+T('v12.50: sloupečky útraty, týden před výplatou v legendě jen když je, klepnutí do grafu', /útrata dne/.test(h1) && /radarPdPick\(event/.test(h1) && Array.isArray(W.pre));
 T('uzavřený měsíc: „zbylo", ne „zbude"', /zbylo/.test(h1) && !/zbude/.test(h1));
 const h3=radarPaydayDailyCard(W2);
 global.Date=_RealDate;   // konec pevného data

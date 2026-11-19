@@ -19,7 +19,7 @@ vm.runInContext(PR + '\nthis._prVse=_prVse;this._prKapitolaHTML=_prKapitolaHTML;
 const vse = c._prVse();
 
 console.log('── obsah kapitol ──');
-t('8 oddílů, 32 kapitol (v12.46: + Auto a domácnost, Přehledy, Rodina, Nástroje)', c.PRUVODCE.length === 8 && vse.length === 32, vse.length);
+t('8 oddílů, 33 kapitol (v12.46: + Auto a domácnost, Přehledy, Rodina, Nástroje · v12.48: + Tracker)', c.PRUVODCE.length === 8 && vse.length === 33, vse.length);
 t('id kapitol jsou jedinečná', new Set(vse.map(k => k.id)).size === vse.length);
 const neuplne = vse.filter(k => !(k.nazev && k.cesta && k.co && k.proc && k.priklad && k.priklad.text && (k.kroky || []).length >= 2 && (k.otevrit || []).length && (k.navazuje || []).length));
 t('každá kapitola má popis, proč, příklad, kroky, Otevřít a Navazuje', !neuplne.length, neuplne.map(k => k.id));

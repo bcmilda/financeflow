@@ -71,7 +71,7 @@ check('bez účtenek se použije pevná záloha 3 %',()=>{
   assert(/naskenuj účtenky/.test(r.popis),'uživatel se nedozví, jak to zlepšit');
 });
 check('malý vzorek účtenek se NEPOUŽIJE (pod 5 položek je to šum)',()=>{
-  vm.runInContext("_inflCollect=()=>[]; _inflCompute=()=>({yoy:9.5,yoyCount:2});",sb);
+  vm.runInContext("_inflCollect=()=>({obs:[]}); _inflCompute=()=>({yoy:9.5,yoyCount:2});",sb);
   assert(ref().zdroj==='fix','použilo inflaci ze 2 položek');
 });
 check('dost velký vzorek se použije a je vidět z čeho',()=>{

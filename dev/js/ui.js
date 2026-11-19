@@ -1,4 +1,4 @@
-// FinanceFlow · v12.45 · ui.js · 2026-11-13
+// FinanceFlow · v12.54 · ui.js · 2026-11-16
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -61,6 +61,7 @@ function renderPage(){
   if(curPage==='pristi'&&typeof renderPristiPage==='function')renderPristiPage();  // v9.79 TODO-211
   if(curPage==='vozidla'&&typeof renderVozidlaPage==='function')renderVozidlaPage();  // S24 (E1): 🚗 Vozidla
   if(curPage==='energie'&&typeof renderEnergiePage==='function')renderEnergiePage();  // S24 (E2): 📟 Energie a voda
+  if(curPage==='tracker'&&typeof renderTrackerPage==='function')renderTrackerPage();  // v12.48 (S29): 📍 Tracker
   if(curPage==='aktiva')renderAssets();
   if(curPage==='smsimport')renderSmsImport();
   if(curPage==='admin')renderAdmin();
@@ -1084,9 +1085,8 @@ function renderBarChart(D){
   const canvas=document.getElementById('barCanvas');if(!canvas)return;
   let W=canvas.parentElement.getBoundingClientRect().width||canvas.parentElement.clientWidth||500;
   if(W<50)W=500;
-  canvas.width=W;canvas.height=180;
   const H=180;
-  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
+  const ctx=(typeof ffPlatno==='function')?ffPlatno(canvas,W,H):(canvas.width=W,canvas.height=H,canvas.getContext('2d'));
   const n=12;
   const data=[];
   // FIX-060 (Session 8): Graf zobrazuje LEDEN–PROSINEC AKTUÁLNÍHO ROKU (kalendářní rok),
@@ -1825,7 +1825,7 @@ function renderTx(){
   if(payTypeFilter) txs = txs.filter(t => t.payType===payTypeFilter);
   if(curFilter) txs = txs.filter(t => txCurOf(t,D)===curFilter);   // v9.86 (TODO-214)
   //  v12.42 (TODO-374): filtr tagu i hledání vidí i tagy a poznámky položek účtenky a celého nákupu
-  if(tagFilter) txs = txs.filter(t => (typeof txVsechnyTagy === 'function' ? txVsechnyTagy(t) : parseTxTags(t)).some(tag => tag.includes(tagFilter)));
+  if(tagFilter) txs = txs.filter(t => (typeof txVsechnyTagy === 'function' ? txVsechnyTagy(t) : parseTxTags(t)).some(tag => String(tag).toLowerCase().includes(tagFilter)));   // v12.54: i druhy s velkým písmenem (Hotová jídla)
   if(searchFilter) txs = txs.filter(t => typeof txHledanyText === 'function' ? txHledanyText(t).includes(searchFilter)
     : ((t.name||'').toLowerCase().includes(searchFilter) || (t.note||'').toLowerCase().includes(searchFilter)));
   if(amtMin != null) txs = txs.filter(t => Math.abs(t.amount || t.amt || 0) >= amtMin - 0.005);
@@ -1965,7 +1965,7 @@ if (!window._txResizeBound) {
 function _txStitky(t) {
   const modre = [...new Set([...(Array.isArray(t.tags) ? t.tags : []), ...(Array.isArray(t.tagyNakup) ? t.tagyNakup : []),
     ...(typeof txTagyPolozek === 'function' ? txTagyPolozek(t) : [])])];
-  const zelene = (typeof t.tags === 'string' && t.tags) ? t.tags.split(/[\s,]+/).filter(Boolean) : [];
+  const zelene = (typeof t.tags === 'string' && t.tags) ? (typeof txDruhy === 'function' ? txDruhy(t) : t.tags.split(/[\s,]+/).filter(Boolean)) : [];   // v12.54: víceslovné druhy
   return { modre, zelene };
 }
 function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {

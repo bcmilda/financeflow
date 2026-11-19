@@ -1,4 +1,4 @@
-/* FinanceFlow · v12.45 · styles.css · 2026-11-13 */
+/* FinanceFlow · v12.50 · styles.css · 2026-11-14 */
 :root{
   --bg:#0f1117;--bg2:#151820;--surface:#1a1d27;--surface2:#1f2330;--surface3:#252a38;
   --border:#2e3347;--border2:#3a4158;
@@ -806,3 +806,80 @@ img, svg, canvas { max-width: 100%; }
 @keyframes prPuls{0%,100%{box-shadow:0 0 0 0 rgba(96,165,250,.0)}50%{box-shadow:0 0 0 8px rgba(96,165,250,.35)}}
 #pruvodceLista{position:fixed;left:12px;right:12px;bottom:16px;z-index:300;display:none;gap:8px;align-items:center;background:#1f2a44;border:1px solid #60a5fa;border-radius:14px;padding:8px 8px 8px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:560px;margin:0 auto}
 @media (min-width:900px){#pruvodceLista{left:calc(var(--sidebar-w,240px) + 24px)}}
+
+/* ── v12.48 (S29): 📍 Tracker – tracker.js ── */
+.trk-wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.trk-hlava{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:1.3rem;font-weight:700}
+.trk-btn{font:inherit;font-size:.86rem;font-weight:600;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--border2);background:var(--surface);color:var(--text);cursor:pointer}
+.trk-btn:hover:not(:disabled){background:var(--surface3)}
+.trk-btn:disabled{opacity:.35;cursor:default}
+.trk-btn.hlavni{background:var(--trk);border-color:var(--trk);color:#0f1117}
+.trk-ikona{width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem}
+.trk-odkaz{align-self:flex-start;min-height:36px;background:transparent;color:#93c5fd;font-weight:500}
+.trk-karta{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.trk-obdobi{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px}
+.trk-obdobi button{font:inherit;font-size:.82rem;flex:1;min-height:36px;border-radius:9px;border:none;background:transparent;color:var(--text2);cursor:pointer}
+.trk-obdobi button.akt{background:var(--border);color:#fff;font-weight:600}
+.trk-radek{display:flex;align-items:center}
+.trk-nazev{font:inherit;font-size:.82rem;font-weight:700;color:var(--text);background:transparent;border:2.5px solid var(--trk);border-radius:22px;min-height:40px;padding:0 12px;white-space:nowrap;flex-shrink:0;max-width:34%;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.trk-cara{flex:1;min-width:0;position:relative;height:56px}
+.trk-cara svg{width:100%;height:56px;display:block}
+.trk-datum{position:absolute;top:0;transform:translateX(-50%);font-size:.66rem;color:var(--text2);white-space:nowrap;pointer-events:none}
+.trk-koule{--trk:#60a5fa;width:56px;height:56px;border-radius:50%;flex-shrink:0;border:2px solid var(--trk);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35) 0%,color-mix(in srgb,var(--trk) 33%,transparent) 40%,var(--surface) 100%);color:#fff;font:inherit;font-size:.78rem;font-weight:700;box-shadow:0 0 14px color-mix(in srgb,var(--trk) 27%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:0;cursor:pointer;transition:transform .12s}
+.trk-koule span{font-size:.64rem;font-weight:600;opacity:.9}
+.trk-koule.zapsano{background:radial-gradient(circle at 35% 30%,#fff 0%,var(--trk) 45%,var(--trk) 100%);color:#0f1117;box-shadow:0 0 0 4px color-mix(in srgb,var(--trk) 20%,transparent),0 6px 18px color-mix(in srgb,var(--trk) 33%,transparent)}
+.trk-koule:active{transform:scale(.92)}
+.trk-koule.puls{animation:trkPuls .45s ease-out}
+@keyframes trkPuls{0%{transform:scale(.85)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+.trk-koule-velka{width:84px;height:84px;font-size:1rem}
+.trk-koule-velka span{font-size:.75rem}
+.trk-stat{display:flex;justify-content:space-between;gap:8px;font-size:.75rem;color:var(--text2);padding:0 2px}
+.trk-pozn{font-size:.76rem;color:var(--text2);line-height:1.5;padding:2px 4px}
+.trk-prazdno{padding:18px 16px;gap:10px}
+.trk-prazdno-t{font-size:1.02rem;font-weight:700}
+.trk-chips{display:flex;flex-wrap:wrap;gap:8px}
+.trk-chip{font:inherit;font-size:.84rem;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer}
+.trk-dnes-box{flex-direction:row;align-items:center;gap:16px;padding:16px}
+.trk-dnes-txt{display:flex;flex-direction:column;gap:6px;font-size:.82rem;color:var(--text2);line-height:1.4}
+.trk-dnes-txt b{color:var(--text)}
+.trk-dlazdice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trk-dl{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.trk-dl span{font-size:.75rem;color:var(--text2)}
+.trk-dl b{font-size:1.2rem}
+.trk-dl small{font-size:.7rem;color:var(--text2)}
+.trk-kal-hlava{display:flex;justify-content:space-between;align-items:center}
+.trk-kal-hlava .trk-btn{border:none;background:transparent;color:var(--text2)}
+.trk-kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.trk-kal-dny span{font-size:.68rem;color:var(--text3);text-align:center}
+.trk-den{font:inherit;height:42px;border-radius:10px;border:1px solid transparent;background:var(--bg);color:var(--text);font-size:.8rem;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;cursor:pointer}
+.trk-den small{font-size:.6rem;font-weight:700;min-height:.7rem}
+.trk-den.ma{background:color-mix(in srgb,var(--trk) calc(var(--sila)*100%),var(--bg));font-weight:700}
+.trk-den.dnes{border:2px solid var(--trk)}
+.trk-den.vyb{outline:2px solid #fff;outline-offset:1px}
+.trk-den:disabled{color:var(--text3);opacity:.5;cursor:default}
+.trk-editor{display:flex;align-items:center;gap:10px;padding:6px 2px 0;font-size:.86rem}
+.trk-editor span{flex:1;color:var(--text2)}
+.trk-editor b{min-width:30px;text-align:center}
+.trk-nadpis{font-size:.95rem;font-weight:700}
+.trk-graf{width:100%;height:auto;display:block}
+.trk-svg-n{font-size:10px;fill:var(--text)}
+.trk-svg-m{font-size:10px;fill:var(--text2)}
+.trk-svg-prum{stroke:var(--text3);stroke-width:1;stroke-dasharray:3 4}
+.trk-tyd{display:flex;align-items:center;gap:8px;font-size:.78rem}
+.trk-tyd span{width:22px;color:var(--text2)}
+.trk-tyd div{flex:1;height:12px;background:var(--bg);border-radius:6px;overflow:hidden}
+.trk-tyd i{display:block;height:100%;border-radius:6px}
+.trk-tyd b{width:34px;text-align:right;font-weight:600}
+.trk-form{padding:14px;gap:14px}
+.trk-form label{display:flex;flex-direction:column;gap:6px;font-size:.82rem;color:var(--text2)}
+.trk-form input{font:inherit;font-size:16px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--border2);background:var(--bg);color:var(--text);box-sizing:border-box}
+.trk-lbl{display:block;font-size:.82rem;color:var(--text2);margin-bottom:8px}
+.trk-barvy{display:flex;gap:10px;flex-wrap:wrap}
+.trk-barva{width:38px;height:38px;border-radius:50%;border:2px solid transparent;background:radial-gradient(circle at 35% 30%,#fff 0%,var(--trk) 50%,var(--trk) 100%);padding:0;cursor:pointer}
+.trk-barva.vyb{border:3px solid #fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--trk) 33%,transparent)}
+.trk-ulozit{font:inherit;font-size:1rem;font-weight:700;min-height:50px;border-radius:14px;border:none;background:var(--trk);color:#0f1117;cursor:pointer}
+.trk-smazat{color:#f87171;border-color:rgba(248,113,113,.35);background:transparent}
+
+/* v12.50: Tracker – viditelný vstup do detailu (Milan: „grafy a statistiky nikde nevidím“) */
+.trk-detail-btn{font:inherit;font-size:.78rem;font-weight:600;min-height:38px;margin-top:4px;border-radius:10px;border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer;text-align:center}
+.trk-detail-btn:hover{border-color:var(--trk)}

@@ -27,7 +27,7 @@ t('inflace: oddíl z taxonomie (nádobí = 05, ne 01 podle kategorie)',jar.oddil
 t('inflace: položka mimo taxonomii dál podle kategorie',col.obs.find(o=>o.name==='XYZ').oddil===1);
 const pk=c._inflPodlePodkategorii(col.obs);
 t('inflace po podkategoriích: Pečivo +20 %',Math.abs(pk.find(x=>x.pod.id==='pecivo').zmena-20)<1e-6,pk);
-t('inflace: karta „Co tě zdražuje nejvíc"',c._inflPodkategorieCard(col.obs).includes('Co tě zdražuje nejvíc'));
+t('inflace: karta „Pohyb cen" (v12.49: přejmenováno z „Co tě zdražuje nejvíc")',c._inflPodkategorieCard(col.obs).includes('🧭 Pohyb cen'));
 const roll=c.coicopSubclassTotals(2,2026);
 t('COICOP rozpad: kód ČSÚ z taxonomie (pečivo 01.113, nádobí 05.611)',roll.code['01.113']===36&&roll.code['05.611']===55,roll.code);
 t('COICOP rozpad: záloha klíčová slova',roll.code['01.199']===20);

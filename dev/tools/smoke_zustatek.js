@@ -107,37 +107,21 @@ const MYDATA={
   ]
 };
 
-await check('BEZ souhlasu uploadCoicop NEODESÍLÁ (jádro FIX-279)',async()=>{
-  const sb=mkSandbox({settings:{lang:'cs'}});
+//  v12.49 (audit S29 K1): uploadCoicopToFirebase už sama NEZAPISUJE – jediná cesta do komunity je
+//  publishCommunityStats() (souhlas, pseudonym, txCZK, bez rodičů rozdělených plateb, velikost domácnosti).
+//  Dřív tu byly čtyři testy vlastního zápisu; souhlas u jediné cesty hlídá smoke_komunita.js a smoke_s21.js.
+await check('uploadCoicop nezapisuje sama a předá data publishCommunityStats (v12.49)',async()=>{
+  const sb=mkSandbox({settings:{community:true}});
+  let predano=null; sb.publishCommunityStats=async D=>{predano=D;};
+  await sb.uploadCoicopToFirebase(7,2026,MYDATA);
+  assert(sb._writes.length===0,'vlastní zápis: '+JSON.stringify(sb._writes));
+  assert(predano===MYDATA,'publishCommunityStats nedostala data');
+});
+
+await check('uploadCoicop bez publishCommunityStats nic neodešle a nespadne',async()=>{
+  const sb=mkSandbox({settings:{community:true}});
   await sb.uploadCoicopToFirebase(7,2026,MYDATA);
   assert(sb._writes.length===0,'odeslalo se: '+JSON.stringify(sb._writes));
-});
-
-await check('community:false NEODESÍLÁ',async()=>{
-  const sb=mkSandbox({settings:{community:false}});
-  await sb.uploadCoicopToFirebase(7,2026,MYDATA);
-  assert(sb._writes.length===0,'odeslalo se i při výslovném nesouhlasu');
-});
-
-await check('SE souhlasem odešle',async()=>{
-  const sb=mkSandbox({settings:{community:true}});
-  await sb.uploadCoicopToFirebase(7,2026,MYDATA);
-  assert(sb._writes.length===1,'neodeslalo se nic');
-  // FIX-307: klíčem je pseudonym – uid se v cestě nesmí objevit
-  assert(String(sb._writes[0].ref).includes('community/2026-08/users/pseudo-me'),'špatná cesta: '+sb._writes[0].ref);
-  assert(!/users\/me$/.test(String(sb._writes[0].ref)),'publikuje se pořád pod uid!');
-  assert(sb._writes[0].val.income===40000,'income: '+sb._writes[0].val.income);
-});
-
-await check('uploadCoicop počítá příjem přes D (cizí měna)',async()=>{
-  const sb=mkSandbox({settings:{community:true}});
-  await sb.uploadCoicopToFirebase(7,2026,{
-    wallets:[{id:'eur',currency:'EUR'}],
-    transactions:[
-      {id:'x',type:'income',amount:2000,wallet:'eur',date:'2026-08-01'},
-      {id:'y',type:'expense',amount:100,wallet:'eur',date:'2026-08-02'},
-    ]});
-  assert(sb._writes[0].val.income===50000,'income '+sb._writes[0].val.income+' místo 50000');
 });
 
 console.log(fails?`\n❌ SELHALO ${fails}`:'\n✅ FIX-279 + FIX-280 OVĚŘENY');

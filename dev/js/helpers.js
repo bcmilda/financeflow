@@ -1,4 +1,4 @@
-// FinanceFlow · v12.42 · helpers.js · 2026-11-08
+// FinanceFlow · v12.54 · helpers.js · 2026-11-16
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -196,6 +196,13 @@ const baseRate=()=>{const c=baseCur();if(c==='CZK')return 1;const r=(typeof _FX_
 const czkToBase=v=>(v||0)/baseRate();
 const curSym=c=>CUR_SYMS[c||baseCur()]||(c||baseCur());
 const fmtB=v=>`${fmt(czkToBase(v))} ${curSym()}`;   // CZK hodnota → „1 234 €" v základní měně (celá čísla)
+//  v12.50 (Milan: „20 620 Kč se zalamuje“, „−7 992,… ani na šířku se nezobrazila celá částka“): číslo v dlaždici
+//  se vejde vždy celé – písmo se zmenší podle délky textu a šířky dlaždice (dlaždice musí mít container-type:inline-size).
+function ffCisloStyl(text, maxRem, sirkaZnaku) {
+  const n = Math.max(4, String(text == null ? '' : text).length);
+  return `font-size:clamp(.5rem,${(96 / (n * (sirkaZnaku || 0.74))).toFixed(1)}cqi,${maxRem || 1.1}rem);white-space:nowrap`;
+}
+window.ffCisloStyl = ffCisloStyl;
 const fmtBP=v=>`${fmtP(czkToBase(v))} ${curSym()}`; // přesná varianta (desetiny)
 window.baseCur=baseCur;window.baseRate=baseRate;window.czkToBase=czkToBase;window.curSym=curSym;window.fmtB=fmtB;window.fmtBP=fmtBP;
 // v8.58 (TODO-144/146): součty v základní měně (CZK) přes txCZK – cizí peněženky se už nesčítají 1:1 jako Kč.
@@ -210,11 +217,66 @@ const expSum=(txs,data)=>txs.filter(t=>t.type==='expense'&&!t.isBalancing&&!t.sp
 // addReceiptAsTx ukládá tags jako STRING ("sladkost nákup"), editace transakce jako ARRAY
 //  v12.42 (TODO-374): + modré tagy CELÉHO nákupu z editoru účtenky (t.tagyNakup). Účtenková transakce
 //  má v t.tags zelené druhy z položek (text) – modré tagy proto žijí vedle nich, ne místo nich.
+// ══════════════════════════════════════════════════════
+//  v12.54 (Milan): VÍCESLOVNÉ TAGY. Dřív se tagy dělily mezerou, takže druh „Hotová jídla“ skončil na stránce
+//  Tagy jako #Hotová a #jídla a ručně nešel napsat tag o dvou slovech.
+//  • modré tagy (ruční): oddělovač je # , ; nebo nový řádek – mezera je součást tagu („#letní dovolená #děti“)
+//  • zelené druhy položky (it.tag): jeden druh, víc druhů jen přes čárku
+//  • zelené druhy transakce (text t.tags): nově „Pečivo, Hotová jídla“; starý zápis s mezerami se rozplete
+//    podle položek účtenky, a kde nejsou (části rozdělené účtenky), podle známých druhů
+// ══════════════════════════════════════════════════════
+function ffTagyRozdel(text) {
+  return String(text == null ? '' : text).split(/[#,;\n]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+function ffDruhyPolozky(it) {
+  return (it && it.tag) ? String(it.tag).split(/[,;]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+}
+let _ffZnameDruhyKes = null;
+function ffZnameDruhy() {
+  const D = (typeof S !== 'undefined' && S) ? S : {};
+  const sig = ((D.transactions || []).length) + ':' + ((D.receipts || []).length);
+  if (_ffZnameDruhyKes && _ffZnameDruhyKes.sig === sig) return _ffZnameDruhyKes.mn;
+  const mn = new Set();
+  const pridej = it => ffDruhyPolozky(it).forEach(d => { if (/\s/.test(d)) mn.add(d.toLowerCase()); });
+  (D.transactions || []).forEach(t => (t && Array.isArray(t.receiptItems) ? t.receiptItems : []).forEach(pridej));
+  (D.receipts || []).forEach(r => ((r && r.items) || []).forEach(pridej));
+  try { if (typeof taxSeznam === 'function') taxSeznam().forEach(z => { if (z && z.nazev && /\s/.test(z.nazev)) mn.add(String(z.nazev).toLowerCase()); }); } catch (e) {}
+  _ffZnameDruhyKes = { sig, mn };
+  return mn;
+}
+//  Text druhů → pole. S čárkou je to jasné; bez ní se skládají nejdelší známé víceslovné druhy.
+function ffDruhyZTextu(text, znama) {
+  const s = String(text || '').trim();
+  if (!s) return [];
+  if (/[,;]/.test(s)) return [...new Set(s.split(/[,;]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean))];
+  const sl = s.split(/\s+/), out = [], zn = znama || ffZnameDruhy();
+  for (let i = 0; i < sl.length;) {
+    let vzato = 1;
+    for (let k = Math.min(5, sl.length - i); k >= 2; k--) {
+      if (zn.has(sl.slice(i, i + k).join(' ').toLowerCase())) { vzato = k; break; }
+    }
+    out.push(sl.slice(i, i + vzato).join(' ')); i += vzato;
+  }
+  return [...new Set(out)];
+}
+//  Zelené druhy transakce: z položek účtenky (přesně), jinak z textu t.tags
+function txDruhy(t) {
+  if (!t) return [];
+  const pol = Array.isArray(t.receiptItems) ? t.receiptItems : [];
+  if (pol.length) {
+    const out = []; pol.forEach(it => ffDruhyPolozky(it).forEach(d => { if (!out.includes(d)) out.push(d); }));
+    if (out.length || typeof t.tags !== 'string') return out;
+  }
+  if (typeof t.tags !== 'string' || !t.tags) return [];
+  const zn = new Set(ffZnameDruhy()); pol.forEach(it => ffDruhyPolozky(it).forEach(d => zn.add(d.toLowerCase())));
+  return ffDruhyZTextu(t.tags, zn);
+}
+if (typeof window !== 'undefined') Object.assign(window, { ffTagyRozdel, ffDruhyPolozky, ffDruhyZTextu, ffZnameDruhy, txDruhy });
 function parseTxTags(t) {
   if (!t) return [];
   let out = [];
   if (Array.isArray(t.tags)) out = t.tags.slice();
-  else if (typeof t.tags === 'string' && t.tags) out = t.tags.split(/[\s,]+/).filter(Boolean);
+  else if (typeof t.tags === 'string' && t.tags) out = (typeof txDruhy === 'function') ? txDruhy(t) : t.tags.split(/[\s,]+/).filter(Boolean);   // v12.54: víceslovné druhy
   if (Array.isArray(t.tagyNakup) && t.tagyNakup.length) out = [...new Set([...out, ...t.tagyNakup])];
   return out;
 }
@@ -780,7 +842,7 @@ function showPage(name,el){
   if(el)el.classList.add('active');
   document.getElementById('pageTitle').textContent=PAGE_TITLES[name]||name;
   const _mn=document.querySelector('.month-nav');
-  if(_mn)_mn.style.display=(name==='import'||name==='grafy')?'none':'';
+  if(_mn)_mn.style.display=(name==='import'||name==='grafy'||name==='tracker')?'none':'';
   // GA4 page tracking
   if(typeof gtag==='function') gtag('event','page_view',{page_title:PAGE_TITLES[name]||name,page_location:'/app/'+name});
   const fab=document.getElementById('mainFab');
@@ -798,7 +860,7 @@ function showPageByName(name){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById('page-'+name)?.classList.add('active');
   document.getElementById('pageTitle').textContent=PAGE_TITLES[name]||name;
-  const _mn2=document.querySelector('.month-nav'); if(_mn2)_mn2.style.display=(name==='import'||name==='grafy')?'none':'';
+  const _mn2=document.querySelector('.month-nav'); if(_mn2)_mn2.style.display=(name==='import'||name==='grafy'||name==='tracker')?'none':'';
   document.querySelectorAll('.nav-item').forEach(n=>{if(n.getAttribute('onclick')?.includes(`'${name}'`))n.classList.add('active');else n.classList.remove('active');});
   _rp_force();
 }
@@ -1178,8 +1240,11 @@ function computeCoicopAggregates(txs, D) {
   (txs||[]).forEach(tx => {
     if(tx.type !== 'expense') return;
     if(tx.isBalancing) return;
+    //  v12.49 (audit K1): stejný základ jako expSum – bez rodiče rozdělené platby (jinak 2×), bez přesunů, v Kč
+    if(tx.splitParent) return;
+    if(typeof isTransferTx === 'function' && isTransferTx(tx)) return;
     const catId = tx.catId || tx.category || '';
-    const amt = Math.abs(tx.amount || tx.amt || 0);
+    const amt = Math.abs((typeof txCZK === 'function') ? txCZK(tx, D) : (tx.amount || tx.amt || 0));
     if(amt <= 0) return;
     const defCat = defMap[catId];
     let coicop = defCat?.coicop || null;
@@ -1200,6 +1265,49 @@ function computeCoicopAggregates(txs, D) {
   });
   return {cats: result, unassigned: Math.round(unassigned)};
 }
+
+// ══════════════════════════════════════════════════════
+//  v12.54 (Milan: „ze VŠECH transakcí · měsíční průměr – mělo by to být celoroční, ne v daném měsíci“)
+//  cesta: Komunitní přehled → 🔢 Já vs. ČSÚ → karta 🇨🇿 Jak utrácíš proti průměru
+//  ČSÚ udává ROČNÍ průměr přepočtený na měsíc. Proti němu se proto staví tvůj průměr za posledních až
+//  12 DOKONČENÝCH měsíců (jen měsíce, ve kterých máš nějaký výdaj). Dřív se bral jediný vybraný měsíc,
+//  takže rozběhnutý měsíc vycházel „pod průměrem“ a úspory 95 %.
+//  obdobi: 'rok' = průměr dokončených měsíců, 'mesic' = jen vybraný měsíc. now = dnešek (kvůli testům).
+// ══════════════════════════════════════════════════════
+function komunitaMesice(D, m, y, n, now) {
+  const dnes = now || new Date(), cm = dnes.getMonth(), cy = dnes.getFullYear();
+  const jeVydaj = t => t && t.type === 'expense' && !t.isBalancing && !t.splitParent && !(typeof isTransferTx === 'function' && isTransferTx(t));
+  let mm = m, yy = y;
+  if (yy > cy || (yy === cy && mm >= cm)) { mm = cm - 1; yy = cy; if (mm < 0) { mm = 11; yy--; } }   // běžící / budoucí měsíc → od posledního dokončeného
+  const out = [];
+  for (let i = 0; i < 36 && out.length < (n || 12); i++) {
+    if ((getTx(mm, yy, D) || []).some(jeVydaj)) out.push({ m: mm, y: yy });
+    else if (out.length) break;                       // souvislá řada – díra v historii ji ukončí
+    if (--mm < 0) { mm = 11; yy--; }
+  }
+  return out;
+}
+function komunitaMojeVydaje(D, obdobi, m, y, now) {
+  const dnes = now || new Date();
+  const jeVydaj = t => t && t.type === 'expense' && !t.isBalancing && !t.splitParent && !(typeof isTransferTx === 'function' && isTransferTx(t));
+  const jeden = (mm, yy) => {
+    const txs = getTx(mm, yy, D) || [];
+    const a = computeCoicopAggregates(txs, D);
+    return { cats: a.cats, unassigned: a.unassigned, exp: txs.filter(jeVydaj).reduce((s, t) => s + Math.abs(txCZK(t, D)), 0) };
+  };
+  const probiha = (y === dnes.getFullYear() && m === dnes.getMonth());
+  let mesice = obdobi === 'rok' ? komunitaMesice(D, m, y, 12, dnes) : [];
+  if (obdobi !== 'rok' || !mesice.length) {
+    const j = jeden(m, y);
+    return Object.assign(j, { obdobi: 'mesic', n: 1, mesice: [{ m, y }], probiha, bezHistorie: obdobi === 'rok' });
+  }
+  const cats = {}; let unassigned = 0, exp = 0;
+  mesice.forEach(x => { const j = jeden(x.m, x.y); Object.keys(j.cats).forEach(k => { cats[k] = (cats[k] || 0) + j.cats[k]; }); unassigned += j.unassigned; exp += j.exp; });
+  const n = mesice.length;
+  Object.keys(cats).forEach(k => { cats[k] = cats[k] / n; });
+  return { obdobi: 'rok', n, mesice, cats, unassigned: Math.round(unassigned / n), exp: exp / n, probiha: false, bezHistorie: false };
+}
+if (typeof window !== 'undefined') Object.assign(window, { komunitaMesice, komunitaMojeVydaje });
 
 // ══════════════════════════════════════════════════════════════════════
 //  KOMUNITNÍ PSEUDONYM (FIX-307, S21)
@@ -1246,29 +1354,12 @@ async function dropLegacyCommunityRecord(monthKey) {
 window.dropLegacyCommunityRecord = dropLegacyCommunityRecord;
 
 async function uploadCoicopToFirebase(month, year, D) {
-  try {
-    if(!window._currentUser || !window._db) return;
-    // FIX-279 (S20): DRUHÁ CESTA DO KOMUNITY, KTERÁ OBCHÁZELA SOUHLAS.
-    //   FIX-278 opravil publishCommunityStats(), ale tahle funkce zapisuje do
-    //   TÉHOŽ uzlu community/{měsíc}/users/{uid} a souhlas nekontrolovala vůbec –
-    //   volá se z save() throttlovaně každých 5 minut. Bez tohohle řádku by
-    //   vypnutý přepínač nic neřešil: jedna cesta by mlčela, druhá publikovala dál.
-    if (typeof _settings === 'undefined' || !_settings || _settings.community !== true) return;
-    const pid = await getCommunityId();          // FIX-307: pseudonym místo uid
-    if (!pid) return;
-    const txs = getTx(month, year, D);
-    const income = incSum(txs, D);   // FIX-280: přes D, jinak se cizí měna sečte v nominále
-    const exp = expSum(txs, D);
-    if(exp <= 0) return;
-    const {cats, unassigned} = computeCoicopAggregates(txs, D);
-    const monthKey = `${year}-${String(month+1).padStart(2,'0')}`;
-    await _set(_ref(_db, `community/${monthKey}/users/${pid}`), {
-      totalExp: Math.round(exp), income: Math.round(income),
-      savingRate: income > 0 ? Math.round((income-exp)/income*100) : 0,
-      cats, unassigned, updatedAt: Date.now(),
-    });
-    await dropLegacyCommunityRecord(monthKey);   // FIX-307: úklid uid-klíčovaného záznamu
-  } catch(e) { console.warn('uploadCoicop failed:', e?.message); }
+  //  v12.49 (audit S29 K1): JEDINÁ cesta zápisu do komunity je publishCommunityStats().
+  //  Dřív tahle funkce zapisovala do téhož uzlu vlastní výpočet: skutečný příjem místo základního, částky
+  //  v nominále cizí měny, rozdělenou platbu dvakrát (rodič i části) a bez velikosti domácnosti → záznam
+  //  uživatele střídal dvě různé verze (26 000 vs. 27 000 Kč) a vypadával z průměru na spotřební jednotku.
+  try { if (typeof publishCommunityStats === 'function') await publishCommunityStats(D || getData()); }
+  catch (e) { console.warn('uploadCoicop failed:', e?.message); }
 }
 
 // ══════════════════════════════════════════════════════

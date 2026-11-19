@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.39 · duplicates.js · 2026-11-07
+//  FinanceFlow · v12.50 · duplicates.js · 2026-11-14
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -8,6 +8,7 @@ const DUP_CONFIG = {
   EXACT_DAYS:    0,    // stejný datum + částka = přesný duplikát
   FUZZY_DAYS:    5,    // ±5 dní = opožděné zaúčtování
   NAME_SIM_THR:  0.72, // práh podobnosti názvu (Jaro-Winkler)
+  NAME_DAYS:     5,    // v12.50: podobný název jen do 5 dní (dřív do 31 → hlásilo pravidelné platby)
   IGNORE_CATS:   ['transfer'], // přesuny mezi peněženkami ignoruj
 };
 
@@ -78,15 +79,21 @@ function dupJeNeni(a, b) {
   return !!(n[dupNeniKlic(a, b)] || _dupIgnored[a + '_' + b]);
 }
 function dupCastka(t) { return (typeof txCZK === 'function') ? txCZK(t) : (t.amount || t.amt || 0); }
+function dupZeSablony(t) { return !!t && /^Auto-šablona:/.test(String(t.note || '')); }
 function dupPorovnej(a, b, amtA, amtB) {
   if (a.type !== b.type) return null;                       // příjem vs výdaj = nikdy
   if (Math.abs(amtA - amtB) > 1 || amtA === 0) return null;  // tolerance 1 Kč (kurz)
   const dayDiff = Math.abs((new Date(a.date) - new Date(b.date)) / 86400000);
   const kat = (a.catId || a.category) === (b.catId || b.category);
   if (dayDiff === 0 && kat) return { type: 'exact', score: 1.0, reason: `Stejná částka ${fmt(amtA)} Kč, datum ${a.date}, kategorie` };
-  if (dayDiff > 0 && dayDiff <= DUP_CONFIG.FUZZY_DAYS && kat)
+  if (dayDiff > 0 && dayDiff <= DUP_CONFIG.FUZZY_DAYS && kat && !(dupZeSablony(a) && dupZeSablony(b)))
     return { type: 'delayed', score: 0.6 + (1 - dayDiff / DUP_CONFIG.FUZZY_DAYS) * 0.3, reason: `Stejná částka ${fmt(amtA)} Kč, rozdíl ${Math.round(dayDiff)} ${dayDiff === 1 ? 'den' : 'dny/dní'}` };
-  if (a.name && b.name && dayDiff <= 31) {
+  //  v12.50 (Milan: „Příspěvek na cestu – David“ 4. 10. a 27. 10. – „jde o jiný datum (23 dní)“): stejná částka
+  //  a stejný název po týdnech je OPAKOVANÁ platba (předplatné, příspěvek, nájem), ne duplikát. Duplikát vzniká
+  //  dvojím zápisem téže platby (ručně + import / účtenka / oznámení) a ten se liší nanejvýš o pár dní.
+  //  Podobný název proto platí jen do NAME_DAYS dní. Dvě platby zapsané šablonou nejsou duplikát nikdy.
+  if (dupZeSablony(a) && dupZeSablony(b) && dayDiff > 0) return null;
+  if (a.name && b.name && dayDiff <= DUP_CONFIG.NAME_DAYS) {
     const sim = nameSim(a.name, b.name);
     if (sim >= DUP_CONFIG.NAME_SIM_THR) return { type: 'fuzzy_name', score: sim * 0.9, reason: `Podobný název "${a.name}" / "${b.name}" (${Math.round(sim * 100)}% shoda)` };
   }
@@ -343,7 +350,7 @@ function dupVseKresli() {
   o.innerHTML = `<div style="width:100%;max-width:560px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
     <div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:1rem;flex:1">⚠️ Podezřelé páry – všechny měsíce</div>
       <button onclick="dupVseZavri()" style="background:none;border:none;color:#a8aec8;font-size:1.3rem;cursor:pointer">✕</button></div>
-    <div style="font-size:.74rem;color:#a8aec8;margin:4px 0 8px;line-height:1.5">Stejná částka a stejný den, do 5 dní, nebo velmi podobný název do měsíce. U každého páru smaž tu navíc, nebo potvrď „Není duplikát“ – appka si to zapamatuje a pár už neukáže.</div>
+    <div style="font-size:.74rem;color:#a8aec8;margin:4px 0 8px;line-height:1.5">Stejná částka a stejný den, do 5 dní ve stejné kategorii, nebo podobný název do 5 dní. Stejná platba po týdnech (předplatné, příspěvek) se nehlásí. U každého páru smaž tu navíc, nebo potvrď „Není duplikát“ – appka si to zapamatuje a pár už neukáže.</div>
     <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">${chip('vse', 'Vše')}${chip('exact', '🔴 Přesné')}${chip('delayed', '🟡 Možné')}${chip('fuzzy_name', '🟠 Podobné')}${pocet.polozka ? chip('polozka', '🧾 Z účtenky') : ''}</div>
     ${h || '<div style="padding:24px 0;text-align:center;color:var(--text2);font-size:.84rem">✅ Žádné podezřelé páry</div>'}
     ${pary.length > 200 ? `<div style="font-size:.72rem;color:var(--text3);text-align:center;margin-top:6px">Zobrazeno prvních 200 z ${pary.length}.</div>` : ''}

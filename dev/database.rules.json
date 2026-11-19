@@ -15,6 +15,13 @@
         "$other": {
           ".write": "auth.uid === $uid"
         },
+        // S29 (v12.49, audit K3): komunitni pseudonym jde zapsat JEN JEDNOU. Driv ho slo prepisovat
+        //   (kryl ho $other) a jeden ucet tak mohl do community/{mesic}/users zapsat libovolne mnoho zaznamu.
+        //   Smazani uctu (zapis null o uroven vys s nahrobkem) funguje dal.
+        "communityId": {
+          ".write": "auth.uid === $uid && !data.exists()",
+          ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 64"
+        },
         "data": {
           ".read": "auth.uid === $uid || auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
           ".write": "auth.uid === $uid",          "transactions": {

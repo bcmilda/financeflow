@@ -27,7 +27,7 @@ t('hranice podle roku: 2025 = 3 × 46 557 = 139 671 Kč', v(150000, '2025-06').d
 
 console.log('── 16) komunitní průměr ──');
 t('příspěvek nese OECD ekvivalent domácnosti z Nastavení (jen číslo 1–10)', /const _eq = \(typeof calcOECD === 'function'\) \? calcOECD\(_settings\?\.household_adults/.test(AD) && /\(_eq >= 1 && _eq <= 10\) \? \{ eq: _eq \}/.test(AD));
-t('worker: průměr na spotřební jednotku (avgJ) vedle průměru (avg)', /catSumsJ\[c\] = \(catSumsJ\[c\] \|\| 0\) \+ v \/ eq/.test(WK) && /cats\[c\]\.avgJ = Math\.round\(catSumsJ\[c\] \/ catCountsJ\[c\]\)/.test(WK));
+t('worker: průměr na spotřební jednotku (avgJ) vedle průměru (avg)', /catSumsJ\[c\] = \(catSumsJ\[c\] \|\| 0\) \+ v \/ eq/.test(WK) && /cats\[c\]\.avgJ = communityOrezanyPrumer\(catValsJ\[c\]\)/.test(WK));
 t('Já vs. komunita: průměr přepočtený na TVOU domácnost (avgJ × tvůj OECD)', /const avg = avgJ > 0 \? Math\.round\(avgJ \* _myEq\) : _avgRaw/.test(AD));
 t('Já vs. ČSÚ: bar Komunita podle režimu osoba / domácnost', /_csuMode==='osoba' \? _c\.avgJ : _c\.avgJ\*oecd/.test(AD));
 t('popisek „průměr lidí, kteří za to utrácejí · n z k“ a „Průměr“ místo nepravdivého „Medián“', (AD.match(/průměr lidí, kteří za to utrácejí · \$\{/g) || []).length >= 2 && /Průměr: \$\{fmtB\(avg\)\}/.test(AD) && !/Medián: \$\{fmtB\(avg\)\}/.test(AD));

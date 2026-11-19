@@ -1,4 +1,4 @@
-// FinanceFlow · v12.36 · report-mesicni.js · 2026-11-06
+// FinanceFlow · v12.52 · report-mesicni.js · 2026-11-15
 // ══════════════════════════════════════════════════════
 //  S24 (v11.27, TODO-317 F2, Milan): MĚSÍČNÍ REPORT NA SKUTEČNÝCH DATECH
 //  cesta: Report (🗂️) → „📄 Měsíční report"   (matice kategorií = druhá záložka)
@@ -184,8 +184,11 @@ function mesReportData(D, m, y) {
   const _vydB = expSum(_bezNeMes(tx), D), _avgVB = a3.reduce((a, x) => a + expSum(_bezNeMes(x.tx), D), 0) / 3;
   const vNeMes = pristi.filter(x => x.v < 0 && x.typ !== 'transfer' && x.freq !== 'monthly' && x.freq !== 'weekly' && x.freq !== 'biweekly').reduce((a, x) => a - x.v, 0);
   const fcP = Math.min(_fcSoucet, _fcStrop) + sabPrijJine, fcV = (_vydB + _avgVB * 2) / 3 + vNeMes;
+  //  v12.51 (Milan): tabulka Predikce × skutečnost po kategoriích – Report ji přebírá z Deníku (jeden zdroj).
+  let pred = null;
+  try { if (typeof denikPredikceTabulka === 'function') pred = denikPredikceTabulka(D, m, y); } catch (e) { pred = null; }
   return { m, y, nm, ny, inc, vyd, bil, mira: inc ? bil / inc * 100 : 0, pm, avg, ly, rok, karty, prijmy, dni, dV, dP, kumNet, zust,
-    rozp, nejvetsi, pravidelne, pristi, skore, skoreMM, penezenky, dluhy, cile, ucet,
+    rozp, nejvetsi, pravidelne, pristi, skore, skoreMM, penezenky, dluhy, cile, ucet, pred,
     fc: { p: fcP, v: fcV, b: fcP - fcV, pasmo: Math.max(sd, fcV * 0.05), pSab: sabPrij, pOst: avgPBezSab, pStrop: _fcSoucet > _fcStrop, pJine: sabPrijJine, vNeMes }, txN: tx.length };
 }
 window.mesReportData = mesReportData;
@@ -345,12 +348,16 @@ function _rpZust(rd, H = 150) {
 }
 function _rpWaterfall(rd) {
   const W = 700, H = 190, P = [44, 10, 12, 34], s0 = rd.karty.filter(k => k.v > 0).slice().sort((a, b) => b.v - a.v), n = s0.length + 2, bw = (W - P[0] - P[1]) / n;
-  const top = Math.max(rd.inc, rd.vyd) * 1.05 || 1, Y = v => P[2] + (1 - v / top) * (H - P[2] - P[3]);
+  //  v12.50 (Milan: „graf ve spodní části zasahuje do popisků osy“): při výdajích nad příjmy šly sloupce pod nulu
+  //  a mimo plochu grafu. Osa teď počítá i se záporným zůstatkem a popisek částky se přesune NAD sloupec,
+  //  kdyby pod ním zasahoval do názvů skupin.
+  const top = Math.max(rd.inc, rd.vyd) * 1.05 || 1, dno = Math.min(0, rd.bil) * 1.08, Y = v => P[2] + (top - v) / (top - dno) * (H - P[2] - P[3]);
+  const plochaDno = H - P[3];
   let s = '', run = rd.inc;
   s += `<rect x="${P[0] + bw * .15}" y="${Y(rd.inc)}" width="${bw * .7}" height="${Y(0) - Y(rd.inc)}" fill="#1E293B"/><text x="${P[0] + bw * .5}" y="${Y(rd.inc) - 4}" font-size="9.8" text-anchor="middle" font-weight="600">${_rpT(rd.inc)}</text><text x="${P[0] + bw * .5}" y="${H - 20}" font-size="9.5" text-anchor="middle" fill="#334155">Příjmy</text>`;
   s0.forEach((x, i) => { const x0 = P[0] + (i + 1) * bw, y1 = Y(run), y2 = Y(run - x.v);
     s += `<line x1="${x0 - bw * .15}" x2="${x0 + bw * .15}" y1="${y1}" y2="${y1}" stroke="#94A3B8"/><rect x="${x0 + bw * .15}" y="${Math.min(y1, y2)}" width="${bw * .7}" height="${Math.abs(y2 - y1)}" fill="${x.c}"/>`
-      + `<text x="${x0 + bw * .5}" y="${Math.max(y1, y2) + 10}" font-size="9.3" text-anchor="middle" fill="#334155">−${(x.v / 1000).toFixed(1).replace('.', ',')}</text>`
+      + `<text x="${x0 + bw * .5}" y="${Math.max(y1, y2) + 10 > plochaDno - 1 ? Math.min(y1, y2) - 3 : Math.max(y1, y2) + 10}" font-size="9.3" text-anchor="middle" fill="#334155">−${(x.v / 1000).toFixed(1).replace('.', ',')}</text>`
       + `<text x="${x0 + bw * .5}" y="${H - 20}" font-size="9.3" text-anchor="middle" fill="#334155">${_rpE(x.n)}</text><text x="${x0 + bw * .5}" y="${H - 10}" font-size="8.5" text-anchor="middle" fill="#5F6B7A">${rd.inc ? Math.round(x.v / rd.inc * 100) + ' % příjmů' : ''}</text>`; run -= x.v; });
   const xe = P[0] + (n - 1) * bw, col = rd.bil >= 0 ? '#0F8C6E' : '#C8501E';
   s += `<rect x="${xe + bw * .15}" y="${Math.min(Y(rd.bil), Y(0))}" width="${bw * .7}" height="${Math.abs(Y(0) - Y(rd.bil))}" fill="${col}"/><text x="${xe + bw * .5}" y="${Y(Math.max(rd.bil, 0)) - 4}" font-size="9.8" text-anchor="middle" font-weight="600" fill="${col}">${_rpT(rd.bil)}</text><text x="${xe + bw * .5}" y="${H - 20}" font-size="9.5" text-anchor="middle" fill="${col}" font-weight="600">${rd.bil >= 0 ? 'Ušetřeno' : 'Schodek'}</text>`;
@@ -547,7 +554,7 @@ function _rpPro3(rd) {
     ${_rpKpi('Taxonomie pokrývá', u.ut && u.ut.celkem ? Math.round((1 - u.ut.mimo / u.ut.celkem) * 100) + ' %' : '—', '<span>útraty z účtenek</span>')}</div>
   <div class="c6 sec"><h2>${pods[0] ? 'Nejvíc utrácíš za ' + _rpE(pods[0].nazev.toLowerCase()) : 'Za co utrácíš'}</h2><div class="sub">Graf 3.1 · Útrata podle podkategorií</div>
     ${pods.map(p => `<div style="display:grid;grid-template-columns:32mm 1fr 18mm;gap:2mm;align-items:center;font-size:8pt;margin:1.5mm 0"><span>${_rpE(p.ikona + ' ' + p.nazev)}</span><div class="bar" style="height:3mm"><i style="width:${p.castka / mx * 100}%;background:#E69F00"></i></div><span class="num">${_rpKc(p.castka)}</span></div>`).join('') || '<div class="faint">Položky zatím nejsou v taxonomii.</div>'}</div>
-  <div class="c6 sec"><h2>Co tě zdražuje nejvíc</h2><div class="sub">Graf 3.2 · Osobní inflace po podkategoriích, podle dopadu</div>
+  <div class="c6 sec"><h2>Pohyb cen</h2><div class="sub">Graf 3.2 · Změna cen po podkategoriích (+ zdražilo, − zlevnilo), podle dopadu</div>
     ${u.inflPod.length ? u.inflPod.map(x => `<div style="display:flex;justify-content:space-between;font-size:8pt;padding:1.4mm 0;border-bottom:1px solid #F0F3F7"><span>${_rpE(x.pod.ikona + ' ' + x.pod.nazev)}</span><b class="${x.zmena > 0 ? 'down' : 'up'}">${_rpP1(x.zmena)}</b></div>`).join('') : '<div class="faint" style="font-size:8pt">Potřeba stejné výrobky alespoň ve dvou nákupech.</div>'}</div>
   <div class="c12 sec"><h2>Vývoj cen výrobků</h2><div class="sub">Tabulka 3.3 · Cena za kg / l / ks, první proti poslednímu měsíci</div>
     ${u.ceny.length ? `<table><tr><th class="t">Výrobek</th><th>Dříve</th><th>Nyní</th><th>Změna</th><th>Nákupů</th><th class="t">Nejlevněji</th></tr>${u.ceny.map(p => `<tr><td class="t">${_rpE(p.nazev)}</td><td class="faint">${p.prvni.toFixed(1).replace('.', ',')} Kč/${p.j}</td><td><b>${p.posledni.toFixed(1).replace('.', ',')} Kč/${p.j}</b></td><td class="${p.zmena > 0 ? 'down' : p.zmena < 0 ? 'up' : 'faint'}">${_rpP0(p.zmena)}</td><td class="faint">${p.pocet}</td><td class="t faint">${p.obchody[0] ? _rpE(p.obchody[0].obchod) : ''}</td></tr>`).join('')}</table>` : '<div class="faint" style="font-size:8pt">Zatím málo opakovaných nákupů.</div>'}</div>
@@ -578,6 +585,39 @@ function _rpNakupyHTML(u, str) {
   return `<div class="c6 sec"><h2>Největší a nejmenší nákupy</h2><div class="sub">Tabulka ${str || 4}.2 · celé účtenky měsíce${n.minule.n ? ` · minule ${n.minule.n} účtenek za ${_rpKc(n.minule.kc)}` : ''}</div>
     <div class="faint" style="font-size:7.5pt;margin:.8mm 0">3 největší</div>${sez(n.nejvetsi)}
     <div class="faint" style="font-size:7.5pt;margin:2.5mm 0 .8mm">3 nejmenší</div>${n.nejmensi.length ? sez(n.nejmensi) : '<div class="faint" style="font-size:8pt">málo účtenek</div>'}</div>`;
+}
+//  v12.51 (Milan): strana „Predikce a skutečnost“ – co model tvrdil na začátku měsíce a jak to dopadlo.
+//  Data z Deníku (denikPredikceTabulka): predikce ze snímku, skutečnost živě.
+function _rpProPredikce(rd, str) {
+  const T = rd.pred; if (!T || T.prazdna) return '';
+  //  v12.52: i s podkategoriemi (↳). Aby se strana vešla, má tabulka výdajů nejvýš ~30 řádků: podkategorie
+  //  se ukazují od největších kategorií, dokud je místo; zbytek kategorií se sbalí do „Ostatní“.
+  const rozloz = (S2, maxKat, maxRadku) => {
+    let kat = S2.radky;
+    if (kat.length > maxKat) {
+      const z = kat.slice(maxKat - 1), o = { nazev: `Ostatní (${z.length} kategorií)`, pred: z.reduce((a, x) => a + x.pred, 0), skut: z.reduce((a, x) => a + x.skut, 0), pod: [] };
+      o.rozdil = o.skut - o.pred; kat = kat.slice(0, maxKat - 1).concat([o]);
+    }
+    let volno = maxRadku - kat.length; const out = [];
+    kat.forEach(x => { out.push([x, false]); const p = (x.pod || []).filter(q => q.nazev); if (p.length && p.length <= volno) { p.forEach(q => out.push([q, true])); volno -= p.length; } });
+    return out;
+  };
+  const tr = (x, vydaj, sum, pod) => { const maPct = x.pred > 0 && Math.abs(x.rozdil / x.pred) >= 0.05, dobre = vydaj ? x.rozdil <= 0 : x.rozdil >= 0;
+    const tr2 = !x.pred || !x.rozdil ? 'faint' : Math.abs(x.rozdil / x.pred) < 0.05 ? 'faint' : dobre ? 'up' : 'down';
+    return `<tr${sum ? ' class="sum"' : ''}${pod ? ' style="font-size:7.8pt"' : ''}><td class="t${pod ? ' faint' : ''}"${pod ? ' style="padding-left:4mm"' : ''}>${sum ? x.nazev : (pod ? '↳ ' : '') + _rpE(x.nazev)}</td><td class="faint">${x.pred ? _rpKc(x.pred) : '–'}</td><td>${pod ? '' : '<b>'}${x.skut ? _rpKc(x.skut) : '–'}${pod ? '' : '</b>'}</td>
+      <td class="${tr2}">${x.pred ? (x.rozdil > 0 ? '+' : x.rozdil < 0 ? '−' : '') + _rpKc(Math.abs(x.rozdil)) : '–'}</td><td class="${tr2}">${maPct ? (x.rozdil > 0 ? '+' : '−') + Math.min(999, Math.abs(Math.round(x.rozdil / x.pred * 100))) + ' %' : x.pred ? '≈' : '–'}</td></tr>`; };
+  const tab = (S2, vydaj, maxKat, maxRadku) => `<table><tr><th class="t">Kategorie</th><th>Predikce</th><th>Skutečnost</th><th>Rozdíl</th><th>%</th></tr>
+    ${rozloz(S2, maxKat, maxRadku).map(([x, pod]) => tr(x, vydaj, false, pod)).join('')}${tr({ nazev: 'Celkem', pred: S2.pred, skut: S2.skut, rozdil: S2.rozdil }, vydaj, true)}</table>`;
+  const v = T.vydaje, pct = v.pred ? Math.round(v.rozdil / v.pred * 100) : 0;
+  const nadpis = !v.pred ? 'Predikce a skutečnost' : Math.abs(pct) < 5 ? `Výdaje vyšly podle predikce: ${_rpKc(v.skut)} proti ${_rpKc(v.pred)}`
+    : `Výdaje ${_rpKc(v.skut)} – o ${Math.min(999, Math.abs(pct))} % ${pct > 0 ? 'víc' : 'míň'}, než čekala predikce (${_rpKc(v.pred)})`;
+  const zdroj = typeof denikPredZdrojText === 'function' ? _rpE(denikPredZdrojText(T)) : '';
+  return `<section class="page dense" aria-label="Premium strana ${str}">${_rpTop(rd, `${RP_MES[rd.m]} ${rd.y} · predikce a skutečnost`, true)}
+  <div class="c12 sec"><h2>${nadpis}</h2><div class="sub">Tabulka · výdaje po kategoriích a podkategoriích</div>${tab(v, true, 16, 30)}</div>
+  ${T.prijmy.radky.length ? `<div class="c12 sec"><h2>Příjmy: ${_rpKc(T.prijmy.skut)} proti očekávaným ${_rpKc(T.prijmy.pred)}</h2><div class="sub">Tabulka · příjmy po kategoriích a podkategoriích</div>${tab(T.prijmy, false, 6, 10)}</div>` : ''}
+  <div class="c12 sec"><div class="sub" style="margin:0">Saldo: predikce <b>${(T.saldoPred < 0 ? '−' : '') + _rpKc(Math.abs(T.saldoPred))}</b> · skutečnost <b class="${T.saldoSkut >= T.saldoPred ? 'up' : 'down'}">${(T.saldoSkut < 0 ? '−' : '') + _rpKc(Math.abs(T.saldoSkut))}</b>.
+    ${zdroj}. Skutečnost se počítá živě${T.bezi ? ' – měsíc ještě běží' : ''}.</div></div>
+  <div class="foot"><span>Stejná tabulka je v Deníku.</span><span>${str} / ${rd._stran}</span></div></section>`;
 }
 function _rpPro4(rd) {
   const f = rd.fc, rec = [];
@@ -678,8 +718,9 @@ function _rpCss() {
 
 function mesReportHTML(rd, pro) {
   const obchStr = !!(pro && rd.ucet && rd.ucet.obch && rd.ucet.obch.top.length);   // v12.12: strana Obchody a nákupy
-  rd._stran = pro ? (obchStr ? 5 : 4) : 2;
-  return pro ? _rpPro1(rd) + _rpPro2(rd) + _rpPro3(rd) + (obchStr ? _rpProObchody(rd, 4) : '') + _rpPro4(rd) : _rpFree1(rd) + _rpFree2(rd, false);
+  const predStr = !!(pro && rd.pred && !rd.pred.prazdna);                            // v12.51: strana Predikce a skutečnost
+  rd._stran = pro ? 4 + (obchStr ? 1 : 0) + (predStr ? 1 : 0) : 2;
+  return pro ? _rpPro1(rd) + _rpPro2(rd) + _rpPro3(rd) + (obchStr ? _rpProObchody(rd, 4) : '') + (predStr ? _rpProPredikce(rd, obchStr ? 5 : 4) : '') + _rpPro4(rd) : _rpFree1(rd) + _rpFree2(rd, false);
 }
 window.mesReportHTML = mesReportHTML;
 
@@ -700,7 +741,7 @@ function renderMesicniReport(el) {
       <button class="btn btn-primary" onclick="mesReportTisk()">📄 Uložit jako PDF / tisk</button>
       <button class="btn btn-ghost" onclick="mesReportPoslatTlacitko(this)">✉️ Poslat e-mailem</button>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:.76rem;color:#c9cede;cursor:pointer"><input type="checkbox" ${(S.uiCfg || {}).reportEmail === false ? '' : 'checked'} onchange="mesReportAutoNastav(this.checked)"> posílat automaticky každý měsíc (4. den)</label>
-      <span style="font-size:.74rem;color:#a8aec8">${pro ? 'Premium report · 4 strany' : 'Základní report · 2 strany · <a href="#" onclick="if(typeof showPaywall===\'function\')showPaywall();return false" style="color:#a78bfa">💎 Premium má 4 strany s rozborem</a>'} · měsíc přepneš nahoře</span></div>
+      <span style="font-size:.74rem;color:#a8aec8">${pro ? 'Premium report · 4–6 stran' : 'Základní report · 2 strany · <a href="#" onclick="if(typeof showPaywall===\'function\')showPaywall();return false" style="color:#a78bfa">💎 Premium má 4 strany s rozborem</a>'} · měsíc přepneš nahoře</span></div>
     ${_aiSmi ? '<div id="rpAIStav" style="font-size:.76rem;color:#c9cede;margin:-2px 0 10px;line-height:1.5"></div>' : ''}
     <div id="rp4wrap" style="overflow:hidden"><div id="rp4scale" class="rp4" style="transform-origin:top left">${mesReportHTML(rd, pro)}</div></div>`;
   const fit = () => { const w = document.getElementById('rp4wrap'), s = document.getElementById('rp4scale'); if (!w || !s) return;

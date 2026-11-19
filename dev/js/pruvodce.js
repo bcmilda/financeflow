@@ -1,4 +1,4 @@
-// FinanceFlow · v12.46 · pruvodce.js · 2026-11-13
+// FinanceFlow · v12.49 · pruvodce.js · 2026-11-13
 //  v12.46: oddíly 5–8 (Auto a domácnost, Přehledy, Rodina, Nástroje) – celkem 8 oddílů, 32 kapitol
 // ══════════════════════════════════════════════════════
 //  S29 (v12.45, Milan): 🧭 PRŮVODCE APLIKACÍ
@@ -238,7 +238,7 @@ const PRUVODCE = [
       chyby: ['Nenastavený den výplaty – radar ho odhaduje z transakcí.'],
       navazuje: ['vyplata', 'pristi', 'budouci'] },
   ] },
-  { id: 'domacnost', c: '5', nazev: 'Auto a domácnost', popis: 'Tankování, spotřeba auta, zálohy na energie a vodu.', kap: [
+  { id: 'domacnost', c: '5', nazev: 'Auto a domácnost', popis: 'Tankování, spotřeba auta, zálohy na energie a vodu, Tracker.', kap: [
     { id: 'vozidla', nazev: 'Vozidla a tankování', cesta: 'Měřidla → 🚗 Vozidla a tankování',
       co: 'Kolik litrů jsi natankoval, za kolik, kolik jsi najel a jaká je skutečná spotřeba. Údaje zapisuješ přímo k transakci v kategorii <b>Auto › Palivo</b> (blok ⛽ Tankování).',
       proc: 'Tankování zůstává jednou transakcí – peníze se nepočítají dvakrát. Litry a kilometry jsou navíc, takže uvidíš spotřebu a cenu za kilometr.',
@@ -262,7 +262,21 @@ const PRUVODCE = [
         'Doplatek z vyúčtování zapiš jako běžný výdaj.'],
       otevrit: [{ label: 'Otevřít Energie a voda', page: 'energie' }],
       chyby: ['Odečet zapsaný jako transakce – odečty nesou spotřebu, ne peníze.', 'Zálohy zapsané v jiné kategorii, než je u měřidla v poli „Zálohy platím z kategorie“ – appka je nenajde.'],
-      navazuje: ['sablony', 'budouci', 'vozidla'] },
+      navazuje: ['sablony', 'budouci', 'vozidla', 'tracker'] },
+    { id: 'tracker', nazev: 'Tracker – jak často něco děláš', cesta: 'Měřidla → 📍 Tracker',
+      co: 'Jednoduché počítadlo zvyků a událostí: holič, pivo, běh, vitamíny. Každý tracker má <b>tenkou čáru dnů</b>, na které vyrůstají výstupky, a na konci <b>kouli „Dnes“</b>.',
+      proc: 'Bez zapisování odhaduješ („u holiče jsem byl tak před měsícem“). Tady víš přesně, jak často to děláš, kdy naposledy a jestli to roste.',
+      priklad: { text: 'Tracker <b>Pivo</b> v režimu „Počet za den“: v pátek klepneš 3×, v sobotu 2×.',
+        radky: [['Tento měsíc', '8×'], ['Průměrný odstup', '2,8 dne'], ['Nejčastěji', 'pátek, sobota']],
+        pozn: 'Tracker zatím není propojený s financemi – útratu za pivo uvidíš v kategoriích nebo v účtenkách.' },
+      kroky: ['Otevři <b>Měřidla → 📍 Tracker</b> a klepni <b>+ Přidat</b> (nebo vyber návrh Holič, Pivo, Běh…).',
+        'Zvol barvu a jak se počítá den: <b>Jen ano / ne</b> (holič, běh), nebo <b>Počet za den</b> (pivo, káva).',
+        'Když to uděláš, klepni na kouli <b>Dnes</b>. U „ano / ne“ druhé klepnutí záznam zruší.',
+        'Klepnutím na název otevřeš detail: kalendář (zpětné doplnění dne), graf po měsících a rozložení podle dne v týdnu.'],
+      tip: 'Zapomněl jsi zapsat včera? V detailu klepni na den v kalendáři a zapiš ho zpětně.',
+      otevrit: [{ label: 'Otevřít Tracker', page: 'tracker' }],
+      chyby: ['Pivo v režimu „ano / ne“ – druhé klepnutí v tentýž den záznam zruší místo přidání. Přepni na „Počet za den“ (Upravit).'],
+      navazuje: ['energie', 'vozidla'] },
   ] },
   { id: 'prehledy', c: '6', nazev: 'Přehledy', popis: 'Kde vidíš, kam peníze jdou a jak se ti daří.', kap: [
     { id: 'dashboard', nazev: 'Dashboard a Finanční skóre', cesta: 'Přehled → 📊 Dashboard',
@@ -313,12 +327,12 @@ const PRUVODCE = [
       chyby: ['Prázdný detektor u nového účtu – potřebuje aspoň pár měsíců transakcí.'],
       navazuje: ['splatky', 'sablony', 'inflace'] },
     { id: 'inflace', nazev: 'Tvoje inflace', cesta: 'Analýzy → 🧮 Inflace',
-      co: 'Vlastní inflace z tvých účtenek: jak zdražuje to, co skutečně kupuješ, porovnané s oficiální inflací ČSÚ. Uvidíš i co tě zdražuje nejvíc a jak zdražují jednotlivé obchody.',
+      co: 'Vlastní inflace z tvých účtenek: jak zdražuje to, co skutečně kupuješ, porovnané s oficiální inflací ČSÚ. Karta 📅 ukáže inflaci za měsíc, od začátku roku a meziročně, 🧭 Pohyb cen co zdražilo a zlevnilo.',
       proc: 'Oficiální inflace je průměr za všechny. Tvoje může být vyšší i nižší – podle toho, co a kde nakupuješ.',
       priklad: { text: 'Máslo 250 g loni za <b>49,90 Kč</b>, letos za <b>54,90 Kč</b>.',
         radky: [['Zdražení másla', '+10 %'], ['Tvoje inflace (všechny položky, vážené útratou)', 'např. 4,1 %'], ['Oficiální (ČSÚ)', 'pro srovnání']],
-        pozn: 'Zlevněné položky se do indexu ve výchozím stavu nepočítají – akce by zkreslily trend. Přepínačem je zapneš.' },
-      kroky: ['Skenuj účtenky pravidelně – inflace potřebuje stejné položky v čase.', 'Otevři <b>Analýzy → 🧮 Inflace</b> (Premium).', 'Projdi 🧭 Co tě zdražuje nejvíc a 🏪 Inflace podle obchodu.'],
+        pozn: 'Přepínač 🏷️ Akční ceny nahoře (Započítat / Bez akcí) platí pro celou stránku. Cena, která je víc než 2,5× jiná než obvykle, se nepočítá a nabídne se ke kontrole.' },
+      kroky: ['Skenuj účtenky pravidelně – inflace potřebuje stejné položky v čase.', 'Otevři <b>Analýzy → 🧮 Inflace</b> (Premium).', 'Projdi 📅 Tvoje inflace po měsících, 🧭 Pohyb cen a 🏪 Inflace podle obchodu.'],
       otevrit: [{ label: 'Otevřít Inflaci', page: 'inflace', premium: true }],
       chyby: ['Málo účtenek – index potřebuje stejné výrobky koupené vícekrát s odstupem.'],
       navazuje: ['uctenka', 'dna', 'detektor'] },

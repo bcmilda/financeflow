@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.11 · assets.js · 2026-10-25
+//  FinanceFlow · v12.52 · assets.js · 2026-11-15
 // ══════════════════════════════════════════════════════
 //  FINANČNÍ AKTIVA – FinanceFlow v6.50
 //  Správa majetku: nemovitosti, investice, vozidla, vlastní
@@ -242,8 +242,8 @@ function renderAssets() {
         const virtRows = (D.assets||[]).filter(a=>assetTier(a)==='virtual')
           .sort((x,y)=>(y.value||0)-(x.value||0));
         return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px">
-          ${cards.map(cd=>`<div style="text-align:center;padding:9px 6px;background:var(--surface3);border-radius:10px;border-top:2px solid ${cd.color}">
-            <div style="font-size:.84rem;font-weight:800;color:${cd.color};font-family:Syne,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${fmtBP(cd.val)}</div>
+          ${cards.map(cd=>`<div style="text-align:center;padding:9px 6px;background:var(--surface3);border-radius:10px;border-top:2px solid ${cd.color};container-type:inline-size">
+            <div style="font-weight:800;color:${cd.color};font-family:Syne,sans-serif;${ffCisloStyl(fmtB(Math.round(cd.val)), .84)}" title="${fmtBP(cd.val)}">${fmtB(Math.round(cd.val))}</div>
             <div style="font-size:.72rem;color:${cd.color};font-weight:700;margin-top:3px">${cd.label}</div>
           </div>`).join('')}
         </div>
@@ -656,7 +656,7 @@ function drawAssetValChart(canvasId, assetId){
     };
     canvas.onmouseleave=function(){ draw(); };
     if(!canvas._touchBound){
-      canvas._touchBound=true; canvas.style.touchAction='pan-y';
+      canvas._touchBound=true; canvas.style.touchAction='pan-x pan-y pinch-zoom';
       const fire=(ev)=>{const t=ev.touches&&ev.touches[0]; if(t&&typeof canvas.onmousemove==='function') canvas.onmousemove({clientX:t.clientX,clientY:t.clientY});};
       canvas.addEventListener('touchstart',fire,{passive:true});
       canvas.addEventListener('touchmove',fire,{passive:true});

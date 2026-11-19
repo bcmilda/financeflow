@@ -1,4 +1,4 @@
-// FinanceFlow · v12.30 · import.js · 2026-11-04
+// FinanceFlow · v12.54 · import.js · 2026-11-16
 //  IMPORT DAT
 // ══════════════════════════════════════════════════════
 function renderImport() {
@@ -348,7 +348,7 @@ function mapImportRows(rows, bank) {
       note,
       catId: cat?.id || '',
       subcat,
-      tags: tags ? tags.split(/[,\s]+/).map(t=>t.replace(/^#+/,'')).filter(Boolean) : [],
+      tags: tags ? (typeof parseTags==='function' ? parseTags(tags) : tags.split(/[,\s]+/).map(t=>t.replace(/^#+/,'')).filter(Boolean)) : [],
       _raw: rawAmt,
       _catName: catName, // pro mapování
     };
