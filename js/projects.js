@@ -1,4 +1,4 @@
-// FinanceFlow · v12.55 · projects.js · 2026-11-17
+// FinanceFlow · v12.59 · projects.js · 2026-11-17
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -1572,7 +1572,7 @@ function renderReport() {
             <div style="font-size:.74rem;color:#a8aec8;line-height:1.6;margin-top:5px">
               Účtenky rozpadnou nákup na jednotlivé položky – uvidíš, za co konkrétně jsi utratil,
               jak se mění ceny věcí, které opravdu kupuješ, a kde se zmenšilo balení při stejné ceně.
-              <a href="#" onclick="if(typeof showPage==='function')showPage('receipts');return false" style="color:#60a5fa;text-decoration:none">Přidat účtenku →</a>
+              <a href="#" onclick="if(typeof showPage==='function')showPage('uctenky');return false" style="color:#60a5fa;text-decoration:none">Přidat účtenku →</a>
             </div>
           </div></div>`;
         } else {
@@ -1609,7 +1609,7 @@ function renderReport() {
             ${cheap&&top&&cheap[0]!==top[0]?row('Nejmenší útrata', cheap[0], fmtB(Math.round(cheap[1]))):''}
             <div style="font-size:.72rem;color:#a8aec8;margin-top:9px;line-height:1.55">
               Vývoj cen jednotlivých položek, tvoji osobní inflaci a detekci shrinkflace najdeš v
-              <a href="#" onclick="if(typeof showPage==='function')showPage('receipts');return false" style="color:#60a5fa;text-decoration:none"><b>Účtenkách → Zdražování</b> →</a>
+              <a href="#" onclick="if(typeof showPage==='function')showPage('uctenky');return false" style="color:#60a5fa;text-decoration:none"><b>Účtenkách → Zdražování</b> →</a>
             </div>
           </div></div>`;
         }

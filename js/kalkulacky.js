@@ -1,4 +1,4 @@
-// FinanceFlow · v12.58 · kalkulacky.js · 2026-11-17
+// FinanceFlow · v12.59 · kalkulacky.js · 2026-11-17
 // ══════════════════════════════════════════════════════════════════════
 //  🧮 KALKULAČKY (TODO-356 + TODO-355, Session 27)
 //  cesta: menu → Nástroje → 🧮 Kalkulačky
@@ -748,6 +748,7 @@ function renderKalkulacky() {
   el.innerHTML = (typeof tabIntro === 'function' ? tabIntro('kalkulacky', '🧮', 'Kalkulačky',
       'Každá kalkulačka se předvyplní z tvých dat a hodnoty jde ručně změnit. Výsledek není jedno číslo, ale pásmo: appka si 2 000× „přehraje“ budoucnost tak, jak se tvoje výdaje skutečně měnily (metoda Monte Carlo). Počítá se k dnešku. Další kalkulačky budou přibývat.') : '')
     + KALK_KARTY.map(k => _kalkKartaHTML(k, D)).join('')
+    + (typeof chytreZdrazeniCard === 'function' ? chytreZdrazeniCard(D, (typeof _inflCollect === 'function' ? _inflCollect().obs : [])) : '')   // v12.59: 📈 Co kdyby zdražilo (z Inflace)
     + (typeof chytreMzdaCard === 'function' ? chytreMzdaCard(D) : '')   // v12.58: ⏱️ Skutečná hodinová mzda
     + `<div style="font-size:.74rem;color:#a8aec8;text-align:center;margin:4px 0 18px">Chystá se: 🏖️ finanční nezávislost · 🏠 hypotéka vs. nájem · 🚗 auto vlastní vs. leasing · 👵 penzijko a DIP · 📉 inflace úspor</div>`;
 }

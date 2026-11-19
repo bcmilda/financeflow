@@ -59,7 +59,7 @@ t('nesmyslné vstupy (záporné, text) se berou jako 0', C.chytreMzda({ hodinovk
 t('psaní do pole přepočítá jen výsledek (stránka se nepřekresluje)', /oninput="chytreMzdaZmena\(\)"/.test(ch) && /getElementById\('chytreMzdaVysl'\); if \(el\) el\.innerHTML = chytreMzdaVysledek/.test(ch) && !/chytreMzdaZmena[\s\S]{0,700}renderKalkulacky\(\)/.test(ch));
 
 console.log('── zapojení ──');
-t('Inflace: karty Skutečné slevy a Co kdyby zdražilo', /if \(typeof chytreSlevyCard === 'function'\) h \+= chytreSlevyCard\(all\.obs\) \+ chytreZdrazeniCard\(getData\(\), all\.obs\);/.test(inf));
+t('Inflace: karta Skutečné slevy; Co kdyby zdražilo je v Inflaci (v12.58) nebo v Kalkulačkách (od v12.59)', /if \(typeof chytreSlevyCard === 'function'\) h \+= chytreSlevyCard\(all\.obs\)/.test(inf) && (/chytreZdrazeniCard\(getData\(\), all\.obs\)/.test(inf) || /chytreZdrazeniCard\(D, /.test(kk)));
 t('DNA nákupu → Živiny: karta Cena talíře; Kalkulačky: Skutečná hodinová mzda', /\+ \(typeof chytreTalirHTML === 'function' \? chytreTalirHTML\(\) : ''\)/.test(rc) && /\+ \(typeof chytreMzdaCard === 'function' \? chytreMzdaCard\(D\) : ''\)/.test(kk));
 t('skript chytre.js je v app.html', /<script src="js\/chytre\.js\?v=[0-9a-f]{16}"/.test(html));
 

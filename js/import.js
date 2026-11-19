@@ -1,4 +1,4 @@
-// FinanceFlow · v12.54 · import.js · 2026-11-16
+// FinanceFlow · v12.59 · import.js · 2026-11-17
 //  IMPORT DAT
 // ══════════════════════════════════════════════════════
 function renderImport() {
@@ -1008,7 +1008,7 @@ function exportData(){
 // ══════════════════════════════════════════════════════
 //  MISC
 // ══════════════════════════════════════════════════════
-function closeModal(id){document.getElementById(id).classList.remove('open');}
+function closeModal(id){const e=document.getElementById(id); if(e) e.classList.remove('open'); else console.error('[closeModal] neznámé okno:',id);}   // v12.59: neznámé okno nesmí shodit zbytek tlačítka
 //  S26 (v11.72): klepnutí vedle okna s neuloženými změnami se zeptá (ffOknoHlidej v helpers.js)
 document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o&&o.id!=='modalSplit'){ if(typeof ffOknoHlidej==='function'&&ffOknoHlidej(o,()=>o.classList.remove('open'))) return; o.classList.remove('open'); }}));
 // S25 (v11.28): překreslit jen při změně ŠÍŘKY. Na mobilu se výška mění při každém schování

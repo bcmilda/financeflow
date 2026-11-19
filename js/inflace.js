@@ -1,4 +1,4 @@
-// FinanceFlow · v12.58 · inflace.js · 2026-11-17
+// FinanceFlow · v12.59 · inflace.js · 2026-11-17
 // S19 (TODO-219, Milan): částky se přepočítávají do základní měny, ale symbol
 //   se NEOPAKUJE v každé buňce – je jednou v popisku karty. Výjimka: sloupec
 //   „Za kg/l" symbol nese, protože je to JINÁ JEDNOTKA (cena za kilo, ne za kus)
@@ -634,8 +634,9 @@ function renderInflace() {
 
   // ── filtry ──
   const chip = (active, label, onclick, cnt) => `<button onclick="${onclick}" style="padding:5px 11px;border-radius:14px;font-size:.72rem;font-weight:600;cursor:pointer;border:1px solid ${active ? 'var(--income)' : 'var(--border)'};background:${active ? 'rgba(74,222,128,.16)' : 'transparent'};color:${active ? 'var(--income)' : '#c9cede'};white-space:nowrap">${label}${cnt != null ? ` <span style="opacity:.7">${cnt}</span>` : ''}</button>`;
-  //  v12.58: 🏷️ Skutečné slevy a 📈 Co kdyby zdražilo (chytre.js) – počítají ze všech pozorování, na filtrech nezávisí
-  if (typeof chytreSlevyCard === 'function') h += chytreSlevyCard(all.obs) + chytreZdrazeniCard(getData(), all.obs);
+  //  v12.58: 🏷️ Skutečné slevy (chytre.js) – počítá ze všech pozorování, na filtrech nezávisí
+  //  v12.59 (Milan): 📈 Co kdyby zdražilo se přestěhovalo do Kalkulaček
+  if (typeof chytreSlevyCard === 'function') h += chytreSlevyCard(all.obs);
   h += `<div class="card" style="margin-bottom:14px"><div class="card-body">
     <div style="font-size:.72rem;color:#a8aec8;margin-bottom:6px">🏪 Obchody <span style="opacity:.7">(bez výběru = všechny)</span></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">

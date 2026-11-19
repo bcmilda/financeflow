@@ -1,8 +1,8 @@
-// FinanceFlow · v12.58 · chytre.js · 2026-11-17
+// FinanceFlow · v12.59 · chytre.js · 2026-11-17
 // ══════════════════════════════════════════════════════════════════════
 //  CHYTRÉ POHLEDY (S29, Milan 17. 11.: „něco, co ostatní aplikace nemají“) – čtyři karty nad daty, která appka už má:
 //   🏷️ Skutečné slevy        · cesta: Analýzy → 🧮 Inflace → karta „Skutečné slevy“
-//   📈 Co kdyby zdražilo      · cesta: Analýzy → 🧮 Inflace → karta „Co kdyby zdražilo“
+//   📈 Co kdyby zdražilo      · cesta: Nástroje → 🧮 Kalkulačky → karta dole (v12.58 byla v Inflaci)
 //   🍽️ Cena talíře            · cesta: Účtenky → 🧬 DNA nákupu → Živiny → karta „Cena talíře“
 //   ⏱️ Skutečná hodinová mzda · cesta: Nástroje → 🧮 Kalkulačky → karta dole
 //  Nic neukládají kromě nastavení v S.uiCfg.chytre (procento zdražení, dojíždění). Výpočty jsou čisté funkce (testy).
@@ -109,7 +109,13 @@ function chytreZdrazeniCard(D, obs) {
     <div style="font-size:.7rem;color:#a8aec8;margin-top:10px;line-height:1.5">Kategorie: průměr ${K.mesicu} ${K.mesicu === 1 ? 'dokončeného měsíce' : 'dokončených měsíců'} přepočtený na rok.${Dr.radky.length ? ` Druhy zboží: účtenky za posledních ${Dr.dni} dní přepočtené na rok – jen to, co máš naskenované.` : ''} Počítá se se stejným množstvím jako dnes.</div>`;
   return `<div class="card" style="margin-bottom:14px" id="chytreZdrazeni"><div class="card-header"><span class="card-title">📈 Co kdyby zdražilo</span></div><div class="card-body">${telo}</div></div>`;
 }
-function chytreZdrazeniPct(p) { chytreNastav('zdrazeni', p); if (typeof renderInflace === 'function') renderInflace(); }
+//  v12.59: karta je v Kalkulačkách → překreslí se jen ona (stránka zůstane, kde je)
+function chytreZdrazeniPct(p) {
+  chytreNastav('zdrazeni', p);
+  const el = document.getElementById('chytreZdrazeni'); if (!el) return;
+  const t = document.createElement('div'); t.innerHTML = chytreZdrazeniCard(getData(), (typeof _inflCollect === 'function' ? _inflCollect().obs : []));
+  el.replaceWith(t.firstElementChild);
+}
 
 // ══════════════════════════════════════════════════════════════════════
 //  🍽️ CENA TALÍŘE

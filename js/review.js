@@ -1,4 +1,4 @@
-// FinanceFlow · v10.62 · review.js · 2026-09-12
+// FinanceFlow · v12.59 · review.js · 2026-11-17
 // ══════════════════════════════════════════════════════
 //  MĚSÍČNÍ REVIEW (TODO-198, S17.34, Milan)
 //  Hodnocení útrat 1–5 („Stálo to za to?"), aby appka poznala rozdíl mezi
@@ -203,6 +203,15 @@ function _revFaces(kind, id, cur, suggest) {
 }
 
 // ══ RENDER ══
+//  v12.59 (Milan: „po kliknutí na Ohodnoť pár největších útrat spadne celá aplikace“):
+//  odkaz mířil na stránku „review“, ale taková stránka neexistuje – hodnocení útrat žije v 💚 Měsíčním reportu
+//  v sekci „Stálo to za to?“. showPage nejdřív schoval všechny stránky a pak spadl → prázdná obrazovka.
+function revOtevriHodnoceni() {
+  window._reviewOpen = true;
+  if (typeof showPage === 'function') showPage('report');
+  setTimeout(() => { const el = document.getElementById('reviewSection'); if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'start' }); } catch (e) {} } }, 350);
+}
+if (typeof window !== 'undefined') window.revOtevriHodnoceni = revOtevriHodnoceni;
 function renderReview() {
   const el = document.getElementById('reviewContent'); if (!el) return;
   const data = _revCollect();
@@ -507,7 +516,7 @@ function revDenikHTML(m, y) {
         Za ${CZ_M[m].toLowerCase()} zatím nemáš ohodnocenou žádnou útratu.
         Appka z čísel pozná, <b>kam</b> peníze šly, ale ne <b>jestli ti za to stály</b> —
         2 000 Kč za večeři s rodinou a 2 000 Kč za impulzivní nákup vypadají v datech stejně.
-        <a href="#" onclick="showPage('review');return false" style="color:#8fb3d9;text-decoration:none">Ohodnoť pár největších útrat</a>
+        <a href="#" onclick="revOtevriHodnoceni();return false" style="color:#8fb3d9;text-decoration:none">Ohodnoť pár největších útrat</a>
         a za pár měsíců tu uvidíš, co se opakuje.
       </div></div></div>`;
   }
@@ -579,7 +588,7 @@ function revDenikHTML(m, y) {
     <div style="font-size:.72rem;color:#b09f82;line-height:1.6;margin-top:12px;padding-top:9px;border-top:1px solid rgba(138,106,62,.35)">
       Průměry jsou vážené částkou, ne počtem — jedna drahá útrata váží víc než pět drobných.
       Hodnocení zadáváš jen ty; aplikace sama nikdy neoznačí výdaj za zbytečný.
-      <a href="#" onclick="showPage('review');return false" style="color:#8fb3d9;text-decoration:none">Doplnit hodnocení →</a>
+      <a href="#" onclick="revOtevriHodnoceni();return false" style="color:#8fb3d9;text-decoration:none">Doplnit hodnocení →</a>
     </div>
   </div></div>`;
 }

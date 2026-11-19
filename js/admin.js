@@ -1,4 +1,4 @@
-// FinanceFlow · v12.58 · admin.js · 2026-11-17
+// FinanceFlow · v12.59 · admin.js · 2026-11-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,18 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.59',
+    datum: '2026-11-17',
+    zmeny: [
+      "🐛 PÁD APPKY PO KLEPNUTÍ NA ODKAZ (Milan: „po kliknutí na Ohodnoť pár největších útrat spadne celá aplikace“) · cesta: Deník → list Kronika → ⭐ Stálo to za to? → Ohodnoť pár největších útrat (a Doplnit hodnocení →). Odkaz mířil na stránku, která neexistuje; appka nejdřív schovala všechny stránky a pak spadla. Teď otevře 💚 Měsíční report rovnou na hodnocení útrat.",
+      "🐛 Stejná chyba na dvou dalších místech · 💚 Měsíční report → 11 Z účtenek: odkazy „Přidat účtenku →“ a „Účtenkách → Zdražování →“ mířily na neexistující stránku. Teď otevřou Účtenky.",
+      "🐛 Okno transakce → 📟 Energie a voda → tlačítko Měřidla: zavíralo okno, které neexistuje, a proto nic neudělalo. Teď zavře okno transakce a otevře Energie.",
+      "🛡️ Pojistka: odkaz na neznámou stránku už appku neshodí – nestane se nic a ukáže se hláška. Totéž pro zavření neznámého okna.",
+      "📈 Co kdyby zdražilo se přestěhovalo (Milan) · nově Nástroje → 🧮 Kalkulačky → karta dole, vedle Skutečné hodinové mzdy. V Inflaci zůstaly Skutečné slevy.",
+      "🧪 Testy: smoke_v1259.js (10 kontrol) nově hlídá celou appku – každý odkaz na stránku, každé otevření a zavření okna a každou funkci volanou z tlačítka. Celkem 237 testů bez chyby."
+    ]
+  },
   {
     verze: 'v12.58',
     datum: '2026-11-17',

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.54 · helpers.js · 2026-11-16
+// FinanceFlow · v12.59 · helpers.js · 2026-11-17
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -830,6 +830,13 @@ function bankSeries(n,data){
 //  NAV
 // ══════════════════════════════════════════════════════
 function showPage(name,el){
+  //  v12.59: stránka, která neexistuje (překlep v odkazu), dřív schovala všechny stránky a pak spadla → prázdná appka.
+  //  Teď se nestane nic, jen se to zapíše do konzole a ukáže hláška.
+  if(!document.getElementById('page-'+name)){
+    console.error('[showPage] neznámá stránka:',name);
+    if(typeof showToast==='function') showToast('Tahle stránka neexistuje ('+name+')');
+    return;
+  }
   //  S25 (v11.51): zapamatuj předchozí stránku pro tlačítko Zpět (ne když se zpět právě vracíme)
   if(typeof _ffZpet!=='undefined' && !_ffZpet.zpetBezi && typeof curPage!=='undefined' && curPage && curPage!==name){
     _ffZpet.stack.push(curPage); if(_ffZpet.stack.length>30) _ffZpet.stack.shift();

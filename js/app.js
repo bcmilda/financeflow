@@ -1,4 +1,4 @@
-// FinanceFlow · v12.55 · app.js · 2026-11-17
+// FinanceFlow · v12.59 · app.js · 2026-11-17
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -216,15 +216,17 @@ function signOut() {
 var _isLocalMode = false;
 const LOCAL_STORAGE_KEY = 'ff_v43_local';
 
+//  v12.59: prvky lokálního režimu v app.html už nejsou (tlačítko zmizelo) – ať případné volání nespadne
+function _locZobraz(sel, zp) { const e = sel.charAt(0) === '#' ? document.getElementById(sel.slice(1)) : document.querySelector(sel); if (e) e.style.display = zp; }
 function showLocalWarning() {
-  document.getElementById('localWarning').style.display = 'block';
-  document.querySelector('.btn-local').style.display = 'none';
-  document.querySelector('.login-divider').style.display = 'none';
+  _locZobraz('#localWarning', 'block');
+  _locZobraz('.btn-local', 'none');
+  _locZobraz('.login-divider', 'none');
 }
 function hideLocalWarning() {
-  document.getElementById('localWarning').style.display = 'none';
-  document.querySelector('.btn-local').style.display = 'flex';
-  document.querySelector('.login-divider').style.display = 'flex';
+  _locZobraz('#localWarning', 'none');
+  _locZobraz('.btn-local', 'flex');
+  _locZobraz('.login-divider', 'flex');
 }
 
 function signInLocal() {
