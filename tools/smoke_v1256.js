@@ -40,7 +40,7 @@ t('PIN se nikdy neukládá čitelně – jen hash, ověřuje se proti hashi PINu
 t('zamčená kniha nevykreslí obsah', /if \(knihaZamceno\(\)\) \{ el\.innerHTML = knihaZamekHTML\(cfg\); return; \}/.test(kn));
 t('tisk: formát A5, tiskne se jen kniha, po tisku se uklidí', /@page\{size:A5;margin:12mm\}/.test(kn) && /body>\*:not\(#knihaTisk\)\{display:none!important\}/.test(kn) && /addEventListener\('afterprint', uklid\)/.test(kn));
 t('starší karty Deníku přebírají světlý papír; Starobylá kniha a Noční je nechávají pergamenové', /data-papir="\$\{cfg\.skin !== 'starobyla' && !KNIHA_SKINY\[cfg\.skin\]\.tmavy \? 1 : 0\}"/.test(kn) && /\.kniha\[data-papir="1"\] \.denik-page,\.kniha\[data-papir="1"\] \.denik-sheet\{background:var\(--kp-bg\)/.test(kn));
-t('osm listů v pořadí Měsíc … Vybarvování, Obálky, Vyhodnocení, Kronika', C.KNIHA_LISTY.map(l => l.id).join() === 'mesic,cisla,ukoly,dluhy,barvy,obalky,konec,kronika');
+t('listy v pořadí Měsíc, (od v12.57 Týden), Čísla … Vybarvování, Obálky, Vyhodnocení, Kronika', /^mesic,(tyden,)?cisla,ukoly,dluhy,barvy,obalky,konec,kronika$/.test(C.KNIHA_LISTY.map(l => l.id).join()));
 
 console.log(`\n${bad ? '❌' : '✅'} v12.56: ${ok} OK, ${bad} chyb`);
 process.exit(bad ? 1 : 0);

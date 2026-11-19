@@ -1,4 +1,4 @@
-// FinanceFlow · v12.56 · admin.js · 2026-11-17
+// FinanceFlow · v12.57 · admin.js · 2026-11-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,18 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.57',
+    datum: '2026-11-17',
+    zmeny: [
+      "📖 DENÍK JAKO KNIHA, 3. část · cesta: Analýzy → 📖 Deník. Kniha má devět listů: Měsíc · Týden · Čísla · Úkolníček · Dlužníček · Vybarvování · Obálky · Vyhodnocení · Kronika.",
+      "🗓️ List Týden (nový, hned za listem Měsíc): výběr týdne v měsíci, útrata týdne, dny bez útraty, sedm denních řádků (ukládají se na stejné místo jako na listu Měsíc) a úkoly týdne – nejdřív ty s termínem v tomto týdnu, pak nejvýš tři další otevřené. Otevře se na týdnu s dneškem.",
+      "🌡️ Spořicí teploměr · list Vybarvování → Spořicí teploměr → Vybarvovat: ručně, podle peněženky nebo podle aktiva. Při napojení se dílky vybarvují samy podle zůstatku vůči cíli a klepnutím je přepsat nejde. Když zdroj zmizí nebo chybí cíl, teploměr to řekne a zůstane ruční.",
+      "📜 Roční ohlédnutí · Deník → 📑 Obsah → Roční ohlédnutí: příjmy, výdaje a zbytek roku, měsíce v plusu, nejlepší a nejtěžší měsíc (jen z dokončených), dny bez útraty, předsevzetí (splněno / napůl / ne), hotové úkoly, dny se zápiskem, výzva 52 týdnů.",
+      "⌨️ Oprava: psaní do polí teploměru už při přechodu mezi poli nezavírá klávesnici.",
+      "🧪 Testy: smoke_v1257.js (20 kontrol), celkem 235 testů bez chyby. TODO-391: sdílená stránka s partnerem (odloženo). Zrušeno: večerní připomínka, propojení úkolů s Budoucími platbami."
+    ]
+  },
   {
     verze: 'v12.56',
     datum: '2026-11-17',

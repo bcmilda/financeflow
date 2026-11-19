@@ -30,7 +30,7 @@ t('půjčky z karty Půjčky se jen ukazují (S.debts se nemění) a vedou na st
 
 console.log('── listování, obsah, hledání ──');
 t('za posledním listem začíná další měsíc, před prvním končí předchozí', JSON.stringify([C.knihaDalsiList(5, 1, 6), C.knihaDalsiList(0, -1, 6), C.knihaDalsiList(2, 1, 6)]) === '[{"list":0,"mesic":1},{"list":5,"mesic":-1},{"list":3,"mesic":0}]');
-t('listy: Měsíc, Čísla, Úkolníček, Dlužníček, (od v12.56 Vybarvování, Obálky), Vyhodnocení, Kronika', /^mesic,cisla,ukoly,dluhy,(barvy,obalky,)?konec,kronika$/.test(C.KNIHA_LISTY.map(l => l.id).join()));
+t('listy: Měsíc, Čísla, Úkolníček, Dlužníček, (od v12.56 Vybarvování, Obálky), Vyhodnocení, Kronika', /^mesic,(tyden,)?cisla,ukoly,dluhy,(barvy,obalky,)?konec,kronika$/.test(C.KNIHA_LISTY.map(l => l.id).join()));
 TX.push({ type: 'income', amount: 30000, date: '2026-10-08' }, { type: 'expense', amount: 21000, date: '2026-10-12' }, { type: 'expense', amount: 500, date: '2026-11-03' });
 const K = C.knihaDataZ({ mesice: { '2026-12': { predsevzeti: 'Dárky do šesti tisíc' }, '2026-11': { dny: { 14: 'Oběd venku, zbytečné' }, volna: 'Zimní pneumatiky' } }, ukoly: { x: { id: 'x', text: 'Koupit pneumatiky', od: '2026-11' } } });
 const O = C.knihaObsahRoku({}, 2026, new RD(2026, 10, 14), K);

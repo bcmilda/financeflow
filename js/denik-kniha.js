@@ -1,4 +1,4 @@
-// FinanceFlow · v12.56 · denik-kniha.js · 2026-11-17
+// FinanceFlow · v12.57 · denik-kniha.js · 2026-11-17
 // ══════════════════════════════════════════════════════════════════════
 //  📖 DENÍK JAKO KNIHA (S29, Milan: „alternativa pro lidi, kterým se líbí zápisníky, papír a tužka“)
 //  cesta: Analýzy → 📖 Deník
@@ -18,6 +18,7 @@
 
 const KNIHA_LISTY = [
   { id: 'mesic',  nazev: 'Měsíc' },
+  { id: 'tyden',  nazev: 'Týden' },
   { id: 'cisla',  nazev: 'Čísla' },
   { id: 'ukoly',  nazev: 'Úkolníček' },
   { id: 'dluhy',  nazev: 'Dlužníček' },
@@ -528,6 +529,7 @@ function knihaRender(el, casti, D, m, y) {
   const starobyla = h => `<div class="denik-book">${h}</div>`;
   let telo = '';
   if (L.id === 'mesic') telo = knihaListMesic(D, m, y);
+  else if (L.id === 'tyden') telo = knihaListTyden(D, m, y);
   else if (L.id === 'cisla') telo = starobyla(_knihaCasti.cisla || '');
   else if (L.id === 'ukoly') telo = knihaListUkoly(D, m, y);
   else if (L.id === 'dluhy') telo = knihaListDluhy(D);
@@ -631,9 +633,11 @@ function knihaObsah(rok) {
       const pravo = ted ? '🔖 probíhá' : r.stav === 'budouci' ? (r.zapsano ? 'rozepsaný' : 'prázdný list') : !r.ziv ? (r.zapsano ? 'jen zápisky' : 'prázdný list') : `${r.saldo >= 0 ? 'zbylo' : 'chybělo'} ${_knKc(Math.abs(r.saldo))}`;
       return `<button type="button" class="kn-ob${ted ? ' ted' : ''}" onclick="knihaNaMesic(${y},${r.m},0)" style="${prazdny ? 'color:var(--kp-tlum)' : ''}"><span style="font-size:.72rem;color:var(--kp-tlum)">${r.m + 1}</span><span class="kn-ruka" style="color:inherit;${ted ? 'font-weight:700' : ''}">${CZ_M[r.m]}</span><span style="font-size:.8rem;font-weight:700;white-space:nowrap">${pravo}</span></button>`;
     }).join('')}
+    <span class="kn-stitek">Na konci knihy</span>
+    <button type="button" class="kn-ob" onclick="knihaOhlednuti(${y})"><span></span><span class="kn-ruka" style="color:inherit">Roční ohlédnutí ${y}</span><span style="font-size:.76rem;color:var(--kp-tlum)">otevřít</span></button>
     <span class="kn-stitek">Stránky mimo měsíce</span>
-    <button type="button" class="kn-ob" onclick="knihaOknoZavri();knihaNaList(2)"><span></span><span class="kn-ruka" style="color:inherit">Úkolníček</span><span style="font-size:.76rem;color:var(--kp-tlum)">${otevrene} otevřených</span></button>
-    <button type="button" class="kn-ob" onclick="knihaOknoZavri();knihaNaList(3)"><span></span><span class="kn-ruka" style="color:inherit">Dlužníček</span><span style="font-size:.76rem;color:var(--kp-tlum)">${knihaData().dluhy.filter(d => d && knihaDluhZbyva(d) > 0).length} otevřených</span></button>`);
+    <button type="button" class="kn-ob" onclick="knihaOknoZavri();knihaNaList(KNIHA_LISTY.findIndex(l=>l.id==='ukoly'))"><span></span><span class="kn-ruka" style="color:inherit">Úkolníček</span><span style="font-size:.76rem;color:var(--kp-tlum)">${otevrene} otevřených</span></button>
+    <button type="button" class="kn-ob" onclick="knihaOknoZavri();knihaNaList(KNIHA_LISTY.findIndex(l=>l.id==='dluhy'))"><span></span><span class="kn-ruka" style="color:inherit">Dlužníček</span><span style="font-size:.76rem;color:var(--kp-tlum)">${knihaData().dluhy.filter(d => d && knihaDluhZbyva(d) > 0).length} otevřených</span></button>`);
 }
 function knihaHledani() {
   knihaOkno('hledani', `${_knZavrit}<div class="kn-h">Hledat v deníku</div>
@@ -673,7 +677,7 @@ function knihaVzhled() {
     <button type="button" class="kn-btn plny" style="width:100%;margin-top:12px" onclick="knihaOknoZavri()">Hotovo</button>`);
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { KNIHA_LISTY, KNIHA_SKINY, KNIHA_PISMA, KNIHA_INK, knihaRender, knihaDnyPrepni, knihaTisk, knihaZamkni, knihaOdemkni, knihaZamekNastav, knihaTeplomer, knihaTeplomerUloz, knihaVyzva, knihaTerminText, knihaDnyBezUtraty, knihaRazitka, knihaObalky, knihaTydnyMesice, knihaListuj, knihaNaList, knihaNaMesic, knihaZalozka, knihaObsah, knihaHledani, knihaHledaniKresli, knihaVzhled, knihaNastav, knihaOknoZavri, knihaMic, knihaZapis, knihaZapisDen, knihaSplneno, knihaUkolPridej, knihaUkolPrepni, knihaUkolSmaz, knihaDluhPridej, knihaSplatka, knihaSplatkaSmaz, knihaDluhSmaz, knihaUkolyMesice, knihaDluhZbyva, knihaDluhSplaceno, knihaHledej, knihaDalsiList, knihaObsahRoku, knihaCfgZ, knihaDataZ, knihaYm });
+if (typeof window !== 'undefined') Object.assign(window, { KNIHA_LISTY, KNIHA_SKINY, KNIHA_PISMA, KNIHA_INK, knihaRender, knihaTeplomerStav, knihaRocniOhlednuti, knihaOhlednuti, knihaTydenVyber, knihaDnyPrepni, knihaTisk, knihaZamkni, knihaOdemkni, knihaZamekNastav, knihaTeplomer, knihaTeplomerUloz, knihaVyzva, knihaTerminText, knihaDnyBezUtraty, knihaRazitka, knihaObalky, knihaTydnyMesice, knihaListuj, knihaNaList, knihaNaMesic, knihaZalozka, knihaObsah, knihaHledani, knihaHledaniKresli, knihaVzhled, knihaNastav, knihaOknoZavri, knihaMic, knihaZapis, knihaZapisDen, knihaSplneno, knihaUkolPridej, knihaUkolPrepni, knihaUkolSmaz, knihaDluhPridej, knihaSplatka, knihaSplatkaSmaz, knihaDluhSmaz, knihaUkolyMesice, knihaDluhZbyva, knihaDluhSplaceno, knihaHledej, knihaDalsiList, knihaObsahRoku, knihaCfgZ, knihaDataZ, knihaYm });
 
 // ══════════════════════════════════════════════════════════════════════
 //  v12.56 · 2. část knihy: Vybarvování, Obálky a účtenky, tisk, zámek, termín úkolu
@@ -735,12 +739,14 @@ function knihaObalky(D, m, y) {
     .map(x => ({ nazev: x.c.name, ikona: x.c.icon || '', limit: Math.round(x.limit), utraceno: Math.round(utr[x.c.id] || 0), zbyva: Math.round(x.limit - (utr[x.c.id] || 0)) }))
     .sort((a, b) => a.zbyva - b.zbyva);
 }
-function knihaTeplomerUloz() {
+function knihaTeplomerUloz(hned) {
   if (knihaJenCteni()) return;
   const g = id => ((document.getElementById(id) || {}).value || '').trim();
   const cil = parseFloat(g('knTepCil').replace(/\s/g, '').replace(',', '.')), K = knihaData();
-  K.teplomer = Object.assign({ hotovo: 0 }, K.teplomer || {}, { nazev: g('knTepNazev').slice(0, 60), cil: cil > 0 ? Math.round(cil) : 0 });
-  knihaUloz();
+  K.teplomer = Object.assign({ hotovo: 0 }, K.teplomer || {}, { nazev: g('knTepNazev').slice(0, 60), cil: cil > 0 ? Math.round(cil) : 0, zdroj: /^[wa]:/.test(g('knTepZdroj')) ? g('knTepZdroj') : '' });
+  //  Překreslit až ve chvíli, kdy uživatel opustí pole teploměru – jinak by mu přechod z názvu na cíl zavřel klávesnici.
+  knihaUloz(true);
+  setTimeout(() => { const a = document.activeElement, id = a && a.id; if ((hned || (id !== 'knTepNazev' && id !== 'knTepCil')) && typeof renderDenik === 'function') renderDenik(); }, 0);
 }
 function knihaTeplomer(i) {
   if (knihaJenCteni()) return;
@@ -763,7 +769,9 @@ function knihaListBarvy(D, m, y) {
   const uk = knihaUkolyMesice(K.ukoly, ym, dnesYm);
   const zapsanych = Object.keys(M.dny || {}).filter(d => +d <= X.prozito).length;
   const R = knihaRazitka({ uzavreny: ym < dnesYm, saldo, bez: X.bez, nejRada: X.nejRada, splneno: M.splneno, ukolu: uk.length, otevrenych: uk.filter(x => x.stav !== 'hotovo').length, prozito: X.prozito, zapsanychDni: zapsanych });
-  const tep = Object.assign({ nazev: '', cil: 0, hotovo: 0 }, K.teplomer || {}), vy = (K.vyzva || {})[y] || {};
+  const tep = Object.assign({ nazev: '', cil: 0, hotovo: 0, zdroj: '' }, K.teplomer || {}), vy = (K.vyzva || {})[y] || {};
+  const tz = knihaTeplomerStav(tep, D), auto = tz.auto;
+  tep.hotovo = tz.hotovo;
   const splnenoTydnu = Object.keys(vy).length, odlozeno = Object.keys(vy).reduce((a, w) => a + (+w) * 10, 0);
   return `<div class="kn-obal">
     <div class="kn-papir">
@@ -779,13 +787,20 @@ function knihaListBarvy(D, m, y) {
     </div>
     <div class="kn-papir">
       <div class="kn-h" style="font-size:calc(1.2rem*var(--kp-fs))">Spořicí teploměr</div>
-      <div class="kn-pozn">Napiš si cíl a vybarvuj dílky sám, jak spoříš. Klepnutím na dílek ho vybarvíš, klepnutím na poslední vybarvený ho vrátíš.</div>
+      <div class="kn-pozn">${auto ? `Vybarvuje se sám podle zůstatku: <b>${_knE(tz.nazevZdroje)}</b> má ${_knKc(tz.hodnota)}.` : 'Napiš si cíl a vybarvuj dílky sám, jak spoříš. Klepnutím na dílek ho vybarvíš, klepnutím na poslední vybarvený ho vrátíš.'}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
         <div><label class="kn-pozn" for="knTepNazev">Na co spořím</label><input class="kn-pole kn-ram" id="knTepNazev" type="text" maxlength="60" value="${_knE(tep.nazev)}" placeholder="např. rezerva" ${ro ? 'disabled' : ''} onchange="knihaTeplomerUloz()"></div>
         <div><label class="kn-pozn" for="knTepCil">Cíl (Kč)</label><input class="kn-pole kn-ram" id="knTepCil" type="text" inputmode="decimal" value="${tep.cil || ''}" placeholder="60 000" style="font-family:var(--kp-tisk);font-size:.9rem" ${ro ? 'disabled' : ''} onchange="knihaTeplomerUloz()"></div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:10px">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="kn-dil${i < tep.hotovo ? ' pl' : ''}" aria-label="Dílek ${i + 1} z 10${i < tep.hotovo ? ', vybarvený' : ''}" ${ro ? 'disabled' : ''} onclick="knihaTeplomer(${i})"></button>`).join('')}</div>
-      <div class="kn-pozn" style="margin-top:6px">Vybarveno ${tep.hotovo} z 10${tep.cil ? ` · jeden dílek je ${_knKc(tep.cil / 10)} · našetřeno asi ${_knKc(tep.cil / 10 * tep.hotovo)}` : ''}</div>
+      <label class="kn-pozn" for="knTepZdroj" style="display:block;margin-top:8px">Vybarvovat</label>
+      <select class="kn-pole kn-ram" id="knTepZdroj" style="font-family:var(--kp-tisk);font-size:.84rem" ${ro ? 'disabled' : ''} onchange="knihaTeplomerUloz(1)">
+        <option value="">ručně – klepnutím na dílek</option>
+        ${(D.wallets || []).filter(w => w && w.id).map(w => `<option value="w:${_knE(w.id)}" ${tep.zdroj === 'w:' + w.id ? 'selected' : ''}>podle peněženky: ${_knE(w.name || w.id)}</option>`).join('')}
+        ${(D.assets || []).filter(a => a && a.id).map(a => `<option value="a:${_knE(a.id)}" ${tep.zdroj === 'a:' + a.id ? 'selected' : ''}>podle aktiva: ${_knE(a.name || a.id)}</option>`).join('')}
+      </select>
+      ${tep.zdroj && !auto ? `<div class="kn-pozn" style="color:#a3231c;font-weight:700;margin-top:4px">${tz.duvod}</div>` : ''}
+      <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:10px">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="kn-dil${i < tep.hotovo ? ' pl' : ''}" aria-label="Dílek ${i + 1} z 10${i < tep.hotovo ? ', vybarvený' : ''}" ${ro || auto ? 'disabled' : ''} onclick="knihaTeplomer(${i})"></button>`).join('')}</div>
+      <div class="kn-pozn" style="margin-top:6px">Vybarveno ${tep.hotovo} z 10${tep.cil ? ` · jeden dílek je ${_knKc(tep.cil / 10)}${auto ? ` · do cíle zbývá ${_knKc(Math.max(0, tep.cil - tz.hodnota))}` : ` · našetřeno asi ${_knKc(tep.cil / 10 * tep.hotovo)}`}` : ''}</div>
     </div>
     <div class="kn-papir">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div class="kn-h" style="font-size:calc(1.2rem*var(--kp-fs))">Výzva 52 týdnů · ${y}</div><b style="font-size:.82rem;white-space:nowrap">${splnenoTydnu} z 52</b></div>
@@ -906,4 +921,95 @@ async function knihaZamekNastav(druh) {
   if (typeof save === 'function') save();
   if (typeof renderDenik === 'function') renderDenik();
   knihaVzhled();
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  v12.57 · 3. část knihy: teploměr podle peněženky / aktiva, týdenní list, roční ohlédnutí
+// ══════════════════════════════════════════════════════════════════════
+//  Teploměr: zdroj '' = ruční dílky; 'w:<id>' = zůstatek peněženky; 'a:<id>' = hodnota aktiva.
+//  auto = má zdroj, zdroj existuje a je zadaný cíl → dílky = podíl hodnoty na cíli (0–10, dolů).
+function knihaTeplomerStav(tep, D) {
+  const rucne = { auto: false, hotovo: Math.max(0, Math.min(10, Math.round(Number(tep && tep.hotovo) || 0))), hodnota: 0, nazevZdroje: '', duvod: '' };
+  const z = (tep && tep.zdroj) || ''; if (!z) return rucne;
+  let hodnota = null, nazev = '';
+  if (z.slice(0, 2) === 'w:') { const w = ((D && D.wallets) || []).find(x => x && x.id === z.slice(2)); if (w) { nazev = w.name || w.id; hodnota = typeof walletBalanceCZK === 'function' ? walletBalanceCZK(w.id, D) : (Number(w.balance) || 0); } }
+  else if (z.slice(0, 2) === 'a:') { const a = ((D && D.assets) || []).find(x => x && x.id === z.slice(2)); if (a) { nazev = a.name || a.id; hodnota = Number(a.value) || 0; } }
+  if (hodnota === null) return Object.assign(rucne, { duvod: 'Zvolená peněženka nebo aktivum už neexistuje – vybarvuje se ručně.' });
+  if (!(tep.cil > 0)) return Object.assign(rucne, { duvod: 'Doplň cíl v Kč, ať je z čeho počítat dílky.', hodnota, nazevZdroje: nazev });
+  return { auto: true, hotovo: Math.max(0, Math.min(10, Math.floor(hodnota / tep.cil * 10 + 1e-9))), hodnota: Math.round(hodnota), nazevZdroje: nazev, duvod: '' };
+}
+
+// ── týdenní list ─────────────────────────────────────────────────────
+let _knihaTyden = null;   // { ym, i } – vybraný týden měsíce; null = týden s dneškem (jinak první)
+function knihaTydenVyber(i) { _knihaTyden = { ym: knihaYm(S.curYear, S.curMonth), i }; if (typeof renderDenik === 'function') renderDenik(); }
+function knihaListTyden(D, m, y) {
+  const ym = knihaYm(y, m), K = knihaData(), M = knihaMesic(ym), ro = knihaJenCteni();
+  const X = knihaDnyBezUtraty(D, m, y), T = knihaTydnyMesice(X, m, y), dnes = new Date(), dnesIso = knihaIso(dnes);
+  let i = (_knihaTyden && _knihaTyden.ym === ym) ? _knihaTyden.i : T.findIndex(t => X.dny.slice(t.od - 1, t.do).some(x => x.dnes));
+  if (i < 0 || i >= T.length) i = 0;
+  const t = T[i], DNY = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+  const iso = d => `${ym}-${String(d).padStart(2, '0')}`;
+  const otevrene = K.ukoly.filter(u => u && u.text && !u.hotovo && u.od <= ym);
+  const sTerminem = otevrene.filter(u => u.termin && u.termin >= iso(t.od) && u.termin <= iso(t.do));
+  const ostatni = otevrene.filter(u => !sTerminem.includes(u)).sort((a, b) => (a.termin || '9') < (b.termin || '9') ? -1 : 1).slice(0, Math.max(0, 3 - sTerminem.length));
+  const ukoly = sTerminem.concat(ostatni);
+  const radky = X.dny.slice(t.od - 1, t.do).map(x => {
+    const pid = 'knTDen_' + x.d, lze = x.stav !== 'pak';
+    return `<div class="kn-den${x.dnes ? ' dnes' : ''}"><label class="d" for="${pid}">${x.d}. ${DNY[new Date(y, m, x.d).getDay()]}${x.dnes ? '<br><span style="font-weight:400">dnes</span>' : ''}</label>
+      <input class="kn-pole" id="${pid}" type="text" maxlength="240" value="${_knE((M.dny || {})[String(x.d)] || '')}" placeholder="${lze ? '…' : 'ještě nenastal'}" ${ro || !lze ? 'disabled' : ''} onchange="knihaZapisDen('${ym}',${x.d},this.value)">
+      <span style="display:flex;align-items:center;gap:6px">${x.dnes ? knihaMicBtn(pid, 'věta k dnešku') : ''}<span class="kc" style="color:${x.stav === 'utrata' ? 'var(--kp-text)' : 'var(--kp-tlum)'}">${x.stav === 'utrata' ? '−' + _knKc(x.utr) : x.stav === 'bez' ? 'bez útraty' : ''}</span></span></div>`;
+  }).join('');
+  return `<div class="kn-obal"><div class="kn-papir">
+    <div class="kn-h">Týden ${t.od === t.do ? '' : t.od + '.–'}${t.do}. ${m + 1}.</div>
+    <div class="kn-pozn">Týdny se počítají od pondělí do neděle uvnitř měsíce ${CZ_M[m].toLowerCase()}.</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0" data-noswipe="1">${T.map((w, k) => `<button type="button" class="kn-btn maly${k === i ? ' plny' : ''}" ${k === i ? 'aria-current="true"' : ''} onclick="knihaTydenVyber(${k})">${w.od === w.do ? '' : w.od + '.–'}${w.do}.</button>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+      <div style="border:1px solid var(--kp-linka);border-radius:8px;padding:8px 10px;background:var(--kp-pole)"><div class="kn-pozn">Útrata týdne</div><b style="font-size:1.05rem">${t.zije ? _knKc(t.utr) : '–'}</b></div>
+      <div style="border:1px solid var(--kp-linka);border-radius:8px;padding:8px 10px;background:var(--kp-pole)"><div class="kn-pozn">Dny bez útraty</div><b style="font-size:1.05rem">${t.zije ? t.bez : '–'}</b></div>
+    </div>
+    <span class="kn-stitek">Den po dni</span>${radky}
+    <span class="kn-stitek">Úkoly na tento týden</span>
+    ${ukoly.length ? ukoly.map(u => { const tt = knihaTerminText(u, dnesIso); return `<div class="kn-ukol" style="grid-template-columns:40px 1fr"><input type="checkbox" id="knTU_${u.id}" ${ro ? 'disabled' : ''} onchange="knihaUkolPrepni('${u.id}','${ym}')"><label for="knTU_${u.id}"><span class="kn-ruka" style="display:block">${_knE(u.text)}</span>${tt.text ? `<span style="font-size:.68rem;font-weight:800;color:${tt.po ? '#a3231c' : 'var(--kp-text)'}">${tt.text}</span>` : ''}</label></div>`; }).join('')
+      : '<div class="kn-pozn" style="font-style:italic;padding:6px 0">Žádný otevřený úkol. Přidáš ho na listu Úkolníček.</div>'}
+    <div class="kn-pozn" style="margin-top:8px">Nahoře úkoly s termínem v tomto týdnu, pod nimi nejvýš tři další otevřené.</div>
+  </div></div>`;
+}
+
+// ── roční ohlédnutí ──────────────────────────────────────────────────
+function knihaRocniOhlednuti(D, y, now, K) {
+  const dnes = now || new Date(), R = knihaObsahRoku(D, y, dnes, K);
+  const hotove = R.filter(r => r.stav === 'hotovo' && r.ziv);           // dokončené měsíce s transakcemi
+  let prijmy = 0, vydaje = 0, dniBez = 0, dniProzitych = 0, zapsanychDni = 0;
+  const pred = { ano: 0, napul: 0, ne: 0, napsanych: 0 };
+  R.forEach(r => {
+    const M = ((K && K.mesice) || {})[knihaYm(y, r.m)] || {};
+    if (M.predsevzeti) { pred.napsanych++; if (pred[M.splneno] !== undefined) pred[M.splneno]++; }
+    zapsanychDni += Object.keys(M.dny || {}).length;
+    if (r.stav === 'budouci' || !r.ziv) return;
+    const txs = getTx(r.m, y, D) || []; prijmy += incSum(txs, D); vydaje += expSum(txs, D);
+    const X = knihaDnyBezUtraty(D, r.m, y, dnes); dniBez += X.bez; dniProzitych += X.prozito;
+  });
+  const nej = hotove.slice().sort((a, b) => b.saldo - a.saldo)[0] || null, nejh = hotove.slice().sort((a, b) => a.saldo - b.saldo)[0] || null;
+  const ukolyHotove = ((K && K.ukoly) || []).filter(u => u && u.hotovo && String(u.hotovo).slice(0, 4) === String(y)).length;
+  return { rok: y, mesicu: hotove.length, vPlusu: hotove.filter(r => r.saldo > 0).length, nej, nejhorsi: (nej && nejh && nejh.m !== nej.m) ? nejh : null,
+    prijmy: Math.round(prijmy), vydaje: Math.round(vydaje), saldo: Math.round(prijmy - vydaje), dniBez, dniProzitych, zapsanychDni, pred, ukolyHotove,
+    tydnuVyzvy: Object.keys(((K && K.vyzva) || {})[y] || {}).length };
+}
+function knihaOhlednuti(rok) {
+  const y = rok || S.curYear, O = knihaRocniOhlednuti(getData(), y, new Date(), knihaData());
+  const r = (a, b) => `<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--kp-linka);min-height:40px;align-items:center;font-size:.86rem"><span>${a}</span><b style="text-align:right">${b}</b></div>`;
+  knihaOkno('ohlednuti', `${_knZavrit}<span class="kn-stitek" style="margin-top:0">Na konci knihy</span>
+    <div class="kn-h">Ohlédnutí za rokem ${y}</div>
+    ${!O.mesicu && !O.zapsanychDni && !O.pred.napsanych ? `<div class="kn-pozn" style="font-style:italic;padding:10px 0">Za rok ${y} zatím není co shrnout – není tu žádný dokončený měsíc ani zápisek.</div>` : `
+    <div class="kn-pozn" style="margin-bottom:6px">${y === new Date().getFullYear() ? 'Rok ještě běží – čísla jsou průběžná, bez rozběhnutého měsíce u nejlepšího a nejhoršího.' : 'Uzavřený rok.'}</div>
+    <span class="kn-stitek">Peníze</span>
+    ${r('Příjmy', _knKc(O.prijmy))}${r('Výdaje', _knKc(O.vydaje))}${r(O.saldo >= 0 ? 'Zbylo' : 'Chybělo', _knKc(Math.abs(O.saldo)))}
+    ${r('Měsíců v plusu', `${O.vPlusu} z ${O.mesicu}`)}
+    ${O.nej ? r('Nejlepší měsíc', `${CZ_M[O.nej.m]} · ${O.nej.saldo >= 0 ? 'zbylo' : 'chybělo'} ${_knKc(Math.abs(O.nej.saldo))}`) : ''}
+    ${O.nejhorsi ? r('Nejtěžší měsíc', `${CZ_M[O.nejhorsi.m]} · ${O.nejhorsi.saldo >= 0 ? 'zbylo' : 'chybělo'} ${_knKc(Math.abs(O.nejhorsi.saldo))}`) : ''}
+    <span class="kn-stitek">Návyky</span>
+    ${r('Dny bez útraty', `${O.dniBez} z ${O.dniProzitych}`)}
+    ${r('Předsevzetí', O.pred.napsanych ? `${O.pred.ano} splněno · ${O.pred.napul} napůl · ${O.pred.ne} ne (z ${O.pred.napsanych})` : 'žádné napsané')}
+    ${r('Hotové úkoly', O.ukolyHotove)}${r('Dny se zápiskem', O.zapsanychDni)}${r('Výzva 52 týdnů', `${O.tydnuVyzvy} z 52`)}`}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button type="button" class="kn-btn" onclick="knihaObsah(${y})">Zpět na obsah</button><button type="button" class="kn-btn plny" onclick="knihaOknoZavri()">Hotovo</button></div>`);
 }
