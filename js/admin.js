@@ -1,4 +1,4 @@
-// FinanceFlow · v12.50 · admin.js · 2026-11-14
+// FinanceFlow · v12.51 · admin.js · 2026-11-14
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -89,7 +89,6 @@ async function renderAdmin() {
       <button class="tx-filt-btn"        id="atab-suggestions" onclick="switchAdminTab('suggestions',this)">🤖 Doporučení</button>
       <button class="tx-filt-btn"        id="atab-leads"    onclick="switchAdminTab('leads',this)">📋 Leady</button>
       <button class="tx-filt-btn"        id="atab-announce" onclick="switchAdminTab('announce',this)">📢 Oznámení</button>
-      <button class="tx-filt-btn"        id="atab-verze"    onclick="switchAdminTab('verze',this)">📝 Verze</button>
       <button class="tx-filt-btn"        id="atab-audit"    onclick="switchAdminTab('audit',this)">💳 Audit plateb</button>
       <button class="tx-filt-btn"        id="atab-skore"   onclick="switchAdminTab('skore',this)">⚖️ Skóre</button>
       <button class="tx-filt-btn"        id="atab-reports" onclick="switchAdminTab('reports',this)">🚩 Hlášení účtenek</button>
@@ -97,6 +96,7 @@ async function renderAdmin() {
       <button class="tx-filt-btn"        id="atab-reviews"  onclick="switchAdminTab('reviews',this)">⭐ Recenze</button>
       <button class="tx-filt-btn"        id="atab-uloziste" onclick="switchAdminTab('uloziste',this)">💾 Úložiště</button>
       <button class="tx-filt-btn"        id="atab-nutri"    onclick="switchAdminTab('nutri',this)">🥕 NutriDatabáze</button>
+      <button class="tx-filt-btn"        id="atab-verze"    onclick="switchAdminTab('verze',this)">📝 Verze</button>   <!-- v12.51 (Milan): Verze úplně na konec -->
     </div>
 
     <!-- v12.47 (S29): 🥕 NUTRIDATABÁZE – nahrání CSV a kontrola párů obecný název → potravina (nutri.js) -->
@@ -636,6 +636,19 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  {
+    verze: 'v12.51',
+    datum: '2026-11-14',
+    zmeny: [
+      "📋 PREDIKCE × SKUTEČNOST PO KATEGORIÍCH (Milan: „do Reportu zakomponovat svou tabulku Predikce a skutečný výsledek… mohlo by to být v Deníku a z Deníku by si to přebral Report“) · cesta: Analýzy → 📖 Deník → list „Predikce a skutečnost po kategoriích“ (pod dvoustranou). Tabulka Kategorie / Predikce / Skutečnost / Rozdíl zvlášť pro výdaje a příjmy, s řádkem Celkem.",
+      "📸 Snímek predikce na začátku měsíce nově ukládá i predikci PO KATEGORIÍCH (dřív jen součet). Starší snímek běžícího měsíce se o ni doplní. Měsíce bez takového snímku se dopočtou zpětně – predikce měsíce stojí jen na transakcích před ním, takže vyjde stejně jako tehdy. SKUTEČNOST se počítá vždy živě: když transakce doplníš po konci měsíce, Deník i Report se přepočítají.",
+      "🗂️ MĚSÍČNÍ REPORT (Premium) – nová strana „Predikce a skutečnost“ před Výhledem a doporučeními: nadpis říká výsledek („Výdaje 22 200 Kč – o 6 % víc, než čekala predikce“), tabulka výdajů (nejvýš 18 řádků, zbytek „Ostatní“), tabulka příjmů, saldo. Bere se z Deníku. Report má 4–6 stran.",
+      "🔐 Admin panel: záložka 📝 Verze je úplně na konci.",
+      "ℹ️ Hlasování o zelených štítcích (druh položky): samostatná obrazovka pro uživatele není – hlasem je štítek, který uživatel dá položce v editoru účtenky. Počty hlasů vidí admin v Admin panel → 🗺️ Item Tagy (Mapa položek), kde štítek schválí nebo odmítne.",
+      "🚀 Nasazení: jen GitHub.",
+      "🧪 tools/smoke_v1251.js (20) – na v12.50 padá. Chromium 390 px: Deník a Report se stranou Predikce bez chyb.",
+    ],
+  },
   {
     verze: 'v12.50',
     datum: '2026-11-14',

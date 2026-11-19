@@ -1,4 +1,4 @@
-// FinanceFlow · v12.50 · report-mesicni.js · 2026-11-14
+// FinanceFlow · v12.51 · report-mesicni.js · 2026-11-14
 // ══════════════════════════════════════════════════════
 //  S24 (v11.27, TODO-317 F2, Milan): MĚSÍČNÍ REPORT NA SKUTEČNÝCH DATECH
 //  cesta: Report (🗂️) → „📄 Měsíční report"   (matice kategorií = druhá záložka)
@@ -184,8 +184,11 @@ function mesReportData(D, m, y) {
   const _vydB = expSum(_bezNeMes(tx), D), _avgVB = a3.reduce((a, x) => a + expSum(_bezNeMes(x.tx), D), 0) / 3;
   const vNeMes = pristi.filter(x => x.v < 0 && x.typ !== 'transfer' && x.freq !== 'monthly' && x.freq !== 'weekly' && x.freq !== 'biweekly').reduce((a, x) => a - x.v, 0);
   const fcP = Math.min(_fcSoucet, _fcStrop) + sabPrijJine, fcV = (_vydB + _avgVB * 2) / 3 + vNeMes;
+  //  v12.51 (Milan): tabulka Predikce × skutečnost po kategoriích – Report ji přebírá z Deníku (jeden zdroj).
+  let pred = null;
+  try { if (typeof denikPredikceTabulka === 'function') pred = denikPredikceTabulka(D, m, y); } catch (e) { pred = null; }
   return { m, y, nm, ny, inc, vyd, bil, mira: inc ? bil / inc * 100 : 0, pm, avg, ly, rok, karty, prijmy, dni, dV, dP, kumNet, zust,
-    rozp, nejvetsi, pravidelne, pristi, skore, skoreMM, penezenky, dluhy, cile, ucet,
+    rozp, nejvetsi, pravidelne, pristi, skore, skoreMM, penezenky, dluhy, cile, ucet, pred,
     fc: { p: fcP, v: fcV, b: fcP - fcV, pasmo: Math.max(sd, fcV * 0.05), pSab: sabPrij, pOst: avgPBezSab, pStrop: _fcSoucet > _fcStrop, pJine: sabPrijJine, vNeMes }, txN: tx.length };
 }
 window.mesReportData = mesReportData;
@@ -583,6 +586,32 @@ function _rpNakupyHTML(u, str) {
     <div class="faint" style="font-size:7.5pt;margin:.8mm 0">3 největší</div>${sez(n.nejvetsi)}
     <div class="faint" style="font-size:7.5pt;margin:2.5mm 0 .8mm">3 nejmenší</div>${n.nejmensi.length ? sez(n.nejmensi) : '<div class="faint" style="font-size:8pt">málo účtenek</div>'}</div>`;
 }
+//  v12.51 (Milan): strana „Predikce a skutečnost“ – co model tvrdil na začátku měsíce a jak to dopadlo.
+//  Data z Deníku (denikPredikceTabulka): predikce ze snímku, skutečnost živě.
+function _rpProPredikce(rd, str) {
+  const T = rd.pred; if (!T || T.prazdna) return '';
+  const sbal = (S2, max) => {
+    if (S2.radky.length <= max) return S2.radky;
+    const z = S2.radky.slice(max - 1), o = { nazev: `Ostatní (${z.length} kategorií)`, ikona: '', pred: z.reduce((a, x) => a + x.pred, 0), skut: z.reduce((a, x) => a + x.skut, 0) };
+    o.rozdil = o.skut - o.pred; return S2.radky.slice(0, max - 1).concat([o]);
+  };
+  const tr = (x, vydaj, sum) => { const maPct = x.pred > 0 && Math.abs(x.rozdil / x.pred) >= 0.05, dobre = vydaj ? x.rozdil <= 0 : x.rozdil >= 0;
+    const tr2 = !x.pred || !x.rozdil ? 'faint' : Math.abs(x.rozdil / x.pred) < 0.05 ? 'faint' : dobre ? 'up' : 'down';
+    return `<tr${sum ? ' class="sum"' : ''}><td class="t">${sum ? x.nazev : _rpE(x.nazev)}</td><td class="faint">${x.pred ? _rpKc(x.pred) : '–'}</td><td><b>${x.skut ? _rpKc(x.skut) : '–'}</b></td>
+      <td class="${tr2}">${x.pred ? (x.rozdil > 0 ? '+' : x.rozdil < 0 ? '−' : '') + _rpKc(Math.abs(x.rozdil)) : '–'}</td><td class="${tr2}">${maPct ? (x.rozdil > 0 ? '+' : '−') + Math.min(999, Math.abs(Math.round(x.rozdil / x.pred * 100))) + ' %' : x.pred ? '≈' : '–'}</td></tr>`; };
+  const tab = (S2, vydaj, max) => `<table><tr><th class="t">Kategorie</th><th>Predikce</th><th>Skutečnost</th><th>Rozdíl</th><th>%</th></tr>
+    ${sbal(S2, max).map(x => tr(x, vydaj)).join('')}${tr({ nazev: 'Celkem', pred: S2.pred, skut: S2.skut, rozdil: S2.rozdil }, vydaj, true)}</table>`;
+  const v = T.vydaje, pct = v.pred ? Math.round(v.rozdil / v.pred * 100) : 0;
+  const nadpis = !v.pred ? 'Predikce a skutečnost' : Math.abs(pct) < 5 ? `Výdaje vyšly podle predikce: ${_rpKc(v.skut)} proti ${_rpKc(v.pred)}`
+    : `Výdaje ${_rpKc(v.skut)} – o ${Math.min(999, Math.abs(pct))} % ${pct > 0 ? 'víc' : 'míň'}, než čekala predikce (${_rpKc(v.pred)})`;
+  const zdroj = T.zdroj === 'snimek' ? `predikce zapsaná do Deníku ${new Date(T.kdy).toLocaleDateString('cs-CZ')}${T.pozde ? ' (později než 5. den měsíce)' : ''}` : 'predikce dopočtená zpětně z transakcí před tímto měsícem';
+  return `<section class="page dense" aria-label="Premium strana ${str}">${_rpTop(rd, `${RP_MES[rd.m]} ${rd.y} · predikce a skutečnost`, true)}
+  <div class="c12 sec"><h2>${nadpis}</h2><div class="sub">Tabulka · výdaje po kategoriích · ${zdroj}</div>${tab(v, true, 18)}</div>
+  ${T.prijmy.radky.length ? `<div class="c12 sec"><h2>Příjmy: ${_rpKc(T.prijmy.skut)} proti očekávaným ${_rpKc(T.prijmy.pred)}</h2><div class="sub">Tabulka · příjmy po kategoriích</div>${tab(T.prijmy, false, 7)}</div>` : ''}
+  <div class="c12 sec"><div class="sub" style="margin:0">Saldo: predikce <b>${(T.saldoPred < 0 ? '−' : '') + _rpKc(Math.abs(T.saldoPred))}</b> · skutečnost <b class="${T.saldoSkut >= T.saldoPred ? 'up' : 'down'}">${(T.saldoSkut < 0 ? '−' : '') + _rpKc(Math.abs(T.saldoSkut))}</b>.
+    Predikce = průměr kategorie za posledních až 12 měsíců × sezónnost. Skutečnost se počítá živě${T.bezi ? ' – měsíc ještě běží' : ''}; po doplnění transakcí se strana přepočítá.</div></div>
+  <div class="foot"><span>Predikce ze začátku měsíce je uložená v Deníku.</span><span>${str} / ${rd._stran}</span></div></section>`;
+}
 function _rpPro4(rd) {
   const f = rd.fc, rec = [];
   const over = rd.rozp.filter(r => r.v > r.lim).sort((a, b) => (b.v - b.lim) - (a.v - a.lim))[0];
@@ -682,8 +711,9 @@ function _rpCss() {
 
 function mesReportHTML(rd, pro) {
   const obchStr = !!(pro && rd.ucet && rd.ucet.obch && rd.ucet.obch.top.length);   // v12.12: strana Obchody a nákupy
-  rd._stran = pro ? (obchStr ? 5 : 4) : 2;
-  return pro ? _rpPro1(rd) + _rpPro2(rd) + _rpPro3(rd) + (obchStr ? _rpProObchody(rd, 4) : '') + _rpPro4(rd) : _rpFree1(rd) + _rpFree2(rd, false);
+  const predStr = !!(pro && rd.pred && !rd.pred.prazdna);                            // v12.51: strana Predikce a skutečnost
+  rd._stran = pro ? 4 + (obchStr ? 1 : 0) + (predStr ? 1 : 0) : 2;
+  return pro ? _rpPro1(rd) + _rpPro2(rd) + _rpPro3(rd) + (obchStr ? _rpProObchody(rd, 4) : '') + (predStr ? _rpProPredikce(rd, obchStr ? 5 : 4) : '') + _rpPro4(rd) : _rpFree1(rd) + _rpFree2(rd, false);
 }
 window.mesReportHTML = mesReportHTML;
 
@@ -704,7 +734,7 @@ function renderMesicniReport(el) {
       <button class="btn btn-primary" onclick="mesReportTisk()">📄 Uložit jako PDF / tisk</button>
       <button class="btn btn-ghost" onclick="mesReportPoslatTlacitko(this)">✉️ Poslat e-mailem</button>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:.76rem;color:#c9cede;cursor:pointer"><input type="checkbox" ${(S.uiCfg || {}).reportEmail === false ? '' : 'checked'} onchange="mesReportAutoNastav(this.checked)"> posílat automaticky každý měsíc (4. den)</label>
-      <span style="font-size:.74rem;color:#a8aec8">${pro ? 'Premium report · 4 strany' : 'Základní report · 2 strany · <a href="#" onclick="if(typeof showPaywall===\'function\')showPaywall();return false" style="color:#a78bfa">💎 Premium má 4 strany s rozborem</a>'} · měsíc přepneš nahoře</span></div>
+      <span style="font-size:.74rem;color:#a8aec8">${pro ? 'Premium report · 4–6 stran' : 'Základní report · 2 strany · <a href="#" onclick="if(typeof showPaywall===\'function\')showPaywall();return false" style="color:#a78bfa">💎 Premium má 4 strany s rozborem</a>'} · měsíc přepneš nahoře</span></div>
     ${_aiSmi ? '<div id="rpAIStav" style="font-size:.76rem;color:#c9cede;margin:-2px 0 10px;line-height:1.5"></div>' : ''}
     <div id="rp4wrap" style="overflow:hidden"><div id="rp4scale" class="rp4" style="transform-origin:top left">${mesReportHTML(rd, pro)}</div></div>`;
   const fit = () => { const w = document.getElementById('rp4wrap'), s = document.getElementById('rp4scale'); if (!w || !s) return;

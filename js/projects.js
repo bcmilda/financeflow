@@ -1,4 +1,4 @@
-// FinanceFlow · v12.50 · projects.js · 2026-11-14
+// FinanceFlow · v12.51 · projects.js · 2026-11-14
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -7514,6 +7514,9 @@ function _denikBuildSnap(D,m,y){
     predExp,
     predBud: Math.round(predBud),
     predCurve: _denikPredCurve(D,m,y,predExp),
+    //  v12.51 (Milan: tabulka Predikce a skutečný výsledek do Deníku a do Reportu): predikce PO KATEGORIÍCH
+    //  zmrazená na začátku měsíce – e = výdaje, i = příjmy, klíč = id kategorie.
+    predKat: denikPredKat(D,m,y),
     debtNow: Math.round(debts.reduce((a,d)=>a+(d.remaining||0),0)),
     wallets: (typeof assetLiqTotals==='function')?Math.round(assetLiqTotals(D).wallets||0):0,
     scoreRaw: sc?sc.rawTotal:null, scoreMax: sc?sc.rawMax:null,
@@ -7529,6 +7532,70 @@ function _denikBuildSnap(D,m,y){
       ? (()=>{ try{ const n=computeAssetsNetWorth(D); return n?Math.round(n.netWorth):null; }catch(e){ return null; } })()
       : null,
   };
+}
+
+//  v12.51: predikce po kategoriích pro měsíc m/y (jen kladné, zaokrouhlené).
+function denikPredKat(D,m,y){
+  const out={e:{},i:{}};
+  if(typeof predictCat!=='function') return out;
+  (D.categories||[]).forEach(c=>{
+    if(c.type==='expense'||c.type==='both'){ const v=predictCat(c.id,null,m,y,D,'expense'); if(v>0) out.e[c.id]=Math.round(v); }
+    if(c.type==='income'||c.type==='both'){ const v=predictCat(c.id,null,m,y,D,'income'); if(v>0) out.i[c.id]=Math.round(v); }
+  });
+  return out;
+}
+//  v12.51: TABULKA PREDIKCE × SKUTEČNOST po kategoriích. Čte ji Deník i Měsíční report (jeden zdroj).
+//  Predikce: ze snímku v Deníku (zmrazená na začátku měsíce). Měsíc bez snímku po kategoriích se dopočte
+//  zpětně – predikce měsíce stojí jen na transakcích PŘED ním, takže vyjde stejně jako tehdy (pokud se
+//  historie mezitím neupravila). Skutečnost se počítá vždy živě: doplníš transakce → tabulka se přepočítá.
+function denikPredikceTabulka(D,m,y){
+  D=D||getData();
+  const cizi=(typeof viewingUid!=='undefined'&&viewingUid);
+  const diary=(cizi?D.diary:((typeof S!=='undefined'&&S&&S.diary)||D.diary))||{};
+  const snap=diary[_denikKey(y,m)]||null;
+  const zeSnimku=!!(snap&&snap.predKat&&(snap.predKat.e||snap.predKat.i));
+  const dnes=new Date(), bezi=y===dnes.getFullYear()&&m===dnes.getMonth(), budouci=y*12+m>dnes.getFullYear()*12+dnes.getMonth();
+  const strana=(typ)=>{
+    const klic=typ==='income'?'i':'e', r=[];
+    (D.categories||[]).filter(c=>c.type===typ||c.type==='both').forEach(c=>{
+      let pred;
+      if(zeSnimku) pred=((snap.predKat[klic]||{})[c.id])||0;
+      else pred=(typeof getHistAvg==='function'&&getHistAvg(c.id,null,m,y,D,typ)!==null)?(predictCat(c.id,null,m,y,D,typ)||0):0;
+      const skut=budouci?0:Math.round(getActual(c.id,null,m,y,D,typ)||0);
+      if(!(pred>0)&&!(skut>0)) return;
+      r.push({id:c.id,nazev:c.name,ikona:c.icon||'',pred:Math.round(pred),skut,rozdil:skut-Math.round(pred)});
+    });
+    r.sort((a,b)=>Math.max(b.pred,b.skut)-Math.max(a.pred,a.skut));
+    const pred=r.reduce((a,x)=>a+x.pred,0), skut=r.reduce((a,x)=>a+x.skut,0);
+    return {radky:r,pred,skut,rozdil:skut-pred};
+  };
+  const vydaje=strana('expense'), prijmy=strana('income');
+  return {m,y,bezi,budouci,zdroj:zeSnimku?'snimek':'prepocet',kdy:snap&&zeSnimku?snap.createdAt:null,
+    pozde:!!(snap&&zeSnimku&&snap.day>5),vydaje,prijmy,
+    saldoPred:prijmy.pred-vydaje.pred,saldoSkut:prijmy.skut-vydaje.skut,prazdna:!vydaje.radky.length&&!prijmy.radky.length};
+}
+window.denikPredikceTabulka=denikPredikceTabulka;
+//  Deník: list „Predikce a skutečnost po kategoriích“.
+function _denikPredTabHTML(D,m,y){
+  let T; try{ T=denikPredikceTabulka(D,m,y); }catch(e){ return ''; }
+  if(!T||T.prazdna) return '';
+  const kc=v=>fmtB(v), zn=v=>(v>0?'+':v<0?'−':'')+fmtB(Math.abs(v));
+  const barva=(roz,vydaj)=>!roz?'#5b4636':((vydaj?roz<=0:roz>=0)?'#2e6b3f':'#8c2f2f');
+  const radek=(x,vydaj,tucne)=>`<tr${tucne?' style="font-weight:700;border-top:1px solid rgba(90,60,30,.5)"':''}>
+    <td style="text-align:left;padding:3px 4px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tucne?x.nazev:(x.ikona?x.ikona+' ':'')+escHtml(x.nazev)}</td>
+    <td style="padding:3px 4px;color:#6b4b8a">${x.pred?kc(x.pred):'–'}</td><td style="padding:3px 4px">${T.budouci?'–':(x.skut?kc(x.skut):'–')}</td>
+    <td style="padding:3px 4px;color:${barva(x.rozdil,vydaj)}">${T.budouci||!x.pred?'':zn(x.rozdil)}${!T.budouci&&x.pred&&Math.abs(x.rozdil/x.pred)>=0.05?` <span style="font-size:.66rem">(${x.rozdil>0?'+':'−'}${Math.min(999,Math.abs(Math.round(x.rozdil/x.pred*100)))} %)</span>`:''}</td></tr>`;
+  const blok=(nadpis,S2,vydaj)=>!S2.radky.length?'':`<tr><td colspan="4" style="text-align:left;padding:8px 4px 3px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#5b4636;font-weight:700">${nadpis}</td></tr>
+    ${S2.radky.map(x=>radek(x,vydaj)).join('')}${radek({nazev:'Celkem',pred:S2.pred,skut:S2.skut,rozdil:S2.rozdil},vydaj,true)}`;
+  const zdroj=T.zdroj==='snimek'?`predikce zapsaná ${new Date(T.kdy).toLocaleDateString('cs-CZ')}${T.pozde?' (později než 5. den – už znala část měsíce)':''}`:'predikce dopočtená zpětně z transakcí před tímto měsícem';
+  return `<div class="denik-sheet">
+    <div class="denik-h" style="margin-bottom:6px">Predikce a skutečnost po kategoriích</div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem;text-align:right;min-width:300px">
+      <tr style="font-size:.7rem;color:#5b4636"><th style="text-align:left;padding:3px 4px">Kategorie</th><th style="padding:3px 4px;color:#6b4b8a">Predikce</th><th style="padding:3px 4px">Skutečnost</th><th style="padding:3px 4px">Rozdíl</th></tr>
+      ${blok('Výdaje',T.vydaje,true)}${blok('Příjmy',T.prijmy,false)}
+    </table></div>
+    <div style="font-size:.72rem;color:#5b4636;margin-top:8px;line-height:1.5;font-style:italic">${zdroj}. Skutečnost se počítá živě${T.bezi?' – měsíc ještě běží, čísla se budou měnit':''}; když transakce doplníš později, tabulka i Report se přepočítají.</div>
+  </div>`;
 }
 
 function denikSnapshot(){
@@ -7554,7 +7621,12 @@ function denikAutoSnapshot(){
   const now=new Date(), m=now.getMonth(), y=now.getFullYear(); // vždy REÁLNÝ měsíc (ne S.curMonth)
   const key=_denikKey(y,m);
   if(!S.diary) S.diary={};
-  if(S.diary[key]){ window._denikAutoDone=true; return; }     // už existuje (ruční nebo dřívější auto)
+  if(S.diary[key]){
+    //  v12.51: starší snímek běžícího měsíce ještě nemá predikci po kategoriích → doplnit a zmrazit.
+    //  Predikce měsíce stojí jen na transakcích před ním, takže vyjde stejně jako na jeho začátku.
+    if(!S.diary[key].onlyOvertime && S.diary[key].predExp>0 && !S.diary[key].predKat){ S.diary[key].predKat=denikPredKat(D,m,y); S.diary[key].predKatDoplneno=Date.now(); save(); }
+    window._denikAutoDone=true; return;     // už existuje (ruční nebo dřívější auto)
+  }
   const snap=_denikBuildSnap(D,m,y);
   if(!snap.predExp) return;                                    // bez historie by snímek byl samé nuly
   snap.auto=true;
@@ -7943,6 +8015,7 @@ function renderDenik(){
           ${rightBody}
         </div>
       </div>
+      ${_denikPredTabHTML(D,m,y)}
       <div class="denik-sheet">
         <div class="denik-h" style="margin-bottom:6px">${window._denikChart==='daily'?'Denní nákupy (kolik jsem utratil každý den)':'Den po dni · příjem / výdej / predikce'}</div>
         <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px">
