@@ -1,4 +1,4 @@
-// FinanceFlow · v12.52 · projects.js · 2026-11-15
+// FinanceFlow · v12.62 · projects.js · 2026-11-19
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -1572,7 +1572,7 @@ function renderReport() {
             <div style="font-size:.74rem;color:#a8aec8;line-height:1.6;margin-top:5px">
               Účtenky rozpadnou nákup na jednotlivé položky – uvidíš, za co konkrétně jsi utratil,
               jak se mění ceny věcí, které opravdu kupuješ, a kde se zmenšilo balení při stejné ceně.
-              <a href="#" onclick="if(typeof showPage==='function')showPage('receipts');return false" style="color:#60a5fa;text-decoration:none">Přidat účtenku →</a>
+              <a href="#" onclick="if(typeof showPage==='function')showPage('uctenky');return false" style="color:#60a5fa;text-decoration:none">Přidat účtenku →</a>
             </div>
           </div></div>`;
         } else {
@@ -1609,7 +1609,7 @@ function renderReport() {
             ${cheap&&top&&cheap[0]!==top[0]?row('Nejmenší útrata', cheap[0], fmtB(Math.round(cheap[1]))):''}
             <div style="font-size:.72rem;color:#a8aec8;margin-top:9px;line-height:1.55">
               Vývoj cen jednotlivých položek, tvoji osobní inflaci a detekci shrinkflace najdeš v
-              <a href="#" onclick="if(typeof showPage==='function')showPage('receipts');return false" style="color:#60a5fa;text-decoration:none"><b>Účtenkách → Zdražování</b> →</a>
+              <a href="#" onclick="if(typeof showPage==='function')showPage('uctenky');return false" style="color:#60a5fa;text-decoration:none"><b>Účtenkách → Zdražování</b> →</a>
             </div>
           </div></div>`;
         }
@@ -3276,7 +3276,9 @@ function radarPaydayDailyCard(W){
   const path=(from,to)=>days.slice(from,to+1).map((x,k)=>`${k?'L':'M'}${X(from+k).toFixed(1)},${Y(x.bal).toFixed(1)}`).join('');
   //  týden před výplatou – tlumená čára (zůstatek z MINULÉ výplaty), pak skok na novou výplatu
   const preLine= nPre>1 ? `<path d="${path(0,nPre-1)}" fill="none" stroke="#4ade80" stroke-width="2" opacity=".5"/>` : '';
-  const solid= lastReal>=nPre ? `<path d="${path(nPre,lastReal)}" fill="none" stroke="#4ade80" stroke-width="2.5"/>` : '';
+  //  v12.62 (Milan: „proč na grafu chybí zelená čára“): plná čára začínala až dnem výplaty, takže mezi týdnem
+  //  před výplatou a výplatou zůstala mezera. Teď navazuje od posledního dne před výplatou.
+  const solid= lastReal>=nPre ? `<path d="${path(Math.max(0,nPre-1),lastReal)}" fill="none" stroke="#4ade80" stroke-width="2.5"/>` : '';
   const dashed= lastReal<days.length-1 ? `<path d="${path(Math.max(nPre,lastReal),days.length-1)}" fill="none" stroke="#4ade80" stroke-width="2" stroke-dasharray="6 5" opacity=".75"/>` : '';
   const fmtD=d=>`${d.getDate()}. ${d.getMonth()+1}.`;
   const iOf=d=>Math.round((d-W.start)/86400000)+nPre;
@@ -7606,7 +7608,7 @@ function _denikPredTabHTML(D,m,y){
   const zdroj=denikPredZdrojText(T);
   return `<div class="denik-sheet">
     <div class="denik-h" style="margin-bottom:6px">Predikce a skutečnost po kategoriích</div>
-    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.8rem;text-align:right;min-width:300px">
+    <div style="overflow-x:auto"><table class="denik-tab" style="width:100%;border-collapse:collapse;font-size:.8rem;text-align:right;min-width:300px">
       <tr style="font-size:.7rem;color:#5b4636"><th style="text-align:left;padding:3px 4px">Kategorie</th><th style="padding:3px 4px;color:#6b4b8a">Predikce</th><th style="padding:3px 4px">Skutečnost</th><th style="padding:3px 4px">Rozdíl</th></tr>
       ${blok('Výdaje',T.vydaje,true)}${blok('Příjmy',T.prijmy,false)}
     </table></div>
@@ -8015,12 +8017,14 @@ function renderDenik(){
     })()}
   `;
 
-  el.innerHTML=`
+  //  v12.55: Deník jako kniha – obsah se skládá ze tří částí a o listování se stará denik-kniha.js (knihaRender).
+  //  Bez něj (soubor se nenačetl) se vykreslí jako dřív pod sebou.
+  const _hlava=`
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
       <div style="font-size:.74rem;color:#a8aec8">📖 Kronika predikcí a skutečnosti · ukládá se do cloudu</div>
       <div style="font-size:.86rem;font-weight:700">${CZ_M[m]} ${y} <span style="font-weight:400;font-size:.7rem;color:#a8aec8">· listuj přepínačem měsíce nahoře</span></div>
-    </div>
-    <div class="denik-book">
+    </div>`;
+  const _spread=`
       <div class="denik-spread">
         <div class="denik-page denik-page-l">
           <div class="denik-h">📜 Predikce · ${CZ_M[m]} ${y}</div>
@@ -8030,7 +8034,8 @@ function renderDenik(){
           <div class="denik-h">✒️ Skutečnost (živě)</div>
           ${rightBody}
         </div>
-      </div>
+      </div>`;
+  const _cisla=`
       ${_denikPredTabHTML(D,m,y)}
       <div class="denik-sheet">
         <div class="denik-h" style="margin-bottom:6px">${window._denikChart==='daily'?'Denní nákupy (kolik jsem utratil každý den)':'Den po dni · příjem / výdej / predikce'}</div>
@@ -8074,14 +8079,16 @@ function renderDenik(){
               do výplaty ~${toNext} dní</div>`;
           }catch(e){ return ''; }
         })()}
-      </div>
-    </div>
+      </div>`;
+  const _kronika=`
     ${_denikCestaHTML()}
     ${_denikVydajeHTML(m,y)}
     ${_zivotniMapaHTML(m,y)}
     ${_osaZivotaHTML()}
     ${typeof revDenikHTML==='function'?revDenikHTML(m,y):''}
     ${typeof revPatternsHTML==='function'?revPatternsHTML(m,y):''}`;
+  if(typeof knihaRender==='function') knihaRender(el,{mesic:_spread,cisla:_cisla,kronika:_kronika},D,m,y);
+  else el.innerHTML=_hlava+`<div class="denik-book">${_spread}${_cisla}</div>`+_kronika;
   //  S26: Osa života se kreslí na šířku kontejneru. Když byl Deník skrytý
   //  (clientWidth = 0), vzala se náhradní šířka – po zobrazení ji jednou dorovnáme.
   try{ if(typeof _osaObnovPosun==='function') _osaObnovPosun(); }catch(e){}

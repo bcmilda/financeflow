@@ -1,4 +1,4 @@
-// FinanceFlow · v12.38 · vyplatnice.js · 2026-11-06
+// FinanceFlow · v12.62 · vyplatnice.js · 2026-11-19
 // ══════════════════════════════════════════════════════════════════════
 //  VÝPLATNICE – FÁZE 1 (TODO-257, S21 · Milan)
 //  Evidence výplatních pásek měsíc po měsíci. Model ověřený na čtyřech
@@ -828,7 +828,7 @@ function _vyplSrazkyKarta(rada) {
 function _vyplBonusy() {
   const c = (typeof _workCfg === 'function') ? _workCfg() : {};
   return { ot: c.bonusOT != null ? c.bonusOT : 25, we: c.bonusWe != null ? c.bonusWe : 10,
-           hol: c.bonusHol != null ? c.bonusHol : 100, night: c.bonusNight != null ? c.bonusNight : 10 };
+           hol: c.bonusHol != null ? c.bonusHol : 100, night: c.bonusNight != null ? c.bonusNight : 10, pm: c.bonusPM != null ? c.bonusPM : 0 };
 }
 const _vyplOdvodyOpsane = z => { const o = z.odvody || {}; return o.zp != null || o.sp != null || o.dan != null; };
 
@@ -1623,7 +1623,7 @@ function _vyplOdvodyKarta(rada, vyp) {
 //    ostatní (mobilita, prémie) = Kč na odpracovanou hodinu z posledních 3 pásek × odpracované hodiny
 //  Nemocenská se neodhaduje (náhrada od 4. dne, redukovaný průměr) – appka to řekne.
 // ══════════════════════════════════════════════════════════════════════
-const VYPL_ODHAD_MODEL = ['zaklad', 'dovolena', 'prescas', 'prescasPr', 'nocni', 'vikend', 'svatek'];
+const VYPL_ODHAD_MODEL = ['zaklad', 'dovolena', 'prescas', 'prescasPr', 'nocni', 'odpoledni', 'vikend', 'svatek'];
 function vyplOdhadVypocet(zaklad, hod) {
   if (!zaklad || !zaklad.length) return null;
   const posl = zaklad[zaklad.length - 1], h = posl.hlavicka || {}, sab = vyplSablona();
@@ -1640,6 +1640,7 @@ function vyplOdhadVypocet(zaklad, hod) {
   dej('prescas', 'Přesčas – mzda', hod.otH, ts, ts * (hod.otH || 0));
   dej('prescasPr', `Příplatek přesčas ${b.ot} %`, hod.otH, ppu * b.ot / 100, ppu * b.ot / 100 * (hod.otH || 0));
   dej('nocni', `Příplatek noční ${b.night} %`, hod.nightH, ppu * b.night / 100, ppu * b.night / 100 * (hod.nightH || 0));
+  if (b.pm) dej('odpoledni', `Příplatek odpolední ${b.pm} %`, hod.pmH, ppu * b.pm / 100, ppu * b.pm / 100 * (hod.pmH || 0));   // v12.62
   dej('vikend', `Příplatek So + Ne ${b.we} %`, hod.weH, ppu * b.we / 100, ppu * b.we / 100 * (hod.weH || 0));
   dej('svatek', `Příplatek svátek ${b.hol} %`, hod.holH, ppu * b.hol / 100, ppu * b.hol / 100 * (hod.holH || 0));
   //  Ostatní pravidelné položky (mobilita, prémie…) – Kč na odpracovanou hodinu z posledních 3 pásek.
@@ -1675,7 +1676,7 @@ function vyplOdhadMesice(y, m) {
   const hm = _workHodiny(_workCfg(), y, m);
   if (!hm.planH && !hm.vacH && !hm.otNetH) return null;
   const o = vyplOdhadVypocet(zaklad, { planH: hm.planH, otH: hm.otNetH, vacH: hm.vacH, parH: hm.parH || 0, nemocH: hm.nemocH || 0,
-    nightH: hm.nightH, weH: hm.weH, holH: hm.holH });
+    nightH: hm.nightH, pmH: hm.pmH || 0, weH: hm.weH, holH: hm.holH });
   if (!o) return null;
   const skut = vyplZaznamy().find(z => z.m === k);
   if (skut) o.skutecnost = vyplDopocet(skut);

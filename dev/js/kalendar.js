@@ -1,4 +1,4 @@
-// FinanceFlow · v12.50 · kalendar.js · 2026-11-14
+// FinanceFlow · v12.62 · kalendar.js · 2026-11-19
 // ══════════════════════════════════════════════════════
 //  KALENDÁŘ – FinanceFlow
 //  Režimy (window._calMode): 'finance' (transakce) | 'work' (pracovní kalendář).
@@ -455,6 +455,7 @@ function _workCfg() {
     bonusWe: (w.bonusWe != null ? w.bonusWe : 10),            // příplatek víkend %
     bonusHol: (w.bonusHol != null ? w.bonusHol : 100),        // příplatek svátek %
     bonusNight: (w.bonusNight != null ? w.bonusNight : 10),   // příplatek noční %
+    bonusPM: (w.bonusPM != null ? w.bonusPM : 0),             // v12.62 (Milan): příplatek za odpolední směnu % (zákon ho nenařizuje → výchozí 0)
   };
 }
 //  S25: čistá výplata pro měsíc – zadaná pro ten měsíc, jinak poslední zadaná dřív, jinak výchozí.
@@ -492,7 +493,7 @@ function _workHodiny(cfg, y, m) {
   const hol = _czHolidays(y), dnu = new Date(y, m + 1, 0).getDate();
   //  S26 (v11.78): + planH (plánované směny bez přesčasu, čistě), otNetH (přesčas bez přestávek), parH, nemocH –
   //  pro odhad výplaty z pásky (fond = plánované směny + nepřítomnost v plánu, sedí na výplatnici).
-  const r = { grossH: 0, payH: 0, otH: 0, weH: 0, holH: 0, nightH: 0, smen: 0, prescasDni: 0, vacH: 0, nemoc: 0,
+  const r = { grossH: 0, payH: 0, otH: 0, weH: 0, holH: 0, nightH: 0, pmH: 0, smen: 0, prescasDni: 0, vacH: 0, nemoc: 0,
               planH: 0, otNetH: 0, parH: 0, nemocH: 0, paragraf: 0 };
   for (let d = 1; d <= dnu; d++) {
     const wd = _workDay(y, m, d); if (!wd) continue;
@@ -510,12 +511,13 @@ function _workHodiny(cfg, y, m) {
     if (hol.has(`${m + 1}-${d}`)) r.holH += p;
     else if (dow === 0 || dow === 6) r.weH += p;                        // svátek má přednost, nepočítat 2×
     if (wd.shift === 'nocni') r.nightH += p;
+    if (wd.shift === 'odpoledni') r.pmH += p;                         // v12.62: odpolední příplatek
   }
   //  S26 (v11.79, Milan: „proč máme u přesčasu 12 h?“): přesčas BEZ neplacené přestávky, stejně jako Odpracováno
   //  (směna 14+1 = 154 + 11 = 165 h) a jako na výplatnici (přesčas po 11 h). Hrubé hodiny zůstávají v otGrossH.
   r.otGrossH = r.otH; r.otH = r.otNetH;
   //  Vážené hodiny: příplatková hodina váží (1 + %). Dovolená se platí průměrným výdělkem → váží 1.
-  r.weightedH = r.payH + r.vacH + r.weH * cfg.bonusWe / 100 + r.holH * cfg.bonusHol / 100 + r.nightH * cfg.bonusNight / 100 + Math.min(r.otH, r.payH) * cfg.bonusOT / 100;
+  r.weightedH = r.payH + r.vacH + r.weH * cfg.bonusWe / 100 + r.holH * cfg.bonusHol / 100 + r.nightH * cfg.bonusNight / 100 + r.pmH * (cfg.bonusPM || 0) / 100 + Math.min(r.otH, r.payH) * cfg.bonusOT / 100;
   return r;
 }
 //  S26 (v11.75, Milan: „můžeme přidat odhad výplaty pro daný měsíc?“): základní sazba z posledních
@@ -631,7 +633,7 @@ function _renderKalWork(D, m, y) {
              statistice měsíce. Ukazuje se rovnou pod polem a přepočítává se při psaní. -->
         <div id="workSazbaNahled" style="font-size:.72rem;color:#a8aec8;margin:-6px 0 12px;line-height:1.55"></div>
         <div style="font-size:.72rem;color:var(--text3);margin-bottom:6px">Příplatky (% navíc k základní sazbě)</div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:8px;margin-bottom:12px">
           <div><div style="font-size:.66rem;color:#a8aec8;margin-bottom:3px">⏱ Přesčas</div>
             <input type="text" inputmode="decimal" id="workBonusOT" value="${cfg.bonusOT}" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px;color:var(--text);text-align:center"></div>
           <div><div style="font-size:.66rem;color:#a8aec8;margin-bottom:3px">🌤 Víkend</div>
@@ -640,6 +642,8 @@ function _renderKalWork(D, m, y) {
             <input type="text" inputmode="decimal" id="workBonusHol" value="${cfg.bonusHol}" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px;color:var(--text);text-align:center"></div>
           <div><div style="font-size:.66rem;color:#a8aec8;margin-bottom:3px">🌙 Noční</div>
             <input type="text" inputmode="decimal" id="workBonusNight" value="${cfg.bonusNight}" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px;color:var(--text);text-align:center"></div>
+          <div><div style="font-size:.66rem;color:#a8aec8;margin-bottom:3px">🌇 Odpolední</div>
+            <input type="text" inputmode="decimal" id="workBonusPM" value="${cfg.bonusPM}" style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px;color:var(--text);text-align:center"></div>
         </div>
         <button onclick="saveWorkSettings()" style="width:100%;padding:9px;border-radius:9px;border:none;background:#8b7cf6;color:#fff;font-weight:700;font-size:.84rem;cursor:pointer">Uložit nastavení</button>
       </div>
@@ -743,7 +747,7 @@ function _renderKalWork(D, m, y) {
 // ══════════════════════════════════════════════════════
 function _workWageCard(cfg, y, m, daysInMonth) {
   const hm = _workHodiny(cfg, y, m);
-  const { grossH, payH, otH, weH, holH, nightH, vacH, weightedH } = hm, shiftDays = hm.smen + hm.prescasDni;
+  const { grossH, payH, otH, weH, holH, nightH, vacH, weightedH } = hm, pmH = hm.pmH || 0, shiftDays = hm.smen + hm.prescasDni;
   const odhad = workOdhadVyplaty(cfg, y, m);
   //  S26 (v11.78): když jsou výplatnice, odhad se skládá z PÁSKY (tarif, PPÚ, příplatky) a hodin tohoto
   //  měsíce – ne ze sazby minulé výplaty, která v sobě nesla přesčasy (Milan: „33 500 mít rozhodně nebudu“).
@@ -794,6 +798,7 @@ function _workWageCard(cfg, y, m, daysInMonth) {
           ${chip('🌤','Víkend',weH,cfg.bonusWe)}
           ${chip('🎄','Svátek',holH,cfg.bonusHol)}
           ${chip('🌙','Noční',nightH,cfg.bonusNight)}
+          ${cfg.bonusPM ? chip('🌇','Odpolední',pmH,cfg.bonusPM) : ''}
         </div>
         <div style="font-size:.7rem;color:#a8aec8;margin-top:10px;line-height:1.5">Svátky (vč. Velikonoc) se detekují automaticky – sváteční hodiny se nepočítají zároveň jako víkendové. Noční = směny označené 🌙. Příplatky uprav v Nastavení úvazku podle své smlouvy.</div>
       </div>
@@ -821,7 +826,8 @@ function workSimKlik(d, m, y) {
   if (!cur) SIM.days[k] = { type: 'prescas', hours: cfg.hpd, shift: 'ranni', _sim: true };
   //  v12.50 (Milan: „mně to stačí, ale ten kdo má odpolední…“): ranní → odpolední → noční → zrušit
   //  odpolední je v koloběhu jen u toho, kdo ji v kalendáři někdy použil (ostatním by přidala klik navíc)
-  else if (cur.shift === 'ranni') SIM.days[k] = Object.assign({}, cur, { shift: workSimMaOdpoledni() ? 'odpoledni' : 'nocni' });
+  //  v12.62 (Milan: „odpolední mi tam nejde přepnout“): odpolední je v koloběhu vždy – dřív jen u toho, kdo ji už v kalendáři měl
+  else if (cur.shift === 'ranni') SIM.days[k] = Object.assign({}, cur, { shift: 'odpoledni' });
   else if (cur.shift === 'odpoledni') SIM.days[k] = Object.assign({}, cur, { shift: 'nocni' });
   else delete SIM.days[k];
   renderKalendar();
@@ -845,7 +851,7 @@ function workSimVysledek(y, m) {
   try { se = odhad(); hS = _workHodiny(cfg, y, m); } finally { window._workSimAktivni = false; }
   if (!bez || !se) return { dny: dny.length, h: hS ? hS.otNetH - hB.otNetH : 0, bezOdhadu: true };
   const h = hS.otNetH - hB.otNetH;
-  return { dny: dny.length, h, nocni: hS.nightH - hB.nightH, vikend: hS.weH - hB.weH, svatek: hS.holH - hB.holH,
+  return { dny: dny.length, h, nocni: hS.nightH - hB.nightH, odpo: (hS.pmH || 0) - (hB.pmH || 0), vikend: hS.weH - hB.weH, svatek: hS.holH - hB.holH,
            bez, se, navic: se.dobirka - bez.dobirka, hrubaNavic: se.hruba != null ? se.hruba - bez.hruba : null,
            odvodyNavic: se.odvody != null ? se.odvody - bez.odvody : null, zdroj: se.zdroj };
 }
@@ -857,9 +863,9 @@ function _workSimBar(cfg, y, m) {
   const btn = `<button onclick="workSimToggle()" style="padding:8px 12px;border-radius:9px;cursor:pointer;font-size:.78rem;font-weight:700;border:1px solid ${SIM.on ? 'rgba(225,29,72,.6)' : 'var(--border)'};background:${SIM.on ? 'rgba(225,29,72,.12)' : 'transparent'};color:${SIM.on ? '#fb7185' : 'var(--text3)'}">🧪 ${SIM.on ? 'Ukončit simulaci' : 'Simulovat přesčasy'}</button>`;
   if (!SIM.on) return `<div style="margin-bottom:10px">${btn}</div>`;
   const r = workSimVysledek(y, m);
-  let vys = `<span style="font-size:.74rem;color:#a8aec8;flex:1;min-width:180px">Klepni na volný den: ${workSimMaOdpoledni() ? `1× ranní přesčas (${cfg.hpd} h), 2× odpolední, 3× noční, 4× zrušit` : `1× denní přesčas (${cfg.hpd} h), 2× noční, 3× zrušit`}. Nic se neukládá.</span>`;
+  let vys = `<span style="font-size:.74rem;color:#a8aec8;flex:1;min-width:180px">Klepni na volný den: 1× ranní přesčas (${cfg.hpd} h), 2× odpolední, 3× noční, 4× zrušit. Nic se neukládá.</span>`;
   if (r && !r.bezOdhadu) vys = `<div style="flex:1 1 100%;padding:9px 11px;border-radius:9px;background:rgba(225,29,72,.08);border:1px solid rgba(225,29,72,.35);font-size:.76rem;color:#c9cede;line-height:1.55">
-      🧪 <b style="color:#e8eaf2">+${r.dny} ${r.dny === 1 ? 'přesčasová směna' : r.dny < 5 ? 'přesčasové směny' : 'přesčasových směn'}</b> (${fmt1(r.h)} h${r.nocni ? `, z toho noční ${fmt1(r.nocni)} h` : ''}${r.vikend ? `, o víkendu ${fmt1(r.vikend)} h` : ''}${r.svatek ? `, ve svátek ${fmt1(r.svatek)} h` : ''})
+      🧪 <b style="color:#e8eaf2">+${r.dny} ${r.dny === 1 ? 'přesčasová směna' : r.dny < 5 ? 'přesčasové směny' : 'přesčasových směn'}</b> (${fmt1(r.h)} h${r.nocni ? `, z toho noční ${fmt1(r.nocni)} h` : ''}${r.odpo ? `, odpolední ${fmt1(r.odpo)} h` : ''}${r.vikend ? `, o víkendu ${fmt1(r.vikend)} h` : ''}${r.svatek ? `, ve svátek ${fmt1(r.svatek)} h` : ''})
       → na účet <b style="color:var(--income);font-size:.9rem">+${fmt(Math.round(r.navic))} Kč</b>
       ${r.hrubaNavic != null ? `<br><span style="color:#a8aec8">hrubého +${fmt(Math.round(r.hrubaNavic))} Kč, odvody z toho ${fmt(Math.round(r.odvodyNavic))} Kč · čistého ≈ ${fmt(Math.round(r.navic / (r.h || 1)))} Kč za hodinu · výplata ≈ ${fmt(Math.round(r.se.dobirka / 100) * 100)} Kč místo ${fmt(Math.round(r.bez.dobirka / 100) * 100)} Kč</span>` : ''}
     </div>`;
@@ -985,6 +991,7 @@ function saveWorkSettings() {
     bonusWe: Math.max(0, num('workBonusWe',10)),
     bonusHol: Math.max(0, num('workBonusHol',100)),
     bonusNight: Math.max(0, num('workBonusNight',10)),
+    bonusPM: Math.max(0, num('workBonusPM',0)),   // v12.62
   });
   renderKalendar();
   if (typeof showToast === 'function') showToast('⚙️ Nastavení úvazku uloženo');

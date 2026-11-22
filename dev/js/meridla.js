@@ -1,4 +1,4 @@
-// FinanceFlow · v12.46 · meridla.js · 2026-11-13
+// FinanceFlow · v12.59 · meridla.js · 2026-11-17
 // ══════════════════════════════════════════════════════
 //  S24 (E2, Milan): ENERGIE A VODA – MĚŘIDLA A VYÚČTOVÁNÍ
 //  cesta: Majetek → 📟 Energie a voda
@@ -1223,7 +1223,7 @@ function merPlatbaObnov() {
   el.innerHTML = `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <div style="font-weight:700;font-size:.82rem;color:var(--text)">📟 Energie a voda <span style="font-weight:400;color:#a8aec8;font-size:.7rem">· nepovinné</span></div>
-      <button type="button" onclick="if(typeof showPage==='function'){closeModal&&closeModal('txModal');showPage('energie')}" style="background:none;border:none;color:#60a5fa;font-size:.72rem;cursor:pointer">Měřidla</button></div>
+      <button type="button" onclick="if(typeof showPage==='function'){closeModal&&closeModal('modalAdd');showPage('energie')}" style="background:none;border:none;color:#60a5fa;font-size:.72rem;cursor:pointer">Měřidla</button></div>
     <select class="fi" style="font-size:.82rem" onchange="merPlatbaPole('meridloId',this.value)">
       <option value="">— nepropojovat —</option>
       ${k.meridla.map(x => `<option value="${_merEsc(x.id)}"${x.id === f.meridloId ? ' selected' : ''}>${(MER_DRUHY[x.druh] || MER_DRUHY.jine).ikona} ${_merEsc(x.nazev)}</option>`).join('')}

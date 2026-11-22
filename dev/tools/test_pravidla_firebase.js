@@ -19,8 +19,10 @@ const rules = JSON.parse(text);
 const NOW = Date.UTC(2026, 10, 1, 12, 0, 0);
 const DEN = 86400000;
 const ADMIN = { uid: 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1', provider: 'google', token: { email: 'admin@financeflow.cz' } };
-const U1 = { uid: 'u1', provider: 'google', token: { email: 'Jan.Novak@gmail.com' } };
-const U2 = { uid: 'u2', provider: 'google', token: { email: 'jan.novak@gmail.com' } };   // nový účet se stejným e-mailem
+//  S29 (v12.61): Google účty mají e-mail vždy ověřený (email_verified) – pravidla to nově pro trial a konverze vyžadují
+const U1 = { uid: 'u1', provider: 'google', token: { email: 'Jan.Novak@gmail.com', email_verified: true } };
+const U2 = { uid: 'u2', provider: 'google', token: { email: 'jan.novak@gmail.com', email_verified: true } };   // nový účet se stejným e-mailem
+const NEOVER = { uid: 'neover', provider: 'password', token: { email: 'nove@seznam.cz', email_verified: false } };   // registrace e-mailem, odkaz ještě nepotvrzen
 const ATT = { uid: 'utocnik', provider: 'password', token: { email: 'zly@example.com' } };
 const PHONE = { uid: 'telefon1', provider: 'anonymous', token: {} };
 const PARTNER = { uid: 'partner1', provider: 'google', token: { email: 'p@x.cz' } };
@@ -101,15 +103,16 @@ const T = [
   ['17 útok: přepsat starý souhrn návrhů', () => W(ATT, 'community/suggestionOverrides/k2', { x: 2 }), true, false],
   ['17 appka: admin smaže hlasy štítků', () => W(ADMIN, 'community/itemTagVotes', null), false, true],
   ['17 appka: vlastní doporučovací kód', () => W(U1, 'referrals/JANCODE', { uid: 'u1', createdAt: NOW }), true, true],
-  ['17 appka: konverze u vlastního kódu', () => W(U1, 'referrals/JANCODE/conversions/k1', { points: 5, type: 'manual', confirmed: true, addedAt: '2026-11-01' }, W(U1, 'referrals/JANCODE', { uid: 'u1', createdAt: NOW }).newDatabase), true, true],
+  //  S29 (v12.61, B10): dřív povoleno – majitel si tak mohl připsat libovolné body. Nově jen admin.
+  ['17 útok (v12.61): majitel si připíše konverzi u vlastního kódu', () => W(U1, 'referrals/JANCODE/conversions/k1', { points: 5000, type: 'manual', confirmed: true, addedAt: '2026-11-01' }, W(U1, 'referrals/JANCODE', { uid: 'u1', createdAt: NOW }).newDatabase), true, false],
   ['17 appka: klik na doporučení', () => W(U1, 'referral_clicks/c2', { ref: 'OBETCODE', at: NOW }), true, true],
   ['17 appka: vlastní push odběr – přidat', () => W(U1, 'push_subs/u1_abc', { uid: 'u1', endpoint: 'https://push.example/u1' }), true, true],
   ['17 appka: vlastní push odběr – odebrat', () => W(U1, 'push_subs/u1_abc', null, W(U1, 'push_subs/u1_abc', { uid: 'u1', endpoint: 'https://push.example/u1' }).newDatabase), true, true],
   //  Kontrola záplaty (1. 11.): zápisy, které první verze záplaty rozbila
   ['17 appka: klik na cizí odkaz (clicks + referral_clicks naráz, share.js)', () => UPD(U1, '/', { 'referrals/OBETCODE/clicks': 1, 'referral_clicks/1_abcd': { refCode: 'OBETCODE', date: '2026-11-01', converted: false } }), true, true],
-  ['17 appka: konverze nového uživatele u cizího kódu', () => W(U1, 'referrals/OBETCODE/conversions/u1', { points: 5, type: 'signup', confirmed: false, addedAt: '2026-11-01' }), true, true],
-  ['17 appka: potvrzení vlastní konverze (confirmed)', () => UPD(U1, 'referrals/OBETCODE/conversions/u1', { confirmed: true, confirmedAt: '2026-11-14' },
-      W(U1, 'referrals/OBETCODE/conversions/u1', { points: 5, type: 'signup', confirmed: false, addedAt: '2026-11-01' }).newDatabase), true, true],
+  ['17 appka: konverze nového uživatele u cizího kódu (v12.61: s časem ze serveru)', () => W(U1, 'referrals/OBETCODE/conversions/u1', { points: 50, type: 'signup', confirmed: false, addedAt: '2026-11-01', addedTs: NOW }), true, true],
+  ['17 appka: potvrzení vlastní konverze (stará konverze bez addedTs)', () => UPD(U1, 'referrals/OBETCODE/conversions/u1', { confirmed: true, confirmedAt: '2026-11-14' },
+      withData('referrals/OBETCODE/conversions/u1', { points: 50, type: 'signup', confirmed: false, addedAt: '2026-11-01T10:00:00.000Z' })), true, true],
   ['17 appka: druhá cena téhož výrobku týž den (vlastní záznam)', () => UPD(U1, '/', { 'catalog/prices/mleko/20261101_u1': { price: 22.9, date: '2026-11-01', store: 'Albert', uid: 'u1' }, 'catalog/items/mleko/latestPrice': 22.9, 'catalog/items/mleko/name': 'Mléko' },
       W(U1, 'catalog/prices/mleko/20261101_u1', { price: 21.9, date: '2026-11-01', store: 'Lidl', uid: 'u1' }).newDatabase), true, true],
   ['17 appka: admin smaže všechny item tagy', () => W(ADMIN, 'community/itemTags', null), true, true],
@@ -190,6 +193,48 @@ const T = [
   ['beze změny: aggregate jen worker', () => W(U1, 'community/2026-11/aggregate', { k: 99 }), false, false],
   ['beze změny: náhrobek jen sám sobě a jednou', () => W(U1, 'deletedAccounts/u1', { at: NOW, melPredplatne: false }), true, true],
 ];
+
+// ── S29 (v12.61): bezpečnostní kontrola B6–B10 – jen v režimu „opravena“ ──
+const DLOUHE = 'x'.repeat(6000);
+const dbKonv = withData('referrals/OBETCODE/conversions/u1', { points: 50, type: 'signup', confirmed: false, addedAt: '2026-10-01T10:00:00.000Z', addedTs: NOW - 5 * DEN });
+const dbKonvStara = withData('referrals/OBETCODE/conversions/u1', { points: 50, type: 'signup', confirmed: false, addedAt: '2026-10-01T10:00:00.000Z', addedTs: NOW - 15 * DEN });
+const dbPartner = withData('users/u1/partners/partner1', true);
+const T2 = [
+  ['B10 útok: konverze za 999 bodů', () => W(U2, 'referrals/OBETCODE/conversions/u2', { points: 999, type: 'signup', confirmed: false, addedAt: '2026-11-01', addedTs: NOW }), false],
+  ['B10 útok: konverze rovnou potvrzená', () => W(U2, 'referrals/OBETCODE/conversions/u2', { points: 50, type: 'signup', confirmed: true, addedAt: '2026-11-01', addedTs: NOW }), false],
+  ['B10 útok: konverze se starým časem (obejít 14 dní)', () => W(U2, 'referrals/OBETCODE/conversions/u2', { points: 50, type: 'signup', confirmed: false, addedAt: '2026-10-01', addedTs: NOW - 20 * DEN }), false],
+  ['B10 útok: konverze z účtu s neověřeným e-mailem', () => W(NEOVER, 'referrals/OBETCODE/conversions/neover', { points: 50, type: 'code', confirmed: false, addedAt: '2026-11-01', addedTs: NOW }), false],
+  ['B10 útok: konverze typu manual od uživatele', () => W(U2, 'referrals/OBETCODE/conversions/u2', { points: 50, type: 'manual', confirmed: false, addedAt: '2026-11-01', addedTs: NOW }), false],
+  ['B10 útok: potvrdit konverzi po 5 dnech', () => UPD(U1, 'referrals/OBETCODE/conversions/u1', { confirmed: true, confirmedAt: '2026-11-01' }, dbKonv), false],
+  ['B10 appka: potvrdit konverzi po 15 dnech', () => UPD(U1, 'referrals/OBETCODE/conversions/u1', { confirmed: true, confirmedAt: '2026-11-01' }, dbKonvStara), true],
+  ['B10 útok: při potvrzení zvýšit body', () => UPD(U1, 'referrals/OBETCODE/conversions/u1', { confirmed: true, points: 5000 }, dbKonvStara), false],
+  ['B10 útok: při potvrzení posunout čas vzniku', () => UPD(U1, 'referrals/OBETCODE/conversions/u1', { confirmed: true, addedTs: NOW - 99 * DEN }, dbKonv), false],
+  ['B10 útok: majitel přepíše svůj kód i s konverzemi', () => W(U1, 'referrals/JANCODE', { uid: 'u1', createdAt: NOW, conversions: { x: { points: 5000, type: 'manual', confirmed: true } } }, W(U1, 'referrals/JANCODE', { uid: 'u1', createdAt: NOW }).newDatabase), false],
+  ['B10 appka: admin ručně připíše body (adminCreditReferralSelf)', () => W(ADMIN, 'referrals/OBETCODE/conversions/manual_1', { points: 100, type: 'manual', confirmed: true, addedAt: '2026-11-01' }), true],
+  ['B10 útok: zapsat si uplatněné body (referralRedeemed)', () => W(U1, 'referralRedeemed/u1/x', { points: 0 }), false],
+  ['B10 útok: smazat své uplatněné body', () => W(U1, 'referralRedeemed/u1', null, withData('referralRedeemed/u1/1', { points: 500, months: 1, kdy: NOW })), false],
+  ['B10 appka: přečíst vlastní uplatněné body', () => db0.as(U1).read('referralRedeemed/u1', NOW), true],
+  ['B10 útok: přečíst cizí uplatněné body', () => db0.as(ATT).read('referralRedeemed/u1', NOW), false],
+  ['B7 útok: vypsat všechny kódy doporučení (uid)', () => db0.as(ATT).read('referrals', NOW), false],
+  ['B7 appka: přečíst jeden kód (zadání kódu, klik na odkaz)', () => db0.as(ATT).read('referrals/OBETCODE/uid', NOW), true],
+  ['B7 útok: přečíst cizí profil', () => db0.as(ATT).read('users/u1/profile', NOW), false],
+  ['B7 appka: přečíst vlastní profil', () => db0.as(U1).read('users/u1/profile', NOW), true],
+  ['B7 appka: partner čte profil', () => dbPartner.as(PARTNER).read('users/u1/profile', NOW), true],
+  ['B8 útok: přečíst cizí kód domácnosti', () => db0.as(ATT).read('users/u1/householdId', NOW), false],
+  ['B8 appka: přečíst vlastní kód domácnosti', () => db0.as(U1).read('users/u1/householdId', NOW), true],
+  ['B6 útok: trial s neověřeným e-mailem', () => UPD(NEOVER, '/', { 'users/neover/premium': { type: 'trial', trialUntil: NOW + 30 * DEN, trialUsed: true, createdAt: NOW }, 'trialsUsed/nove@seznam_cz': { uid: 'neover', at: NOW } }), false],
+  ['B6 appka: trial s ověřeným e-mailem (i mimo Google)', () => UPD({ uid: 'sez', provider: 'password', token: { email: 'pavel@seznam.cz', email_verified: true } }, '/', { 'users/sez/premium': { type: 'trial', trialUntil: NOW + 30 * DEN, trialUsed: true, createdAt: NOW }, 'trialsUsed/pavel@seznam_cz': { uid: 'sez', at: NOW } }), true],
+  ['B9 útok: zpráva podpory 6 000 znaků', () => W(U1, 'support/x1', { email: 'a@b.cz', message: DLOUHE, date: '2026-11-01' }), false],
+  ['B9 útok: podpora s vnořeným objektem', () => W(U1, 'support/x2', { email: 'a@b.cz', message: 'ahoj', date: '2026-11-01', priloha: { velka: DLOUHE } }), false],
+  ['B9 appka: kontaktní formulář (premium.js)', () => W(U1, 'support/x3', { name: 'Jan', email: 'a@b.cz', type: 'bug', message: 'Nejde tlačítko', uid: 'u1', date: '2026-11-01T10:00:00Z', version: '6.41', status: 'new' }), true],
+  ['B9 útok: affiliate s dlouhým textem', () => W(U1, 'affiliate/1', { ref: DLOUHE }), false],
+  ['B9 appka: affiliate po registraci (app.js)', () => W(U1, 'affiliate/2', { ref: 'OBETCODE', type: 'register', uid: 'u1', date: '2026-11-01', timestamp: NOW }), true],
+  ['B9 útok: referral_clicks s objektem', () => W(U1, 'referral_clicks/c9', { refCode: 'X', data: { a: 1 } }), false],
+  ['B9 útok: libovolný klíč v catalog/', () => W(ATT, 'catalog/spam', { name: 'Reklama' }), false],
+  ['B9 útok: obchod se značkou HTML v katalogu', () => W(ATT, 'catalog/items/mleko/latestStore', '<img src=x onerror=alert(1)>'), false],
+  ['B1 útok: obchod se značkou HTML u ceny', () => W(U1, 'catalog/prices/mleko/r9', { price: 20, date: '2026-11-01', store: '<script>', uid: 'u1' }), false],
+];
+if (rezim !== 'puvodni') T2.forEach(([popis, fn, ocek]) => T.push([popis, fn, null, ocek]));
 
 let ok = 0, bad = 0;
 for (const [popis, fn, ocekPuv, ocekOpr] of T) {

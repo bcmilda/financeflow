@@ -1,4 +1,4 @@
-// FinanceFlow · v12.30 · nakup.js · 2026-11-04
+// FinanceFlow · v12.61 · nakup.js · 2026-11-17
 // ══════════════════════════════════════════════════════
 //  NÁKUPNÍ SEZNAM + HLÍDAČ CEN + PLÁNY A CÍLE – FinanceFlow v6.49
 // ══════════════════════════════════════════════════════
@@ -332,7 +332,7 @@ function nakupBuildRow(item) {
         const _st  = nakupPriceState(catItem);
         const _kdy = _age === null ? '' : _age === 0 ? 'dnes' : _age === 1 ? 'včera' : `před ${_age} dny`;
         const _col = _st === 'fresh' ? '#a8aec8' : _st === 'stale' ? 'var(--debt)' : 'var(--text3)';
-        return `<div style="font-size:.66rem;color:${_col}">naposledy viděno${catItem.latestStore?' v '+catItem.latestStore:''}${catItem.latestDate?' · '+fmtD(catItem.latestDate):''}${_kdy?' ('+_kdy+')':''}</div>`;
+        return `<div style="font-size:.66rem;color:${_col}">naposledy viděno${catItem.latestStore?' v '+escHtml(String(catItem.latestStore).slice(0,60)):''}${catItem.latestDate?' · '+fmtD(catItem.latestDate):''}${_kdy?' ('+_kdy+')':''}</div>`;
       })() : ''}`;
   } else if (item.catalogKey) {
     priceHtml = `<div style="font-size:.7rem;color:var(--text3);margin-top:2px">⏳ Čekám na cenu z komunity…</div>`;
@@ -1102,7 +1102,7 @@ async function openNakupPriceHistory(itemId) {
         <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
           <div>
             <div style="font-size:.82rem;font-weight:600">${fmtBP(p.price)}</div>
-            ${p.store ? `<div style="font-size:.7rem;color:var(--text3)">${p.store}</div>` : ''}
+            ${p.store ? `<div style="font-size:.7rem;color:var(--text3)">${escHtml(String(p.store).slice(0, 60))}</div>` : ''}
           </div>
           <div style="font-size:.74rem;color:var(--text3)">${fmtD(p.date)}</div>
         </div>`).join('')}

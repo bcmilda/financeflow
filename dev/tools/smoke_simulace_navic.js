@@ -27,8 +27,9 @@ c.workSimToggle();
 t('zapnutí simulace',c.window._workSim.on===true);
 c.workSimKlik(2,10,2026);
 t('na směnu se simulovat nedá (jen volný den)',!Object.keys(c.window._workSim.days).length&&/volný den/.test(c.toast));
-c.workSimKlik(4,10,2026); c.workSimKlik(5,10,2026); c.workSimKlik(5,10,2026);
-t('1× denní přesčas, 2× noční',c.window._workSim.days['2026-11-04'].shift==='ranni'&&c.window._workSim.days['2026-11-05'].shift==='nocni');
+//  v12.62: koloběh je vždy ranní → odpolední → noční → zrušit
+c.workSimKlik(4,10,2026); c.workSimKlik(5,10,2026); c.workSimKlik(5,10,2026); c.workSimKlik(5,10,2026);
+t('1× ranní přesčas, 3× noční (přes odpolední)',c.window._workSim.days['2026-11-04'].shift==='ranni'&&c.window._workSim.days['2026-11-05'].shift==='nocni');
 const r=c.workSimVysledek(2026,10);
 t('2 simulované přesčasy = 22 h (bez přestávek), z toho 11 h noční',r&&r.dny===2&&r.h===22&&r.nocni===11,r);
 t('na účet víc o 3–4 tisíce (hrubého ~4,9 tis., odvody ~26,6 %)',r.navic>3000&&r.navic<4200&&Math.abs(r.odvodyNavic/r.hrubaNavic-0.266)<0.02,{navic:r.navic,hr:r.hrubaNavic,od:r.odvodyNavic});

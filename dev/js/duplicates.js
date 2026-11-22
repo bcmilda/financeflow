@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.50 · duplicates.js · 2026-11-14
+//  FinanceFlow · v12.62 · duplicates.js · 2026-11-19
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -460,7 +460,7 @@ function buildDupActions(t, dupMap, ro) {
   if (!dups?.length || ro) return '';
 
   const best = dups[0];
-  return `
+  return `${typeof dupProtejsekHTML === 'function' ? dupProtejsekHTML(t, dups) : ''}
     <div class="dup-actions" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
       ${/* v12.03 (FIX-488, Milan: „klikl jsem na Smazat duplikát u ruční transakce, upozornění si myslí, že patří k účtence“):
             tlačítka v ŘÁDKU se týkají TOHOTO řádku – „Smazat duplikát“ smaže tenhle, „Zachovat tento“ nechá tenhle
@@ -479,6 +479,28 @@ function buildDupActions(t, dupMap, ro) {
       </button>
     </div>`;
 }
+
+//  v12.62 (Milan: „vidím možný duplikát, ale nevidím s čím se duplikuje – chybí druhá transakce?“):
+//  přímo v řádku je vidět DRUHÁ transakce páru (název · datum · částka). Když je to část rozdělené
+//  platby, řekne to – v seznamu se ukazuje uvnitř své rozdělené platby.
+function dupProtejsek(t, dups) {
+  const D = typeof getData === 'function' ? getData() : {};
+  const vse = D.transactions || [];
+  return (dups || []).map(d => {
+    const o = vse.find(x => x.id == d.otherId); if (!o) return null;
+    const rodic = o.splitId && !o.splitParent ? vse.find(x => x.splitParent && x.splitId === o.splitId) : null;
+    return { id: o.id, nazev: o.name || '–', datum: o.date, castka: Math.abs(o.amount || o.amt || 0), rodic: rodic ? (rodic.name || 'rozdělená platba') : '' };
+  }).filter(Boolean);
+}
+function dupProtejsekHTML(t, dups) {
+  const p = dupProtejsek(t, dups); if (!p.length) return '';
+  const e = typeof escHtml === 'function' ? escHtml : (x => String(x));
+  const dat = d => { const x = new Date(String(d) + 'T12:00:00'); return isNaN(x) ? String(d || '') : `${x.getDate()}. ${x.getMonth() + 1}.`; };
+  const kc = n => (typeof fmtP === 'function' ? fmtP(n) : String(n)) + ' Kč';
+  return p.slice(0, 2).map(x => `<div class="dup-protejsek" style="font-size:.72rem;color:var(--text2);margin-top:4px;cursor:pointer" onclick="event.stopPropagation();openDupDetail('${t.id}')">↔ shoda s: <b style="color:var(--text)">${e(x.nazev)}</b> · ${dat(x.datum)} · ${kc(x.castka)}${x.rodic ? ` <span style="color:var(--text3)">(část platby „${e(x.rodic)}“)</span>` : ''}</div>`).join('')
+    + (p.length > 2 ? `<div style="font-size:.68rem;color:var(--text3)">+ další ${p.length - 2} – klepni na štítek</div>` : '');
+}
+window.dupProtejsek = dupProtejsek;
 
 // ══════════════════════════════════════════════════════
 //  DETAIL MODAL – všechny podezřelé páry pro danou tx

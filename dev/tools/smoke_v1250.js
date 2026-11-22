@@ -27,7 +27,7 @@ const ka = R('kalendar.js', '../js/kalendar.js');
 const K = { S: { workCal: { days: {} } }, window: { _workSim: { on: true, days: {} } }, _workCfg: () => ({ hpd: 11 }), renderKalendar() {}, showToast() {}, Object }; K.window.S = K.S; vm.createContext(K);
 vm.runInContext('const _ck=(y,m,d)=>y+"-"+(m+1)+"-"+d;' + grab(ka, 'workSimMaOdpoledni') + grab(ka, 'workSimKlik'), K);
 const klik = () => { K.workSimKlik(5, 10, 2026); const d = K.window._workSim.days['2026-11-5']; return d ? d.shift : null; };
-t('bez odpoledních směn: ranní → noční → zrušit', [klik(), klik(), klik()].join() === 'ranni,nocni,');
+t('bez odpoledních směn: ranní → noční → zrušit (v12.50) nebo vždy s odpolední (od v12.62)', [klik(), klik(), klik()].join() === 'ranni,nocni,' || (K.window._workSim.days = {}, [klik(), klik(), klik(), klik()].join() === 'ranni,odpoledni,nocni,'));
 K.S.workCal.days['2026-10-01'] = { type: 'smena', shift: 'odpoledni' };
 t('kdo má v kalendáři odpolední: ranní → odpolední → noční → zrušit', [klik(), klik(), klik(), klik()].join() === 'ranni,odpoledni,nocni,');
 
