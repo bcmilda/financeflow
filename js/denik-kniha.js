@@ -1,4 +1,4 @@
-// FinanceFlow · v12.65 · denik-kniha.js · 2026-11-22
+// FinanceFlow · v12.67 · denik-kniha.js · 2026-11-22
 // ══════════════════════════════════════════════════════════════════════
 //  📖 DENÍK JAKO KNIHA (S29, Milan: „alternativa pro lidi, kterým se líbí zápisníky, papír a tužka“)
 //  cesta: Analýzy → 📖 Deník
@@ -203,11 +203,11 @@ function knihaStyl() {
 .kn-zal[aria-current="page"]{width:38px;opacity:1;font-weight:800;box-shadow:3px 3px 6px rgba(0,0,0,.45)}
 .kn-zal.obsah{background:#d9c08a;color:#2b2116}
 .kn-zavrena{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px 0 26px}
-.kn-desky{position:relative;width:min(300px,84vw);aspect-ratio:3/4;border-radius:6px 16px 16px 6px;background:var(--kp-obal);box-shadow:0 20px 44px rgba(0,0,0,.55),inset 14px 0 12px -6px rgba(0,0,0,.45),inset -4px 0 8px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:none;font-family:Georgia,'Times New Roman',serif;color:#d9bd78;transform-origin:left center;padding:0}
+.kn-desky{position:relative;width:min(84vw,max(300px,32vw),460px);aspect-ratio:3/4;border-radius:6px 16px 16px 6px;background:var(--kp-obal);box-shadow:0 20px 44px rgba(0,0,0,.55),inset 14px 0 12px -6px rgba(0,0,0,.45),inset -4px 0 8px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:none;font-family:Georgia,'Times New Roman',serif;color:#d9bd78;transform-origin:left center;padding:0}
 .kn-desky::before{content:'';position:absolute;left:26px;right:14px;top:14px;bottom:14px;border:1.5px dashed rgba(217,189,120,.55);border-radius:9px;pointer-events:none}
-.kn-desky.mala{width:min(220px,58vw)}
+.kn-desky.mala{width:min(58vw,max(220px,24vw),340px)}
 .kn-desky.mala .t{font-size:2.6rem}
-.kn-desky .t{font-size:3.4rem;font-weight:700;line-height:1;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.kn-desky .t{font-size:clamp(3.4rem,4.6vw,5rem);font-weight:700;line-height:1;text-shadow:0 1px 0 rgba(0,0,0,.6)}
 .kn-desky .r{font-size:1.4rem}
 .kn-desky .z{position:absolute;right:-12px;top:44%;width:44px;height:58px;border-radius:9px;background:linear-gradient(180deg,#6a4126,#3a2212);box-shadow:0 4px 10px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
 .kn-pin{display:flex;flex-direction:column;align-items:center;gap:10px}

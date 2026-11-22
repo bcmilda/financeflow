@@ -1,4 +1,4 @@
-// FinanceFlow · v12.66 · ui.js · 2026-11-22
+// FinanceFlow · v12.67 · ui.js · 2026-11-22
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -1646,15 +1646,28 @@ function renderTxPage(){
   const kCat=_keep('txCatFilter'), kSub=_keep('txSubFilter'), kProj=_keep('txProjectFilter'),
         kWal=_keep('txWalletFilter'), kPay=_keep('txPayTypeFilter');
 
+  //  v12.67 (Milan: „ve filtru nemůžu najít kategorii ‚?‘ · podkategorie se dá rozkliknout jen po výběru kategorie –
+  //  ve filtru má být dostupné všechno, co je v datech transakcí“): nabídka = definované kategorie + kategorie, které
+  //  transakce mají, ale v seznamu chybí (smazané → „❔ …“) + transakce bez kategorie. Podkategorie i bez kategorie.
+  const _e1 = v => (typeof escHtml === 'function' ? escHtml(String(v)) : String(v));
+  const _txAll = D.transactions || [];
+  const _catIds = new Set((D.categories||[]).map(c=>c.id));
+  const _cizi = [...new Set(_txAll.map(t=>t.catId||t.category).filter(id=>id && !_catIds.has(id)))];
+  const _bezKat = _txAll.some(t=>!(t.catId||t.category));
   const buildSubs = (catId)=>{
-    const cat=(D.categories||[]).find(c=>c.id===catId);
-    return '<option value="">📁 Podkategorie: Vše</option>' +
-      (cat?.subs||[]).map(s2=>`<option value="${s2}">${s2}</option>`).join('');
+    const sub = new Map();
+    const pridej = (n, kat) => { if(!n) return; const k = String(n); if(!sub.has(k)) sub.set(k, kat); };
+    (D.categories||[]).forEach(c => { if(!catId || c.id===catId) (c.subs||[]).forEach(x=>pridej(x, c.name)); });
+    _txAll.forEach(t => { const id = t.catId||t.category||''; if(!catId || id===catId || (catId==='__bez' && !id)) pridej(t.subcat, ''); });
+    const seznam = [...sub.keys()].sort((a,b)=>a.localeCompare(b,'cs'));
+    return '<option value="">📁 Podkategorie: Vše</option>' + seznam.map(s2=>`<option value="${_e1(s2)}">${_e1(s2)}</option>`).join('');
   };
   const catSel = document.getElementById('txCatFilter');
   if(catSel) {
     catSel.innerHTML = '<option value="">📂 Kategorie: Vše</option>' +
-      (D.categories||[]).map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+      (D.categories||[]).map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('')
+      + _cizi.map(id=>`<option value="${_e1(id)}">❔ ? (smazaná kategorie)${_cizi.length>1?' · '+_e1(id):''}</option>`).join('')
+      + (_bezKat ? '<option value="__bez">❔ ? (bez kategorie)</option>' : '');
     _restore(catSel,kCat);
     catSel.onchange = () => {
       const subSel = document.getElementById('txSubFilter');
@@ -1818,7 +1831,7 @@ function renderTx(){
   if(_txTypeFilter === 'income') txs = txs.filter(t => t.type==='income');
   else if(_txTypeFilter === 'expense') txs = txs.filter(t => t.type==='expense');
   else if(_txTypeFilter === 'transfer') txs = txs.filter(t => t.catId==='transfer'||t.category==='transfer');
-  if(catFilter) txs = txs.filter(t => (t.catId||t.category)===catFilter);
+  if(catFilter) txs = txs.filter(t => catFilter==='__bez' ? !(t.catId||t.category) : (t.catId||t.category)===catFilter);   // v12.67: i „bez kategorie“
   if(subFilter) txs = txs.filter(t => t.subcat===subFilter);
   if(projectFilter) txs = txs.filter(t => t.projectId===projectFilter);
   if(walletFilter) txs = txs.filter(t => t.wallet===walletFilter);

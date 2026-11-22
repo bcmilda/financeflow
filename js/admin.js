@@ -1,4 +1,4 @@
-// FinanceFlow · v12.66 · admin.js · 2026-11-22
+// FinanceFlow · v12.67 · admin.js · 2026-11-22
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,14 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.67', datum: '2026-11-22', zmeny: [
+    '✅ Transakce → 🔍 Filtr: v Kategoriích je i „❔ ? (bez kategorie)“ a „❔ ? (smazaná kategorie)“ – nabídka obsahuje vše, co je v datech transakcí',
+    '✅ Transakce → 🔍 Filtr: Podkategorie jde vybrat i bez kategorie (všechny z kategorií i z transakcí)',
+    '✅ Finanční radar → Do výplaty: všech 5 karet je stejně velkých',
+    '✅ Finanční radar → Měsíc → Den po dni: graf o polovinu vyšší',
+    '✅ Deník: desky knihy jsou na počítači větší',
+    '✅ Kalendář → Výplatnice → Historie: klepnutí na měsíc ukáže nahoře tabulku (fond, odpracováno, hrubá, odvody, čistá, na účet) a pod ní rozpis „kód text …… částka“; formulář úprav je také kompaktní',
+  ] },
   { verze: 'v12.66', datum: '2026-11-22', zmeny: [
     '✅ Transakce → ⚠️ Podezřelé: „Smazat duplikát“ u účtenky naskenované dvakrát smaže vždy tu přebytečnou kopii – i když klepneš u té, kterou si aplikace nechává (dřív 🔒 slepá ulička)',
     '✅ Hlášky u duplikátů a mazání jasně: 🗑 SMAŽE SE … / ✅ ZŮSTANE … / Výsledek: jedna transakce a jedna účtenka',

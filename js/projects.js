@@ -1,4 +1,4 @@
-// FinanceFlow · v12.65 · projects.js · 2026-11-22
+// FinanceFlow · v12.67 · projects.js · 2026-11-22
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -2755,7 +2755,7 @@ function drawRadarDaily(canvas, hoverDay){
   const d0=canvas._radarData; if(!d0) return;
   const {daysInMonth:days, todayDay, cumolEnd, cumExp, dailyExp, incomeTarget, incomeIsReal, predEnd, incomeDay, idealPace, isCurrent, hlavniTarget}=d0;
   //  v12.63 (Milan: „rozmazaný text u zelené čáry“): plátno v plném rozlišení displeje, kreslí se v CSS px
-  const W=Math.max(canvas.parentElement?.clientWidth||0, 320), H=250, dpr=Math.max(1, Math.min(3, window.devicePixelRatio||1));
+  const W=Math.max(canvas.parentElement?.clientWidth||0, 320), H=375, dpr=Math.max(1, Math.min(3, window.devicePixelRatio||1));
   canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr); canvas.style.width=W+'px'; canvas.style.height=H+'px'; canvas._W=W;
   const ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
   const pad=54,right=20,top=18,bottom=42; // místo dole na osu dní + popisek
@@ -3644,7 +3644,7 @@ function renderRadarPayday(el, D){
         <div style="margin-left:auto;font-family:Syne,sans-serif;font-size:1.1rem;font-weight:800;color:${stColor};white-space:nowrap">${P.closed?'✅ uzavřen':status==='safe'?'🟢 V pohodě':status==='warn'?'🟡 Pozor':'🔴 Riziko!'}</div>
       </div>
       <!-- v12.63 (Milan): nahoře Příjem · Utraceno v cyklu · Projekce, pod nimi Volné do výplaty · Denní limit -->
-      <div class="radar-stat-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px">
+      <div class="radar-stat-grid radar-pay-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
         <div class="stat-card income">
           <div class="stat-label">Příjem v cyklu</div>
           <div class="stat-value up">${fmtB(Math.round(cycInc))}</div>
@@ -3660,8 +3660,7 @@ function renderRadarPayday(el, D){
           <div class="stat-value" style="color:${P.closed?(free>=0?'var(--income)':'var(--expense)'):projColor}">${fmtB(P.closed?free:projEnd)}</div>
           <div class="stat-sub" style="font-size:.66rem">${P.closed?'🏁 Cyklus skončil s tímto zůstatkem':P.dayInCycle>=3&&incomeBase>0?`tempem ${fmtB(Math.round(flexPace))}/den zbude`:'málo dat – zatím po známých platbách'}</div>
         </div>
-      </div>
-      <div class="radar-stat-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px">
+        <!-- v12.67 (Milan: „uprav karty, ať mají stejnou velikost“): všech 5 karet v JEDNÉ mřížce = stejná šířka -->
         ${P.closed?'':`<div class="stat-card ${free>=0?'balance':'expense'}">
           <div class="stat-label">Volné do výplaty</div>
           <div class="stat-value ${free>=0?'up':'down'}">${fmtB(free)}</div>

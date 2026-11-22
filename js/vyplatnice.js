@@ -1,4 +1,4 @@
-// FinanceFlow · v12.62 · vyplatnice.js · 2026-11-19
+// FinanceFlow · v12.67 · vyplatnice.js · 2026-11-22
 // ══════════════════════════════════════════════════════════════════════
 //  VÝPLATNICE – FÁZE 1 (TODO-257, S21 · Milan)
 //  Evidence výplatních pásek měsíc po měsíci. Model ověřený na čtyřech
@@ -315,12 +315,13 @@ function _renderKalVyplatnice(D, m, y) {
       const v = vyplDopocet(z);
       const pevne = vyplPodilPevne(z);
       const [ry, rm] = (z.m || '').split('-');
-      html += `<div onclick="vyplOtevritForm('${z.m}')" style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer">
+      const otevreny = window._vyplHistOtev === z.m;   // v12.67: klik rozbalí kompaktní přehled, ✎ až v něm
+      html += `<div onclick="vyplHistDetail('${z.m}')" role="button" aria-expanded="${otevreny}" style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer">
         <div style="min-width:78px;font-size:.8rem;color:${VYPL_HODNOTA}">${CZ_M[(+rm || 1) - 1]} ${ry}</div>
         <div style="flex:1;min-width:0;font-size:.72rem;color:${VYPL_POPISEK}">
           hrubá ${fmt(v.hruba)} · pevná ${pevne != null ? pevne + ' %' : '—'} · odvody ${_vyplPctS(v.odvody, v.hruba)} %</div>
         <div style="font-size:.84rem;font-weight:700;color:var(--income)">${fmt(v.dobirka)} Kč</div>
-      </div>`;
+      </div>${otevreny ? vyplDetailHTML(z) : ''}`;
     });
     html += `</div></div>`;
   }
@@ -1686,6 +1687,47 @@ function vyplOdhadMesice(y, m) {
 window.vyplOdhadMesice = vyplOdhadMesice;
 
 // ── Formulář ──────────────────────────────────────────────────────────
+//  v12.67 (Milan: „po rozkliknutí měsíce v Historii jsem neviděl čistou částku a stránka zabírá moc místa –
+//  hlavní data dej nahoru do tabulky a rozpad částky jako ‚kód + text …… částka‘“)
+function _vyplE(x) { return typeof escHtml === 'function' ? escHtml(String(x)) : String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]); }
+function vyplHistDetail(m) { window._vyplHistOtev = window._vyplHistOtev === m ? null : m; if (typeof renderKalendar === 'function') renderKalendar(); }
+function vyplDetailHTML(z) {
+  const v = vyplDopocet(z), sab = vyplSablona(), h = z.hlavicka || {};
+  const kc = n => `${fmt(Math.round((+n || 0) * 100) / 100)} Kč`;
+  const bunka = (l, x, barva) => `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 8px">
+    <div style="font-size:.64rem;color:${VYPL_POPISEK};text-transform:uppercase;letter-spacing:.04em">${l}</div>
+    <div style="font-size:.9rem;font-weight:700;color:${barva || VYPL_HODNOTA}">${x}</div></div>`;
+  const radky = (nadpis, skupina, pol0, extra) => {
+    const znam = new Set((pol0 || []).map(it => it.key));   // položky z pásky, které šablona nezná, nezmizí
+    const pol = (pol0 || []).concat(Object.keys(z[skupina] || {}).filter(k => !znam.has(k)).map(k => ({ key: k, kod: '', label: k })));
+    const r = pol.map(it => {
+      let x = (z[skupina] || {})[it.key];
+      if (skupina === 'odvody' && x == null && extra && extra[it.key] != null) x = extra[it.key];
+      if (x == null || x === '' || (+x === 0 && it.povaha === 'prilezitostna')) return '';
+      return `<div style="display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px dotted var(--border);font-size:.78rem">
+        <span style="font-family:monospace;color:${VYPL_HODNOTA};min-width:38px">${_vyplE(it.kod || '')}</span>
+        <span style="flex:1;min-width:0;color:${VYPL_POPISEK}">${_vyplE(it.label || it.key)}${it.povaha === 'pruchozi' ? ' (průchozí)' : ''}</span>
+        <span style="font-weight:600;color:${VYPL_HODNOTA};white-space:nowrap">${kc(x)}</span></div>`;
+    }).join('');
+    return r ? `<div style="font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:${VYPL_POPISEK};margin:10px 0 3px">${nadpis}</div>${r}` : '';
+  };
+  return `<div class="vypl-detail" style="padding:10px 0 12px;border-bottom:1px solid var(--border)">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px">
+      ${bunka('Fond hodin', h.fond != null ? fmt(h.fond) + ' h' : '—')}${bunka('Odpracováno', h.odprac != null ? fmt(h.odprac) + ' h' : '—')}
+      ${bunka('Průměr PPÚ', h.ppu != null ? fmt(h.ppu) + ' Kč/h' : '—')}${bunka('Tarif', h.tarif != null ? kc(h.tarif) : '—')}
+      ${bunka('Hrubá', kc(v.hruba))}${bunka('Odvody', kc(v.odvody), 'var(--expense)')}
+      ${bunka('Čistá', kc(v.cisty))}${bunka('Na účet', kc(v.dobirka), 'var(--income)')}
+    </div>
+    ${radky('Příjmy', 'prijmy', sab.prijmy)}
+    ${radky('Odvody a slevy', 'odvody', sab.odvody, { zp: v.zp, sp: v.sp, dan: v.dan })}
+    ${radky('Srážky', 'srazky', sab.srazky)}
+    ${radky('Nezdaněné připočty', 'pripocty', sab.pripocty)}
+    <div style="display:flex;gap:7px;margin-top:10px">
+      <button class="btn btn-ghost btn-sm" onclick="vyplOtevritForm('${z.m}')">✎ Upravit</button>
+      <button class="btn btn-ghost btn-sm" onclick="vyplHistDetail('${z.m}')">Zavřít</button>
+    </div></div>`;
+}
+window.vyplHistDetail = vyplHistDetail; window.vyplDetailHTML = vyplDetailHTML;
 function vyplOtevritForm(mKlic) {
   const box = document.getElementById('vyplFormBox'); if (!box) return;
   const sab = vyplSablona();
@@ -1695,12 +1737,12 @@ function vyplOtevritForm(mKlic) {
     const val = (z[skupina] || {})[it.key];
     const znacka = it.povaha === 'pruchozi' ? ' <span style="color:#a8aec8;font-size:.66rem">(průchozí)</span>'
                  : it.povaha === 'prilezitostna' ? ' <span style="color:#a8aec8;font-size:.66rem">(nepovinné)</span>' : '';
-    return `<div style="margin-bottom:8px">
-      <div style="font-size:.7rem;color:${VYPL_POPISEK};margin-bottom:3px;line-height:1.35">
-        <span style="font-family:monospace">${it.kod}</span> ${it.label}${znacka}</div>
+    //  v12.67 (Milan: „řádky jsou zbytečně dlouhé“): kód + text vlevo, pole na částku vpravo – jeden řádek
+    return `<label style="display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dotted var(--border)">
+      <span style="flex:1;min-width:0;font-size:.76rem;color:${VYPL_POPISEK};line-height:1.3"><span style="font-family:monospace;color:${VYPL_HODNOTA}">${it.kod}</span> ${it.label}${znacka}</span>
       <input type="text" inputmode="decimal" data-vypl="${skupina}.${it.key}" value="${val != null ? val : ''}"
-        placeholder="${it.povaha === 'prilezitostna' ? 'nechat prázdné' : '0'}"
-        style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px;color:var(--text);font-size:.85rem"></div>`;
+        placeholder="${it.povaha === 'prilezitostna' ? '—' : '0'}" aria-label="${it.kod} ${it.label}"
+        style="width:110px;flex:none;text-align:right;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;color:var(--text);font-size:.85rem"></label>`;
   };
   const sekce = (nadpis, skupina, polozky) => `
     <div style="margin-bottom:14px">
@@ -1721,7 +1763,7 @@ function vyplOtevritForm(mKlic) {
         znamená „neproběhlo“, ne nulu</strong> — appka pak nebude hlásit propad příjmu tam, kde jsi jen
         nečerpal dovolenou.
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;align-items:end">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;align-items:end">
         ${hp('fond', 'Fond hodin', h.fond)}
         ${hp('odprac', 'Odpracováno', h.odprac)}
         ${hp('ppu', 'Průměr PPÚ (Kč/h)', h.ppu)}
