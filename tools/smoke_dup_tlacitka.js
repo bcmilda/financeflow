@@ -27,5 +27,5 @@ c2.setDupFilter(false);
 t('vypnutí zhasne obě tlačítka',c2.el['filt-dup'].classList._a===false&&c2.el['dupFilterBtn'].classList._a===false);
 t('bez podezřelých párů se filtr sám vypne (žádný prázdný seznam)',/if\(!Object\.keys\(_dupMap\|\|\{\}\)\.length && typeof setDupFilter === 'function'\) setDupFilter\(false\);/.test(ui));
 t('✕ Vymazat vypne i Podezřelé',/function clearTxFilters\(\) \{[\s\S]{0,700}setDupFilter\(false\)/.test(ad));
-t('hláška u chráněné transakce říká, že se nic nesmaže a co udělá OK',/proto se teď nic nesmaže/.test(src)&&/OK = otevřít účtenku v Historii \(nic se nesmaže\)/.test(src));
+t('hláška u chráněné transakce říká, že se nic nesmaže a co udělá OK',(/proto se teď nic nesmaže/.test(src)&&/OK = otevřít účtenku v Historii \(nic se nesmaže\)/.test(src)) || (/Tuhle transakci aplikace nesmaže/.test(src)&&/OK = otevřít ji v Historii/.test(src)&&/Zrušit = nic nedělat/.test(src)));   // v12.66: jasnější text
 console.log(`\n${ok} ✅  ${bad} ❌`); process.exit(bad?1:0);

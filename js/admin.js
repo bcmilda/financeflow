@@ -1,4 +1,4 @@
-// FinanceFlow · v12.65 · admin.js · 2026-11-22
+// FinanceFlow · v12.66 · admin.js · 2026-11-22
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.66', datum: '2026-11-22', zmeny: [
+    '✅ Transakce → ⚠️ Podezřelé: „Smazat duplikát“ u účtenky naskenované dvakrát smaže vždy tu přebytečnou kopii – i když klepneš u té, kterou si aplikace nechává (dřív 🔒 slepá ulička)',
+    '✅ Hlášky u duplikátů a mazání jasně: 🗑 SMAŽE SE … / ✅ ZŮSTANE … / Výsledek: jedna transakce a jedna účtenka',
+    '✅ Transakce (mobil): potažením doleva → ✎ Upravit jde u každé upravitelné transakce, i u účtenky rozdělené do kategorií (✂️) a u obyčejné platby',
+  ] },
   { verze: 'v12.65', datum: '2026-11-22', zmeny: [
     '✅ Účtenky: položka se slevou bez řádkové částky (např. 2 ks × 5 Kč, sleva 10 Kč) se počítala bez slevy – položka, kategorie i součet byly o slevu vyšší a hlásil se rozdíl s účtenkou. Teď zaplaceno = cena × počet − sleva (i u už uložených účtenek)',
     '✅ Stejný výpočet i v Tématech, Vozidlech (tankování), Měsíčním reportu, Deníku a přehledu položek',

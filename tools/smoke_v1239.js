@@ -53,7 +53,7 @@ t('zámek směru po 8 px (svisle = jen scroll, vodorovně = jen karta)',/ZAMEK =
 t('touchmove není pasivní a vodorovný tah zastaví posun stránky',/\{passive:false\}/.test(sw)&&/ev\.cancelable\) ev\.preventDefault\(\)/.test(sw));
 t('posun karty po snímcích (requestAnimationFrame) s will-change, touchcancel ošetřen',/requestAnimationFrame\(kresli\)/.test(sw)&&/willChange='transform'/.test(sw)&&/'touchcancel', konec/.test(sw));
 t('otevřená karta jde tahem doprava zavřít (výchozí poloha base)',/base = \(openEl===fg\) \? OPEN : 0/.test(sw)&&/const poz = base \+ dx/.test(sw));
-t('oba řádky se swipem mají touch-action: pan-y',(row.match(/touch-action:pan-y/g)||[]).length===2);
+t('oba řádky se swipem mají touch-action: pan-y',(row.match(/touch-action:pan-y/g)||[]).length>=2);   // v12.66: swipe mají všechny upravitelné řádky
 t('jen jedna obsluha swipe (registruje se jednou)',(ui.match(/addEventListener\('touchstart'/g)||[]).length===1);
 
 console.log('── filtr ceny ──');
