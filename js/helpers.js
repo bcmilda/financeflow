@@ -1,4 +1,4 @@
-// FinanceFlow · v12.63 · helpers.js · 2026-11-20
+// FinanceFlow · v12.64 · helpers.js · 2026-11-20
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -841,6 +841,8 @@ function showPage(name,el){
   if(typeof _ffZpet!=='undefined' && !_ffZpet.zpetBezi && typeof curPage!=='undefined' && curPage && curPage!==name){
     _ffZpet.stack.push(curPage); if(_ffZpet.stack.length>30) _ffZpet.stack.shift();
   }
+  //  v12.64: odchod z Deníku zavře (a zamkne) knihu – při dalším vstupu jsou vidět desky
+  if(name!=='denik' && typeof knihaPriOdchodu==='function') knihaPriOdchodu();
   curPage=name;
   if(typeof _ffRozprac!=='undefined') _ffRozprac.formular=null;   // S25 (v11.52): jiná stránka = nic rozepsaného
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));

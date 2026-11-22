@@ -56,7 +56,7 @@ t('S.kniha se ukládá na všech čtyřech místech (jinak by se tiše nesynchro
 t('zápisky jsou osobní – do výřezu pro partnera se nedostanou', !/zap\('kniha'\)|kniha:\s*mv\.kniha/.test(ap));
 t('skript je v app.html za trackerem', /js\/tracker\.js\?v=[0-9a-f]{16}"[^\n]*\n<script src="js\/denik-kniha\.js\?v=[0-9a-f]{16}"/.test(html));
 t('v náhledu cizích dat se nic nezapisuje', (kn.match(/knihaJenCteni\(\)\) return/g) || []).length >= 8);
-t('tažení prstem nelistuje nad poli, grafy a vodorovně posuvným obsahem', /tg === 'INPUT' \|\| tg === 'TEXTAREA' \|\| tg === 'SELECT' \|\| tg === 'CANVAS'/.test(kn) && /e\.scrollWidth > e\.clientWidth \+ 8/.test(kn) && /Math\.abs\(dx\) >= 70 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 2\.2/.test(kn));
+t('tažení prstem nelistuje nad poli, grafy a vodorovně posuvným obsahem', /tg === 'INPUT' \|\| tg === 'TEXTAREA' \|\| tg === 'SELECT' \|\| tg === 'CANVAS'/.test(kn) && /e\.scrollWidth > e\.clientWidth \+ 8/.test(kn) && (/Math\.abs\(dx\) >= 70 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 2\.2/.test(kn) || /Math\.abs\(dx\) > 12 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 1\.4/.test(kn)));   // v12.64: list jde za prstem
 t('mikrofon: česky, jen když ho prohlížeč umí a je zapnutý', /r\.lang = 'cs-CZ'/.test(kn) && /!knihaCfg\(\)\.mic \|\| !knihaMicUmi\(\)\) return ''/.test(kn));
 
 console.log(`\n${bad ? '❌' : '✅'} v12.55: ${ok} OK, ${bad} chyb`);

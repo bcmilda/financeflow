@@ -1,4 +1,4 @@
-// FinanceFlow · v12.63 · admin.js · 2026-11-20
+// FinanceFlow · v12.64 · admin.js · 2026-11-20
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,13 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.64', datum: '2026-11-20', zmeny: [
+    '✨ Deník: při vstupu je kniha zavřená – kožené desky, se zámkem klávesnice na PIN; desky se otočí kolem hřbetu a otevře se vnitřní strana s obsahem',
+    '✨ Deník: barevné záložky po pravém okraji stránky (Obsah, Měsíc, Týden, Čísla, Úkoly, Dluhy, Barvy, Obálky, Konec, Kronika)',
+    '✨ Deník: list se otáčí za prstem kolem hřbetu, pod ním je vidět další stránka; po puštění za třetinou se dotočí, jinak vrátí (tlačítkem 0,65 s místo 0,17 s)',
+    '✅ Deník: při přiblížení dvěma prsty jde stránkou posouvat do stran (dřív to blokovalo listování)',
+    '✅ Deník → 🎨 Vzhled knihy: křížek reaguje hned (byl schovaný pod nadpisem); 📕 Zavřít knihu v liště',
+  ] },
   { verze: 'v12.63', datum: '2026-11-20', zmeny: [
     '✨ NutriDatabáze: potravina se upřesní podle názvu z účtenky („FAZOLE CERVENE“ → Fazole červené, „KNEDLIK HOUSKOVY“ → houskový) – vybírá se jen ze stejného druhu; bez shody platí výchozí pár (worker /nutri-upresni)',
     '✅ Admin → 🥕 NutriDatabáze: záložka Bez napojení a hledání už nepadají; vysvětlení, jak napojení funguje a co je „trh“ / „modelová receptura“',
