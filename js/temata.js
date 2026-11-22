@@ -1,4 +1,4 @@
-// FinanceFlow · v12.35 · temata.js · 2026-11-06
+// FinanceFlow · v12.65 · temata.js · 2026-11-22
 // ══════════════════════════════════════════════════════════════════════
 //  S28 (v12.20, Milan): ⭐ SLEDOVANÁ TÉMATA – káva, pivo, Mac, kebab…
 //  „Hlavní je označit položku a přiřadit ji k tématu“ · „AI paměť by se hodila“ ·
@@ -51,7 +51,7 @@ function temataTx(t, D) {
   return [...s].filter(id => ex.has(id) && !ne.has(id));
 }
 const _temaPlatna = t => t && t.type === 'expense' && !t.splitParent && !t.isBalancing && !(typeof isTransferTx === 'function' && isTransferTx(t));
-const _temaItKc = it => (it.lineTotal != null ? parseFloat(it.lineTotal) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1)) || 0;
+const _temaItKc = it => (typeof lineAmt === 'function' ? lineAmt(it) : (it.lineTotal != null ? parseFloat(it.lineTotal) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1))) || 0;
 //  Všechny započítané záznamy tématu: {druh:'platba'|'polozka', t, i, kc, datum, nazev, obchod}
 function temaZaznamy(D, id) {
   const out = [];

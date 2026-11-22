@@ -1,4 +1,4 @@
-// FinanceFlow · v12.64 · denik-kniha.js · 2026-11-20
+// FinanceFlow · v12.65 · denik-kniha.js · 2026-11-22
 // ══════════════════════════════════════════════════════════════════════
 //  📖 DENÍK JAKO KNIHA (S29, Milan: „alternativa pro lidi, kterým se líbí zápisníky, papír a tužka“)
 //  cesta: Analýzy → 📖 Deník
@@ -997,7 +997,7 @@ function knihaListBarvy(D, m, y) {
 function knihaListObalky(D, m, y) {
   const ym = knihaYm(y, m), O = knihaObalky(D, m, y);
   const uct = (D.receipts || []).filter(r => r && String(r.date || '').slice(0, 7) === ym).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const soucet = r => (r.total != null && isFinite(+r.total)) ? +r.total : (r.items || []).reduce((a, it) => a + (it && it.lineTotal != null ? +it.lineTotal : ((it && +it.price) || 0) * ((it && +it.qty) || 1)), 0);
+  const soucet = r => (r.total != null && isFinite(+r.total)) ? +r.total : (r.items || []).reduce((a, it) => a + (typeof lineAmt === 'function' && it ? lineAmt(it) : (it && it.lineTotal != null ? +it.lineTotal : ((it && +it.price) || 0) * ((it && +it.qty) || 1))), 0);
   const kc2 = v => new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' Kč';
   return `<div class="kn-obal">
     <div class="kn-papir">

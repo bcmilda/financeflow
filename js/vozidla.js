@@ -1,4 +1,4 @@
-// FinanceFlow · v12.46 · vozidla.js · 2026-11-13
+// FinanceFlow · v12.65 · vozidla.js · 2026-11-22
 // ══════════════════════════════════════════════════════
 //  S24 (E1, Milan): VOZIDLA A TANKOVÁNÍ
 //  cesta: Majetek → 🚗 Vozidla  ·  formulář transakce → Auto › Palivo → ⛽ Tankování
@@ -180,7 +180,7 @@ const TANK_NE_RE = /adblue|ostřik|ostrik|kapalin|olej|myt[íi]|kafe|káva|kava|
 //  3,90 Kč/l): dřív stačila jednotka „l“ – za palivo se tak nabídla i voda nebo mléko z běžné účtenky.
 //  Nově musí název vypadat jako palivo A cena za litr musí být reálná (15–90 Kč/l).
 const TANK_PALIVO_SILNE_RE = /\b(evo|verva|efecta|maxx|miles|diesel|nafta|motorov\w*|benz[ií]n|lpg|cng|super\s*plus)\b|\b(natural|ba|n|pb)\s?9[58]\b/i;
-function _tankKc(it) { return it.lineTotal != null ? (parseFloat(it.lineTotal) || 0) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1); }
+function _tankKc(it) { if (typeof lineAmt === 'function') return lineAmt(it); return it.lineTotal != null ? (parseFloat(it.lineTotal) || 0) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1); }
 function tankJePalivo(it) {
   if (!it || !it.name || TANK_NE_RE.test(it.name) || !TANK_PALIVO_SILNE_RE.test(it.name)) return false;
   const l = parseFloat(it.qty) || 0, kc = _tankKc(it);

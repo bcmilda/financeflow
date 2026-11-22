@@ -1,4 +1,4 @@
-// FinanceFlow · v12.63 · projects.js · 2026-11-20
+// FinanceFlow · v12.65 · projects.js · 2026-11-22
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -1073,7 +1073,7 @@ function reportKartaPolozky(t, D) {
   if (c && c.reportKarta && REPORT_KARTY.some(k => k.id === c.reportKarta)) return null;   // ruční volba = celá transakce
   const it = (t.receiptItems || []).filter(x => x && x.name);
   if (it.length < 2 || typeof rpMapaNavrh !== 'function') return null;
-  const castky = it.map(x => x.lineTotal != null ? (parseFloat(x.lineTotal) || 0) : (parseFloat(x.price) || 0) * (parseFloat(x.qty) || 1));
+  const castky = it.map(x => typeof lineAmt === 'function' ? lineAmt(x) : (x.lineTotal != null ? (parseFloat(x.lineTotal) || 0) : (parseFloat(x.price) || 0) * (parseFloat(x.qty) || 1)));
   const suma = castky.reduce((a, b) => a + b, 0); if (!(suma > 0)) return null;
   const celkem = txCZK(t, D), zaklad = reportKartaTx(t, D);
   const out = {};

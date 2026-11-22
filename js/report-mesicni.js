@@ -1,4 +1,4 @@
-// FinanceFlow · v12.52 · report-mesicni.js · 2026-11-15
+// FinanceFlow · v12.65 · report-mesicni.js · 2026-11-22
 // ══════════════════════════════════════════════════════
 //  S24 (v11.27, TODO-317 F2, Milan): MĚSÍČNÍ REPORT NA SKUTEČNÝCH DATECH
 //  cesta: Report (🗂️) → „📄 Měsíční report"   (matice kategorií = druhá záložka)
@@ -531,7 +531,7 @@ function rpReportNakupy(D, m, y) {
   const pref = (mm, yy) => `${yy}-${String(mm + 1).padStart(2, '0')}`;
   const [pmm, pyy] = m === 0 ? [11, y - 1] : [m - 1, y];
   const vMes = (mm, yy) => uni.filter(r => String(r.date || '').startsWith(pref(mm, yy)));
-  const polSum = rr => rr.reduce((a, r) => a + (r.items || []).reduce((b, it) => { const v = it.lineTotal != null ? parseFloat(it.lineTotal) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1); return b + (v > 0 ? v : 0); }, 0), 0);
+  const polSum = rr => rr.reduce((a, r) => a + (r.items || []).reduce((b, it) => { const v = typeof lineAmt === 'function' ? lineAmt(it) : (it.lineTotal != null ? parseFloat(it.lineTotal) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1)); return b + (v > 0 ? v : 0); }, 0), 0);
   const ted = vMes(m, y), min = vMes(pmm, pyy);
   const nak = ted.filter(r => (parseFloat(r.total) || 0) > 0).map(r => ({ obchod: typeof normalizeStoreName === 'function' ? normalizeStoreName(r.store || '') : (r.store || ''), datum: r.date || '', kc: parseFloat(r.total) || 0 }));
   const podle = nak.slice().sort((a, b) => b.kc - a.kc || String(a.datum).localeCompare(String(b.datum)));

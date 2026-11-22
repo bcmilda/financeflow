@@ -1,4 +1,4 @@
-// FinanceFlow · v12.58 · receipts.js · 2026-11-17
+// FinanceFlow · v12.65 · receipts.js · 2026-11-22
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -25,9 +25,14 @@ function rpVazene(it) {
 }
 function rpVazJed(it) { const u = String((it && it.unit) || '').toLowerCase(); return u === 'l' ? 'l' : 'kg'; }
 window.rpVazene = rpVazene; window.rpVazJed = rpVazJed;
+//  v12.65 (Milan: „2 ks × 5 Kč, sleva 10, celkem 10 Kč – a pak hlásí rozdíl s účtenkou a kategorie 338 místo 328“):
+//  položka BEZ řádkové částky (lineTotal) se slevou: cena je PŘED slevou (stejně jako u AI: lineTotal = cena × počet − sleva),
+//  takže zaplaceno = cena × počet − sleva. Dřív se sleva ignorovala → položka i kategorie o slevu dražší, součet nesedí.
 function lineAmt(it) {
   if(it && it.lineTotal != null) return parseFloat(it.lineTotal) || 0;
-  return (parseFloat(it?.price) || 0) * (parseFloat(it?.qty) || 1);
+  const brutto = (parseFloat(it?.price) || 0) * (parseFloat(it?.qty) || 1);
+  const sleva = Math.abs(parseFloat(it?.discount) || 0);
+  return brutto > 0 && sleva > 0 ? Math.round((brutto - Math.min(sleva, brutto)) * 100) / 100 : brutto;
 }
 // ══════════════════════════════════════════════════════
 //  S23 (Milan): OBECNÝ NÁZEV POLOŽKY („Uzeniny", „Pečivo", „Zboží 21%")
@@ -572,7 +577,7 @@ function taxUtrataPodkategorie(items, D) {
   D = D || getData();
   const sk = {}, mes = new Set(); let celkem = 0, mimo = 0;
   (items || []).forEach(it => {
-    const a = (it.lineTotal != null ? parseFloat(it.lineTotal) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1)) || 0;
+    const a = (typeof lineAmt === 'function' ? lineAmt(it) : (it.lineTotal != null ? parseFloat(it.lineTotal) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1))) || 0;   // v12.65: i se slevou bez řádkové částky
     if (a <= 0) return;
     celkem += a; if (it.date) mes.add(String(it.date).slice(0, 7));
     const m = (typeof rpMapaNavrh === 'function') ? rpMapaNavrh(it.name, D, it.ean) : null;
@@ -604,7 +609,7 @@ function taxUtrataPoMesicich(items, D) {
   D = D || getData();
   const pod = {}; let prvni = null;
   (items || []).forEach(it => {
-    const a = (it.lineTotal != null ? parseFloat(it.lineTotal) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1)) || 0;
+    const a = (typeof lineAmt === 'function' ? lineAmt(it) : (it.lineTotal != null ? parseFloat(it.lineTotal) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1))) || 0;   // v12.65: i se slevou bez řádkové částky
     const ym = String(it.date || '').slice(0, 7); if (a <= 0 || !/^\d{4}-\d{2}$/.test(ym)) return;
     if (!prvni || ym < prvni) prvni = ym;
     const m = (typeof rpMapaNavrh === 'function') ? rpMapaNavrh(it.name, D, it.ean) : null;
@@ -5553,6 +5558,9 @@ function validateReceiptJSON(r) {
       if (typeof it.nazevAI === 'string' && it.nazevAI.trim()) o.nazevAI = it.nazevAI.trim().slice(0, 80);   // v12.32: výklad zkratky
       if (isFinite(lt) && lt !== 0) o.lineTotal = Math.round(lt * 100) / 100;
       if (disc) o.discount = disc;
+      //  v12.65: sleva bez řádkové částky → dopočítat ji (cena × počet − sleva), ať je zaplacená částka zapsaná výslovně.
+      //  Sleva 100 % (zdarma, „aktivita“) dá 0 Kč – položka zůstává, jen nic nestojí.
+      if (disc && o.lineTotal == null && price > 0) o.lineTotal = Math.round((price * o.qty - Math.min(disc, price * o.qty)) * 100) / 100;
       if (price < 0 || (o.lineTotal != null && o.lineTotal < 0)) {
         o.price = -Math.abs(price || (o.lineTotal || 0) / o.qty);
         if (o.lineTotal != null) o.lineTotal = -Math.abs(o.lineTotal);
