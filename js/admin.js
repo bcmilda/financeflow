@@ -1,4 +1,4 @@
-// FinanceFlow · v12.62 · admin.js · 2026-11-19
+// FinanceFlow · v12.63 · admin.js · 2026-11-20
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,16 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.63', datum: '2026-11-20', zmeny: [
+    '✨ NutriDatabáze: potravina se upřesní podle názvu z účtenky („FAZOLE CERVENE“ → Fazole červené, „KNEDLIK HOUSKOVY“ → houskový) – vybírá se jen ze stejného druhu; bez shody platí výchozí pár (worker /nutri-upresni)',
+    '✅ Admin → 🥕 NutriDatabáze: záložka Bez napojení a hledání už nepadají; vysvětlení, jak napojení funguje a co je „trh“ / „modelová receptura“',
+    '✨ Skener čárových kódů: když čáry nejdou přečíst, přečte číslice pod nimi – v telefonu, zdarma, s kontrolní číslicí (živě po 6 s i z fotky)',
+    '✅ Finanční radar → Měsíc: karta Příjmy, „Můžeš ještě volně utratit“ i projekce mají stejný příjem. Do výplaty (a 6 dní po ní) odhad z průměru 3 měsíců, pak ⚠️ výplata nepřišla',
+    '✨ Finanční radar → Měsíc → den po dni: druhá zelená čára „vč. ostatních“ (cashback, brigády) nad výplatou; graf ostrý na displeji telefonu',
+    '✨ Finanční radar → Do výplaty: karty Příjem · Utraceno · Projekce, pod nimi Volné do výplaty · Denní limit; začátek cyklu podle ⭐ hlavního zdroje; zpožděná výplata = starý cyklus běží dál (až 6 dní)',
+    '✨ Komunitní přehled → Já vs. ČSÚ: pod hláškou o chybějícím COICOP seznam kategorií s transakcemi a výběrem oddílu přímo tam (i „mimo spotřebu“)',
+    '✅ Transakce → Tagy: čárka jde napsat; tlačítko „＋ další tag“',
+  ] },
   { verze: 'v12.62', datum: '2026-11-19', zmeny: [
     '✨ Admin → 🗺️ Item Tagy: zelené štítky se potvrzují samy – nejčastější štítek s aspoň 2 hlasy a 60 % hlasů položky, jistě napárovaný na taxonomii. Práh 1/2/3/5 nebo vypnout; filtr 🤖 Automaticky; ruční volba se nepřepisuje',
     '✅ Deník → Predikce a skutečnost po kategoriích: tečkované linky jako v kartách nahoře',
@@ -10207,7 +10217,8 @@ async function _renderKomunitaImpl(el) {
               </div>
             </div>
             ${unassigned > 0 ? `<div style="padding:6px 10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);border-radius:8px;font-size:.74rem;color:var(--text2);margin-bottom:10px">
-              ⚠️ ${fmt(Math.round(unassigned))} Kč (${unassignedPct}%) nemá přiřazené COICOP číslo. Přiřaď kategoriím COICOP číslo v nastavení kategorií.
+              ⚠️ ${fmt(Math.round(unassigned))} Kč (${unassignedPct}%) nemá přiřazené COICOP číslo. Rozbal řádek a vyber oddíl – uloží se ke kategorii a hned se přepočítá.
+              ${typeof coicopChybiHTML === 'function' ? coicopChybiHTML(getData(), (V && V.mesice) || [], (V && V.n) || 1) : ''}
             </div>` : ''}
             ${rows}
           </div>
@@ -10540,12 +10551,23 @@ function addTagFromSuggest(tag) {
   input.focus();
 }
 
+//  v12.63 (Milan: „tagy nelze oddělit čárkou“): čárka se dřív zachytila a nenapsala (preventDefault).
+//  Teď se napíše a jen zavře našeptávač; Enter dál jen zavírá našeptávač (neodesílá formulář).
 function tagsKeyHandler(e) {
   if(e.key === 'Enter' || e.key === ',') {
-    e.preventDefault();
-    document.getElementById('tagsSuggest').style.display='none';
+    if(e.key === 'Enter') e.preventDefault();
+    const sg = document.getElementById('tagsSuggest'); if(sg) sg.style.display='none';
   }
 }
+//  Tlačítko „＋ další tag“ – kdo na klávesnici nenajde # ani čárku.
+function tagsDalsi() {
+  const i = document.getElementById('txTags'); if(!i) return;
+  const v = i.value.replace(/[\s,;#]+$/, '');
+  i.value = v ? v + ', ' : '';
+  i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch(e) {}
+  if(typeof updateTagsPreview === 'function') updateTagsPreview();
+}
+window.tagsDalsi = tagsDalsi;
 
 function renderTagy() {
   const el = document.getElementById('tagyContent'); if(!el) return;

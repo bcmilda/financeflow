@@ -1,5 +1,5 @@
 /**
- * FinanceFlow · Cloudflare Worker · v12.61 · 2026-11-17  (S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
+ * FinanceFlow · Cloudflare Worker · v12.63 · 2026-11-20  (S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
  * Proxy pro Claude API – ověřuje Firebase token, rate limiting (ADR-041), volá Claude
  * Změny v6: Firebase Admin SDK (JWT/WebCrypto), per-type měsíční kvóty Free/Trial/Premium
  *
@@ -535,6 +535,37 @@ function nutriPotravina(v) {   // jen známá pole, čísla 0–1000, název do 
   NUTRI_POLE.forEach(k => { const x = Number(v[k]); if (v[k] !== null && v[k] !== undefined && v[k] !== '' && isFinite(x) && x >= 0 && x <= 1000) out[k] = x; });
   return out.n ? out : null;
 }
+//  v12.63: UPŘESNĚNÍ PODLE NÁZVU Z ÚČTENKY. Kandidáti = potraviny se stejným prvním slovem jako výchozí pár
+//  (Fazole bílé → všechny „Fazole…“, Knedlík → všechny knedlíky). Slova z účtenky (i zkratky od 3 písmen:
+//  „CERV“ → „červené“) se porovnají s jejich názvy; vyhraje kandidát s víc shodami než výchozí. Remíza →
+//  „trh“ (koupené) před „modelová receptura“ (vypočtené z receptu), pak výchozí. Bez shody → null (výchozí).
+const NUTRI_VATA = new Set(['bio', 'kus', 'kusy', 'cca', 'pack', 'mix', 'akce', 'big', 'mini', 'maxi', 'super', 'extra', 'premium', 'cz', 'cesky', 'ceska', 'ceske', 'balene', 'volne', 'vazene', 'chlaz', 'chlazene', 'cerstve', 'cerstvy', 'kvalit', 'tesco', 'lidl', 'billa', 'albert', 'kaufland', 'penny', 'globus']);
+function nutriNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function nutriSlova(s) { return nutriNorm(s).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d/.test(w) && !NUTRI_VATA.has(w)); }
+function nutriUpresni(potraviny, vychozi, nazev) {
+  const v = potraviny && potraviny[vychozi]; if (!v) return null;
+  const hlava = nutriSlova(v.n)[0]; if (!hlava) return null;
+  const kmen = hlava.slice(0, 5);
+  const slova = nutriSlova(nazev).filter(w => !(w.slice(0, 5) === kmen || (w.length < 5 && kmen.startsWith(w))));
+  if (!slova.length) return null;
+  const shoda = (w, x) => w.length >= 5 ? x.slice(0, 5) === w.slice(0, 5) : x.startsWith(w);
+  const skore = n => { const sl = nutriSlova(n); return slova.filter(w => sl.some(x => shoda(w, x))).length; };
+  const sV = skore(v.n);
+  let best = null, bS = sV;
+  Object.entries(potraviny).forEach(([k, p]) => {
+    if (k === vychozi || !p || !p.n) return;
+    const sl = nutriSlova(p.n); if (!sl.length || sl[0].slice(0, 5) !== kmen) return;
+    const s = skore(p.n);
+    if (s < bS || s === 0) return;
+    if (s === bS) {
+      if (!best) return;   // remíza s výchozím → výchozí
+      const trh = x => /\btrh\b/.test(nutriNorm(x)), b = potraviny[best].n;
+      if (!(trh(p.n) && !trh(b)) && !(trh(p.n) === trh(b) && p.n.length < b.length)) return;
+    }
+    best = k; bS = s;
+  });
+  return best;
+}
 async function handleNutri(request, env, cors, path) {
   try {
     if (!env.ARCHIV) return json({ error: 'Úložiště R2 (ARCHIV) není napojené' }, 500, cors);
@@ -559,6 +590,20 @@ async function handleNutri(request, env, cors, path) {
       const mapa = {};
       if (m) Object.entries(m.mapa || {}).forEach(([t, v]) => { if (v && v.k && (v.j === 'jista' || v.j === 'ok')) mapa[t] = v.k; });
       return json({ verze: m ? m.verze : null, mapa }, 200, cors);
+    }
+    //  v12.63 (Milan: „fazole – černé, bílé, červené? Spíš by se mělo vycházet z názvu položky z účtenky“):
+    //  pro položku {t: obecný název, n: název z účtenky} vrátí kód potraviny upřesněný podle názvu, nebo null
+    //  (= platí pár obecného názvu). Vrací jen kódy, žádné hodnoty ani názvy – licence čl. 5.
+    if (path === '/nutri-upresni') {
+      const d = await nutriData(env), m = await nutriMapa(env);
+      const pol = (Array.isArray(body.polozky) ? body.polozky : []).slice(0, NUTRI_MAX_KODU);
+      if (!d || !m) return json({ vysledky: pol.map(() => null) }, 200, cors);
+      const vysledky = pol.map(p => {
+        const par = p && m.mapa && m.mapa[String(p.t || '').slice(0, 80)];
+        if (!par || !par.k || !(par.j === 'jista' || par.j === 'ok')) return null;
+        return nutriUpresni(d.potraviny, par.k, String(p.n || '').slice(0, 120));
+      });
+      return json({ vysledky }, 200, cors);
     }
     if (!admin) return json({ error: 'Jen pro admina' }, 403, cors);
     if (path === '/nutri-nahrat') {
@@ -1736,7 +1781,7 @@ export default {
     {
       const _p = new URL(request.url).pathname;
       //  S29 (v12.47): 🥕 NutriDatabáze (hodnoty jen vyžádaných potravin, admin nahrání a páry)
-      if (request.method === 'POST' && (_p === '/nutri' || _p === '/nutri-mapa' || _p === '/nutri-nahrat' || _p === '/nutri-mapa-uloz')) {
+      if (request.method === 'POST' && (_p === '/nutri' || _p === '/nutri-mapa' || _p === '/nutri-nahrat' || _p === '/nutri-mapa-uloz' || _p === '/nutri-upresni')) {
         return handleNutri(request, env, corsHeaders, _p);
       }
       if (request.method === 'POST' && _p.startsWith('/archiv/')) {
