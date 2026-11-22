@@ -1,4 +1,4 @@
-// FinanceFlow · v12.67 · admin.js · 2026-11-22
+// FinanceFlow · v12.68 · admin.js · 2026-11-23
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,13 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.68', datum: '2026-11-23', zmeny: [
+    '✅ Deník: na počítači je kniha otevřená na dvoustranu (obsah | Měsíc, Týden | Útraty …), obě stránky stejně vysoké; listuje se po dvou',
+    '✅ Deník → Měsíc: místo řádků Den po dni kalendář měsíce (útrata pod dnem, ✎ = zápis) – klepnutí na den otevře jeho týden',
+    '✅ Deník → nový list Útraty a zápisky (Zápisky k výdajům přesunuty z Kroniky)',
+    '✅ Deník → Vyhodnocení: přibylo Stálo to za to a Co se opakuje (přesunuto z Kroniky)',
+    '✅ Deník → Kronika: kapitoly I Kde jsi na cestě, II Životní mapa, III Osa života, IV Rok v číslech',
+  ] },
   { verze: 'v12.67', datum: '2026-11-22', zmeny: [
     '✅ Transakce → 🔍 Filtr: v Kategoriích je i „❔ ? (bez kategorie)“ a „❔ ? (smazaná kategorie)“ – nabídka obsahuje vše, co je v datech transakcí',
     '✅ Transakce → 🔍 Filtr: Podkategorie jde vybrat i bez kategorie (všechny z kategorií i z transakcí)',

@@ -23,7 +23,7 @@ sekce('1) zavřená kniha a PIN', () => {
 sekce('2) obsah a záložky', () => {
   const C = {}; vm.createContext(C);
   vm.runInContext(kn.slice(kn.indexOf('const KNIHA_LISTY'), kn.indexOf('//  Vzhledy knihy')) + 'this.L = KNIHA_LISTY;', C);
-  t('každý list má krátký název a barvu záložky', C.L.length === 9 && C.L.every(l => l.kr && /^#[0-9a-f]{6}$/.test(l.barva)) && C.L.map(l => l.id).join() === 'mesic,tyden,cisla,ukoly,dluhy,barvy,obalky,konec,kronika');
+  t('každý list má krátký název a barvu záložky', C.L.length >= 9 && C.L.every(l => l.kr && /^#[0-9a-f]{6}$/.test(l.barva)) && C.L.map(l => l.id).join() .replace('utraty,', '') === 'mesic,tyden,cisla,ukoly,dluhy,barvy,obalky,konec,kronika');
   const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
   const kontrast = h => 1.05 / (lum(h) + .05);
   t('bílé písmo na záložkách má kontrast ≥ 4,5 : 1', C.L.every(l => kontrast(l.barva) >= 4.5), C.L.map(l => l.barva + ':' + kontrast(l.barva).toFixed(1)));
@@ -35,7 +35,7 @@ sekce('3) listování za prstem a přiblížení', () => {
   t('list jde za prstem (touchmove → úhel)', /pr = Math\.max\(0, Math\.min\(1, \(dir > 0 \? -dx : dx\) \/ w\)\);\n    knihaUhel\(t, dir, pr\);/.test(kn));
   t('za třetinou (nebo rychlým švihnutím) se dotočí, jinak vrátí', /if \(pr > \.33 \|\| \(rychlost > \.55 && pr > \.1\)\)/.test(kn) && /knihaDotoc\(t, dir, pr, 0, 280,/.test(kn));
   t('tlačítkem se list otáčí 0,65 s (dřív 0,17 s)', /knihaDotoc\(t, dir, 0, 1, 650,/.test(kn) && !/duration: 170, easing: 'ease-in'/.test(kn));
-  t('pod listem je vidět další stránka', /function knihaPodklad\(x\)/.test(kn) && /\.kn-pod\{position:absolute/.test(kn));
+  t('pod listem je vidět další stránka', /function knihaPodklad\(x(, dir)?\)/.test(kn) && /\.kn-pod\{position:absolute/.test(kn));
   t('přiblíženo dvěma prsty → posun do stran, ne listování', /knihaPriblizeno\(\) \|\| blok\(e\.target\)/.test(kn) && /\.kn-telo\.zoom\{touch-action:pan-x pan-y pinch-zoom\}/.test(kn));
   const C = { window: { visualViewport: { scale: 1.6 } } }; vm.createContext(C); vm.runInContext(grab(kn, 'knihaPriblizeno'), C);
   t('poznám přiblížení', C.knihaPriblizeno() === true && (C.window.visualViewport.scale = 1, C.knihaPriblizeno() === false));

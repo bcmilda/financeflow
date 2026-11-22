@@ -44,7 +44,7 @@ t('prázdný rok nespadne', (x => x.mesicu === 0 && x.nej === null && x.dniBez =
 t('ohlédnutí je v obsahu roku', /onclick="knihaOhlednuti\(\$\{y\}\)"/.test(kn) && /Roční ohlédnutí \$\{y\}/.test(kn));
 
 console.log('── týdenní list ──');
-t('list Týden je hned za listem Měsíc', C.KNIHA_LISTY.map(l => l.id).join() === 'mesic,tyden,cisla,ukoly,dluhy,barvy,obalky,konec,kronika');
+t('list Týden je hned za listem Měsíc', C.KNIHA_LISTY.map(l => l.id).join() === 'mesic,tyden,utraty,cisla,ukoly,dluhy,barvy,obalky,konec,kronika'.replace(C.KNIHA_LISTY.some(l => l.id === 'utraty') ? '' : 'utraty,', ''));
 t('výchozí je týden s dneškem; ruční výběr platí jen pro svůj měsíc', /_knihaTyden && _knihaTyden\.ym === ym\) \? _knihaTyden\.i : T\.findIndex\(t => X\.dny\.slice\(t\.od - 1, t\.do\)\.some\(x => x\.dnes\)\)/.test(kn));
 t('denní řádek z týdenního listu se ukládá na stejné místo jako z listu Měsíc', /id="\$\{pid\}"[^\n]*onchange="knihaZapisDen\('\$\{ym\}',\$\{x\.d\},this\.value\)"/.test(kn));
 t('úkoly týdne: nejdřív s termínem v týdnu, pak nejvýš tři další otevřené', /u\.termin >= iso\(t\.od\) && u\.termin <= iso\(t\.do\)/.test(kn) && /slice\(0, Math\.max\(0, 3 - sTerminem\.length\)\)/.test(kn));

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.67 · projects.js · 2026-11-22
+// FinanceFlow · v12.68 · projects.js · 2026-11-23
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -8167,15 +8167,17 @@ function renderDenik(){
           }catch(e){ return ''; }
         })()}
       </div>`;
+  //  v12.68 (koncept knihy, Milan 22. 11.): Zápisky k výdajům mají vlastní list „Útraty a zápisky“, Stálo to za to
+  //  a Co se opakuje patří k Vyhodnocení měsíce; v Kronice zůstávají kapitoly I Kde jsi na cestě, II Životní mapa, III Osa života.
+  const _kap=(c,t)=>`<div class="kn-kap"><span>Kapitola ${c}</span>${t}</div>`;
+  const _vydaje=_denikVydajeHTML(m,y);
+  const _hodnoceni=`${typeof revDenikHTML==='function'?revDenikHTML(m,y):''}${typeof revPatternsHTML==='function'?revPatternsHTML(m,y):''}`;
   const _kronika=`
-    ${_denikCestaHTML()}
-    ${_denikVydajeHTML(m,y)}
-    ${_zivotniMapaHTML(m,y)}
-    ${_osaZivotaHTML()}
-    ${typeof revDenikHTML==='function'?revDenikHTML(m,y):''}
-    ${typeof revPatternsHTML==='function'?revPatternsHTML(m,y):''}`;
-  if(typeof knihaRender==='function') knihaRender(el,{mesic:_spread,cisla:_cisla,kronika:_kronika},D,m,y);
-  else el.innerHTML=_hlava+`<div class="denik-book">${_spread}${_cisla}</div>`+_kronika;
+    ${_kap('I','Kde jsi na cestě')}${_denikCestaHTML()}
+    ${_kap('II','Životní mapa')}${_zivotniMapaHTML(m,y)}
+    ${_kap('III','Osa života')}${_osaZivotaHTML()}`;
+  if(typeof knihaRender==='function') knihaRender(el,{mesic:_spread,cisla:_cisla,kronika:_kronika,vydaje:_vydaje,hodnoceni:_hodnoceni},D,m,y);
+  else el.innerHTML=_hlava+`<div class="denik-book">${_spread}${_cisla}</div>`+_vydaje+_kronika+_hodnoceni;
   //  S26: Osa života se kreslí na šířku kontejneru. Když byl Deník skrytý
   //  (clientWidth = 0), vzala se náhradní šířka – po zobrazení ji jednou dorovnáme.
   try{ if(typeof _osaObnovPosun==='function') _osaObnovPosun(); }catch(e){}

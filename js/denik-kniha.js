@@ -1,4 +1,4 @@
-// FinanceFlow · v12.67 · denik-kniha.js · 2026-11-22
+// FinanceFlow · v12.68 · denik-kniha.js · 2026-11-23
 // ══════════════════════════════════════════════════════════════════════
 //  📖 DENÍK JAKO KNIHA (S29, Milan: „alternativa pro lidi, kterým se líbí zápisníky, papír a tužka“)
 //  cesta: Analýzy → 📖 Deník
@@ -20,6 +20,7 @@
 const KNIHA_LISTY = [
   { id: 'mesic',  nazev: 'Měsíc',       kr: 'Měsíc',   barva: '#a8322b' },
   { id: 'tyden',  nazev: 'Týden',       kr: 'Týden',   barva: '#2f5d8a' },
+  { id: 'utraty', nazev: 'Útraty a zápisky', kr: 'Útraty', barva: '#7a2f3f' },   // v12.68
   { id: 'cisla',  nazev: 'Čísla',       kr: 'Čísla',   barva: '#7a5b14' },
   { id: 'ukoly',  nazev: 'Úkolníček',   kr: 'Úkoly',   barva: '#3f6a2c' },
   { id: 'dluhy',  nazev: 'Dlužníček',   kr: 'Dluhy',   barva: '#8a4b1f' },
@@ -194,6 +195,27 @@ function knihaStyl() {
 .kn-telo.zoom{touch-action:pan-x pan-y pinch-zoom}
 .kn-kniha{display:flex;align-items:flex-start;position:relative}
 .kn-strana{flex:1;min-width:0;position:relative}
+.kn-kal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.kn-kal .h{font-size:.68rem;text-align:center;color:var(--kp-tlum);text-transform:uppercase;letter-spacing:.04em}
+.kn-kal button{position:relative;min-height:46px;border:1px solid var(--kp-linka);border-radius:6px;background:var(--kp-pole);color:var(--kp-text);font-family:inherit;cursor:pointer;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px}
+.kn-kal button b{font-size:.86rem}
+.kn-kal button i{font-style:normal;font-size:.62rem;color:var(--kp-tlum);white-space:nowrap}
+.kn-kal button u{position:absolute;right:3px;top:1px;text-decoration:none;font-size:.62rem}
+.kn-kal button.dnes{border:2px solid #a3231c}
+.kn-kal button.pak{opacity:.55}
+.kn-kap{margin:14px 2px 6px;font-family:var(--kp-tisk,Georgia,serif);font-size:1.05rem;font-weight:700;color:var(--text)}
+.kn-kap span{display:block;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;opacity:.7;font-weight:600}
+.kn-skup>*+*{margin-top:8px}
+.kn-dvoj .kn-skup>:last-child{flex:1}
+.kn-dvoj{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
+.kn-dvoj>.kn-strana{display:flex;flex-direction:column}
+.kn-dvoj .kn-telo{flex:1;display:flex;flex-direction:column}
+.kn-dvoj .kn-telo>*{flex:1;max-width:none!important;box-sizing:border-box;display:flex;flex-direction:column}
+.kn-dvoj .kn-telo>*>.kn-papir:last-child{flex:1}
+.kn-dvoj .kn-strana.lev .kn-obal,.kn-dvoj .kn-strana.lev .denik-book{border-radius:14px 4px 4px 14px}
+.kn-dvoj .kn-strana.prava .kn-obal,.kn-dvoj .kn-strana.prava .denik-book{border-radius:4px 14px 14px 4px}
+.kn-dvoj .kn-strana.lev .kn-papir{box-shadow:inset -16px 0 14px -12px rgba(50,30,10,.38)}
+.kn-dvoj .kn-telo#knihaTeloL{transform-origin:right center}
 .kn-strana .kn-obal{border-radius:6px 14px 14px 6px}
 .kn-strana .kn-papir{box-shadow:inset 16px 0 14px -12px rgba(50,30,10,.38),3px 0 0 -1px rgba(0,0,0,.06)}
 .kn-pod{position:absolute;left:0;right:0;top:0;z-index:1;overflow:hidden;pointer-events:none}
@@ -413,9 +435,17 @@ function knihaListMesic(D, m, y) {
     if (!t || t.type !== 'expense' || t.isBalancing || t.splitParent || (typeof isTransferTx === 'function' && isTransferTx(t))) return;
     const d = new Date(t.date).getDate(); if (d >= 1 && d <= dni) { utr[d] += txCZK(t, D); maTx[d] = true; }
   });
+  //  v12.68 (koncept knihy): Den po dni se píše v Týdnu; Měsíc ukazuje kalendář – klepnutím na den se otevře jeho týden.
+  const prvni = (new Date(y, m, 1).getDay() + 6) % 7, dnesD = jeTed ? dnes.getDate() : 0;
+  let kal = ['po', 'út', 'st', 'čt', 'pá', 'so', 'ne'].map(x => `<span class="h">${x}</span>`).join('') + '<span></span>'.repeat(prvni);
+  for (let d = 1; d <= dni; d++) {
+    const pozn = !!(M.dny || {})[String(d)], minul = d <= doDne;
+    kal += `<button type="button" class="${d === dnesD ? 'dnes' : ''}${minul ? '' : ' pak'}" onclick="knihaDenNaTyden(${d})" aria-label="${d}. ${CZ_M[m]}${maTx[d] ? ', útrata ' + _knKc(utr[d]) : ''}${pozn ? ', je zápis' : ''}">
+      <b>${d}</b>${minul ? `<i>${maTx[d] ? _knKc(utr[d]).replace(/\s*Kč$/, '') : '·'}</i>` : ''}${pozn ? '<u aria-hidden="true">✎</u>' : ''}</button>`;
+  }
   const DNY = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
   let radky = '';
-  const KOLIK = 4, odDne = _knihaDnyVse ? 1 : Math.max(1, doDne - KOLIK + 1);
+  const KOLIK = 0, odDne = doDne + 1;   // v12.68: řádky dnů už se na Měsíci nekreslí
   for (let d = doDne; d >= odDne; d--) {
     const txt = (M.dny || {})[String(d)] || '', dnesni = jeTed && d === dnes.getDate();
     const pid = 'knDen_' + d;
@@ -433,10 +463,9 @@ function knihaListMesic(D, m, y) {
       <div class="kn-radek"><input class="kn-pole" id="knPreds" type="text" maxlength="200" value="${_knE(M.predsevzeti || '')}" placeholder="Co chceš tento měsíc s penězi udělat jinak?" ${ro ? 'disabled' : ''} onchange="knihaZapis('${ym}','predsevzeti',this.value)">${knihaMicBtn('knPreds', 'předsevzetí měsíce')}</div>
     </div>
     <div class="kn-papir">
-      <div class="kn-h" style="font-size:calc(1.2rem*var(--kp-fs))">Den po dni</div>
-      <div class="kn-pozn" style="margin-bottom:6px">Jedna věta ke dni. Vpravo je, kolik jsi ten den utratil – doplní se z transakcí.</div>
-      ${radky || `<div class="kn-pozn" style="font-style:italic">Dny se tu objeví, až měsíc začne.</div>`}
-      ${doDne > KOLIK ? `<button type="button" class="kn-btn maly" style="margin-top:10px" onclick="knihaDnyPrepni()">${_knihaDnyVse ? 'Jen poslední 4 dny' : `Starší dny (${doDne - KOLIK})`}</button>` : ''}
+      <div class="kn-h" style="font-size:calc(1.2rem*var(--kp-fs))">Kalendář měsíce</div>
+      <div class="kn-pozn" style="margin-bottom:6px">Pod číslem dne je útrata (· = bez útraty), ✎ = máš zápis. Klepni na den – otevře se jeho týden, kde píšeš Den po dni.</div>
+      <div class="kn-kal" data-noswipe="1">${kal}</div>${radky}
     </div>
     ${_knihaCasti && _knihaCasti.mesic ? `<div style="margin-top:8px">${_knihaCasti.mesic}</div>` : ''}
   </div>`;
@@ -570,8 +599,16 @@ function knihaListHTML(id, D, m, y) {
   if (id === 'dluhy') return knihaListDluhy(D);
   if (id === 'barvy') return knihaListBarvy(D, m, y);
   if (id === 'obalky') return knihaListObalky(D, m, y);
-  if (id === 'konec') return knihaListKonec(D, m, y);
-  return _knihaCasti.kronika || '';
+  if (id === 'utraty') return `<div class="kn-skup"><div class="kn-obal"><div class="kn-papir">
+      <div class="kn-h">Útraty a zápisky</div>
+      <div class="kn-pozn">Největší výdaje měsíce. Klepni na výdaj a připiš si, proč to bylo a jestli to stálo za to.</div>
+    </div></div>${_knihaCasti.vydaje || ''}</div>`;
+  if (id === 'konec') return `<div class="kn-skup">${knihaListKonec(D, m, y)}${_knihaCasti.hodnoceni || ''}</div>`;
+  if (id === 'kronika') return `<div class="kn-skup">${_knihaCasti.kronika || ''}
+    <div class="kn-kap"><span>Kapitola IV</span>Rok v číslech</div>
+    <div class="kn-obal"><div class="kn-papir"><div class="kn-pozn">Celý rok ${y} na jedné stránce – příjmy, výdaje, dny bez útraty, splněná předsevzetí.</div>
+      <button type="button" class="kn-btn" style="margin-top:8px" onclick="knihaOhlednuti(${y})">Roční ohlédnutí ${y}</button></div></div></div>`;
+  return '';
 }
 function knihaRender(el, casti, D, m, y) {
   knihaStyl();
@@ -580,10 +617,17 @@ function knihaRender(el, casti, D, m, y) {
   if (_knihaList < 0 || _knihaList >= KNIHA_LISTY.length) _knihaList = 0;
   if (knihaZamceno() || (!_knihaOtevrena && !knihaJenCteni())) { el.innerHTML = knihaObalkaHTML(cfg, y); return; }
   const L = KNIHA_LISTY[_knihaList], obs = _knihaObsahStr;
-  const telo = obs ? knihaVnitrniDesky(D, m, y) : knihaListHTML(L.id, D, m, y);
+  //  v12.68 (Milan: „pořád nevidím na PC dvoustránku… stejná výška každé stránky“): na širokém displeji dvě stránky
+  //  vedle sebe – (obsah | Měsíc), (Týden | Čísla), (Úkoly | Dluhy), (Barvy | Obálky), (Vyhodnocení | Kronika).
+  _knihaDvoj = knihaDvoustrana(el);
+  const strL = _knihaDvoj ? knihaLevaStrana() : -1;
+  const strHTML = i => i === 0 ? knihaVnitrniDesky(D, m, y) : i > KNIHA_LISTY.length
+    ? `<div class="kn-obal"><div class="kn-papir"><div class="kn-pozn" style="text-align:center;margin-top:30%;font-style:italic">— konec knihy ${CZ_M[m].toLowerCase()} —</div></div></div>`
+    : knihaListHTML(KNIHA_LISTY[i - 1].id, D, m, y);
+  const telo = _knihaDvoj ? strHTML(strL + 1) : obs ? knihaVnitrniDesky(D, m, y) : knihaListHTML(L.id, D, m, y);
   const dnes = new Date(), jeTed = dnes.getFullYear() === y && dnes.getMonth() === m;
   const dalsi = knihaDalsiList(_knihaList, 1, KNIHA_LISTY.length), pred = knihaDalsiList(_knihaList, -1, KNIHA_LISTY.length);
-  const jm = (x, dir) => x.mesic ? CZ_M[(m + dir + 12) % 12] : KNIHA_LISTY[x.list].nazev;
+  const jm = (x, dir) => x.zavrit ? 'Zavřít' : x.mesic ? CZ_M[(m + dir + 12) % 12] : x.obsah ? 'Obsah' : KNIHA_LISTY[x.list].nazev;
   el.innerHTML = `<div class="kniha" data-skin="${cfg.skin}" data-papir="${cfg.skin !== 'starobyla' && !KNIHA_SKINY[cfg.skin].tmavy ? 1 : 0}" style="${knihaPromenne(cfg)}">
     <div class="kn-lista">
       ${knihaJenCteni() ? '' : `<button type="button" class="kn-tl" onclick="knihaZavri()" aria-label="Zavřít knihu">📕 Zavřít</button>`}
@@ -593,16 +637,19 @@ function knihaRender(el, casti, D, m, y) {
       <button type="button" class="kn-tl" onclick="knihaVzhled()" aria-label="Vzhled knihy">🎨</button>
     </div>
     <div class="kn-kniha">
-      <div class="kn-strana" id="knihaStrana"><div class="kn-telo" id="knihaTelo">${telo}</div></div>
+      ${_knihaDvoj ? `<div class="kn-dvoj">
+        <div class="kn-strana lev" id="knihaStranaL"><div class="kn-telo" id="knihaTeloL">${strHTML(strL)}</div></div>
+        <div class="kn-strana prava" id="knihaStrana"><div class="kn-telo" id="knihaTelo">${telo}</div></div>
+      </div>` : `<div class="kn-strana" id="knihaStrana"><div class="kn-telo" id="knihaTelo">${telo}</div></div>`}
       <div class="kn-zalozky" role="tablist" aria-label="Záložky knihy" data-noswipe="1">
         <button type="button" class="kn-zal obsah" ${obs ? 'aria-current="page"' : ''} onclick="knihaNaObsah()">Obsah</button>
         ${KNIHA_LISTY.map((l, i) => `<button type="button" class="kn-zal" style="--zb:${l.barva}" ${!obs && i === _knihaList ? 'aria-current="page"' : ''} aria-label="${l.nazev}" onclick="knihaNaList(${i})">${l.kr}</button>`).join('')}
       </div>
     </div>
     <div class="kn-nav">
-      <button type="button" class="kn-tl" onclick="knihaListuj(-1)">${KN_IKO.vlevo}${obs ? 'Zavřít' : jm(pred, -1)}</button>
-      <span class="st">${obs ? 'obsah' : `list ${_knihaList + 1} z ${KNIHA_LISTY.length}`} · táhni prstem</span>
-      <button type="button" class="kn-tl" onclick="knihaListuj(1)">${obs ? KNIHA_LISTY[0].nazev : jm(dalsi, 1)}${KN_IKO.vpravo}</button>
+      <button type="button" class="kn-tl" onclick="knihaListuj(-1)">${KN_IKO.vlevo}${_knihaDvoj ? jm(knihaCil(-1), -1) : obs ? 'Zavřít' : jm(pred, -1)}</button>
+      <span class="st">${_knihaDvoj ? `strany ${strL + 1}–${strL + 2} z ${KNIHA_LISTY.length + 1}` : obs ? 'obsah' : `list ${_knihaList + 1} z ${KNIHA_LISTY.length}`}${_knihaDvoj ? '' : ' · táhni prstem'}</span>
+      <button type="button" class="kn-tl" onclick="knihaListuj(1)">${_knihaDvoj ? jm(knihaCil(1), 1) : obs ? KNIHA_LISTY[0].nazev : jm(dalsi, 1)}${KN_IKO.vpravo}</button>
     </div>
   </div>`;
   knihaTahy(el);
@@ -689,23 +736,38 @@ function knihaVnitrniDesky(D, m, y) {
 //  Otočení listu. Pod listem se ukáže „další stránka“ (papír s nadpisem), list se otáčí kolem hřbetu
 //  a po dotočení se nový list vykreslí na jeho místě.
 let _knihaAnim = 0;
+let _knihaDvoj = false;   // v12.68: posledně vykreslená jako dvoustrana
+function knihaDvoustrana(el) {
+  const w = (el && el.clientWidth) || (typeof window !== 'undefined' ? (window.innerWidth || 0) - 260 : 0);
+  return w >= 860;
+}
+//  Stránky: 0 = obsah (vnitřní desky), 1… = listy. Dvoustrana začíná sudou stránkou.
+function knihaLevaStrana() { const p = _knihaObsahStr ? 0 : _knihaList + 1; return p - (p % 2); }
 function knihaCil(dir) {
+  if (_knihaDvoj) {
+    const L = knihaLevaStrana(), T = L + 2 * dir, n = KNIHA_LISTY.length + 1;
+    if (T < 0) return { zavrit: true };
+    if (T >= n) return { list: 0, mesic: 1 };
+    return T === 0 ? { list: 0, mesic: 0, obsah: true } : { list: T - 1, mesic: 0 };
+  }
   if (_knihaObsahStr) return dir > 0 ? { list: 0, mesic: 0, obsahVen: true } : { zavrit: true };
   return knihaDalsiList(_knihaList, dir, KNIHA_LISTY.length);
 }
 function knihaCilNazev(x) {
   if (x.zavrit) return 'Desky';
+  if (x.obsah) return 'Obsah';
   if (x.mesic) { const mm = (S.curMonth + x.mesic + 12) % 12; return `${CZ_M[mm]} · ${KNIHA_LISTY[x.list].nazev}`; }
   return KNIHA_LISTY[x.list].nazev;
 }
 function knihaProved(x) {
   if (x.zavrit) { knihaZavri(); return; }
-  _knihaObsahStr = false; _knihaList = x.list; _knihaAnim = 1;
+  _knihaObsahStr = !!x.obsah; _knihaList = x.list; _knihaAnim = 1;
   if (x.mesic) changeMonth(x.mesic); else renderDenik();
   knihaNahoru();
 }
-function knihaPodklad(x) {
-  const st = document.getElementById('knihaStrana'), t = document.getElementById('knihaTelo'); if (!st || !t) return null;
+function knihaPodklad(x, dir) {
+  const vlevo = _knihaDvoj && dir < 0;   // v12.68: na dvoustraně se dozadu otáčí levá stránka
+  const st = document.getElementById(vlevo ? 'knihaStranaL' : 'knihaStrana'), t = document.getElementById(vlevo ? 'knihaTeloL' : 'knihaTelo'); if (!st || !t) return null;
   let p = document.getElementById('knihaPod'); if (p) p.remove();
   p = document.createElement('div'); p.id = 'knihaPod'; p.className = 'kn-pod';
   p.style.height = Math.min(t.offsetHeight, Math.max(360, (window.innerHeight || 700) - 40)) + 'px';
@@ -726,9 +788,9 @@ function knihaDotoc(t, dir, od, doP, ms, hotovo) {
   requestAnimationFrame(krok);
 }
 function knihaListuj(dir) {
-  const x = knihaCil(dir), t = document.getElementById('knihaTelo');
+  const x = knihaCil(dir), t = document.getElementById(_knihaDvoj && dir < 0 ? 'knihaTeloL' : 'knihaTelo');
   if (!t || _knihaTah.bezi) { knihaProved(x); return; }
-  _knihaTah.bezi = true; knihaPodklad(x);
+  _knihaTah.bezi = true; knihaPodklad(x, dir);
   knihaDotoc(t, dir, 0, 1, 650, () => { _knihaTah.bezi = false; knihaProved(x); });
 }
 function knihaNahoru() { const k = document.querySelector('#denikContent .kniha'); if (k && k.scrollIntoView) { try { const r = k.getBoundingClientRect(); if (r.top < 0) k.scrollIntoView({ block: 'start' }); } catch (e) {} } }
@@ -769,7 +831,7 @@ function knihaTahy(el) {
     if (rezim === 'nic' || e.touches.length !== 1) { if (rezim === 'list') { rezim = 'nic'; knihaUhel(t, dir, 0); const p = document.getElementById('knihaPod'); if (p) p.remove(); } return; }
     const p = e.touches[0], dx = p.clientX - x0, dy = p.clientY - y0;
     if (!rezim) {
-      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) { rezim = 'list'; dir = dx < 0 ? 1 : -1; cil = knihaCil(dir); knihaPodklad(cil); }
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) { rezim = 'list'; dir = dx < 0 ? 1 : -1; cil = knihaCil(dir); knihaPodklad(cil, 1); }
       else if (Math.abs(dy) > 12) rezim = 'nic';
       return;
     }
@@ -861,7 +923,7 @@ function knihaVzhled() {
     <button type="button" class="kn-btn plny" style="width:100%;margin-top:12px" onclick="knihaOknoZavri()">Hotovo</button>`);
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { knihaOtevri, knihaZavri, knihaPriOdchodu, knihaNaObsah, knihaPinKlik, knihaPinVstup, KNIHA_LISTY, KNIHA_SKINY, KNIHA_PISMA, KNIHA_INK, knihaRender, knihaTeplomerStav, knihaRocniOhlednuti, knihaOhlednuti, knihaTydenVyber, knihaDnyPrepni, knihaTisk, knihaZamkni, knihaOdemkni, knihaZamekNastav, knihaTeplomer, knihaTeplomerUloz, knihaVyzva, knihaTerminText, knihaDnyBezUtraty, knihaRazitka, knihaObalky, knihaTydnyMesice, knihaListuj, knihaNaList, knihaNaMesic, knihaZalozka, knihaObsah, knihaHledani, knihaHledaniKresli, knihaVzhled, knihaNastav, knihaOknoZavri, knihaMic, knihaZapis, knihaZapisDen, knihaSplneno, knihaUkolPridej, knihaUkolPrepni, knihaUkolSmaz, knihaDluhPridej, knihaSplatka, knihaSplatkaSmaz, knihaDluhSmaz, knihaUkolyMesice, knihaDluhZbyva, knihaDluhSplaceno, knihaHledej, knihaDalsiList, knihaObsahRoku, knihaCfgZ, knihaDataZ, knihaYm });
+if (typeof window !== 'undefined') Object.assign(window, { knihaOtevri, knihaZavri, knihaPriOdchodu, knihaNaObsah, knihaPinKlik, knihaPinVstup, KNIHA_LISTY, KNIHA_SKINY, KNIHA_PISMA, KNIHA_INK, knihaRender, knihaTeplomerStav, knihaRocniOhlednuti, knihaOhlednuti, knihaTydenVyber, knihaDenNaTyden, knihaDnyPrepni, knihaTisk, knihaZamkni, knihaOdemkni, knihaZamekNastav, knihaTeplomer, knihaTeplomerUloz, knihaVyzva, knihaTerminText, knihaDnyBezUtraty, knihaRazitka, knihaObalky, knihaTydnyMesice, knihaListuj, knihaNaList, knihaNaMesic, knihaZalozka, knihaObsah, knihaHledani, knihaHledaniKresli, knihaVzhled, knihaNastav, knihaOknoZavri, knihaMic, knihaZapis, knihaZapisDen, knihaSplneno, knihaUkolPridej, knihaUkolPrepni, knihaUkolSmaz, knihaDluhPridej, knihaSplatka, knihaSplatkaSmaz, knihaDluhSmaz, knihaUkolyMesice, knihaDluhZbyva, knihaDluhSplaceno, knihaHledej, knihaDalsiList, knihaObsahRoku, knihaCfgZ, knihaDataZ, knihaYm });
 
 // ══════════════════════════════════════════════════════════════════════
 //  v12.56 · 2. část knihy: Vybarvování, Obálky a účtenky, tisk, zámek, termín úkolu
@@ -1124,6 +1186,12 @@ function knihaTeplomerStav(tep, D) {
 
 // ── týdenní list ─────────────────────────────────────────────────────
 let _knihaTyden = null;   // { ym, i } – vybraný týden měsíce; null = týden s dneškem (jinak první)
+function knihaDenNaTyden(d) {
+  const y = S.curYear, m = S.curMonth, X = knihaDnyBezUtraty(getData(), m, y), T = knihaTydnyMesice(X, m, y);
+  const i = Math.max(0, T.findIndex(t => d >= t.od && d <= t.do));
+  _knihaTyden = { ym: knihaYm(y, m), i };
+  knihaNaList(KNIHA_LISTY.findIndex(l => l.id === 'tyden'));
+}
 function knihaTydenVyber(i) { _knihaTyden = { ym: knihaYm(S.curYear, S.curMonth), i }; if (typeof renderDenik === 'function') renderDenik(); }
 function knihaListTyden(D, m, y) {
   const ym = knihaYm(y, m), K = knihaData(), M = knihaMesic(ym), ro = knihaJenCteni();
