@@ -1,4 +1,4 @@
-// FinanceFlow · v12.47 · nutri.js · 2026-11-13
+// FinanceFlow · v12.63 · nutri.js · 2026-11-20
 // ══════════════════════════════════════════════════════
 //  S29 (v12.47, Milan): 🥕 NUTRIDATABÁZE (ÚZEI) – živiny nebalených potravin
 //  „Zkusíš teď napojit Nutridatabase s párovací tabulkou a pak s kartou Moje výrobky a Mapa položek?“
@@ -22,10 +22,13 @@
 // ══════════════════════════════════════════════════════
 const NUTRI_CITACE = 'Na základě dat z NutriDatabaze.cz, verze 11.26, ÚZEI, Praha';
 const NUTRI_UZEI_URL = 'https://www.uzei.cz';
-const NUTRI_LS_MAPA = 'ff_nutriMapa', NUTRI_LS_HODN = 'ff_nutriHodnoty';
+const NUTRI_LS_MAPA = 'ff_nutriMapa', NUTRI_LS_HODN = 'ff_nutriHodnoty', NUTRI_LS_UPR = 'ff_nutriUpresni';
 const NUTRI_TTL_MAPA = 24 * 3600 * 1000, NUTRI_TTL_HODN = 30 * 24 * 3600 * 1000, NUTRI_DAVKA = 60;
 const NUTRI_POLE = ['kcal', 'tuky', 'nasycene', 'sacharidy', 'cukry', 'vlaknina', 'bilkoviny', 'sul'];
 let _nutriMapa = null, _nutriHodnoty = null, _nutriCitace = NUTRI_CITACE, _nutriChybi = new Set(), _nutriNacitani = null;
+//  v12.63: upřesnění podle názvu z účtenky („FAZOLE CERVENE“ → Fazole červené místo výchozích bílých).
+//  Klíč „obecný název|název z účtenky“ → kód, nebo '' = platí pár obecného názvu. Počítá worker (má názvy).
+let _nutriUpr = null, _nutriUprChybi = new Map();
 
 function _nutriLs(klic, ttl) {
   try { const v = JSON.parse(localStorage.getItem(klic) || 'null'); return v && v.t && Date.now() - v.t < ttl ? v : null; } catch (e) { return null; }
@@ -34,14 +37,21 @@ function _nutriLsUloz(klic, v) { try { localStorage.setItem(klic, JSON.stringify
 function _nutriPriprav() {
   if (_nutriMapa === null) { const v = _nutriLs(NUTRI_LS_MAPA, NUTRI_TTL_MAPA); if (v) _nutriMapa = v.mapa || {}; }
   if (_nutriHodnoty === null) { const v = _nutriLs(NUTRI_LS_HODN, NUTRI_TTL_HODN); _nutriHodnoty = (v && v.h) || {}; if (v && v.c) _nutriCitace = v.c; }
+  if (_nutriUpr === null) { const v = _nutriLs(NUTRI_LS_UPR, NUTRI_TTL_MAPA); _nutriUpr = (v && v.u) || {}; }
 }
+function _nutriUprKlic(taxId, nazev) { return taxId + '|' + String(nazev || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 120); }
 
 //  Položka smí dostat hodnoty z NutriDatabáze: bez čárového kódu, nebo kód obchodu (EAN začínající 2).
 function nutriBezKodu(ean) { const e = String(ean || '').replace(/\D/g, ''); return !e || /^2/.test(e); }
 function nutriKodPro(taxId) { _nutriPriprav(); return (taxId && _nutriMapa && _nutriMapa[taxId]) || null; }
 //  Hodnoty pro obecný název (id z taxonomie). Chybějící kód si poznamená k dotažení (nutriNacti).
-function nutriProTax(taxId) {
-  const k = nutriKodPro(taxId); if (!k) return null;
+function nutriProTax(taxId, nazev) {
+  let k = nutriKodPro(taxId); if (!k) return null;
+  if (nazev) {   // v12.63: upřesnění podle názvu z účtenky
+    const kl = _nutriUprKlic(taxId, nazev);
+    if (_nutriUpr && Object.prototype.hasOwnProperty.call(_nutriUpr, kl)) { if (_nutriUpr[kl]) k = _nutriUpr[kl]; }
+    else _nutriUprChybi.set(kl, { t: taxId, n: String(nazev).slice(0, 120) });
+  }
   const v = _nutriHodnoty && _nutriHodnoty[k];
   if (!v) { _nutriChybi.add(k); return null; }
   const n = { na: 'g', zdroj: 'nutri', kod: k, nazev: v.n || '', jedle: v.e > 0 && v.e <= 1 ? v.e : 1 };
@@ -55,7 +65,7 @@ function nutriTaxPolozky(it, D) {
 }
 function nutriProPolozku(it, D) {
   if (!it || !nutriBezKodu(it.ean)) return null;
-  return nutriProTax(nutriTaxPolozky(it, D));
+  return nutriProTax(nutriTaxPolozky(it, D), it.name || '');
 }
 
 //  Dotáhne párovací tabulku a chybějící hodnoty z workeru. Vrací true, když přibylo něco nového
@@ -74,6 +84,15 @@ async function nutriNacti() {
         _nutriMapa = (r && r.mapa) || {};
         _nutriLsUloz(NUTRI_LS_MAPA, { mapa: _nutriMapa });
         nove = Object.keys(_nutriMapa).length > 0;
+      }
+      //  v12.63: upřesnění podle názvu z účtenky – jen kódy, hodnoty se pak dotáhnou jako obvykle
+      const upr = [..._nutriUprChybi.entries()]; _nutriUprChybi = new Map();
+      for (let i = 0; i < upr.length; i += NUTRI_DAVKA) {
+        const kus = upr.slice(i, i + NUTRI_DAVKA);
+        const r = await post('/nutri-upresni', { polozky: kus.map(x => x[1]) });
+        if (!r || !Array.isArray(r.vysledky)) break;   // starý worker → zůstane výchozí pár
+        kus.forEach((x, j) => { const k = r.vysledky[j]; _nutriUpr[x[0]] = typeof k === 'string' && /^[0-9A-Za-z]{1,8}$/.test(k) ? k : ''; if (_nutriUpr[x[0]]) { nove = true; if (!_nutriHodnoty[_nutriUpr[x[0]]]) _nutriChybi.add(_nutriUpr[x[0]]); } });
+        _nutriLsUloz(NUTRI_LS_UPR, { u: _nutriUpr });
       }
       const kody = [..._nutriChybi].filter(k => !_nutriHodnoty[k]);
       _nutriChybi = new Set();
@@ -98,7 +117,7 @@ function nutriZdrojHTML(n) {
   return `🥕 NutriDatabáze · orientační hodnoty na 100 g jedlého podílu${n.nazev ? ' · „' + escHtml(n.nazev) + '“' : ''}${n.jedle < 1 ? ` · jedlý podíl ${Math.round(n.jedle * 100)} %` : ''}<br>${nutriCitaceHTML()}`;
 }
 //  Po změně páru v adminu: zapomenout mapu, ať ji appka načte znovu.
-function nutriZapomenMapu() { _nutriMapa = null; try { localStorage.removeItem(NUTRI_LS_MAPA); } catch (e) {} }
+function nutriZapomenMapu() { _nutriMapa = null; _nutriUpr = null; try { localStorage.removeItem(NUTRI_LS_MAPA); localStorage.removeItem(NUTRI_LS_UPR); } catch (e) {} }
 
 // ══════════════════════════════════════════════════════
 //  CSV → objekt potravin (Admin → 🥕 NutriDatabáze → Nahrát CSV). Čistá funkce, testuje smoke_nutri.js.
@@ -165,6 +184,14 @@ function nutriAdminKresli() {
     <div style="font-size:.8rem;color:#c9cede;line-height:1.55;margin-bottom:10px">
       ${A.pocet ? `Nahráno <b>${A.pocet}</b> potravin, verze ${e(A.verze || '?')}${A.nahrano ? ' (' + new Date(A.nahrano).toLocaleDateString('cs-CZ') + ')' : ''}.` : '<b style="color:#fbbf24">Data zatím nejsou nahraná.</b>'}
       Uživatelé dostanou jen páry <b>jisté</b> a <b>potvrzené</b>; návrh se použije až po potvrzení.</div>
+    <details style="font-size:.76rem;color:#c9cede;line-height:1.55;margin-bottom:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:8px 10px">
+      <summary style="cursor:pointer;color:#b9aefc">Jak napojení funguje?</summary>
+      <div style="margin-top:6px">• Výrobek z účtenky dostane <b>obecný název</b> (zelený štítek / Mapa položek): „BANANY CHIQ“ i „Banány volné“ = <i>banán</i>.<br>
+      • Tady obecnému názvu vybereš <b>výchozí potravinu</b> z NutriDatabáze – platí pro všechny obchody a zkratky.<br>
+      • <b>Název z účtenky ji upřesní sám:</b> u fazolí „FAZOLE CERVENE“ dostane Fazole červené, „FAZOLE BILE“ bílé – vybírá se jen z potravin se stejným prvním slovem (Fazole…, Knedlík…). Když účtenka nic navíc neříká, platí výchozí.<br>
+      • Výchozí vybírej to, co kupuješ nejčastěji. Pro obecný název, který v NutriDatabázi přesně není (bulka), vyber nejbližší (Rohlík / Pečivo bílé – stejné těsto).<br>
+      • <b>trh</b> = vzorky koupené v obchodě a změřené v laboratoři · <b>modelová receptura</b> = hodnoty spočtené z typického receptu (domácí). Pro koupené zboží ber „trh“.</div>
+    </details>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
       <label class="btn btn-sm" style="font-size:.74rem;cursor:pointer">📤 Nahrát CSV z nutridatabaze.cz<input type="file" accept=".csv,text/csv" style="display:none" onchange="nutriAdminNahraj(this.files[0])"></label>
       <span id="adminNutriNahrani" style="font-size:.74rem;color:#a8aec8"></span>
@@ -177,7 +204,7 @@ function nutriAdminKresli() {
     <div style="display:flex;flex-direction:column;gap:6px">
     ${vyber.map(r => { const s = stav(r), id = e(r.id);
       return `<div style="background:var(--surface2);border:1px solid ${s === 'navrh' ? 'rgba(251,191,36,.45)' : 'var(--border)'};border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:.86rem">${e(r.nazev)}</b><span style="font-size:.68rem;color:#a8aec8">${e(r.pod)} · ${{ navrh: '🟡 návrh', ok: r.p.j === 'jista' ? '🟢 jistá' : '✅ potvrzeno', bez: '— bez páru', ne: '🚫 bez napojení' }[s]}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:.86rem">${e(r.nazev)}</b><span style="font-size:.68rem;color:#a8aec8">${e(r.pod)} · ${{ navrh: '🟡 návrh', ok: r.p && r.p.j === 'jista' ? '🟢 jistá' : '✅ potvrzeno', bez: '— bez páru', ne: '🚫 bez napojení' }[s]}</span></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${r.p && r.p.k ? `<select class="fi" id="nutriSel_${id}" style="flex:1 1 220px;min-width:0;font-size:.78rem">${moznosti(r)}</select>` : ''}
           <input class="fi" list="nutriNazvy" id="nutriJina_${id}" placeholder="jiná potravina…" style="flex:1 1 180px;min-width:0;font-size:.78rem">

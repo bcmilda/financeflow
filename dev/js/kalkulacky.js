@@ -1,4 +1,4 @@
-// FinanceFlow · v12.59 · kalkulacky.js · 2026-11-17
+// FinanceFlow · v12.69 · kalkulacky.js · 2026-11-23
 // ══════════════════════════════════════════════════════════════════════
 //  🧮 KALKULAČKY (TODO-356 + TODO-355, Session 27)
 //  cesta: menu → Nástroje → 🧮 Kalkulačky
@@ -716,25 +716,55 @@ function _kalkTeaserHTML(t) {
   return `<div style="font-size:1.35rem;font-weight:800;color:#e8eaf2;font-family:Syne,sans-serif;line-height:1.2">${t.hlavni}</div>
     <div style="font-size:.8rem;color:#c2c7da;margin-top:3px">${t.pod}</div>`;
 }
+//  v12.69 (Milan: „karty kalkulaček užší, obdélníkové a rozklikávací; Skutečná hodinová mzda a Co kdyby zdražilo
+//  taky jako rozklikávací karta s grafem a posuvníkem“): mřížka dlaždic, celá hlavička je tlačítko, otevřená dlaždice
+//  se roztáhne přes celou šířku a ukáže kalkulačku pod sebou.
+const KALK_EXTRA = {
+  zdrazeni: { ikona: '📈', nazev: 'Co kdyby zdražilo', popis: 'O kolik víc bys ročně zaplatil, kdyby ceny vyskočily – podle kategorií i druhů zboží.',
+    teaser: D => typeof chytreZdrazeniTeaser === 'function' ? chytreZdrazeniTeaser(D) : { hlavni: '–', pod: '' },
+    telo: D => typeof chytreZdrazeniTelo === 'function' ? chytreZdrazeniTelo(D, (typeof _inflCollect === 'function' ? _inflCollect().obs : [])) : '' },
+  mzda: { ikona: '⏱️', nazev: 'Skutečná hodinová mzda', popis: 'Kolik si za hodinu opravdu odneseš, když započítáš cestu do práce.',
+    teaser: D => typeof chytreMzdaTeaser === 'function' ? chytreMzdaTeaser(D) : { hlavni: '–', pod: '' },
+    telo: D => typeof chytreMzdaTelo === 'function' ? chytreMzdaTelo(D) : '' },
+};
+function _kalkDlazdice(id, ikona, nazev, popis, t, teloFn) {
+  const otevrena = window._kalk.otevrena === id;
+  let telo = '';
+  if (otevrena) { try { telo = teloFn(); } catch (e) { console.error('[kalkulacky]', id, e); telo = '<div style="font-size:.8rem;color:#a8aec8">Výpočet selhal.</div>'; } }
+  return `<div class="card kalk-dl${otevrena ? ' otevrena' : ''}" id="kalkK_${id}">
+    <button type="button" class="kalk-dl-hl" aria-expanded="${otevrena}" aria-controls="kalkTelo_${id}" onclick="kalkOtevri('${id}')">
+      <span class="kalk-dl-ik" aria-hidden="true">${ikona}</span>
+      <span class="kalk-dl-tx"><b>${nazev}</b><span>${popis}</span></span>
+      <span class="kalk-dl-sip" aria-hidden="true">${otevrena ? '▴' : '▾'}</span>
+    </button>
+    <div id="kalkTeaser_${id}" class="kalk-dl-vysl">${_kalkTeaserHTML(t)}</div>
+    ${otevrena ? `<div id="kalkTelo_${id}" class="kalk-dl-telo">${telo}</div>` : ''}
+  </div>`;
+}
 function _kalkKartaHTML(k, D) {
-  const otevrena = window._kalk.otevrena === k.id;
+  const X = KALK_EXTRA[k.id];
+  if (X) { let t; try { t = X.teaser(D); } catch (e) { t = { hlavni: '–', pod: 'Výpočet selhal' }; } return _kalkDlazdice(k.id, X.ikona, X.nazev, X.popis, t, () => X.telo(D)); }
   let V = null, t;
   try { V = KALK_VYPOCET[k.id](D); t = KALK_TEASER[k.id](V); }
   catch (e) { console.error('[kalkulacky]', k.id, e); t = { hlavni: '–', pod: 'Výpočet selhal' }; }
-  return `<div class="card" id="kalkK_${k.id}" style="margin-bottom:14px;border-radius:20px;${otevrena ? 'border-color:var(--border2)' : ''}">
-    <div style="padding:16px">
-      <div style="display:flex;gap:14px;align-items:flex-start">
-        <div style="width:52px;height:52px;border-radius:14px;background:var(--surface2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:1.55rem;flex-shrink:0">${k.ikona}</div>
-        <div style="flex:1;min-width:0">
-          <div style="font-weight:800;font-size:1.05rem;color:#e8eaf2">${k.nazev}</div>
-          <div style="font-size:.8rem;color:#a8aec8;line-height:1.5;margin-top:2px">${k.popis}</div>
-        </div>
-      </div>
-      <div id="kalkTeaser_${k.id}" style="margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--surface2)">${_kalkTeaserHTML(t)}</div>
-      <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:12px;padding:11px;border:1px solid var(--border2);border-radius:12px;font-weight:700;color:#e8eaf2" onclick="kalkOtevri('${k.id}')">${otevrena ? 'Sbalit ↑' : 'Otevřít kalkulačku →'}</button>
-      ${otevrena ? `<div id="kalkTelo_${k.id}" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">${V ? KALK_TELO[k.id](V) : ''}</div>` : ''}
-    </div></div>`;
+  return _kalkDlazdice(k.id, k.ikona, k.nazev, k.popis, t, () => V ? KALK_TELO[k.id](V) : '');
 }
+const KALK_CSS = `<style id="kalkCss">
+.kalk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start;margin-bottom:14px}
+.kalk-dl{margin:0!important;border-radius:16px;overflow:hidden}
+.kalk-dl.otevrena{grid-column:1/-1;border-color:var(--border2)}
+.kalk-dl-hl{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px 6px;background:none;border:0;color:inherit;text-align:left;cursor:pointer;font:inherit;min-height:44px}
+.kalk-dl-ik{width:40px;height:40px;border-radius:12px;background:var(--surface2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex:none}
+.kalk-dl-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.kalk-dl-tx b{font-size:.95rem;color:#e8eaf2}
+.kalk-dl-tx span{font-size:.74rem;color:#a8aec8;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.kalk-dl.otevrena .kalk-dl-tx span{-webkit-line-clamp:unset}
+.kalk-dl-sip{color:#a8aec8;font-size:1rem}
+.kalk-dl-vysl{margin:4px 14px 12px;padding:9px 12px;border-radius:10px;background:var(--surface2)}
+.kalk-dl-vysl>div:first-child{font-size:1.1rem!important}
+.kalk-dl-telo{padding:12px 14px 16px;border-top:1px solid var(--border)}
+.kalk-dl-hl:focus-visible{outline:2px solid #60a5fa;outline-offset:-2px}
+</style>`;
 
 function renderKalkulacky() {
   const el = document.getElementById('kalkulackyContent'); if (!el) return;
@@ -747,14 +777,15 @@ function renderKalkulacky() {
   if (ae && el.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { if (window._kalk.otevrena) kalkPrepocti(window._kalk.otevrena); return; }
   el.innerHTML = (typeof tabIntro === 'function' ? tabIntro('kalkulacky', '🧮', 'Kalkulačky',
       'Každá kalkulačka se předvyplní z tvých dat a hodnoty jde ručně změnit. Výsledek není jedno číslo, ale pásmo: appka si 2 000× „přehraje“ budoucnost tak, jak se tvoje výdaje skutečně měnily (metoda Monte Carlo). Počítá se k dnešku. Další kalkulačky budou přibývat.') : '')
-    + KALK_KARTY.map(k => _kalkKartaHTML(k, D)).join('')
-    + (typeof chytreZdrazeniCard === 'function' ? chytreZdrazeniCard(D, (typeof _inflCollect === 'function' ? _inflCollect().obs : [])) : '')   // v12.59: 📈 Co kdyby zdražilo (z Inflace)
-    + (typeof chytreMzdaCard === 'function' ? chytreMzdaCard(D) : '')   // v12.58: ⏱️ Skutečná hodinová mzda
+    + KALK_CSS + '<div class="kalk-grid">'
+    + KALK_KARTY.concat(Object.keys(KALK_EXTRA).map(id => ({ id }))).map(k => _kalkKartaHTML(k, D)).join('')   // v12.59/v12.58: 📈 Co kdyby zdražilo, ⏱️ Skutečná hodinová mzda
+    + '</div>'
     + `<div style="font-size:.74rem;color:#a8aec8;text-align:center;margin:4px 0 18px">Chystá se: 🏖️ finanční nezávislost · 🏠 hypotéka vs. nájem · 🚗 auto vlastní vs. leasing · 👵 penzijko a DIP · 📉 inflace úspor</div>`;
 }
 
 //  Přepočítá jen výsledek a souhrn karty – políčka zůstanou (kurzor, klávesnice).
 function kalkPrepocti(id) {
+  if (KALK_EXTRA[id]) { const t = document.getElementById('kalkTeaser_' + id); if (t) t.innerHTML = _kalkTeaserHTML(KALK_EXTRA[id].teaser(getData())); return; }
   if (!KALK_VYPOCET[id]) return;
   try {
     const V = KALK_VYPOCET[id](getData());
@@ -763,7 +794,7 @@ function kalkPrepocti(id) {
   } catch (e) { console.error('[kalkulacky]', id, e); }
 }
 function _kalkKartaZnovu(id) {
-  const k = KALK_KARTY.find(x => x.id === id), el = document.getElementById('kalkK_' + id);
+  const k = KALK_KARTY.find(x => x.id === id) || (KALK_EXTRA[id] ? { id } : null), el = document.getElementById('kalkK_' + id);
   if (!k || !el) { renderKalkulacky(); return; }
   const tmp = document.createElement('div'); tmp.innerHTML = _kalkKartaHTML(k, getData());
   el.replaceWith(tmp.firstElementChild);

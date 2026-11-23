@@ -1,4 +1,4 @@
-// FinanceFlow · v12.54 · ean-sken.js · 2026-11-16
+// FinanceFlow · v12.63 · ean-sken.js · 2026-11-20
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -316,6 +316,66 @@ function eanNactiZxing() {
     _eanStav.zxingNacitam = false;
   })();
 }
+// ══════════════════════════════════════════════════════
+//  v12.63 (Milan: „pokud nepřečte čáry, ale přečte číslo, tak to taky stačí – čtení zdarma v telefonu“):
+//  ČTENÍ ČÍSLIC POD ČARAMI. Když čáry nejdou přečíst, přečte se text pod nimi (Tesseract, běží v telefonu,
+//  žádné AI, nic se nikam neposílá). Knihovna se stáhne až při první potřebě (~7 MB, pak v mezipaměti).
+//  Přijme se jen číslo, které projde kontrolní číslicí – jinak by se šedé šmouhy četly jako kód.
+// ══════════════════════════════════════════════════════
+const EAN_TESS_JS = ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js'];
+const EAN_TESS_CESTY = { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+  corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1', langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' };
+let _eanOcr = null, _eanOcrNacitam = null;
+//  Z textu OCR vybere kód: skupiny číslic na řádku (EAN-13 se tiskne „8 594001 234565“) se skládají jen
+//  po celých skupinách – žádné posuvné okno, to by kontrolou náhodou prošlo u každého desátého šumu.
+function eanCislaZTextu(text) {
+  const nalez = [];
+  String(text || '').split(/\n+/).forEach(radek => {
+    const g = (radek.replace(/[OoQD]/g, '0').replace(/[Il|]/g, '1').match(/\d+/g)) || [];
+    for (let i = 0; i < g.length; i++) {
+      let s = '';
+      for (let j = i; j < g.length && s.length < 14; j++) {
+        s += g[j];
+        if ((s.length === 13 || s.length === 8 || s.length === 12) && eanKontrola(s)) nalez.push(s);
+      }
+    }
+  });
+  const u = [...new Set(nalez)].sort((a, b) => (b.length === 13) - (a.length === 13) || b.length - a.length);
+  return u.length ? u[0] : null;
+}
+async function eanOcrPriprav() {
+  if (_eanOcr) return _eanOcr;
+  if (_eanOcrNacitam) return _eanOcrNacitam;
+  _eanOcrNacitam = (async () => {
+    for (const url of EAN_TESS_JS) {
+      try {
+        if (!window.Tesseract) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = url; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+        const w = await window.Tesseract.createWorker('eng', 1, Object.assign({ logger: () => {} }, EAN_TESS_CESTY));
+        await w.setParameters({ tessedit_char_whitelist: '0123456789 ', tessedit_pageseg_mode: '6' });
+        _eanOcr = w; return w;
+      } catch (e) { console.warn('[ean-ocr]', e && e.message); }
+    }
+    return null;
+  })();
+  try { return await _eanOcrNacitam; } finally { _eanOcrNacitam = null; }
+}
+//  Přečte číslice z plátna: celé, spodní polovina, zvětšená šedá spodní třetina.
+async function eanCislaZPlatna(cv) {
+  const w = await eanOcrPriprav(); if (!w || !cv || !cv.width) return null;
+  const vyrez = (y0, y1, k) => {
+    const c = document.createElement('canvas'), sh = Math.max(1, Math.round(cv.height * (y1 - y0)));
+    c.width = Math.round(cv.width * k); c.height = Math.round(sh * k);
+    const x = c.getContext('2d', { willReadFrequently: true }); x.filter = 'grayscale(1) contrast(1.6)';
+    x.drawImage(cv, 0, Math.round(cv.height * y0), cv.width, sh, 0, 0, c.width, c.height);
+    return c;
+  };
+  const k = Math.min(2, 1400 / Math.max(1, cv.width));
+  for (const c of [cv, vyrez(0.5, 1, k), vyrez(0.62, 1, k)]) {
+    try { const r = await w.recognize(c); const kod = eanCislaZTextu(r && r.data && r.data.text); if (kod) return kod; } catch (e) {}
+  }
+  return null;
+}
+
 //  Ruční zadání čísla pod čarami.
 function eanRucne() {
   const i = document.getElementById('eanRucneVstup'); if (!i) return;
@@ -415,7 +475,7 @@ async function eanStartKamery(vynucenaId) {
   if (!jak) { eanZprava('Čtečku se nepodařilo načíst (jsi online?). Zkus <b>📸 Vyfotit kód</b>, nebo napiš číslo pod čarami.', true); return; }
   eanNactiZxing();
   eanZprava('Namiř kameru na čárový kód a drž telefon asi <b>15–20 cm</b> od obalu (blíž neostří). Klepnutím do obrazu zaostříš.');
-  _eanStav.bezi = true; _eanStav.start = Date.now(); _eanStav.radaDana = false;
+  _eanStav.bezi = true; _eanStav.start = Date.now(); _eanStav.radaDana = false; _eanStav.ocrBezi = false; _eanStav.ocrPosl = 0;
   eanSmyckaZive();
 }
 
@@ -461,6 +521,15 @@ async function eanSmyckaZive() {
         if (kod && _eanStav.bezi) return nasel(kod);
       }
     } catch (e) {}
+    //  v12.63: po 6 s bez čar zkus v pozadí číslice pod nimi (jeden pokus naráz, celý snímek)
+    if (Date.now() - _eanStav.start > 6000 && !_eanStav.ocrBezi && v.videoWidth && Date.now() - (_eanStav.ocrPosl || 0) > 2500) {
+      _eanStav.ocrBezi = true; _eanStav.ocrPosl = Date.now();
+      if (!_eanOcr) eanZprava('🔢 Čáry nejdou – zkouším přečíst <b>číslice pod nimi</b> (první načtení chvíli trvá)…');
+      const c2 = document.createElement('canvas'), kk = Math.min(1, 1600 / v.videoWidth);
+      c2.width = Math.round(v.videoWidth * kk); c2.height = Math.round(v.videoHeight * kk);
+      c2.getContext('2d').drawImage(v, 0, 0, c2.width, c2.height);
+      eanCislaZPlatna(c2).then(kod => { _eanStav.ocrBezi = false; if (kod && _eanStav.bezi) nasel(kod); }).catch(() => { _eanStav.ocrBezi = false; });
+    }
     if (!_eanStav.radaDana && Date.now() - _eanStav.start > 9000) {
       _eanStav.radaDana = true;
       eanZprava('Nejde to? <b>Oddal telefon</b> (15–20 cm) a klepni do obrazu pro zaostření' + ((_eanStav.kamery || []).length > 1 ? ', zkus <b>🔄 jinou kameru</b>' : '') + ', u lesklého obalu ho nakloň, ať se neleskne. Nebo napiš <b>číslo pod čarami</b> do pole níž.');
@@ -484,6 +553,10 @@ async function eanZFotky(soubor) {
     //  ZXing se mohl dočíst až teď → ještě jeden pokus s ním
     if (!kod && !_eanStav.zxing) { for (let i = 0; i < 12 && _eanStav.zxingNacitam; i++) await new Promise(r => setTimeout(r, 250)); if (_eanStav.zxing) kod = await eanKodZObrazku(soubor, 1600); }
   } catch (e) { kod = null; }
+  if (kod && eanKontrola(kod)) { eanFotoNahled(null); eanNalezen(kod); return; }
+  //  v12.63: čáry ne → číslice pod nimi (v telefonu, zdarma)
+  eanZprava('🔢 Čáry z fotky nejdou – čtu <b>číslice pod nimi</b>…');
+  try { kod = await eanCislaZFotky(soubor); } catch (e) { kod = null; }
   if (kod && eanKontrola(kod)) { eanFotoNahled(null); eanNalezen(kod); return; }
   //  čáry přečíst nejdou (rozmazané, zmačkaná fólie) → ukázat fotku a nechat opsat číslo pod čarami
   try { eanFotoNahled(URL.createObjectURL(soubor)); } catch (e) {}
@@ -516,7 +589,20 @@ async function eanKodZObrazku(soubor, max) {
     if (url) URL.revokeObjectURL(url);
   }
 }
-window.eanKodZObrazku = eanKodZObrazku; window.eanZoom = eanZoom; window.eanJas = eanJas;
+async function eanCislaZFotky(soubor) {
+  let cv = null;
+  try {
+    //  zmenšeně (fotka z telefonu má 12–50 Mpx) – stejně jako eanKodZObrazku
+    let bmp = null;
+    if (window.createImageBitmap) { try { bmp = await window.createImageBitmap(soubor, { resizeWidth: 1800, resizeQuality: 'high' }); if (bmp.height > bmp.width * 1.05) { bmp.close && bmp.close(); bmp = await window.createImageBitmap(soubor, { resizeHeight: 1800, resizeQuality: 'high' }); } } catch (e) { bmp = null; } }
+    if (!bmp) bmp = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(soubor); });
+    const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight, k = Math.min(1, 1800 / Math.max(w0, h0));
+    cv = document.createElement('canvas'); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); if (bmp.close) bmp.close();
+    return await eanCislaZPlatna(cv);
+  } finally { if (cv) { cv.width = 0; cv.height = 0; } }
+}
+window.eanKodZObrazku = eanKodZObrazku; window.eanCislaZTextu = eanCislaZTextu; window.eanCislaZPlatna = eanCislaZPlatna; window.eanCislaZFotky = eanCislaZFotky; window.eanZoom = eanZoom; window.eanJas = eanJas;
 Object.assign(window, { eanZvyrazni, eanZadniKamery, eanRucne, eanDalsiKamera, eanZaostri });
 
 function eanStopKamery() {

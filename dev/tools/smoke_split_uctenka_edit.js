@@ -24,7 +24,7 @@ vm.runInContext(vyber(RC, 'rcptJeTxUctenky') + '\n' + vyber(RC, 'openReceiptForT
 t('transakce z účtenky se pozná (položky nebo pevná vazba), běžná ne', c1.rcptJeTxUctenky(c1.S.transactions[0]) && !c1.rcptJeTxUctenky(c1.S.transactions[1]));
 t('otevře SPRÁVNOU účtenku podle pevné vazby (ne první se stejným datem a obchodem)', c1.openReceiptForTx('r1') && c1.otevreno && c1.otevreno[2] === 1, c1.otevreno);
 t('✎ (editTx) u transakce z účtenky otevře editor účtenky, ne formulář transakce', /rcptJeTxUctenky\(t\) && typeof openReceiptForTx==='function' && openReceiptForTx\(id\)\) return;/.test(vyber(UI, 'editTx')));
-t('📷 a swipe „Upravit“ hledají účtenku podle pevné vazby', (UI.match(/openReceiptForTx\('\$\{t\.id\}'\)\)\|\|openReceiptInHistory/g) || []).length >= 3);
+t('📷 a swipe „Upravit“ hledají účtenku podle pevné vazby', (UI.match(/openReceiptForTx\('\$\{t\.id\}'\)\)\|\|openReceiptInHistory/g) || []).length >= 3 || ((UI.match(/openReceiptForTx\('\$\{t\.id\}'\)\)\|\|openReceiptInHistory/g) || []).length >= 1 && /const _swipeBtn = \(vel\) => `<button onclick="event\.stopPropagation\(\);editTx\('\$\{t\.id\}'\)"/.test(UI)));   // v12.66: swipe přes editTx (ten účtenku najde sám)
 
 console.log('── 2) rozdělení transakce ──');
 const kat = [{ id: 'cat23', name: 'Dárky', icon: '🎁', type: 'expense', subs: ['Narozeniny', 'Vánoce'] }, { id: 'cat1', name: 'Nákupy potravin', icon: '🛒', type: 'expense', subs: [] }];

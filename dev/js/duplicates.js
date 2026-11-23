@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.62 · duplicates.js · 2026-11-19
+//  FinanceFlow · v12.66 · duplicates.js · 2026-11-22
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -188,18 +188,27 @@ function detectDuplicates(transactions) {
 // ══════════════════════════════════════════════════════
 //  SLOUČENÍ / SMAZÁNÍ
 // ══════════════════════════════════════════════════════
+function dupDen(d) { const x = new Date(String(d || '') + 'T12:00:00'); return isNaN(x) ? String(d || '') : `${x.getDate()}. ${x.getMonth() + 1}. ${x.getFullYear()}`; }
 function dupMerge(keepId, deleteId) {
   if (viewingUid) return;
   const D = getData();
-  const keep   = (D.transactions||[]).find(t => t.id == keepId);
-  const del    = (D.transactions||[]).find(t => t.id == deleteId);
+  let keep   = (D.transactions||[]).find(t => t.id == keepId);
+  let del    = (D.transactions||[]).find(t => t.id == deleteId);
   if (!keep || !del) return;
+  //  v12.66: dvě stejné naskenované účtenky a klepl na „Smazat duplikát“ u té, kterou si aplikace nechává?
+  //  Nepouštět ho do slepé uličky (🔒 hláška) – smaže se ta druhá kopie, výsledek je stejný.
+  let prohozeno = false;
+  if (txChranenaUctenkou(del) && !txChranenaUctenkou(keep) && dupUctenkaPro(keep) && dupUctenkaPro(keep).kopie) { const x = keep; keep = del; del = x; prohozeno = true; }
   if (txChranenaHlaska(del)) return;
   const amt = keep.amount || keep.amt || 0;
   const amtD = del.amount || del.amt || 0;
-  const u = dupUctenkaPro(del);
-  if (!confirm(`Smazat duplikát?\n\n✅ Zachovat: "${keep.name}" · ${fmtP(amt)} Kč · ${keep.date}\n🗑 Smazat:   "${del.name}" · ${fmtP(amtD)} Kč · ${del.date}`
-    + (u && u.kopie ? `\n\n📷 Smaže se i kopie naskenované účtenky (${u.r.store || ''} ${u.r.date || ''}) – originál účtenky zůstane.` : ''))) return;
+  const u = dupUctenkaPro(del), uK = dupUctenkaPro(keep);
+  const popis = (t, a) => `„${t.name || '–'}“ · ${fmtP(a)} Kč · ${dupDen(t.date)}`;
+  if (!confirm(`Smazat duplikát?\n\n`
+    + (prohozeno ? `Obě transakce jsou ze stejné účtenky naskenované dvakrát. Aplikace si nechává tu, kterou jsi upravoval víc (nebo naskenoval dřív), takže smaže tu druhou – výsledek je stejný.\n\n` : '')
+    + `🗑 SMAŽE SE: ${prohozeno ? 'druhá' : 'tato'} transakce ${popis(del, amtD)}${u && u.kopie ? '\n      + její kopie účtenky' : ''}\n`
+    + `✅ ZŮSTANE: ${popis(keep, amt)}${uK ? '\n      + účtenka v Historii' : ''}\n\n`
+    + `Výsledek: jedna transakce${uK || u ? ' a jedna účtenka' : ''}.`)) return;
   if (!txSmazSUctenkou(del)) return;
   delete _dupMap[keepId]; delete _dupMap[deleteId];
   save(); renderTx(); dupVseObnov();
@@ -214,7 +223,7 @@ function dupDelete(txId) {
   if (txChranenaHlaska(t)) return;
   const amt = t.amount || t.amt || 0;
   const u = dupUctenkaPro(t);
-  if (!confirm(`Smazat transakci?\n"${t.name}" · ${fmtP(amt)} Kč · ${t.date}` + (u ? `\n\n📷 Smaže se i kopie naskenované účtenky (originál zůstane).` : ''))) return;
+  if (!confirm(`Smazat transakci?\n\n🗑 SMAŽE SE: „${t.name || '–'}“ · ${fmtP(amt)} Kč · ${dupDen(t.date)}` + (u ? `\n      + její kopie účtenky (druhá stejná účtenka v Historii zůstane)` : ''))) return;
   if (!txSmazSUctenkou(t)) return;
   delete _dupMap[txId];
   save(); renderTx(); dupVseObnov();
@@ -270,7 +279,11 @@ function txChranenaHlaska(t) {
   const u = txChranenaUctenkou(t); if (!u) return false;
   //  v12.04 (Milan: „ptá se Otevřít účtenku v Historii? – když dám OK, pravděpodobně se transakce smaže?“):
   //  z textu musí být jasné, že teď se NIC nesmaže a co udělá OK / Zrušit
-  if (confirm(`🔒 Tahle transakce patří k naskenované účtence ${u.r.store || ''} ${u.r.date || ''}, proto se teď nic nesmaže.\n\nSmazat ji jde jen spolu s účtenkou: ✎ Upravit účtenku → v Historii ✕ (smaže účtenku i transakci).\n\nOK = otevřít účtenku v Historii (nic se nesmaže)\nZrušit = nechat být`)
+  //  v12.66 (Milan: „dvě různé hlášky, nevím proč a kterou smazat – ať je to jasné každému bez váhání“)
+  const _uct = `${u.r.store || ''} ${dupDen(u.r.date)} (${fmtP(u.r.total || 0)} Kč)`.trim();
+  if (confirm(`🔒 Tuhle transakci aplikace nesmaže.\n\nPatří k účtence ${_uct}, která v Historii ZŮSTÁVÁ – bez transakce by zůstala osiřelá.`
+      + (u.kopie ? `\n\nMáš účtenku naskenovanou dvakrát? Smaž tu DRUHOU transakci (klepni u ní na „Smazat duplikát“). Zmizí i její kopie účtenky a tahle zůstane.` : '')
+      + `\n\nChceš smazat účtenku úplně? OK = otevřít ji v Historii, tam ✕ smaže účtenku i transakci.\nZrušit = nic nedělat.`)
       && typeof openReceiptInHistory === 'function') openReceiptInHistory(u.r.date || '', u.r.store || '');
   return true;
 }
@@ -287,7 +300,7 @@ function txSmazSUctenkou(t) {
   }
   return true;
 }
-window.txSmazSUctenkou = txSmazSUctenkou; window.dupUctenkaPro = dupUctenkaPro; window.txChranenaUctenkou = txChranenaUctenkou; window.txChranenaHlaska = txChranenaHlaska;
+window.dupDen = dupDen; window.txSmazSUctenkou = txSmazSUctenkou; window.dupUctenkaPro = dupUctenkaPro; window.txChranenaUctenkou = txChranenaUctenkou; window.txChranenaHlaska = txChranenaHlaska;
 
 // ══════════════════════════════════════════════════════
 //  S26 (v11.73, Milan: „podezřelé transakce musím hledat měsíc po měsíci, chci je vidět najednou“)

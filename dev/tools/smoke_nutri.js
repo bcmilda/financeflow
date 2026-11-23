@@ -71,7 +71,7 @@ r = await volej('/nutri-mapa', 'tUziv', {});
 t('potvrzený návrh se uživatelům objeví, zrušený pár zmizí', r.b.mapa.mak === '0083' && !r.b.mapa.banan, r.b.mapa);
 await volej('/nutri-nahrat', 'tAdmin', { verze: '11.26', potraviny: potr, mapa: seed });
 t('nové nahrání CSV adminovy opravy nepřepíše', JSON.parse(r2.get('nutri/mapa.json')).mapa.mak.j === 'ok');
-t('worker: cesty /nutri* jsou napojené na handleNutri', /_p === '\/nutri' \|\| _p === '\/nutri-mapa' \|\| _p === '\/nutri-nahrat' \|\| _p === '\/nutri-mapa-uloz'\)\) \{\s*return handleNutri\(request, env, corsHeaders, _p\)/.test(W));
+t('worker: cesty /nutri* jsou napojené na handleNutri', /_p === '\/nutri' \|\| _p === '\/nutri-mapa' \|\| _p === '\/nutri-nahrat' \|\| _p === '\/nutri-mapa-uloz'(?: \|\| _p === '\/nutri-upresni')?\)\) \{\s*return handleNutri\(request, env, corsHeaders, _p\)/.test(W));
 
 console.log('── pořadí zdrojů a Živiny v nákupu ──');
 vm.runInContext("_nutriMapa = { banan: '0050', rohlik: '0400' }; _nutriHodnoty = { '0050': { n: 'Banány', e: 0.64, kcal: 95, cukry: 17.3, tuky: 0.2, sul: 0 } };", c);

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.62 · projects.js · 2026-11-19
+// FinanceFlow · v12.69 · projects.js · 2026-11-23
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -1073,7 +1073,7 @@ function reportKartaPolozky(t, D) {
   if (c && c.reportKarta && REPORT_KARTY.some(k => k.id === c.reportKarta)) return null;   // ruční volba = celá transakce
   const it = (t.receiptItems || []).filter(x => x && x.name);
   if (it.length < 2 || typeof rpMapaNavrh !== 'function') return null;
-  const castky = it.map(x => x.lineTotal != null ? (parseFloat(x.lineTotal) || 0) : (parseFloat(x.price) || 0) * (parseFloat(x.qty) || 1));
+  const castky = it.map(x => typeof lineAmt === 'function' ? lineAmt(x) : (x.lineTotal != null ? (parseFloat(x.lineTotal) || 0) : (parseFloat(x.price) || 0) * (parseFloat(x.qty) || 1)));
   const suma = castky.reduce((a, b) => a + b, 0); if (!(suma > 0)) return null;
   const celkem = txCZK(t, D), zaklad = reportKartaTx(t, D);
   const out = {};
@@ -2064,6 +2064,9 @@ function renderRadar() {
   const totalInc = incSum(txs);
   const totalExp = expSum(txs);
   const saldo = totalInc - totalExp;
+  const PR = radarPrijemMesice(D, S.curMonth, S.curYear);   // v12.63: jeden příjem pro kartu, „volně utratit“ i graf
+  const prijemM = PR.castka;
+  const _fmtDen = d => d ? `${d.getDate()}. ${d.getMonth()+1}.` : '';
 
   // ── Zjisti zda je zobrazovaný měsíc aktuální nebo minulý ──
   const today = new Date();
@@ -2089,7 +2092,7 @@ function renderRadar() {
     // Aktivní měsíc s dostatkem dat
     const dailyRate = totalExp / daysElapsed;
     projectedExp = Math.round(totalExp + dailyRate * daysLeft);
-    projectedSaldo = totalInc - projectedExp;
+    projectedSaldo = prijemM - projectedExp;   // v12.63: stejný příjem jako karta Příjmy
     projectedLabel = 'Projekce konce měsíce';
     //  v9.78 (Milan): projekce vychází z DENNÍHO TEMPA běžné útraty a záměrně
     //  NEobsahuje známé jednorázové platby (nájem, pojistka, splátka). U velkých
@@ -2198,6 +2201,7 @@ function renderRadar() {
     }
   }
 
+  if(PR.stav==='neprislo') alerts.push({level:'danger', icon:'⚠️', text:`Výplata zatím nepřišla – čekal jsem ji ≈ ${_fmtDen(PR.ocekavany)}. Počítám jen s tím, co skutečně přišlo (${fmtB(PR.skutecne)}).`});
   if(expTrend > 10) {
     alerts.push({level:'warn', icon:'📈', text:`Výdaje rostou ${expTrend} % za poslední 3 měsíce. Trend je nepříznivý.`});
   }
@@ -2241,7 +2245,8 @@ function renderRadar() {
     : budItems.filter(b=>{ const d=new Date(b.date);
         return d.getMonth()===S.curMonth && d.getFullYear()===S.curYear; });
   const budToEOM = _budScope.reduce((a,b)=>a+b.amount,0);
-  const expectedIncMonth = isCurrentMonth ? Math.max(totalInc, avgInc) : totalInc;
+  //  v12.63: dřív max(skutečnost, průměr) i po výplatě → „volně utratit“ ukazovalo jiný příjem než karta
+  const expectedIncMonth = isCurrentMonth ? prijemM : totalInc;
   const eomLeft = Math.round(expectedIncMonth - totalExp - budToEOM);
   // Session 10: VOLNÉ PENÍZE = kolik můžu ještě utratit do konce měsíce,
   // aby zbylo na zbývající budoucí platby tohoto měsíce.
@@ -2351,7 +2356,10 @@ function renderRadar() {
       </div>
       <!-- 3 metriky -->
       <div class="radar-stat-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px">
-        <div class="stat-card income"><div class="stat-label">Příjmy</div><div class="stat-value up">${fmtB(totalInc)}</div></div>
+        <div class="stat-card income"><div class="stat-label">Příjmy${PR.stav==='odhad'?' (odhad)':''}</div><div class="stat-value up">${PR.stav==='neprislo'?'⚠️ ':''}${fmtB(prijemM)}</div>
+          ${PR.stav==='odhad'?`<div class="stat-sub" style="font-size:.66rem">průměr 3 měsíců · výplata ≈ ${_fmtDen(PR.ocekavany)}</div>`
+            :PR.stav==='neprislo'?`<div class="stat-sub" style="font-size:.66rem;color:var(--debt)">výplata nepřišla (čekal jsem ≈ ${_fmtDen(PR.ocekavany)})</div>`
+            :(PR.ostatni>0&&PR.hlavni>0?`<div class="stat-sub" style="font-size:.66rem">výplata ${fmtB(PR.hlavni)} + ostatní ${fmtB(PR.ostatni)}</div>`:'')}</div>
         <div class="stat-card expense"><div class="stat-label">Výdaje${isPastMonth?'':' (zatím)'}</div><div class="stat-value down">${fmtB(totalExp)}</div></div>
         <div class="stat-card ${projectedSaldo>=0?'balance':'expense'}">
           <div class="stat-label">${projectedLabel}</div>
@@ -2388,10 +2396,11 @@ function renderRadar() {
             <span style="font-size:.8rem;color:var(--text2)">${freeToSpend>=0?'💸 Můžeš ještě volně utratit':'⚠️ Chybí na pokrytí závazků'}</span>
             <span style="font-family:Syne;font-size:1.2rem;font-weight:800;color:${freeToSpend>=0?'var(--income)':'var(--expense)'};white-space:nowrap">${fmtB(Math.abs(freeToSpend))}</span>
           </div>
-          <div style="font-size:.66rem;color:#a8aec8;margin-top:4px">Příjem ${fmtB(Math.round(incForFree))} − utraceno ${fmtB(totalExp)} − budoucí platby ${fmtB(Math.round(budRestMonth))}${freeToSpend<0?' → na plánované platby ti nestačí příjem':''}</div>
+          <div style="font-size:.66rem;color:#a8aec8;margin-top:4px">Příjem${PR.stav==='odhad'?' (odhad)':''} ${fmtB(Math.round(incForFree))} − utraceno ${fmtB(totalExp)} − budoucí platby ${fmtB(Math.round(budRestMonth))}${freeToSpend<0?' → na plánované platby ti nestačí příjem':''}</div>
         </div>` : ''}
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:.7rem;color:#a8aec8">
-          <span style="display:flex;align-items:center;gap:4px"><span style="width:14px;height:3px;background:var(--income);display:inline-block;border-radius:2px"></span>Příjem (cíl)</span>
+          <span style="display:flex;align-items:center;gap:4px"><span style="width:14px;height:3px;background:var(--income);display:inline-block;border-radius:2px"></span>${PR.castka-PR.castkaHlavni>1?'Výplata':'Příjem (cíl)'}</span>
+          ${PR.castka-PR.castkaHlavni>1?`<span style="display:flex;align-items:center;gap:4px"><span style="width:14px;height:0;border-top:2px dashed #86efac;display:inline-block"></span>Příjem vč. ostatních</span>`:''}
           <span style="display:flex;align-items:center;gap:4px"><span style="width:14px;height:3px;background:#e8eaf2;display:inline-block;border-radius:2px"></span>Výdaje (kumul.)</span>
           ${isCurrentMonth?`<span style="display:flex;align-items:center;gap:4px"><span style="width:14px;height:3px;background:#fb923c;display:inline-block;border-radius:2px"></span>Predikce zbytku</span>`:''}
           <span style="display:flex;align-items:center;gap:4px"><span style="width:14px;height:3px;background:#fbbf24;display:inline-block;border-radius:2px"></span>Ideální tempo</span>
@@ -2656,11 +2665,11 @@ function renderRadar() {
     </div>`;
 
   // Session 10: vykresli denní graf vždy (i minulé měsíce), robustně
-  requestAnimationFrame(()=>setTimeout(()=>renderRadarDailyChart(txs, totalInc, avgInc, avgExp, D), 50));
+  requestAnimationFrame(()=>setTimeout(()=>renderRadarDailyChart(txs, totalInc, avgInc, avgExp, D, PR), 50));
 }
 
 // Denní cashflow graf aktuálního měsíce
-function renderRadarDailyChart(txs, monthInc, avgInc, avgExp, D){
+function renderRadarDailyChart(txs, monthInc, avgInc, avgExp, D, PR){
   const canvas=document.getElementById('radarDailyChart'); if(!canvas) return;
   const today=new Date();
   const daysInMonth=new Date(S.curYear, S.curMonth+1, 0).getDate();
@@ -2678,8 +2687,11 @@ function renderRadarDailyChart(txs, monthInc, avgInc, avgExp, D){
   });
   if(_hlTx.length){ let _b=_hlTx[0]; _hlTx.forEach(t=>{ if(txCZK(t,D)>txCZK(_b,D)) _b=t; }); incomeDay=new Date(_b.date).getDate(); }
   // zelená čára = REÁLNÝ příjem měsíce (ne historický průměr). Když 0, fallback na průměr (jasně označeno).
-  const incomeIsReal = realMonthInc > 0;
-  const incomeTarget = incomeIsReal ? realMonthInc : Math.max(avgInc, 1);
+  let incomeIsReal = realMonthInc > 0;
+  let incomeTarget = incomeIsReal ? realMonthInc : Math.max(avgInc, 1);
+  //  v12.63: stejný příjem jako karta Příjmy (odhad do 6 dní po očekávané výplatě) + druhá čára „vč. ostatních“
+  let hlavniTarget = 0;
+  if(PR){ incomeTarget = Math.max(PR.castka, 1); incomeIsReal = PR.stav!=='odhad'; if(PR.castka-PR.castkaHlavni>1 && PR.castkaHlavni>0) hlavniTarget = PR.castkaHlavni; }
   // kumulace VŠECH zapsaných výdajů měsíce (i s datem v budoucnu – reálně existují)
   const cumExp=[0]; for(let d=1;d<=daysInMonth;d++){ cumExp[d] = cumExp[d-1] + dailyExp[d]; }
   // poslední den, kde byl reálný výdaj (kam až kreslit plnou „kumulativní" čáru)
@@ -2719,7 +2731,7 @@ function renderRadarDailyChart(txs, monthInc, avgInc, avgExp, D){
   }
   const isCurrent = (S.curMonth===today.getMonth()&&S.curYear===today.getFullYear());
   // ulož data pro interaktivitu (hover)
-  canvas._radarData = {daysInMonth, todayDay, cumolEnd, cumExp, dailyExp, incomeTarget, incomeIsReal, predEnd, incomeDay, weeks, idealPace, isCurrent};
+  canvas._radarData = {daysInMonth, todayDay, cumolEnd, cumExp, dailyExp, incomeTarget, incomeIsReal, predEnd, incomeDay, weeks, idealPace, isCurrent, hlavniTarget};
   drawRadarDaily(canvas);
   // vykresli tabulku týdnů od výplaty
   //  S23 (Milan): v záložce Měsíc patří KALENDÁŘNÍ týdny. Týdny od výplaty
@@ -2741,10 +2753,11 @@ function radarDailyGeom(canvas){
 }
 function drawRadarDaily(canvas, hoverDay){
   const d0=canvas._radarData; if(!d0) return;
-  const {daysInMonth:days, todayDay, cumolEnd, cumExp, dailyExp, incomeTarget, incomeIsReal, predEnd, incomeDay, idealPace, isCurrent}=d0;
-  const W=Math.max(canvas.parentElement?.clientWidth||0, 320); canvas.width=W;
-  const H=250; canvas.height=H;
-  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,W,H);
+  const {daysInMonth:days, todayDay, cumolEnd, cumExp, dailyExp, incomeTarget, incomeIsReal, predEnd, incomeDay, idealPace, isCurrent, hlavniTarget}=d0;
+  //  v12.63 (Milan: „rozmazaný text u zelené čáry“): plátno v plném rozlišení displeje, kreslí se v CSS px
+  const W=Math.max(canvas.parentElement?.clientWidth||0, 320), H=375, dpr=Math.max(1, Math.min(3, window.devicePixelRatio||1));
+  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr); canvas.style.width=W+'px'; canvas.style.height=H+'px'; canvas._W=W;
+  const ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
   const pad=54,right=20,top=18,bottom=42; // místo dole na osu dní + popisek
   const W2=W-pad-right, H2=H-top-bottom;
   const maxV=Math.max(incomeTarget, cumExp[cumolEnd]||0, predEnd, 1)*1.08;
@@ -2768,10 +2781,17 @@ function drawRadarDaily(canvas, hoverDay){
     ctx.fillStyle = (hoverDay===d)?'rgba(96,165,250,.95)':'rgba(96,165,250,.45)';
     ctx.fillRect(x-2.5, y, 5, Math.max(1,bh));
   }
-  // zelená linie příjmu (cíl)
-  const incY=yOf(incomeTarget);
+  // zelená linie příjmu (cíl) · v12.63: výplata plnou čarou, nad ní „vč. ostatních příjmů“ čárkovaně
+  const stitek=(txt,x,y,barva)=>{ ctx.font='600 11px Instrument Sans';ctx.textAlign='left';const w=ctx.measureText(txt).width;
+    ctx.fillStyle='rgba(14,16,24,.85)';ctx.fillRect(x-3,y-11,w+6,14);ctx.fillStyle=barva;ctx.fillText(txt,x,y); };
+  const incY=yOf(hlavniTarget>0?hlavniTarget:incomeTarget);
   ctx.strokeStyle='#4ade80';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(pad,incY);ctx.lineTo(W-right,incY);ctx.stroke();
-  ctx.fillStyle='#4ade80';ctx.font='9px Instrument Sans';ctx.textAlign='left';ctx.fillText((incomeIsReal?'příjem ':'odhad příjmu ')+fmt(Math.round(czkToBase(incomeTarget))),pad+2,incY-4);
+  if(hlavniTarget>0){
+    const y2=yOf(incomeTarget);
+    ctx.strokeStyle='#86efac';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(pad,y2);ctx.lineTo(W-right,y2);ctx.stroke();ctx.setLineDash([]);
+    stitek((incomeIsReal?'vč. ostatních ':'odhad vč. ostatních ')+fmt(Math.round(czkToBase(incomeTarget))),pad+4,y2-5,'#86efac');
+    if(incY-y2>14) stitek((incomeIsReal?'výplata ':'odhad výplaty ')+fmt(Math.round(czkToBase(hlavniTarget))),pad+4,incY+15,'#4ade80');
+  } else stitek((incomeIsReal?'příjem ':'odhad příjmu ')+fmt(Math.round(czkToBase(incomeTarget))),pad+4,incY-5,'#4ade80');
   // žlutá křivka IDEÁLNÍ TEMPO (rovnoměrné rozložení příjmu)
   if(idealPace){
     ctx.strokeStyle='#fbbf24';ctx.lineWidth=1.8;ctx.setLineDash([4,3]);ctx.beginPath();
@@ -2823,10 +2843,10 @@ function drawRadarDaily(canvas, hoverDay){
 function radarDailyHover(e, canvas){
   const d0=canvas._radarData; if(!d0) return;
   const rect=canvas.getBoundingClientRect();
-  const scaleX=canvas.width/rect.width;
+  const scaleX=(canvas._W||canvas.width)/rect.width;   // v12.63: plátno je v px displeje, geometrie v CSS px
   const mx=(e.clientX-rect.left)*scaleX;
   const {daysInMonth:days, cumolEnd, cumExp, dailyExp, incomeTarget, predEnd, isCurrent}=d0;
-  const pad=54,right=20; const W2=canvas.width-pad-right;
+  const pad=54,right=20; const W2=(canvas._W||canvas.width)-pad-right;
   let day=Math.round((mx-pad)/W2*(days-1))+1; // snap na nejbližší den
   day=Math.max(1,Math.min(days,day));
   drawRadarDaily(canvas, day);
@@ -2840,7 +2860,7 @@ function radarDailyHover(e, canvas){
   tt.innerHTML = `<b>${day}. den</b>`
     + `<br><span style="color:#60a5fa">●</span> denní výdaj: ${fmtB(Math.round(dEx))}`
     + `<br><span style="color:#e8eaf2">●</span> kumulativně: ${fmtB(Math.round(kum))}`
-    + `<br><span style="color:#4ade80">●</span> příjem (cíl): ${fmtB(Math.round(incomeTarget))}`
+    + (d0.hlavniTarget>0?`<br><span style="color:#4ade80">●</span> výplata: ${fmtB(Math.round(d0.hlavniTarget))}<br><span style="color:#86efac">●</span> vč. ostatních: ${fmtB(Math.round(incomeTarget))}`:`<br><span style="color:#4ade80">●</span> příjem (cíl): ${fmtB(Math.round(incomeTarget))}`)
     + (isCurrent && day===days ? `<br><span style="color:#fb923c">●</span> odhad konce: ${fmtB(Math.round(predEnd))}` : '');
 }
 
@@ -3037,6 +3057,43 @@ function jenHlavniPrijmy(txs, D){
 }
 window.hlavniPrijmyKat=hlavniPrijmyKat; window.jenHlavniPrijmy=jenHlavniPrijmy;
 
+//  v12.63 (Milan: „karta Příjmy i ‚Můžeš ještě volně utratit‘ musí ukazovat stejnou částku“ · „čekání 6 dní do
+//  výplaty, pak ukázat vykřičník“ · „druhá zelená čára s ostatními příjmy, cashbacky“)
+//  JEDEN PŘÍJEM MĚSÍCE pro kartu Příjmy, „Můžeš ještě volně utratit“, projekci i graf:
+//   • výplata (⭐ hlavní zdroj; bez označení největší příjem) přišla → SKUTEČNOST (všechny příjmy)
+//   • nepřišla a od očekávaného dne neuběhlo víc než 6 dní → ODHAD = průměr 3 dokončených měsíců
+//     (nebo skutečnost, když je vyšší) – jasně označený
+//   • nepřišla ani 6 dní po očekávaném dni → SKUTEČNOST + ⚠️ „výplata nepřišla“ (průměr by klamal)
+//  hlavni / ostatni = rozpad pro dvě zelené čáry grafu (výplata · výplata + ostatní příjmy).
+function radarPrijemMesice(D, m, y, now){
+  now = now ? new Date(now) : new Date(); now.setHours(0,0,0,0);
+  const jePrijem=t=>t&&t.type==='income'&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t);
+  const sum=a=>a.reduce((s,t)=>s+txCZK(t,D),0);
+  const hl=hlavniPrijmyKat(D);
+  const hlavniZ=list=>{ if(hl.size) return list.filter(t=>hl.has(t.catId||t.category)); if(!list.length) return [];
+    let b=list[0]; list.forEach(t=>{ if(txCZK(t,D)>txCZK(b,D)) b=t; }); return [b]; };
+  const inc=(getTx(m,y,D)||[]).filter(jePrijem);
+  const hlTx=hlavniZ(inc), skutecne=Math.round(sum(inc)), hlavni=Math.round(sum(hlTx));
+  let aS=0, aH=0;
+  for(let i=1;i<=3;i++){ let mm=m-i, yy=y; while(mm<0){mm+=12;yy--;} const it=(getTx(mm,yy,D)||[]).filter(jePrijem); aS+=sum(it); aH+=sum(hlavniZ(it)); }
+  const prumer=Math.round(aS/3), prumerHlavni=Math.round(aH/3);
+  const out={skutecne, hlavni, ostatni:skutecne-hlavni, prumer, prumerHlavni, stav:'skutecnost', castka:skutecne, castkaHlavni:hlavni, ocekavany:null, cekamDo:null};
+  if(!(m===now.getMonth() && y===now.getFullYear())) return out;
+  const prislo = hl.size ? hlTx.length>0 : (prumerHlavni>0 ? hlavni>=prumerHlavni*0.5 : skutecne>0);
+  if(prislo) return out;
+  let anchor=null;
+  try { const PI=radarPaydayInfo(D); if(PI && PI.source!=='fallback') anchor=PI.anchor; } catch(e) {}
+  if(!anchor) anchor=radarDetectPaydayDay(D);
+  if(!anchor || !(prumer>0)) return out;
+  const ocek=radarAdjustWeekend(new Date(y,m,Math.min(anchor,new Date(y,m+1,0).getDate()))); ocek.setHours(0,0,0,0);
+  const cekamDo=new Date(ocek); cekamDo.setDate(cekamDo.getDate()+6);
+  out.ocekavany=ocek; out.cekamDo=cekamDo;
+  if(now<=cekamDo){ out.stav='odhad'; out.castka=Math.max(skutecne,prumer); out.castkaHlavni=Math.max(hlavni,prumerHlavni); }
+  else out.stav='neprislo';
+  return out;
+}
+window.radarPrijemMesice=radarPrijemMesice;
+
 function radarDetectPaydayDay(D){
   const days=[]; const now=new Date();
   for(let i=0;i<6;i++){
@@ -3058,7 +3115,7 @@ function radarAdjustWeekend(dt){ const wd=dt.getDay(); if(wd===6) dt.setDate(dt.
 //  Celý výpočet cyklu stál na `today = new Date()`. Nově volitelný druhý
 //  parametr `refDate` – den, VŮČI KTERÉMU se cyklus hledá. Bez něj se chová
 //  přesně jako dřív (volá ho i Příští měsíc a Radar-Měsíc, ty zůstávají).
-function radarPaydayInfo(D, refDate){
+function radarPaydayInfo(D, refDate, _bezZpozdeni){
   const setting=(typeof _settings!=='undefined'&&_settings)?(parseInt(_settings.firstDay)||0):0;
   const freq=(typeof _settings!=='undefined'&&_settings&&_settings.payFreq)?_settings.payFreq:'monthly';
   const detected=radarDetectPaydayDay(D);
@@ -3151,9 +3208,28 @@ function radarPaydayInfo(D, refDate){
     return d>=win0 && d<=win1 && d<=today;
   });
   let lastPayday=lastExpected, paydayReal=false;
-  if(cand.length){
-    let best=cand[0]; cand.forEach(t=>{ if(txCZK(t,D)>txCZK(best,D)) best=t; });
+  //  v12.63 (Milan: „dáme prioritu hlavnímu zdroji příjmu“): výplata = ⭐ hlavní zdroj, když v okně přišel;
+  //  dřív největší příjem z okna – brigáda nebo vratka by posunuly začátek cyklu.
+  const candH=typeof jenHlavniPrijmy==='function'?jenHlavniPrijmy(cand, D):cand;
+  if(candH.length){
+    let best=candH[0]; candH.forEach(t=>{ if(txCZK(t,D)>txCZK(best,D)) best=t; });
     lastPayday=new Date(best.date); lastPayday.setHours(0,0,0,0); paydayReal=true;
+  }
+  //  v12.63 (Milan: „cyklus musí začínat dnem výplaty, odhad může být, ale pak se musí zapsat správný“ ·
+  //  „čekání 6 dní, pak vykřičník“): výplata po očekávaném dni ještě nepřišla → nový cyklus NEZAČÍNÁ odhadem,
+  //  běží dál ten starý (z jeho peněz se žije), až 6 dní. Pak ⚠️ „výplata nepřišla“ a cyklus od očekávaného dne.
+  //  Jen pro dnešek – grafy se ptají na jiná data (krokují po výplatách) a tam se nic neprodlužuje.
+  let neprislo=false, cekamDo=null;
+  const _dnes=new Date(); _dnes.setHours(0,0,0,0);
+  if(!paydayReal && !_bezZpozdeni && today.getTime()===_dnes.getTime()){
+    cekamDo=new Date(lastExpected); cekamDo.setDate(cekamDo.getDate()+6);
+    if(today<=cekamDo){
+      const pred=radarPaydayInfo(D, new Date(lastExpected.getTime()-MS), true);
+      const cd=Math.max(1,Math.round((today-pred.lastPayday)/MS)+1);
+      return {anchor,source,detected,lastPayday:pred.lastPayday,nextPayday:lastExpected,daysLeft:0,cycleDays:cd,dayInCycle:cd,
+        paydayReal:pred.paydayReal,today,freq:'monthly',zpozdeni:true,cekamDo};
+    }
+    neprislo=true;
   }
   let nm=lastExpected.getMonth()+1, ny=lastExpected.getFullYear(); if(nm>11){nm=0;ny++;}
   let nextPayday=mkPayMonthly(ny,nm);
@@ -3161,7 +3237,7 @@ function radarPaydayInfo(D, refDate){
   const daysLeft=Math.max(0,Math.round((nextPayday-today)/MS));
   const cycleDays=Math.max(1,Math.round((nextPayday-lastPayday)/MS));
   const dayInCycle=Math.min(cycleDays,Math.max(1,Math.round((today-lastPayday)/MS)+1));
-  return {anchor,source,detected,lastPayday,nextPayday,daysLeft,cycleDays,dayInCycle,paydayReal,today,freq:'monthly'};
+  return {anchor,source,detected,lastPayday,nextPayday,daysLeft,cycleDays,dayInCycle,paydayReal,today,freq:'monthly',neprislo,cekamDo};
 }
 
 //  S23 (Milan): OKNO ZÁLOŽKY DO VÝPLATY PRO GRAFY
@@ -3494,7 +3570,8 @@ function renderRadarPayday(el, D){
       const d=new Date(t.date); d.setHours(0,0,0,0);
       return d>=w0 && d<=w1;
     });
-    if(cand.length){ let b=cand[0]; cand.forEach(t=>{ if(txCZK(t,D)>txCZK(b,D)) b=t; }); prevStart=new Date(b.date); prevStart.setHours(0,0,0,0); }
+    const candH=typeof jenHlavniPrijmy==='function'?jenHlavniPrijmy(cand, D):cand;   // v12.63: ⭐ hlavní zdroj má přednost
+    if(candH.length){ let b=candH[0]; candH.forEach(t=>{ if(txCZK(t,D)>txCZK(b,D)) b=t; }); prevStart=new Date(b.date); prevStart.setHours(0,0,0,0); }
   }
   let prevSameEnd=new Date(prevStart); prevSameEnd.setDate(prevSameEnd.getDate()+P.dayInCycle-1);
   if(prevSameEnd>prevEnd) prevSameEnd=prevEnd;
@@ -3561,26 +3638,38 @@ function renderRadarPayday(el, D){
         <div style="font-size:2rem">🎯</div>
         <div style="min-width:0">
           <div style="font-weight:700;font-size:1rem">Do výplaty</div>
-          <div style="font-size:.76rem;color:#a8aec8">cyklus ${fmtD(P.lastPayday)} → ${fmtD(P.nextPayday)}${P.paydayReal?'':' (odhad)'} · den ${P.dayInCycle}/${P.cycleDays}${P.closed?'':` · ⏳ ${P.daysLeft} ${P.daysLeft===1?'den':P.daysLeft>=2&&P.daysLeft<=4?'dny':'dní'}`}</div>
+          <div style="font-size:.76rem;color:#a8aec8">cyklus ${fmtD(P.lastPayday)} → ${fmtD(P.nextPayday)}${P.paydayReal?'':' (odhad)'} · den ${P.dayInCycle}/${P.cycleDays}${P.zpozdeni?` · ⏳ výplata se zpožďuje`:''}${P.closed||P.zpozdeni?'':` · ⏳ ${P.daysLeft} ${P.daysLeft===1?'den':P.daysLeft>=2&&P.daysLeft<=4?'dny':'dní'}`}</div>
         </div>
         <!-- v12.50 (Milan): stejný stav jako v záložce Měsíc – 🟢 V pohodě / 🟡 Pozor / 🔴 Riziko! -->
         <div style="margin-left:auto;font-family:Syne,sans-serif;font-size:1.1rem;font-weight:800;color:${stColor};white-space:nowrap">${P.closed?'✅ uzavřen':status==='safe'?'🟢 V pohodě':status==='warn'?'🟡 Pozor':'🔴 Riziko!'}</div>
       </div>
-      <div class="radar-stat-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
-        <div class="stat-card ${free>=0?'balance':'expense'}">
-          <div class="stat-label">${P.closed?'Zbylo z cyklu':'Volné do výplaty'}</div>
-          <div class="stat-value ${free>=0?'up':'down'}">${fmtB(free)}</div>
-          <div class="stat-sub" style="font-size:.66rem">${P.closed?'příjem − výdaje cyklu':`po rezervě ${fmtB(budTotal)} na platby`}</div>
-        </div>
+      <!-- v12.63 (Milan): nahoře Příjem · Utraceno v cyklu · Projekce, pod nimi Volné do výplaty · Denní limit -->
+      <div class="radar-stat-grid radar-pay-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
         <div class="stat-card income">
-          <div class="stat-label">${P.closed?'Průměr za den':'Denní limit'}</div>
-          <div class="stat-value">${P.closed?fmtB(Math.round(cycExp/Math.max(1,P.cycleDays))):(P.daysLeft>0?fmtB(dailyLimit):'–')}</div>
-          <div class="stat-sub" style="font-size:.66rem">${P.closed?'skutečné tempo/den':(minReserve>0?`po rezervě ${fmtB(minReserve)} 🛡️`:'bezpečné tempo/den')}</div>
+          <div class="stat-label">Příjem v cyklu</div>
+          <div class="stat-value up">${fmtB(Math.round(cycInc))}</div>
+          <div class="stat-sub" style="font-size:.66rem;${P.zpozdeni||P.neprislo?'color:var(--debt)':''}">${P.zpozdeni?`⏳ výplata se zpožďuje (čekám do ${fmtD(P.cekamDo)})`:P.neprislo?`⚠️ výplata nepřišla (čekal jsem ${fmtD(P.lastPayday)})`:P.paydayReal?`výplata ${fmtD(P.lastPayday)}`:'odhad dne výplaty'}</div>
         </div>
         <div class="stat-card expense">
           <div class="stat-label">Utraceno v cyklu</div>
           <div class="stat-value down">${fmtB(Math.round(cycExp))}</div>
           <div class="stat-sub" style="font-size:.66rem">${incomeBase>0?spentPct+' % příjmu cyklu':'bez příjmu v cyklu'}</div>
+        </div>
+        <div class="stat-card ${projEnd>=0?'balance':'expense'}">
+          <div class="stat-label">${P.closed?'Zbylo z cyklu':'Projekce do výplaty'}</div>
+          <div class="stat-value" style="color:${P.closed?(free>=0?'var(--income)':'var(--expense)'):projColor}">${fmtB(P.closed?free:projEnd)}</div>
+          <div class="stat-sub" style="font-size:.66rem">${P.closed?'🏁 Cyklus skončil s tímto zůstatkem':P.dayInCycle>=3&&incomeBase>0?`tempem ${fmtB(Math.round(flexPace))}/den zbude`:'málo dat – zatím po známých platbách'}</div>
+        </div>
+        <!-- v12.67 (Milan: „uprav karty, ať mají stejnou velikost“): všech 5 karet v JEDNÉ mřížce = stejná šířka -->
+        ${P.closed?'':`<div class="stat-card ${free>=0?'balance':'expense'}">
+          <div class="stat-label">Volné do výplaty</div>
+          <div class="stat-value ${free>=0?'up':'down'}">${fmtB(free)}</div>
+          <div class="stat-sub" style="font-size:.66rem">po rezervě ${fmtB(budTotal)} na platby</div>
+        </div>`}
+        <div class="stat-card income">
+          <div class="stat-label">${P.closed?'Průměr za den':'Denní limit'}</div>
+          <div class="stat-value">${P.closed?fmtB(Math.round(cycExp/Math.max(1,P.cycleDays))):(P.daysLeft>0?fmtB(dailyLimit):'–')}</div>
+          <div class="stat-sub" style="font-size:.66rem">${P.closed?'skutečné tempo/den':(minReserve>0?`po rezervě ${fmtB(minReserve)} 🛡️`:'bezpečné tempo/den')}</div>
         </div>
       </div>
       ${incomeBase>0?`
@@ -3595,9 +3684,7 @@ function renderRadarPayday(el, D){
         <div style="font-size:.66rem;color:#a8aec8;margin-top:4px">Bílá značka = kde bys měl být při rovnoměrném tempu. Pruh před značkou = v pohodě, za značkou = utrácíš rychleji než cyklus běží.</div>
       </div>`:`<div style="font-size:.76rem;color:var(--text2)">V tomto cyklu zatím nemáš zapsaný příjem – volné peníze spočítám po připsání výplaty.</div>`}
       ${free<0?`<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--expense-bg);border:1px solid rgba(248,113,113,.3);font-size:.8rem;color:var(--text2)">🔴 Při známých platbách (${fmtB(budTotal)}) ti do výplaty chybí <strong>${fmtB(Math.abs(free))}</strong>. Zvaž odklad nefixních výdajů.</div>`:''}
-      ${P.dayInCycle>=3&&incomeBase>0?`<div style="margin-top:10px;padding:9px 14px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:.78rem;color:var(--text2)">
-        ${P.closed?'🏁 Cyklus skončil s':`📉 Dosavadním flexibilním tempem (${fmtB(Math.round(flexPace))}/den) skončíš cyklus s`} <strong style="color:${projColor}">${fmtB(projEnd)}</strong>${minReserve>0?` <span style="color:var(--text3)">(rezerva ${fmtB(minReserve)} ${projEnd>=minReserve?'zůstane nedotčená ✓':'bude nahlodaná!'})</span>`:''}
-      </div>`:''}
+      <!-- v12.63: projekce konce cyklu je teď karta nahoře -->
     </div>
 
     <!-- SROVNÁNÍ S MINULÝM CYKLEM + TEMPO (S12.1b) -->
@@ -8080,15 +8167,17 @@ function renderDenik(){
           }catch(e){ return ''; }
         })()}
       </div>`;
+  //  v12.68 (koncept knihy, Milan 22. 11.): Zápisky k výdajům mají vlastní list „Útraty a zápisky“, Stálo to za to
+  //  a Co se opakuje patří k Vyhodnocení měsíce; v Kronice zůstávají kapitoly I Kde jsi na cestě, II Životní mapa, III Osa života.
+  const _kap=(c,t)=>`<div class="kn-kap"><span>Kapitola ${c}</span>${t}</div>`;
+  const _vydaje=_denikVydajeHTML(m,y,typeof knihaRender==='function');
+  const _hodnoceni=`${typeof revDenikHTML==='function'?revDenikHTML(m,y):''}${typeof revPatternsHTML==='function'?revPatternsHTML(m,y):''}`;
   const _kronika=`
-    ${_denikCestaHTML()}
-    ${_denikVydajeHTML(m,y)}
-    ${_zivotniMapaHTML(m,y)}
-    ${_osaZivotaHTML()}
-    ${typeof revDenikHTML==='function'?revDenikHTML(m,y):''}
-    ${typeof revPatternsHTML==='function'?revPatternsHTML(m,y):''}`;
-  if(typeof knihaRender==='function') knihaRender(el,{mesic:_spread,cisla:_cisla,kronika:_kronika},D,m,y);
-  else el.innerHTML=_hlava+`<div class="denik-book">${_spread}${_cisla}</div>`+_kronika;
+    ${_kap('I','Kde jsi na cestě')}${_denikCestaHTML()}
+    ${_kap('II','Životní mapa')}${_zivotniMapaHTML(m,y)}
+    ${_kap('III','Osa života')}${_osaZivotaHTML()}`;
+  if(typeof knihaRender==='function') knihaRender(el,{mesic:_spread,cisla:_cisla,kronika:_kronika,vydaje:_vydaje,hodnoceni:_hodnoceni},D,m,y);
+  else el.innerHTML=_hlava+`<div class="denik-book">${_spread}${_cisla}</div>`+_vydaje+_kronika+_hodnoceni;
   //  S26: Osa života se kreslí na šířku kontejneru. Když byl Deník skrytý
   //  (clientWidth = 0), vzala se náhradní šířka – po zobrazení ji jednou dorovnáme.
   try{ if(typeof _osaObnovPosun==='function') _osaObnovPosun(); }catch(e){}
@@ -8113,7 +8202,8 @@ function renderDenik(){
 let _denikVydajeVse = false;
 function denikVydajeToggle(){ _denikVydajeVse = !_denikVydajeVse; renderDenik(); }
 
-function _denikVydajeHTML(m, y){
+//  v12.69 (Milan: „Zápisky k výdajům nejsou konzistentní s pozadím knihy“): kniha=true → řádky na papíře knihy, bez tmavé karty
+function _denikVydajeHTML(m, y, kniha){
   const D = getData();
   let txs;
   try { txs = getTx(m, y, D) || []; } catch(e){ return ''; }
@@ -8127,6 +8217,7 @@ function _denikVydajeHTML(m, y){
     .sort((a,b) => b.castka - a.castka);
 
   if(!vydaje.length){
+    if(kniha) return `<div class="kn-pozn" style="font-style:italic">V ${CZ_M[m]} ${y} zatím není žádný výdaj, ke kterému by se dalo psát.</div>`;
     //  Prázdný stav musí VYSVĚTLIT, co se hledalo – ne jen mlčet.
     return `<div class="card" style="margin-bottom:14px">
       <div class="card-header"><span class="card-title">📝 Zápisky k výdajům</span></div>
@@ -8150,6 +8241,9 @@ function _denikVydajeHTML(m, y){
     const nazev = String(t.name || t.note || 'Bez názvu')
       .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const kat = c ? String(c.name||'').replace(/&/g,'&amp;').replace(/</g,'&lt;') : '';
+    if(kniha) return `<button type="button" class="kn-vyd" onclick="pznOtevri('${String(t.id).replace(/'/g,"\\'")}','denik')">
+      <span class="n"><b>${nazev}</b><i>${den}${kat?' · '+kat:''}</i></span>
+      ${n ? `<span class="z" aria-label="${n} zápisů">✎ ${n}</span>` : ''}<span class="c">${fmtB(castka)}</span></button>`;
     return `<div onclick="pznOtevri('${String(t.id).replace(/'/g,"\\'")}','denik')"
       style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border);cursor:pointer">
       <div style="flex:1;min-width:0">
@@ -8162,6 +8256,10 @@ function _denikVydajeHTML(m, y){
     </div>`;
   }).join('');
 
+  const _tl = skryto > 0
+    ? `<button type="button" class="${kniha?'kn-btn maly':'btn btn-ghost btn-sm'}" style="margin-top:10px;width:100%" onclick="denikVydajeToggle()">Zobrazit všech ${vydaje.length} výdajů (+${skryto})</button>`
+    : (_denikVydajeVse && vydaje.length > LIMIT ? `<button type="button" class="${kniha?'kn-btn maly':'btn btn-ghost btn-sm'}" style="margin-top:10px;width:100%" onclick="denikVydajeToggle()">Zobrazit jen největší</button>` : '');
+  if(kniha) return radky + _tl;
   return `<div class="card" style="margin-bottom:14px">
     <div class="card-header"><span class="card-title">📝 Zápisky k výdajům</span></div>
     <div class="card-body">

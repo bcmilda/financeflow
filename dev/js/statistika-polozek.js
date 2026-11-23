@@ -1,4 +1,4 @@
-// FinanceFlow · v12.32 · statistika-polozek.js · 2026-11-05
+// FinanceFlow · v12.69 · statistika-polozek.js · 2026-11-23
 // ══════════════════════════════════════════════════════════════════════
 //  S25 (Milan): STATISTIKA POLOŽEK – statistický nástroj nad Mapou položek
 //  cesta: Analýza účtenek → 📐 Statistika položek
@@ -117,8 +117,11 @@ function spSeskup(radky, podle) {
 function spPolozky(radky) {
   const g = {};
   radky.forEach(x => {
-    const s = g[x.klic] || (g[x.klic] = { klic: x.klic, nazev: x.nazev, mapaI: x.mapaI, castka: 0, pocet: 0, ceny: {}, vazene: x.vazene, ean: x.ean, zaJed: [], jed: x.jed, baleni: x.baleni });
+    const s = g[x.klic] || (g[x.klic] = { klic: x.klic, nazev: x.nazev, mapaI: x.mapaI, castka: 0, pocet: 0, kusu: 0, mnozVaz: 0, ceny: {}, vazene: x.vazene, ean: x.ean, zaJed: [], jed: x.jed, baleni: x.baleni });
     s.castka += x.castka; s.pocet++;
+    //  v12.69 (Milan: „jak jsem mohl zaplatit 707 Kč za 28 rohlíků?“): „Ks“ byl počet ŘÁDKŮ účtenek, ne kusů.
+    //  Teď zvlášť: Nákupů (řádků) a Ks (součet množství); u váženého zboží kg/l.
+    if (x.vazene) s.mnozVaz += x.mnozstvi || 0; else s.kusu += x.mnozstvi || 1;
     if (x.zaJed != null && isFinite(x.zaJed)) { s.zaJed.push(x.zaJed); s.jed = x.jed; }
     const c = s.ceny[x.obchod] || (s.ceny[x.obchod] = []); c.push(x.cenaJed);
   });
@@ -187,7 +190,7 @@ function spRender() {
       <span style="margin-left:auto">${r.length} z ${vse.length} řádků</span>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:14px">
-      ${kpi('Útrata', kc(celkem))}${kpi('Položek na účtenkách', r.length)}${kpi('Různých výrobků', new Set(r.map(x => x.klic)).size)}${kpi('Nákupů', uctenek)}${kpi('Průměr na nákup', uctenek ? kc(celkem / uctenek) : '—')}
+      ${kpi('Útrata', kc(celkem))}${kpi('Položek na účtenkách', r.length)}${kpi('Kusů', Math.round(r.filter(x => !x.vazene).reduce((a, x) => a + (x.mnozstvi || 1), 0)))}${kpi('Různých výrobků', new Set(r.map(x => x.klic)).size)}${kpi('Nákupů', uctenek)}${kpi('Průměr na nákup', uctenek ? kc(celkem / uctenek) : '—')}
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
       <div style="font-weight:700;font-size:.84rem">Útrata podle</div>
@@ -204,10 +207,10 @@ function spRender() {
         <div style="font-size:.62rem;color:#a8aec8;margin-top:3px">${e(m.klic.slice(5, 7) + '/' + m.klic.slice(2, 4))}</div></div>`).join('')}</div>` : ''}
     <div style="font-weight:700;font-size:.84rem;margin:16px 0 6px">Položky</div>
     <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.74rem;min-width:600px">
-      <tr style="color:#a8aec8;text-align:left"><th style="padding:5px 4px;min-width:150px">Položka</th><th style="padding:5px 4px;text-align:right;white-space:nowrap">Útrata</th><th style="padding:5px 4px;text-align:right;white-space:nowrap">Ks</th><th style="padding:5px 4px;text-align:right;white-space:nowrap">Ø cena</th><th style="padding:5px 4px;text-align:right;white-space:nowrap">Ø za kg/l</th><th style="padding:5px 4px">Nejlevněji</th></tr>
+      <tr style="color:#a8aec8;text-align:left"><th style="padding:5px 4px;min-width:150px">Položka</th><th style="padding:5px 4px;text-align:right;white-space:nowrap">Útrata</th><th style="padding:5px 4px;text-align:right;white-space:nowrap" title="Kolikrát je položka na účtenkách">Nákupů</th><th style="padding:5px 4px;text-align:right;white-space:nowrap" title="Součet kusů (u váženého zboží kg nebo l)">Ks</th><th style="padding:5px 4px;text-align:right;white-space:nowrap">Ø cena/ks</th><th style="padding:5px 4px;text-align:right;white-space:nowrap">Ø za kg/l</th><th style="padding:5px 4px">Nejlevněji</th></tr>
       ${pol.map(p => `<tr style="border-top:1px solid var(--border);${p.mapaI >= 0 ? 'cursor:pointer' : ''}" ${p.mapaI >= 0 ? `onclick="mapaUzivDetail(${p.mapaI})"` : ''}>
         <td style="padding:6px 4px;overflow-wrap:anywhere">${p.ean ? '▮▮ ' : ''}${e(typeof nazevBezGramaze === 'function' ? nazevBezGramaze(p.nazev) : p.nazev)}${p.baleni && typeof baleniText === 'function' ? ` <span style="color:#a8aec8">${e(baleniText(p.baleni))}</span>` : ''}</td><td style="padding:6px 4px;text-align:right;font-weight:700;white-space:nowrap">${kc(p.castka)}</td>
-        <td style="padding:6px 4px;text-align:right;white-space:nowrap">${p.pocet}</td><td style="padding:6px 4px;text-align:right;white-space:nowrap">${p.vazene ? '—' : kc(p.prumCena)}</td>
+        <td style="padding:6px 4px;text-align:right;white-space:nowrap">${p.pocet}</td><td style="padding:6px 4px;text-align:right;white-space:nowrap">${p.vazene ? (Math.round(p.mnozVaz * 100) / 100).toLocaleString('cs-CZ') + ' ' + e(p.jed || 'kg') : Math.round(p.kusu * 100) / 100}</td><td style="padding:6px 4px;text-align:right;white-space:nowrap">${p.vazene ? '—' : kc(p.prumCena)}</td>
         <td style="padding:6px 4px;text-align:right;white-space:nowrap">${p.prumZaJed != null ? kc(p.prumZaJed) + '/' + e(p.jed) : '<span style="color:#a8aec8">—</span>'}</td>
         <td style="padding:6px 4px;color:var(--income)">${p.nejlevneji ? e(p.nejlevneji.o) : '<span style="color:#a8aec8">—</span>'}</td></tr>`).join('')}
     </table></div>

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.62 · ui.js · 2026-11-19
+// FinanceFlow · v12.67 · ui.js · 2026-11-22
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -1646,15 +1646,28 @@ function renderTxPage(){
   const kCat=_keep('txCatFilter'), kSub=_keep('txSubFilter'), kProj=_keep('txProjectFilter'),
         kWal=_keep('txWalletFilter'), kPay=_keep('txPayTypeFilter');
 
+  //  v12.67 (Milan: „ve filtru nemůžu najít kategorii ‚?‘ · podkategorie se dá rozkliknout jen po výběru kategorie –
+  //  ve filtru má být dostupné všechno, co je v datech transakcí“): nabídka = definované kategorie + kategorie, které
+  //  transakce mají, ale v seznamu chybí (smazané → „❔ …“) + transakce bez kategorie. Podkategorie i bez kategorie.
+  const _e1 = v => (typeof escHtml === 'function' ? escHtml(String(v)) : String(v));
+  const _txAll = D.transactions || [];
+  const _catIds = new Set((D.categories||[]).map(c=>c.id));
+  const _cizi = [...new Set(_txAll.map(t=>t.catId||t.category).filter(id=>id && !_catIds.has(id)))];
+  const _bezKat = _txAll.some(t=>!(t.catId||t.category));
   const buildSubs = (catId)=>{
-    const cat=(D.categories||[]).find(c=>c.id===catId);
-    return '<option value="">📁 Podkategorie: Vše</option>' +
-      (cat?.subs||[]).map(s2=>`<option value="${s2}">${s2}</option>`).join('');
+    const sub = new Map();
+    const pridej = (n, kat) => { if(!n) return; const k = String(n); if(!sub.has(k)) sub.set(k, kat); };
+    (D.categories||[]).forEach(c => { if(!catId || c.id===catId) (c.subs||[]).forEach(x=>pridej(x, c.name)); });
+    _txAll.forEach(t => { const id = t.catId||t.category||''; if(!catId || id===catId || (catId==='__bez' && !id)) pridej(t.subcat, ''); });
+    const seznam = [...sub.keys()].sort((a,b)=>a.localeCompare(b,'cs'));
+    return '<option value="">📁 Podkategorie: Vše</option>' + seznam.map(s2=>`<option value="${_e1(s2)}">${_e1(s2)}</option>`).join('');
   };
   const catSel = document.getElementById('txCatFilter');
   if(catSel) {
     catSel.innerHTML = '<option value="">📂 Kategorie: Vše</option>' +
-      (D.categories||[]).map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+      (D.categories||[]).map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('')
+      + _cizi.map(id=>`<option value="${_e1(id)}">❔ ? (smazaná kategorie)${_cizi.length>1?' · '+_e1(id):''}</option>`).join('')
+      + (_bezKat ? '<option value="__bez">❔ ? (bez kategorie)</option>' : '');
     _restore(catSel,kCat);
     catSel.onchange = () => {
       const subSel = document.getElementById('txSubFilter');
@@ -1818,7 +1831,7 @@ function renderTx(){
   if(_txTypeFilter === 'income') txs = txs.filter(t => t.type==='income');
   else if(_txTypeFilter === 'expense') txs = txs.filter(t => t.type==='expense');
   else if(_txTypeFilter === 'transfer') txs = txs.filter(t => t.catId==='transfer'||t.category==='transfer');
-  if(catFilter) txs = txs.filter(t => (t.catId||t.category)===catFilter);
+  if(catFilter) txs = txs.filter(t => catFilter==='__bez' ? !(t.catId||t.category) : (t.catId||t.category)===catFilter);   // v12.67: i „bez kategorie“
   if(subFilter) txs = txs.filter(t => t.subcat===subFilter);
   if(projectFilter) txs = txs.filter(t => t.projectId===projectFilter);
   if(walletFilter) txs = txs.filter(t => t.wallet===walletFilter);
@@ -2064,6 +2077,12 @@ function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
   // Receipt items accordion – pokud transakce vznikla ze skenované účtenky
   // Pro split parent NEVYKRESLUJ receipt expand – split children tvoří rozpad (konflikt kliků)
   const hasReceiptItems = t.receiptItems && t.receiptItems.length > 0 && !isSplitParent;
+  //  v12.66 (Milan: „některé transakce nejde swipnout doprava → Upravit, musím kliknout a dát Upravit účtenku – nekonzistence“):
+  //  swipe → Upravit má KAŽDÁ upravitelná transakce, i účtenka rozdělená do kategorií (✂️) a obyčejná platba.
+  //  Úpravu řeší editTx: transakce z účtenky otevře editor účtenky, jiná formulář. Ruční rozdělení bez účtenky ne –
+  //  jeho celkovou částku jde měnit jen přes ✂️ (jinak by nesedělo s částmi).
+  const _swipeUpr = !ro && !isVirtualTransfer && (!isSplitParent || !!t.rcptSplit);
+  const _swipeBtn = (vel) => `<button onclick="event.stopPropagation();editTx('${t.id}')" aria-label="Upravit" style="background:none;border:none;color:#fff;font-weight:700;font-size:${vel};display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;line-height:1.1"><span style="font-size:1.15rem">✎</span>Upravit</button>`;
   const receiptItemsHtml = hasReceiptItems ? (() => {
     const rows = t.receiptItems.map(it => {
       const itTotal = it.lineTotal!=null ? parseFloat(it.lineTotal) : (parseFloat(it.price)||0)*(parseFloat(it.qty)||1);
@@ -2101,7 +2120,7 @@ function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
     const _dupJe = !!(dupMap && dupMap[t.id] && dupMap[t.id].length);
     const dupBadgeM = _dupJe && typeof buildDupBadge==='function' ? `<div style="margin-top:4px">${buildDupBadge(t, dupMap)}</div>` : '';
     const dupRowM = _dupJe && typeof buildDupActions==='function' ? `<div style="padding:0 14px 10px 58px;border-bottom:1px solid var(--border);margin-top:-6px">${buildDupActions(t, dupMap, ro)}</div>` : '';
-    const _mobCard = `<div class="tx-mob-row ${rowClass}${(!ro && hasReceiptItems)?' tx-swipe-fg':''}" ${tapAttr}${(!ro && hasReceiptItems)?' data-swipe="1"':''} style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);cursor:${(isSplitParent||hasReceiptItems||!ro)?'pointer':'default'}${(!ro && hasReceiptItems)?';background:var(--surface,#1a1d27);position:relative;z-index:1;touch-action:pan-y':''}">
+    const _mobCard = `<div class="tx-mob-row ${rowClass}${_swipeUpr?' tx-swipe-fg':''}" ${tapAttr}${_swipeUpr?' data-swipe="1"':''} style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);cursor:${(isSplitParent||hasReceiptItems||!ro)?'pointer':'default'}${_swipeUpr?';background:var(--surface,#1a1d27);position:relative;z-index:1;touch-action:pan-y':''}">
       <div style="flex-shrink:0;width:34px;text-align:center">
         <div style="font-size:1.15rem;line-height:1">${cat.icon}</div>
         <div style="font-size:.66rem;color:#a8aec8;margin-top:2px">${d.getDate()}.${d.getMonth()+1}.</div>
@@ -2119,10 +2138,10 @@ function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
       </div>
     </div>`;
     // Účtenková karta: swipe doleva odkryje „Upravit" (otevře naskenovanou účtenku)
-    const _mobOut = (!ro && hasReceiptItems)
+    const _mobOut = _swipeUpr
       ? `<div class="tx-swipe-wrap" style="position:relative;overflow:hidden">
           <div class="tx-swipe-action" style="position:absolute;top:0;right:0;bottom:0;width:84px;display:flex;align-items:center;justify-content:center;background:var(--bank,#3b82f6)">
-            <button onclick="event.stopPropagation();(typeof openReceiptForTx==='function'&&openReceiptForTx('${t.id}'))||openReceiptInHistory('${t.receiptDate||''}','${(t.receiptStore||'').replace(/'/g,'')}')" style="background:none;border:none;color:#fff;font-weight:700;font-size:.7rem;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;line-height:1.1"><span style="font-size:1.15rem">✎</span>Upravit</button>
+            ${_swipeBtn('.7rem')}
           </div>
           ${_mobCard}
         </div>`
@@ -2133,12 +2152,12 @@ function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
   }
 
   const _coarse = !!(typeof window!=='undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches); // dotyk (mobil/tablet) vs web s myší
-  const _swipeRow = _coarse && !ro && hasReceiptItems;            // jen dotyk: účtenka → swipe na „Upravit"
+  const _swipeRow = _coarse && _swipeUpr;                         // jen dotyk: v12.66 každá upravitelná → swipe na „Upravit"
   const _normalEditable = _coarse && !ro && !isSplitParent && !isVirtualTransfer && !hasReceiptItems; // jen dotyk: normální → tap edituje
   const _expandJs = (hasReceiptItems && !isSplitParent) ? `event.stopPropagation();const el=document.getElementById('rcpt-items-${t.id}');if(el)el.style.display=el.style.display==='none'?'block':'none'` : '';
-  const _rowAttrs = isSplitParent ? `onclick="toggleSplitChildren('${t.splitId}')" style="cursor:pointer"`
-    : _swipeRow ? `onclick="${_expandJs}" style="cursor:pointer;background:var(--surface);position:relative;z-index:1;touch-action:pan-y"`
-    : _normalEditable ? `onclick="editTx('${t.id}')" style="cursor:pointer"`
+  const _rowAttrs = isSplitParent ? `onclick="toggleSplitChildren('${t.splitId}')" style="cursor:pointer${_swipeRow ? ';background:var(--surface);position:relative;z-index:1;touch-action:pan-y' : ''}"`
+    : _swipeRow && hasReceiptItems ? `onclick="${_expandJs}" style="cursor:pointer;background:var(--surface);position:relative;z-index:1;touch-action:pan-y"`
+    : _normalEditable ? `onclick="editTx('${t.id}')" style="cursor:pointer${_swipeRow ? ';background:var(--surface);position:relative;z-index:1;touch-action:pan-y' : ''}"`
     : (hasReceiptItems && !isSplitParent) ? `onclick="${_expandJs}" style="cursor:pointer"`
     : '';
   // Landscape: tagy jako pruh přes celou šířku pod řádkem (v úzké buňce „Název" se orezavaly na 1 písmeno)
@@ -2187,7 +2206,7 @@ function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
     </div>
   </div>`;
   const _wrapped = _swipeRow
-    ? `<div class="tx-swipe-wrap" style="position:relative;overflow:hidden"><div class="tx-swipe-action" style="position:absolute;top:0;right:0;bottom:0;width:84px;display:flex;align-items:center;justify-content:center;background:var(--bank,#3b82f6);z-index:0"><button onclick="event.stopPropagation();(typeof openReceiptForTx==='function'&&openReceiptForTx('${t.id}'))||openReceiptInHistory('${t.receiptDate||''}','${(t.receiptStore||'').replace(/'/g,'')}')" style="background:none;border:none;color:#fff;font-weight:700;font-size:.72rem;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;line-height:1.1"><span style="font-size:1.1rem">✎</span>Upravit</button></div>${_rowHTML}</div>`
+    ? `<div class="tx-swipe-wrap" style="position:relative;overflow:hidden"><div class="tx-swipe-action" style="position:absolute;top:0;right:0;bottom:0;width:84px;display:flex;align-items:center;justify-content:center;background:var(--bank,#3b82f6);z-index:0">${_swipeBtn('.72rem')}</div>${_rowHTML}</div>`
     : _rowHTML;
   return `${_wrapped}${_tagsRow}
   ${receiptItemsHtml}
@@ -2220,7 +2239,7 @@ function deleteTx(id){
   }
   const _u=_t&&typeof dupUctenkaPro==='function'?dupUctenkaPro(_t):null;
   const _spl=_t&&_t.debtId?(S.debts||[]).find(d=>d.id===_t.debtId):null;   // v12.30 (bod 20)
-  if(!confirm('Smazat transakci?'+(_u?'\n\n📷 Smaže se i kopie naskenované účtenky (originál zůstane).':'')+(_spl?'\n\n💳 Splátka půjčky „'+_spl.name+'“ – Zbývá se přepočítá (částka se vrátí).':'')+(_t&&_t.splitParent?'\n\n✂️ Rozdělená platba – smažou se i všechny její části.':'')))return;
+  if(!confirm('Smazat transakci?'+(_u?'\n\n📷 Smaže se i její kopie účtenky. Druhá stejná účtenka v Historii zůstane.':'')+(_spl?'\n\n💳 Splátka půjčky „'+_spl.name+'“ – Zbývá se přepočítá (částka se vrátí).':'')+(_t&&_t.splitParent?'\n\n✂️ Rozdělená platba – smažou se i všechny její části.':'')))return;
   if(typeof debtPrepocitejVse==='function') debtPrepocitejVse();   // v12.30: půjčka bez kotvy ji dostane PŘED smazáním
   if(_t&&typeof txSmazSUctenkou==='function'){ if(txSmazSUctenkou(_t)){ if(typeof debtPrepocitejVse==='function') debtPrepocitejVse(); save(); renderPage(); } return; }
   // Pokud je to vklad do cíle (transfer s párovým vkladem) → smaž i vklad v cíli

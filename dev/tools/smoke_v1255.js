@@ -30,7 +30,7 @@ t('půjčky z karty Půjčky se jen ukazují (S.debts se nemění) a vedou na st
 
 console.log('── listování, obsah, hledání ──');
 t('za posledním listem začíná další měsíc, před prvním končí předchozí', JSON.stringify([C.knihaDalsiList(5, 1, 6), C.knihaDalsiList(0, -1, 6), C.knihaDalsiList(2, 1, 6)]) === '[{"list":0,"mesic":1},{"list":5,"mesic":-1},{"list":3,"mesic":0}]');
-t('listy: Měsíc, Čísla, Úkolníček, Dlužníček, (od v12.56 Vybarvování, Obálky), Vyhodnocení, Kronika', /^mesic,(tyden,)?cisla,ukoly,dluhy,(barvy,obalky,)?konec,kronika$/.test(C.KNIHA_LISTY.map(l => l.id).join()));
+t('listy: Měsíc, Čísla, Úkolníček, Dlužníček, (od v12.56 Vybarvování, Obálky), Vyhodnocení, Kronika', /^mesic,(tyden,(utraty,)?)?cisla,ukoly,dluhy,(barvy,obalky,)?konec,kronika$/.test(C.KNIHA_LISTY.map(l => l.id).join()));
 TX.push({ type: 'income', amount: 30000, date: '2026-10-08' }, { type: 'expense', amount: 21000, date: '2026-10-12' }, { type: 'expense', amount: 500, date: '2026-11-03' });
 const K = C.knihaDataZ({ mesice: { '2026-12': { predsevzeti: 'Dárky do šesti tisíc' }, '2026-11': { dny: { 14: 'Oběd venku, zbytečné' }, volna: 'Zimní pneumatiky' } }, ukoly: { x: { id: 'x', text: 'Koupit pneumatiky', od: '2026-11' } } });
 const O = C.knihaObsahRoku({}, 2026, new RD(2026, 10, 14), K);
@@ -51,12 +51,12 @@ const slabe = []; Object.keys(papir).forEach(s => Object.keys(C.KNIHA_INK).forEa
 t('každá barva písma je na každém papíře čitelná (kontrast aspoň 4,5 : 1)', slabe.length === 0, slabe);
 
 console.log('── zapojení do appky ──');
-t('renderDenik předává tři části knize a bez ní kreslí jako dřív', /knihaRender\(el,\{mesic:_spread,cisla:_cisla,kronika:_kronika\},D,m,y\)/.test(pj) && /else el\.innerHTML=_hlava\+`<div class="denik-book">\$\{_spread\}\$\{_cisla\}<\/div>`\+_kronika;/.test(pj));
+t('renderDenik předává tři části knize a bez ní kreslí jako dřív', /knihaRender\(el,\{mesic:_spread,cisla:_cisla,kronika:_kronika(,vydaje:_vydaje,hodnoceni:_hodnoceni)?\},D,m,y\)/.test(pj) && /else el\.innerHTML=_hlava\+`<div class="denik-book">\$\{_spread\}\$\{_cisla\}<\/div>`\+(_vydaje\+)?_kronika(\+_hodnoceni)?;/.test(pj));
 t('S.kniha se ukládá na všech čtyřech místech (jinak by se tiše nesynchronizovala)', (ap.match(/kniha:\s*S\.kniha\s*\|\|\s*\{\}/g) || []).length === 3 && /'pristiCfg','kniha','uiCfg'\]/.test(ap));
 t('zápisky jsou osobní – do výřezu pro partnera se nedostanou', !/zap\('kniha'\)|kniha:\s*mv\.kniha/.test(ap));
 t('skript je v app.html za trackerem', /js\/tracker\.js\?v=[0-9a-f]{16}"[^\n]*\n<script src="js\/denik-kniha\.js\?v=[0-9a-f]{16}"/.test(html));
 t('v náhledu cizích dat se nic nezapisuje', (kn.match(/knihaJenCteni\(\)\) return/g) || []).length >= 8);
-t('tažení prstem nelistuje nad poli, grafy a vodorovně posuvným obsahem', /tg === 'INPUT' \|\| tg === 'TEXTAREA' \|\| tg === 'SELECT' \|\| tg === 'CANVAS'/.test(kn) && /e\.scrollWidth > e\.clientWidth \+ 8/.test(kn) && /Math\.abs\(dx\) >= 70 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 2\.2/.test(kn));
+t('tažení prstem nelistuje nad poli, grafy a vodorovně posuvným obsahem', /tg === 'INPUT' \|\| tg === 'TEXTAREA' \|\| tg === 'SELECT' \|\| tg === 'CANVAS'/.test(kn) && /e\.scrollWidth > e\.clientWidth \+ 8/.test(kn) && (/Math\.abs\(dx\) >= 70 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 2\.2/.test(kn) || /Math\.abs\(dx\) > 12 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 1\.4/.test(kn)));   // v12.64: list jde za prstem
 t('mikrofon: česky, jen když ho prohlížeč umí a je zapnutý', /r\.lang = 'cs-CZ'/.test(kn) && /!knihaCfg\(\)\.mic \|\| !knihaMicUmi\(\)\) return ''/.test(kn));
 
 console.log(`\n${bad ? '❌' : '✅'} v12.55: ${ok} OK, ${bad} chyb`);

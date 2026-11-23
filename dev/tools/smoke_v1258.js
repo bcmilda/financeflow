@@ -36,7 +36,7 @@ t('průměr 3 dokončených měsíců × 12: jídlo (6 000 + 8 000 + 7 000) ÷ 3
 t('běžící měsíc, rodič rozdělené platby, převod a měsíce před dírou se nepočítají', !K.radky.some(r => r.rocne > 90000) && K.radky.length === 2);
 const Dr = C.chytreRocniDruhy([{ spend: 300, ts: den('2026-10-01'), pod: { nazev: 'Pečivo' } }, { spend: 100, ts: den('2026-11-10'), pod: { nazev: 'Pečivo' } }, { spend: 500, ts: den('2026-11-01'), pod: null }, { spend: 900, ts: den('2025-01-01'), pod: { nazev: 'Pečivo' } }], new RD(2026, 10, 14, 12));
 t('druhy z účtenek: jen s druhem a z posledního roku, přepočet podle počtu dní s daty (400 Kč za 44 dní)', Dr.radky.length === 1 && Dr.dni === 44 && Math.round(Dr.radky[0].rocne) === Math.round(400 * 365 / 44), Dr);
-t('procento jen 5 / 10 / 20, výchozí 10', /\[5, 10, 20\]\.includes\(\+chytreCfg\(\)\.zdrazeni\) \? \+chytreCfg\(\)\.zdrazeni : 10/.test(ch));
+t('procento jen 5 / 10 / 20, výchozí 10', (/\[5, 10, 20\]\.includes\(\+chytreCfg\(\)\.zdrazeni\) \? \+chytreCfg\(\)\.zdrazeni : 10/.test(ch) || /p >= 1 && p <= 30 \? p : 10/.test(ch)));
 
 console.log('── 🍽️ Cena talíře ──');
 const T = C.chytreTalir([{ nazev: 'Kuřecí prsa', utrata: 200, gramy: 1000, kcal: 110, bilkoviny: 23 }, { nazev: 'Čočka', utrata: 40, gramy: 500, kcal: 350, bilkoviny: 24 }, { nazev: 'Čočka', utrata: 40, gramy: 500, kcal: 350, bilkoviny: 24 },
@@ -59,8 +59,8 @@ t('nesmyslné vstupy (záporné, text) se berou jako 0', C.chytreMzda({ hodinovk
 t('psaní do pole přepočítá jen výsledek (stránka se nepřekresluje)', /oninput="chytreMzdaZmena\(\)"/.test(ch) && /getElementById\('chytreMzdaVysl'\); if \(el\) el\.innerHTML = chytreMzdaVysledek/.test(ch) && !/chytreMzdaZmena[\s\S]{0,700}renderKalkulacky\(\)/.test(ch));
 
 console.log('── zapojení ──');
-t('Inflace: karta Skutečné slevy; Co kdyby zdražilo je v Inflaci (v12.58) nebo v Kalkulačkách (od v12.59)', /if \(typeof chytreSlevyCard === 'function'\) h \+= chytreSlevyCard\(all\.obs\)/.test(inf) && (/chytreZdrazeniCard\(getData\(\), all\.obs\)/.test(inf) || /chytreZdrazeniCard\(D, /.test(kk)));
-t('DNA nákupu → Živiny: karta Cena talíře; Kalkulačky: Skutečná hodinová mzda', /\+ \(typeof chytreTalirHTML === 'function' \? chytreTalirHTML\(\) : ''\)/.test(rc) && /\+ \(typeof chytreMzdaCard === 'function' \? chytreMzdaCard\(D\) : ''\)/.test(kk));
+t('Inflace: karta Skutečné slevy; Co kdyby zdražilo je v Inflaci (v12.58) nebo v Kalkulačkách (od v12.59)', /if \(typeof chytreSlevyCard === 'function'\) h \+= chytreSlevyCard\(all\.obs\)/.test(inf) && (/chytreZdrazeniCard\(getData\(\), all\.obs\)/.test(inf) || /chytreZdrazeniCard\(D, /.test(kk) || /chytreZdrazeniTelo\(D, /.test(kk)));
+t('DNA nákupu → Živiny: karta Cena talíře; Kalkulačky: Skutečná hodinová mzda', /\+ \(typeof chytreTalirHTML === 'function' \? chytreTalirHTML\(\) : ''\)/.test(rc) && (/\+ \(typeof chytreMzdaCard === 'function' \? chytreMzdaCard\(D\) : ''\)/.test(kk) || /chytreMzdaTelo\(D\)/.test(kk)));
 t('skript chytre.js je v app.html', /<script src="js\/chytre\.js\?v=[0-9a-f]{16}"/.test(html));
 
 console.log(`\n${bad ? '❌' : '✅'} v12.58: ${ok} OK, ${bad} chyb`);

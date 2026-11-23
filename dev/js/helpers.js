@@ -1,4 +1,4 @@
-// FinanceFlow · v12.59 · helpers.js · 2026-11-17
+// FinanceFlow · v12.64 · helpers.js · 2026-11-20
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -841,6 +841,8 @@ function showPage(name,el){
   if(typeof _ffZpet!=='undefined' && !_ffZpet.zpetBezi && typeof curPage!=='undefined' && curPage && curPage!==name){
     _ffZpet.stack.push(curPage); if(_ffZpet.stack.length>30) _ffZpet.stack.shift();
   }
+  //  v12.64: odchod z Deníku zavře (a zamkne) knihu – při dalším vstupu jsou vidět desky
+  if(name!=='denik' && typeof knihaPriOdchodu==='function') knihaPriOdchodu();
   curPage=name;
   if(typeof _ffRozprac!=='undefined') _ffRozprac.formular=null;   // S25 (v11.52): jiná stránka = nic rozepsaného
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -1240,10 +1242,14 @@ Object.assign(typeof window !== 'undefined' ? window : {}, { ffCekaniStart, ffCe
 // ══════════════════════════════════════════════════════
 
 // ── TODO-082: COICOP agregáty ──
+//  v12.63 (Milan: „potřebuji vědět, které transakce nemají přiřazený COICOP“): vrací i `chybi` – kde přesně
+//  číslo chybí (kategorie / podkategorie, částka, transakce) – a `mimo` = co je VĚDOMĚ mimo spotřebu
+//  (COICOP 0, splátky, daně…). To se dřív počítalo do „nemá přiřazené číslo“, i když to tak má být.
 function computeCoicopAggregates(txs, D) {
   const defMap = Object.fromEntries((typeof DEFAULT_CATEGORIES!=='undefined'?DEFAULT_CATEGORIES:[]).map(d=>[d.id,d]));
   const result = {};
-  let unassigned = 0;
+  let unassigned = 0, mimo = 0;
+  const chybi = {};
   (txs||[]).forEach(tx => {
     if(tx.type !== 'expense') return;
     if(tx.isBalancing) return;
@@ -1253,25 +1259,73 @@ function computeCoicopAggregates(txs, D) {
     const catId = tx.catId || tx.category || '';
     const amt = Math.abs((typeof txCZK === 'function') ? txCZK(tx, D) : (tx.amount || tx.amt || 0));
     if(amt <= 0) return;
+    // FIX (S12.1): overridy přiřazené adminem/uživatelem (uložené ve Firebase) mají přednost – coicopProTx
     const defCat = defMap[catId];
     let coicop = defCat?.coicop || null;
-    if(defCat?.coicopOverrides && tx.subcat && defCat.coicopOverrides[tx.subcat]) {
-      coicop = defCat.coicopOverrides[tx.subcat];
-    }
-    // FIX (S12.1): overridy přiřazené adminem/uživatelem (uložené ve Firebase) mají přednost
+    if(defCat?.coicopOverrides && tx.subcat && defCat.coicopOverrides[tx.subcat]) coicop = defCat.coicopOverrides[tx.subcat];
     const userCat = (D?.categories||[]).find(c=>c.id===catId);
-    if(userCat?.coicopOverrides && tx.subcat && userCat.coicopOverrides[tx.subcat] !== undefined && userCat.coicopOverrides[tx.subcat] !== null) {
-      coicop = userCat.coicopOverrides[tx.subcat]; // i 0 = mimo COICOP (vyřadí se níže)
-    }
+    if(userCat?.coicopOverrides && tx.subcat && userCat.coicopOverrides[tx.subcat] !== undefined && userCat.coicopOverrides[tx.subcat] !== null) coicop = userCat.coicopOverrides[tx.subcat]; // i 0 = mimo COICOP
     else if(!coicop && userCat?.coicop) coicop = userCat.coicop;
+    else if(!coicop && userCat?.coicopMimo) coicop = 0;   // v12.63: kategorie označená „mimo spotřebu“
     if(coicop && coicop >= 1 && coicop <= 13) {
       result[coicop] = (result[coicop]||0) + amt;
+    } else if(coicop === 0) {
+      mimo += amt;   // v12.63: vědomě mimo spotřebu – nepatří do „chybí“
     } else {
       unassigned += amt;
+      const klic = !catId ? '' : (!userCat ? catId + '|?' : catId);
+      const z = chybi[klic] || (chybi[klic] = { catId: catId || null, nazev: !catId ? 'Bez kategorie' : (userCat ? (userCat.name || catId) : 'Smazaná kategorie'), ikona: userCat?.icon || (!catId ? '❔' : '🗑️'), castka: 0, pocet: 0, txs: [], lzePriradit: !!userCat });
+      z.castka += amt; z.pocet++; if (z.txs.length < 40) z.txs.push({ id: tx.id, name: tx.name || tx.note || '', date: tx.date, amount: amt, subcat: tx.subcat || '' });
     }
   });
-  return {cats: result, unassigned: Math.round(unassigned)};
+  return {cats: result, unassigned: Math.round(unassigned), mimo: Math.round(mimo), chybi: Object.values(chybi).sort((a, b) => b.castka - a.castka)};
 }
+//  Seznam „kde COICOP chybí“ pod hláškou v Komunitním přehledu. Výběr oddílu se uloží ke kategorii hned.
+function coicopChybiSeznam(D, mesice) {
+  const sl = {};
+  (mesice || []).forEach(x => { (computeCoicopAggregates(getTx(x.m, x.y, D) || [], D).chybi || []).forEach(z => {
+    const k = (z.catId || '') + '|' + z.nazev, c = sl[k] || (sl[k] = Object.assign({}, z, { castka: 0, pocet: 0, txs: [] }));
+    c.castka += z.castka; c.pocet += z.pocet; c.txs.push(...z.txs);
+  }); });
+  return Object.values(sl).map(z => Object.assign(z, { txs: z.txs.sort((a, b) => b.amount - a.amount).slice(0, 30) })).sort((a, b) => b.castka - a.castka);
+}
+function coicopChybiHTML(D, mesice, n) {
+  const sez = coicopChybiSeznam(D, mesice); if (!sez.length) return '';
+  const e = typeof escHtml === 'function' ? escHtml : (x => String(x));
+  const G = typeof COICOP_GROUPS_DEF !== 'undefined' ? COICOP_GROUPS_DEF : [];
+  const kc = x => (typeof fmt === 'function' ? fmt(Math.round(x)) : Math.round(x)) + ' Kč';
+  const dat = d => { const x = new Date(String(d) + 'T12:00:00'); return isNaN(x) ? '' : `${x.getDate()}. ${x.getMonth() + 1}.`; };
+  const nn = Math.max(1, n || 1);
+  return `<div class="coicop-chybi" style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+    ${sez.map(z => `<details style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 8px">
+      <summary style="cursor:pointer;display:flex;gap:6px;align-items:center;list-style:revert">
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(z.ikona)} <b>${e(z.nazev)}</b> <span style="color:#a8aec8">· ${z.pocet}×</span></span>
+        <span style="white-space:nowrap;font-weight:700">${kc(z.castka / nn)}${nn > 1 ? '<span style="font-weight:400;color:#a8aec8">/měs.</span>' : ''}</span>
+      </summary>
+      ${z.lzePriradit ? `<div style="display:flex;gap:6px;align-items:center;margin:6px 0 4px;flex-wrap:wrap">
+        <span style="font-size:.7rem;color:#a8aec8">Oddíl:</span>
+        <select class="fi" style="flex:1 1 200px;min-width:0;font-size:.74rem;padding:5px 8px" onchange="coicopPriradit('${e(z.catId)}',this.value)">
+          <option value="">— vyber —</option>
+          ${G.map(g => `<option value="${g.id}">${g.icon} ${g.id}. ${e(g.name)}</option>`).join('')}
+          <option value="0">🚫 Mimo spotřebu (splátky, daně, převody k sobě…)</option>
+        </select></div>` : `<div style="font-size:.7rem;color:#a8aec8;margin:6px 0 4px">${z.catId ? 'Kategorie už neexistuje – transakcím vyber novou kategorii.' : 'Transakcím chybí kategorie – doplň ji v Transakcích, COICOP se vezme z ní.'}</div>`}
+      <div style="font-size:.7rem;color:var(--text2)">${z.txs.map(t => `<div style="display:flex;gap:6px;padding:2px 0;border-top:1px solid rgba(255,255,255,.04)"><span style="color:#a8aec8;white-space:nowrap">${dat(t.date)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(t.name || '–')}${t.subcat ? ' · ' + e(t.subcat) : ''}</span><span style="white-space:nowrap">${kc(t.amount)}</span></div>`).join('')}${z.pocet > z.txs.length ? `<div style="color:#a8aec8">+ dalších ${z.pocet - z.txs.length}</div>` : ''}</div>
+    </details>`).join('')}
+  </div>`;
+}
+function coicopPriradit(catId, hodnota) {
+  const D = typeof getData === 'function' ? getData() : null; if (!D || hodnota === '') return;
+  const c = (D.categories || []).find(x => x.id === catId); if (!c) return;
+  const n = parseInt(hodnota, 10);
+  if (n === 0) { delete c.coicop; c.coicopMimo = true; }
+  else if (n >= 1 && n <= 13) { c.coicop = n; delete c.coicopMimo; }
+  else return;
+  c.coicopAi = Object.assign({}, c.coicopAi || {}, { kat: 'potvrzeno' });   // AI se už neptá
+  if (typeof save === 'function') save();
+  if (typeof showToast === 'function') showToast(n === 0 ? '🚫 Kategorie je mimo spotřebu' : '✅ COICOP přiřazen');
+  if (typeof renderKomunita === 'function') renderKomunita();
+}
+if (typeof window !== 'undefined') Object.assign(window, { coicopChybiSeznam, coicopChybiHTML, coicopPriradit });
 
 // ══════════════════════════════════════════════════════
 //  v12.54 (Milan: „ze VŠECH transakcí · měsíční průměr – mělo by to být celoroční, ne v daném měsíci“)

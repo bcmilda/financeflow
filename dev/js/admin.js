@@ -1,4 +1,4 @@
-// FinanceFlow · v12.62 · admin.js · 2026-11-19
+// FinanceFlow · v12.69 · admin.js · 2026-11-23
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,54 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.69', datum: '2026-11-23', zmeny: [
+    '✅ Účtenky → 📐 Statistika položek: sloupec „Ks“ byl počet nákupů, ne kusů – teď zvlášť Nákupů a Ks (součet kusů, u váženého kg) + KPI Kusů',
+    '✅ Účtenky → 🧬 DNA nákupu → Živiny → 🍽️ Cena talíře: Kč za 1 kg jídla, odkud je energie (bílkoviny/tuky/sacharidy), cukry, tuky, sůl a vláknina na 1 000 kcal, Odkud to v košíku je, Srovnání dvou potravin; bílkoviny jen u potravin s ≥ 5 g / 100 g, bez zdvojených názvů',
+    '✅ Grafy → Obchody a Účtenky → Analýza (graf 12 měsíců u druhu zboží): na počítači poloviční výška',
+    '✅ Deník → Útraty a zápisky: výdaje přímo na papíře knihy',
+    '✅ Kalkulačky: užší obdélníkové dlaždice v mřížce, klepnutím se rozbalí; Co kdyby zdražilo má posuvník 1–30 % a graf, Skutečná hodinová mzda graf času a peněz',
+  ] },
+  { verze: 'v12.68', datum: '2026-11-23', zmeny: [
+    '✅ Deník: na počítači je kniha otevřená na dvoustranu (obsah | Měsíc, Týden | Útraty …), obě stránky stejně vysoké; listuje se po dvou',
+    '✅ Deník → Měsíc: místo řádků Den po dni kalendář měsíce (útrata pod dnem, ✎ = zápis) – klepnutí na den otevře jeho týden',
+    '✅ Deník → nový list Útraty a zápisky (Zápisky k výdajům přesunuty z Kroniky)',
+    '✅ Deník → Vyhodnocení: přibylo Stálo to za to a Co se opakuje (přesunuto z Kroniky)',
+    '✅ Deník → Kronika: kapitoly I Kde jsi na cestě, II Životní mapa, III Osa života, IV Rok v číslech',
+  ] },
+  { verze: 'v12.67', datum: '2026-11-22', zmeny: [
+    '✅ Transakce → 🔍 Filtr: v Kategoriích je i „❔ ? (bez kategorie)“ a „❔ ? (smazaná kategorie)“ – nabídka obsahuje vše, co je v datech transakcí',
+    '✅ Transakce → 🔍 Filtr: Podkategorie jde vybrat i bez kategorie (všechny z kategorií i z transakcí)',
+    '✅ Finanční radar → Do výplaty: všech 5 karet je stejně velkých',
+    '✅ Finanční radar → Měsíc → Den po dni: graf o polovinu vyšší',
+    '✅ Deník: desky knihy jsou na počítači větší',
+    '✅ Kalendář → Výplatnice → Historie: klepnutí na měsíc ukáže nahoře tabulku (fond, odpracováno, hrubá, odvody, čistá, na účet) a pod ní rozpis „kód text …… částka“; formulář úprav je také kompaktní',
+  ] },
+  { verze: 'v12.66', datum: '2026-11-22', zmeny: [
+    '✅ Transakce → ⚠️ Podezřelé: „Smazat duplikát“ u účtenky naskenované dvakrát smaže vždy tu přebytečnou kopii – i když klepneš u té, kterou si aplikace nechává (dřív 🔒 slepá ulička)',
+    '✅ Hlášky u duplikátů a mazání jasně: 🗑 SMAŽE SE … / ✅ ZŮSTANE … / Výsledek: jedna transakce a jedna účtenka',
+    '✅ Transakce (mobil): potažením doleva → ✎ Upravit jde u každé upravitelné transakce, i u účtenky rozdělené do kategorií (✂️) a u obyčejné platby',
+  ] },
+  { verze: 'v12.65', datum: '2026-11-22', zmeny: [
+    '✅ Účtenky: položka se slevou bez řádkové částky (např. 2 ks × 5 Kč, sleva 10 Kč) se počítala bez slevy – položka, kategorie i součet byly o slevu vyšší a hlásil se rozdíl s účtenkou. Teď zaplaceno = cena × počet − sleva (i u už uložených účtenek)',
+    '✅ Stejný výpočet i v Tématech, Vozidlech (tankování), Měsíčním reportu, Deníku a přehledu položek',
+  ] },
+  { verze: 'v12.64', datum: '2026-11-20', zmeny: [
+    '✨ Deník: při vstupu je kniha zavřená – kožené desky, se zámkem klávesnice na PIN; desky se otočí kolem hřbetu a otevře se vnitřní strana s obsahem',
+    '✨ Deník: barevné záložky po pravém okraji stránky (Obsah, Měsíc, Týden, Čísla, Úkoly, Dluhy, Barvy, Obálky, Konec, Kronika)',
+    '✨ Deník: list se otáčí za prstem kolem hřbetu, pod ním je vidět další stránka; po puštění za třetinou se dotočí, jinak vrátí (tlačítkem 0,65 s místo 0,17 s)',
+    '✅ Deník: při přiblížení dvěma prsty jde stránkou posouvat do stran (dřív to blokovalo listování)',
+    '✅ Deník → 🎨 Vzhled knihy: křížek reaguje hned (byl schovaný pod nadpisem); 📕 Zavřít knihu v liště',
+  ] },
+  { verze: 'v12.63', datum: '2026-11-20', zmeny: [
+    '✨ NutriDatabáze: potravina se upřesní podle názvu z účtenky („FAZOLE CERVENE“ → Fazole červené, „KNEDLIK HOUSKOVY“ → houskový) – vybírá se jen ze stejného druhu; bez shody platí výchozí pár (worker /nutri-upresni)',
+    '✅ Admin → 🥕 NutriDatabáze: záložka Bez napojení a hledání už nepadají; vysvětlení, jak napojení funguje a co je „trh“ / „modelová receptura“',
+    '✨ Skener čárových kódů: když čáry nejdou přečíst, přečte číslice pod nimi – v telefonu, zdarma, s kontrolní číslicí (živě po 6 s i z fotky)',
+    '✅ Finanční radar → Měsíc: karta Příjmy, „Můžeš ještě volně utratit“ i projekce mají stejný příjem. Do výplaty (a 6 dní po ní) odhad z průměru 3 měsíců, pak ⚠️ výplata nepřišla',
+    '✨ Finanční radar → Měsíc → den po dni: druhá zelená čára „vč. ostatních“ (cashback, brigády) nad výplatou; graf ostrý na displeji telefonu',
+    '✨ Finanční radar → Do výplaty: karty Příjem · Utraceno · Projekce, pod nimi Volné do výplaty · Denní limit; začátek cyklu podle ⭐ hlavního zdroje; zpožděná výplata = starý cyklus běží dál (až 6 dní)',
+    '✨ Komunitní přehled → Já vs. ČSÚ: pod hláškou o chybějícím COICOP seznam kategorií s transakcemi a výběrem oddílu přímo tam (i „mimo spotřebu“)',
+    '✅ Transakce → Tagy: čárka jde napsat; tlačítko „＋ další tag“',
+  ] },
   { verze: 'v12.62', datum: '2026-11-19', zmeny: [
     '✨ Admin → 🗺️ Item Tagy: zelené štítky se potvrzují samy – nejčastější štítek s aspoň 2 hlasy a 60 % hlasů položky, jistě napárovaný na taxonomii. Práh 1/2/3/5 nebo vypnout; filtr 🤖 Automaticky; ruční volba se nepřepisuje',
     '✅ Deník → Predikce a skutečnost po kategoriích: tečkované linky jako v kartách nahoře',
@@ -10207,7 +10255,8 @@ async function _renderKomunitaImpl(el) {
               </div>
             </div>
             ${unassigned > 0 ? `<div style="padding:6px 10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);border-radius:8px;font-size:.74rem;color:var(--text2);margin-bottom:10px">
-              ⚠️ ${fmt(Math.round(unassigned))} Kč (${unassignedPct}%) nemá přiřazené COICOP číslo. Přiřaď kategoriím COICOP číslo v nastavení kategorií.
+              ⚠️ ${fmt(Math.round(unassigned))} Kč (${unassignedPct}%) nemá přiřazené COICOP číslo. Rozbal řádek a vyber oddíl – uloží se ke kategorii a hned se přepočítá.
+              ${typeof coicopChybiHTML === 'function' ? coicopChybiHTML(getData(), (V && V.mesice) || [], (V && V.n) || 1) : ''}
             </div>` : ''}
             ${rows}
           </div>
@@ -10540,12 +10589,23 @@ function addTagFromSuggest(tag) {
   input.focus();
 }
 
+//  v12.63 (Milan: „tagy nelze oddělit čárkou“): čárka se dřív zachytila a nenapsala (preventDefault).
+//  Teď se napíše a jen zavře našeptávač; Enter dál jen zavírá našeptávač (neodesílá formulář).
 function tagsKeyHandler(e) {
   if(e.key === 'Enter' || e.key === ',') {
-    e.preventDefault();
-    document.getElementById('tagsSuggest').style.display='none';
+    if(e.key === 'Enter') e.preventDefault();
+    const sg = document.getElementById('tagsSuggest'); if(sg) sg.style.display='none';
   }
 }
+//  Tlačítko „＋ další tag“ – kdo na klávesnici nenajde # ani čárku.
+function tagsDalsi() {
+  const i = document.getElementById('txTags'); if(!i) return;
+  const v = i.value.replace(/[\s,;#]+$/, '');
+  i.value = v ? v + ', ' : '';
+  i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch(e) {}
+  if(typeof updateTagsPreview === 'function') updateTagsPreview();
+}
+window.tagsDalsi = tagsDalsi;
 
 function renderTagy() {
   const el = document.getElementById('tagyContent'); if(!el) return;
