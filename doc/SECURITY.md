@@ -5,6 +5,7 @@
 > Pokud si nejsi jistý, zda něco je bezpečné — podívej se sem dřív, než to uděláš.
 > Poslední aktualizace: 2026-04-16.
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ---
 
@@ -315,3 +316,28 @@ Veřejný postup `smazani-uctu.html` (Google Play: odkaz na smazání bez instal
 - **Doručené** (v12.06): z notifikace se ukládá jen identifikátor karty (`karta:` + poslední 4 číslice) nebo účtu → peněženka v `S.uiCfg.inboxPenezenky`; celé číslo karty se nikde neukládá.
 - **Komunitní katalog** `catalog/items` (v12.10): zapisuje se jen název a cena výrobku, žádné údaje o uživateli; uid zůstává jen v `catalog/prices` jako dřív.
 - Pravidla DB ani worker se v S27 neměnily.
+
+---
+
+## Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69 **(Session 29)**
+Zpráva: Projekt `claude/BEZPECNOST-S29.md`. Nasazení: pravidla → worker → GitHub.
+
+| Bod | Oprava | Verze |
+|---|---|---|
+| 🔴 B1 | Uložené XSS v Nákupním seznamu (obchod u sdílené ceny) – ošetřený výpis, pravidla: text ≤ 60 bez značek, datum, cena ≤ 100 000 | v12.60 |
+| 🔴 B2 | Limit AI `bank_statement` chyběl (999/měs) – doplněn, neznámý typ = 0 | v12.60 |
+| 🔴 B3 | Kontaktní formulář: 5 zpráv/h, ošetřené HTML, délky, reply-to jen e-mail | v12.60 |
+| 🟠 B4 | Souběžná volání AI: opakování zápisu čítače až 4×, pak odmítnout | v12.60 |
+| 🟠 B5 | Chat: ≤ 40 zpráv, ≤ 120 000 znaků, jen text | v12.60 |
+| 🟠 B6 | Účet bez e-mailu = limity Free; trial jen s ověřeným e-mailem i v pravidlech | v12.60–v12.61 |
+| 🟠 B7 | Profil čte jen majitel, admin, partner, domácnost; seznam kódů doporučení jen admin | v12.60–v12.61 |
+| 🟠 B8 | Kód domácnosti čte jen majitel | v12.61 |
+| 🟠 B9 | Omezené zápisy: podpora, affiliate, kliky, katalog | v12.61 |
+| 🟠 B10 | Body za doporučení počítá worker `/redeem-points` (ADR-285) | v12.61 |
+
+- ⚠️ Otevřené: Stripe může přepsat `premiumUntil` po uplatnění bodů; bonus za partnera (`PARTNER_BONUS_PTS`) zapisuje do cizího uzlu a nikdy nefungoval – rozhodnout (zrušit / worker).
+- ❓ Ověřit ve Firebase konzoli: vypnuté anonymní přihlášení, App Check.
+- **NutriDatabáze** (v12.47): data jen v R2, nikdy v repu ani na webu (licence ÚZEI); worker vydá jen vyžádané potraviny.
+- **Skener** (v12.63): Tesseract z CDN běží v telefonu, obrázek nikam neodchází.
+- **Deník**: zámek je clona (otisk PINu), ne šifrování; zápisky jsou osobní.
+- `firebase.json`: `microphone=(self)` jen pro vlastní origin.

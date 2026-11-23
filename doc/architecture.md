@@ -12,6 +12,7 @@
 > Konflikty mezi sessions jsou explicitně vyznačeny.
 > Poslední aktualizace: 2026-05-28 (Session 9 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ---
 
@@ -2091,3 +2092,41 @@ Modul `js/inbox.js` (za `sms-import.js`). Android appka: repo `financeflow-nativ
 - **admin.js:** `splitSyncDeti`, `zrusitRozdeleni`, `openSplitModal` / `saveSplit` pro úpravu rozdělení, `getAllTags` (tagy položek).
 - **debts.js:** `_txKurz`, `_txNactiKurzDne`, `_fxRefBackfill(…, prepocitatKc)`, `_txPoUlozeni` / `window._inboxPoUlozeni`.
 - **inbox.js:** `inboxOdhad`, `inboxRucne` → formulář; `inboxPrijmout` s kurzem ČNB dne. **sms-import.js:** Revolut „Vám posílá“, „sent you“.
+
+---
+
+# Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69 **(Session 29)**
+
+## Nové moduly
+| Soubor | Co |
+|---|---|
+| `js/pruvodce.js` | 🧭 Průvodce aplikací (v12.45–v12.46), kapitoly a hledání |
+| `js/nutri.js` | 🥕 NutriDatabáze: `nutriProPolozku`, `nutriProTax`, upřesnění `_nutriUpr` (v12.47, v12.63) |
+| `js/tracker.js` | 📍 Tracker (v12.48) |
+| `js/chytre.js` | Skutečné slevy, Co kdyby zdražilo, Cena talíře, Skutečná hodinová mzda (v12.58, v12.69) |
+| `js/denik-kniha.js` | 📖 Deník jako kniha (v12.55–v12.69) |
+
+## Nová data
+| Kde | Co |
+|---|---|
+| `users/{uid}/tracker/{id}` | trackery a dny (ADR-278) |
+| `users/{uid}/data/kniha` | zápisky knihy (předsevzetí, dny, úkoly, dluhy, teploměr…) – ADR-282 |
+| `uiCfg.kniha`, `uiCfg.chytre`, `uiCfg.pruvodce` | vzhled knihy, zámek (otisk PINu), nastavení chytrých karet (`zdrazeni` 1–30, `mzda`), přečtené kapitoly |
+| `c.coicopMimo`, `c.coicopAi.kat = 'potvrzeno'` | kategorie mimo spotřebu, ručně potvrzený COICOP (v12.63) |
+| `it.discount` bez `lineTotal` | zaplaceno = `lineAmt` (ADR-290) |
+| `referral/...` + worker `/redeem-points` | body za doporučení (ADR-285) |
+
+## Worker (v12.47–v12.63)
+- `/nutri`, `/nutri-mapa` (R2 `nutri/data.json`, `nutri/mapa.json`), `/nutri-upresni` (jen kódy), `/redeem-points`, `/inflace` s měsíčním indexem ČSÚ, kontrola čísel AI, limity AI (`bank_statement`, neznámý typ = 0), kontaktní formulář s limitem.
+
+## Klíčové funkce
+- **projects.js:** `radarPrijemMesice`, `radarPaydayInfo(D, ref, _bezZpozdeni)`, `renderRadarDailyChart` (DPR canvas, H 375), `renderDenik` → části `mesic, cisla, kronika, vydaje, hodnoceni`, `_denikVydajeHTML(m, y, kniha)`.
+- **denik-kniha.js:** `KNIHA_LISTY` (10 listů), `knihaRender`, `_knihaDvoj`, `knihaLevaStrana`, `knihaCil`, `knihaListuj`, `knihaTahy`, `knihaDenNaTyden`.
+- **helpers.js:** `computeCoicopAggregates` → `{cats, unassigned, mimo, chybi}`, `coicopChybiHTML`, `coicopPriradit`.
+- **receipts.js:** `lineAmt`; **duplicates.js:** `dupProtejsek`, `dupDen`, role v `dupMerge`; **ui.js:** `_swipeUpr`, filtry `__bez` a podkategorie z dat.
+- **kalkulacky.js:** `_kalkDlazdice`, `KALK_EXTRA`, `KALK_CSS`; **chytre.js:** `chytreZdrazeniTelo/Teaser/Pct`, `chytreMzdaTelo/Teaser`, `chytreTalir` (+ `CH_TALIR_Z`, `chytreTalirNastav`).
+- **vyplatnice.js:** `vyplHistDetail`, `vyplDetailHTML`; **statistika-polozek.js:** `spPolozky` (`pocet`, `kusu`, `mnozVaz`).
+- **ean-sken.js:** Tesseract OCR číslic, `eanCislaZTextu`, `eanCislaZFotky`.
+
+## Hlavičky
+- `firebase.json`: `Permissions-Policy: camera=(self), microphone=(self), geolocation=()` (v12.64).

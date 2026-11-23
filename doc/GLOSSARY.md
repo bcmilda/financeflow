@@ -4,6 +4,7 @@
 > Cíl: Claude i autor okamžitě najdou definici bez hledání v kódu nebo jiných .md souborech.
 > Poslední aktualizace: 2026-04-16.
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ---
 
@@ -280,3 +281,16 @@ taxonomie, obchodu, kraje, štítku a kategorie.
 - **Strana Obchody (report)** – 4. strana Měsíčního reportu s obchody měsíce a 3 největšími / nejmenšími nákupy (ADR-250).
 - **Převodník** – přepočet částky mezi měnami kurzem ČNB (Kurzy měn).
 - **Druh (narozeniny)** – narozeniny / svátek / výročí; **rok** → věk / počet let (ADR-251).
+
+---
+
+## Session 29 **(Session 29)**
+- **Průvodce** – návod v appce, kapitoly s Otevřít a Navazuje (ADR-276).
+- **NutriDatabáze** – živiny nebalených potravin z ÚZEI (verze 11.26); **pár** = obecný název → potravina; **trh** / **modelová receptura** = druh záznamu v databázi (ADR-277, ADR-288).
+- **Tracker** – jak často něco děláš; **výstupek** = záznam dne, **koule Dnes** (ADR-278).
+- **Podezřelá cena** – cena 2,5× jiná než obvykle, do inflace se nepočítá (ADR-279).
+- **Hlavní zdroj ⭐** – příjem, podle kterého začíná cyklus Do výplaty (ADR-287).
+- **Kniha (Deník)** – desky, záložky, listy, dvoustrana; **Útraty a zápisky**, **Kronika** (kapitoly I–IV) (ADR-292).
+- **Chytré pohledy** – Skutečné slevy, Co kdyby zdražilo, Cena talíře, Skutečná hodinová mzda.
+- **Dlaždice (Kalkulačky)** – rozklikávací karta kalkulačky (ADR-293).
+- **Nákupů × Ks** – počet řádků účtenek × součet kusů (ADR-294).

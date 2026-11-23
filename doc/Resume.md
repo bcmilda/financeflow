@@ -1,6 +1,7 @@
 # Resume - FinanceFlow Session 13
 
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 Verze: v8.10 -> v8.24 (15 verzi)
 Datum: 18.-20. 6. 2026
@@ -128,3 +129,7 @@ v11.58 vlastní SVG ikony (automaticky přes taxonomii) · v11.59 Měsíční re
 - **v11.90–v11.96:** 🧮 Kalkulačky s Monte Carlo, ruční účtenka, karta Mapy podle kódu, víc druhů u zkratky, 🔎 Zeptej se svých dat. **v11.97–v12.02:** Čistý majetek, rezerva a dluhy ke konci vybraného měsíce, 📜 Změny půjčky, splátky ze šablony. **v12.03–v12.10:** duplicity, Doručené v2, Stejné se stejným, 🏪 Trend obchodů, jednotky, oprava názvu v kartě, pasti v zařazení, katalog nákupního seznamu. FIX-484 až 492, ADR-235 až 247, SKILL 98–105, TODO-358–371. Přehled `Summary_s27.md`.
 
 - **v12.11–v12.12:** Analýza účtenek od vybraného měsíce (ADR-248), 🔗 Spojit s… (ADR-249), report strana Obchody (ADR-250), převodník měn, druh a věk u narozenin (ADR-251), FIX-493. **Celkový rozsah Session 27:** v11.90 → v12.12 · FIX-484–493 · ADR-233–251 · SKILL 98–107 · TODO-358–373.
+
+---
+
+- **Session 29 · v12.43 → v12.69** (12.–23. 11.): Průvodce, NutriDatabáze, Tracker, audit S29 (inflace, AI, komunita), bezpečnost B1–B10, Deník jako kniha (desky, záložky, dvoustrana, 10 listů), chytré pohledy (Skutečné slevy, Co kdyby zdražilo, Cena talíře, Skutečná hodinová mzda), Finanční radar s jedním příjmem, skener s OCR číslic, sleva bez řádkové částky, duplikáty, kalkulačky jako dlaždice. **Celkový rozsah:** FIX-517–538 · ADR-276–294 · SKILL 121–129 · TODO-395–399. Přehled `doc/Summary_s29.md`.

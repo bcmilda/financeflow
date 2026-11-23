@@ -10,6 +10,7 @@
 > Tento dokument popisuje **aktuální stav** funkcí. Plánované úkoly s detaily jsou v `todo.md`.
 > Poslední aktualizace: 2026-05-15 (Session 7.0 + 7.1 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ---
 
@@ -1725,3 +1726,41 @@ SVG sada (13 oblastí, 12 podkategorií, ikony karty výrobku a akcí). Ikona se
 ## 📋 Historie účtenek (v12.40)
 - Filtr ceny a žlutý oddělovač měsíců s počtem a součtem.
 - Datum transakce = datum účtenky, rozpojené transakce se znovu napojí.
+
+---
+
+# Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69 **(Session 29)**
+
+## 🧭 Průvodce (v12.45–v12.46)
+- `cesta: Přehled → 🧭 Průvodce` – 8 oddílů, 33 kapitol, hledání, Otevřít, Zpět do návodu; Dashboard → Začínáme.
+
+## 🧾 Účtenky
+- **Editor – doladění D1/D2** (v12.43), **sleva bez řádkové částky** (v12.65).
+- **Skener:** výběr kamery, zvýraznění, ZXing, ruční zadání (v12.53), číslice pod čarami přes Tesseract (v12.63).
+- **🥕 NutriDatabáze** (v12.47, v12.63) – živiny nebalených potravin, upřesnění podle názvu.
+- **📐 Statistika položek:** Nákupů × Ks, KPI Kusů (v12.69).
+- **🍽️ Cena talíře** (v12.58, v12.69) – `cesta: Účtenky → 🧬 DNA nákupu → Živiny`: Kč/1 000 kcal, Kč/100 g bílkovin, Kč/kg, složení energie, cukry/tuky/sůl/vláknina na 1 000 kcal, Odkud to v košíku je, Srovnání potravin.
+- **📈 Inflace** (v12.49): Tvoje inflace po měsících, Podezřelá cena, přepínač akcí, Pohyb cen; **🏷️ Skutečné slevy** (v12.58).
+
+## 💸 Transakce
+- 🔗 Propojit už při zápisu, 🔁 Opakovaná platba u běžné transakce (v12.43); šablony týdenní/čtvrtletní/roční se zapisují samy (v12.44).
+- ⚠️ Podezřelé: 5 dní, druhá transakce páru, jasné dialogy, smaže se vždy kopie (v12.50, v12.62, v12.66); swipe → Upravit všude (v12.66).
+- 🔍 Filtr: „❔ ?“ a podkategorie bez kategorie (v12.67); víceslovné tagy, „＋ další tag“ (v12.54, v12.63).
+
+## 🎯 Finanční radar
+- Do výplaty: stav, graf den po dni, týdny (v12.50), cyklus podle ⭐ hlavního zdroje, 5 stejných karet (v12.63, v12.67).
+- Měsíc: jeden příjem, čekání 6 dní, čára „vč. ostatních“, ostrý a vyšší graf (v12.63, v12.67).
+
+## 📖 Deník (v12.51–v12.69)
+- Predikce × skutečnost po kategoriích (i v Reportu), Deník pro všechny.
+- Kniha: desky s PINem, záložky, listování za prstem, dvoustrana na PC, 10 listů (Měsíc s kalendářem, Týden, Útraty a zápisky, Čísla, Úkolníček, Dlužníček, Vybarvování, Obálky, Vyhodnocení, Kronika I–IV), tisk A5, zámek, vzhled, diktování, Roční ohlédnutí.
+
+## 📍 Tracker (v12.48) · 🧮 Kalkulačky (v12.58–v12.69)
+- Tracker: čára dnů, koule Dnes, detail.
+- Kalkulačky: dlaždice (Rezerva, Cena zlozvyku, Do výplaty, Co kdyby zdražilo s posuvníkem a grafem, Skutečná hodinová mzda s grafem).
+
+## Ostatní
+- Příští měsíc: váha stability, Od výplaty k výplatě (v12.54). Komunita: průměr 12 měsíců, seznam chybějícího COICOP (v12.54, v12.63).
+- Kalendář: příplatek Odpolední, simulace (v12.62); Výplatnice → Historie kompaktně (v12.67).
+- Admin: Item Tagy automaticky (v12.62), NutriDatabáze (v12.47). Report: Stálo to za to po položkách (v12.62).
+- Grafy: ostré a s přiblížením (v12.52), na PC nižší (v12.69).

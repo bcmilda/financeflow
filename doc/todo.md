@@ -13,6 +13,7 @@
 > **Doplnění Session 23** (2026-09-25): řádky Session 23 v TL;DR a ROADMAP, nová sekce na konci souboru.
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 27** (2026-10-23): na konci souboru nová sekce „Session 27 · v11.90 → v12.10“ (TODO-358–371, dokončené TODO-354/355/356/301). Přehled v `doc/Summary_s27.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru sekce „Dodatek Session 29 · v12.62–v12.69“ (starší v12.43–v12.61 v sekcích „Audit S29“, „v12.50“ … „Bezpečnostní kontrola S29“). Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`. Dokončeno v S29: ✅ TODO-374, 377, 380, 385, 386; nové TODO-395–399.
 
 ---
 
@@ -2345,7 +2346,7 @@ TODO-301 · TODO-318 (vodopád v appce) · TODO-319 (⏸) · TODO-320 (⏸) · T
 - [x] Rozpis záloh, návrh zálohy, přepínač měřidel, propojení transakcí – **(v12.17)**; první splatnost šablon – **(v12.19)**; Sledovaná témata – **(v12.20)**
 - [x] Transakce účtenky rozdělená podle kategorií položek (staré i nové účtenky) – **(v12.35)**, ADR-265
 
-### TODO-374 · Editor naskenované účtenky – varianta B (vývoj dnešního editoru) · P1 · Milan (6. 11.)
+### ✅ TODO-374 · HOTOVO v12.42–v12.43 (S28/S29) · Editor naskenované účtenky – varianta B (vývoj dnešního editoru) · P1 · Milan (6. 11.)
 - **Cesta:** Analýza účtenek → sken / 🧾 Historie → ✎ účtenka.
 - Návrh v Design artefaktu „Editor účtenky – návrh“ (řádek B: B1 editor, B2 názvy, B3 platba; B4 = nový návrh 6. 11.). Milan: „spíše varianta B“, zachovat podstatu a funkce, obohatit (modré tagy celé účtenky, téma celé účtenky, „kam se účtenka zapíše“).
 - **Otázka Milana:** v tabulce položek ukázat slevu a částku po slevě – ale nepřeplnit. Návrh B4: sleva jen u zlevněné položky jako druhý řádek (původní cena přeškrtnutá, −sleva, zaplaceno).
@@ -2360,7 +2361,7 @@ TODO-301 · TODO-318 (vodopád v appce) · TODO-319 (⏸) · TODO-320 (⏸) · T
 - Úprava jedné poloviny převodu (částka / datum) → druhá polovina.
 - Úprava rodiče ručně rozdělené platby (částka) → části.
 
-### TODO-377 · Pokračování auditu · P1 · příští session (Milan: „zbylý podrobný audit v další session“)
+### ✅ TODO-377 · HOTOVO v12.49 (zbývá jen TODO-378, 379, 390 – viz Audit S29) · Pokračování auditu · P1 · příští session (Milan: „zbylý podrobný audit v další session“)
 - Inflace z účtenek – samotný výpočet (`_inflCollect`, `_inflCompute`: balení z názvu, medián, slevy, váhy, minimum položek) – vzorec, oficiální metodika, ověření na zkušebních datech.
 - Vozidla (mimo spotřebu), AI texty (podklady a ověřování čísel), Komunita (mimo bod 16).
 
@@ -2371,7 +2372,7 @@ TODO-301 · TODO-318 (vodopád v appce) · TODO-319 (⏸) · TODO-320 (⏸) · T
 - `.github/workflows/database.rules.json` – stará kopie pravidel (liší se od skutečných), smazat se souhlasem.
 - `ai_memory/` (Obsidian, .specstory) ve veřejném repu – rozhodnout, zda přesunout.
 
-### TODO-380 · NutriDatabáze · P2
+### ✅ TODO-380 · HOTOVO v12.47, v12.63 · NutriDatabáze · P2
 - Plán v Projektu `claude/PLAN-NUTRIDATABAZE.md` – 4 otázky na Milana + e-mail ÚZEI (podmínky použití dat).
 
 ### TODO-381 · Uvítání pro všechny uživatele · P3 · nápad Milana (6. 11.)
@@ -2398,10 +2399,10 @@ TODO-301 · TODO-318 (vodopád v appce) · TODO-319 (⏸) · TODO-320 (⏸) · T
 - Zjištěno: přesun se ukládá jako jedna transakce v přesunové kategorii s `wallet` = „Z peněženky“ (`txAssetFrom`); zůstatek peněženky ho odečte (průběžný zůstatek na screenu klesá −6 466,60 → −6 666,60 → −6 866,60), do výdajů měsíce se nepočítá (záměr – peníze zůstávají tvoje). Když pole „Z peněženky“ zůstane prázdné, neodečte se nikde.
 - **Příště:** na jeho datech zjistit, kde vidí neodečtenou částku (Peněženky? Dashboard?), jestli peníze reálně odcházejí z bankovního účtu a jestli investice mají být vlastní peněženka. Neopravovat bez rozhovoru.
 
-### TODO-385 · Cashback – „Propojit s transakcí“ až po uložení · P2 · Milan (8. 11.)
+### ✅ TODO-385 · HOTOVO v12.43 · Cashback – „Propojit s transakcí“ až po uložení · P2 · Milan (8. 11.)
 - Tlačítko se objeví až po uložení transakce, má být k dispozici už při zápisu.
 
-### TODO-386 · „Opakovaná platba“ u běžné transakce · P2 · Milan (8. 11.)
+### ✅ TODO-386 · HOTOVO v12.43 · „Opakovaná platba“ u běžné transakce · P2 · Milan (8. 11.)
 - Dnes jen u Dluh / Splátka.
 
 ### TODO-387 · Peněženka se zůstatkem „ke dni“ – starší platby se tiše neodečítají · P2 · nabídnuto (8. 11.), čeká na Milana
@@ -2411,3 +2412,110 @@ TODO-301 · TODO-318 (vodopád v appce) · TODO-319 (⏸) · TODO-320 (⏸) · T
 - ⭐ Sledované téma pro celou účtenku najednou (dnes ⭐ u každé položky zvlášť).
 - Název „Druh“ i jinde, kde se mluví o zeleném tagu (Mapa položek, nápověda, Statistika položek).
 - Modré tagy položek v exportu CSV a v reportu.
+
+### TODO-389 · Tracker – propojení s financemi · P4 · Milan (13. 11.) – „možná někdy v budoucnu“
+- **Cesta:** Měřidla → 📍 Tracker (v12.48 zatím bez propojení – Milan: „teď to uděláme jednoduše“).
+- **Návrh (S29):** k trackeru připojit zdroj – kategorii, obchodníka, štítek nebo položku z účtenky přes skupinu z Mapy položek (pivo z obchodu je položka účtenky, ne transakce).
+  1. **Statistiky s penězi:** útrata za měsíc, cena za jeden výskyt, roční přepočet („pivo ≈ 25 000 Kč/rok“), v měsíčním grafu druhá řada v Kč.
+  2. **Automatické výstupky:** platba u holiče nebo účtenka s pivem zapíše výstupek sama; odlišit obrysem od ručního; ruční klepnutí a platba ve stejný den se sloučí (nic dvakrát).
+  3. **Opačný směr:** klepnutí na „Dnes“ nabídne „Zapsat i výdaj 250 Kč?“ s poslední cenou → jedním klepnutím tracker i transakce.
+  4. Bonus: z průměrného odstupu odhad příští návštěvy (holič) do Budoucích plateb; připomínka „dlouho nebylo“ (byla v návrhu na plátně „Tracker – návrh“).
+- Data připravená: `users/{uid}/tracker/{id}` má prostor pro pole `zdroj`; výstupky z financí by se neukládaly, počítaly by se při zobrazení.
+
+### Audit S29 (TODO-377) – stav po v12.49 · 13. 11.
+- ✅ v12.49: I1 podezřelá cena, I3 → karta 📅 Tvoje inflace po měsících (řetězový index), I4 → přepínač akčních cen pro celou stránku, I5 poznámka „od první ceny“ + přejmenování na „Pohyb cen“, I6 shrinkflace, I7 Finanční obraz, A1, A3, A4, A5, A6, K1, K2, K3.
+- ❌ Zrušeno (Milan): I2 změna obchodu (položka je nezávislá na obchodě – funguje správně), A2 běžící měsíc v AI rádci („aspoň to vidíš online“).
+- ⏸ **TODO-390 · Vozidla – Čistý náklad Kč/km** (V1): dělí všechna tankování, ale km jen od prvního zápisu tachometru (Milan: 4,35 Kč/km vs. čistý náklad 5,19 Kč/km; při stejném základu ~3,46). Milan: „probereme zvlášť“. + V3 (LPG + benzín, nepřiřazená tankování).
+- ⏸ V2 celkové náklady auta na km – Milan zatím nechce.
+- Zpráva: Projekt → `claude/AUDIT-vypocty-S29.md`.
+
+### v12.50 (14. 11.) – drobné opravy z Milanova průchodu
+- ✅ Duplikáty (podobný název jen do 5 dní, šablony), Radar → Do výplaty (stav, graf den po dni, týdny), Příští měsíc (režim Od výplaty viditelně), Tagy (zelený druh × modrý tag), čísla v dlaždicích (Aktiva, Komunita), simulace směny s odpolední, Tracker (tlačítko do detailu), menu odznaky, Report graf 2.1.
+- ⏸ TODO-390 Vozidla – Čistý náklad Kč/km: Milan se ptal, proč 4,35 vs. 5,19 → vysvětleno (příspěvek v Ceně za km není; čistý náklad dělí všech 5 tankování km od prvního tachometru). Čeká na rozhodnutí, jak počítat.
+
+### v12.51 (14. 11.) – Predikce × skutečnost po kategoriích
+- ✅ Deník (list pod dvoustranou) + Měsíční report Premium (nová strana) – jeden zdroj `denikPredikceTabulka`; snímek ukládá `predKat`; skutečnost živě. Admin: Verze na konci.
+- ❓ K rozhodnutí: Deník je stále jen pro admina (ostatní uvidí tabulku jen v Reportu). Podkategorie v tabulce zatím nejsou (jen kategorie).
+- 💡 Nápady po průchodu (Milan se ptal, 14. 11.): jeden odhad příjmu a jedny „moje výdaje“ pro celou appku; sloučit Radar + Příští měsíc + Predikci; sloučit Report a Měsíční report; karty bez dat neukazovat nuly a varování; mapa karet (co kde počítá). Chyby k ověření: víceslovné druhy se v Tagech rozpadají (#Hotová #jídla), Radar Měsíc „Příjmy 0 / Riziko“ vs. „Můžeš utratit 28 193“, Do výplaty bez příjmu ukazuje −3 216, Komunita 2 673 vs. 1 478 Kč, Report „+40 084 %“.
+
+### v12.55–v12.57 (17. 11.) – Deník jako kniha
+- ✅ v12.55: listy (Měsíc · Čísla · Úkolníček · Dlužníček · Vyhodnocení · Kronika), listování, 📑 Obsah roku, 🔖 záložka, 🔍 hledání, 🎨 vzhled (6 papírů, 6 písem, 7 barev), 🎤 diktování. Data `users/{uid}/data/kniha` (osobní), vzhled `uiCfg.kniha`.
+- ✅ v12.56: listy Vybarvování (dny bez útraty, týdny, razítka, teploměr, výzva 52 týdnů) a Obálky (+ vlepené účtenky), tisk A5 / šablona / celý rok, 🔒 zámek (PIN aplikace nebo vlastní), termín u úkolu, světlý papír i pro původní karty.
+- ✅ v12.57: list Týden, teploměr podle peněženky / aktiva, Roční ohlédnutí v obsahu.
+- ⏸ **TODO-391 · Deník – sdílená stránka s partnerem (tlačítko „Propojit“)** – Milan 17. 11.: „zatím nedělej, ulož do todo“. Představa: společný úkolníček (případně i dlužníček), ostatní zápisky zůstávají soukromé. Propojení jen po výslovném klepnutí na „Propojit“ u obou. Potřebuje nový společný uzel v databázi, do kterého zapisují oba → **nová pravidla Firebase + testy pravidel**, proto samostatná verze.
+- ❌ Zrušeno (Milan 17. 11.): večerní připomínka „zapiš dnešní řádek“; propojení úkolu s termínem do Budoucích plateb.
+- ⏸ Zatím ne (Milan 17. 11.): fotka do zápisku ke dni.
+- Drobnosti k dořešení: vlepená účtenka otevírá stránku Účtenky, ne přímo danou účtenku; na Nočním papíru zůstávají původní karty pergamenové.
+
+### v12.58 (17. 11.) – Chytré pohledy (Milan: „něco, co ostatní aplikace nemají“)
+- ✅ 🏷️ Skutečné slevy a 📈 Co kdyby zdražilo (Inflace), 🍽️ Cena talíře (DNA nákupu → Živiny), ⏱️ Skutečná hodinová mzda (Kalkulačky). Soubor `js/chytre.js`.
+- ⏸ **TODO-392 · Cena v hodinách práce v Reportu** – Milan: „šla by udělat v Reportu jako text pro celé kategorie jako zajímavost“ (např. „Doprava tě tento měsíc stála 14 hodin práce“). Hodinovka z `kalkHodinovka`.
+- ⏸ **TODO-393 · Můj košík podle obchodů** – Milan: „to by mohlo být zajímavé“. Obvyklý košík z účtenek naceněný v každém obchodě, kam chodíš; s komunitními účtenkami i upozornění, kde je položka levnější. Stejný základ (historie cen položky po obchodech) by posloužil i pro „Dobrou cenu u regálu“ (sken čárového kódu v obchodě).
+- 💡 Nápady bez rozhodnutí: zápis jednou větou, záruky a doklady z účtenek, spíž, zmenšená balení (karta v Inflaci).
+- ⏸ **TODO-394 · Dobrá cena u regálu** – Milan 19. 11.: „možná by to bylo taky dobré, zapíšeme do TODO“. U regálu naskenuješ čárový kód (nebo napíšeš výrobek) a appka řekne, jestli je cena dobrá: proti tvým dřívějším nákupům a cenám z komunitních účtenek (nejnižší / obvyklá cena, kde to bývá levněji).
+- ✅ v12.63: Admin → 🥕 NutriDatabáze – pád u řádku bez páru opraven.
+
+### v12.63 (20. 11.) – Milanův průchod 19. 11. večer
+- ✅ NutriDatabáze: upřesnění podle názvu z účtenky (worker `/nutri-upresni`, jen kódy), vysvětlení trh / modelová receptura v adminu.
+- ✅ Skener: číslice pod čarami přes Tesseract v telefonu (CDN jsdelivr/unpkg, ~7 MB při první potřebě), jen s platnou kontrolní číslicí.
+- ✅ Radar → Měsíc: jeden příjem (`radarPrijemMesice`) pro kartu, „volně utratit“, projekci i graf; odhad do 6 dní po očekávané výplatě, pak ⚠️; druhá čára „vč. ostatních“; graf v rozlišení displeje.
+- ✅ Radar → Do výplaty: karty 3 + 2, cyklus podle ⭐ hlavního zdroje, zpožděná výplata prodlouží starý cyklus (až 6 dní).
+- ✅ Komunita → Já vs. ČSÚ: seznam „kde COICOP chybí“ s výběrem oddílu; „mimo spotřebu“ (`c.coicopMimo`) se už nepočítá do chybějících.
+- ✅ Tagy: čárka jde napsat, tlačítko „＋ další tag“.
+- ⏸ Zůstávají otevřené body auditu: S28 bod 15 (míry spoření, TODO-378), bod 24 (repo, TODO-379), S29 V1/V3 (TODO-390), Stripe × body za doporučení, bonus za partnera.
+- 💡 Nabídnuto, nerozhodnuto: u konkrétního výrobku vlastní pár NutriDatabáze (jen pro ten výrobek).
+
+### v12.64 (20. 11.) – Deník jako kniha, 1. část nového konceptu (canvas „Deník – koncept přepracované knihy“)
+- ✅ Desky + PIN při vstupu, otevření otočením desek, vnitřní strana s obsahem, barevné záložky po straně, listování za prstem, posun při přiblížení, křížek ve Vzhledu.
+- ~~⏸ 2. část (čeká na Milanův souhlas s návrhem 8–10 na plátně): Týden jako hlavní místo pro Den po dni (z Měsíce pryč, místo něj klik na den), Poznámky (2 stránky + lístečky místo Volné stránky), Mise a razítka na stránkách + Sbírka razítek + vlastní mise, Kronika po kapitolách.~~
+  **(Session 29 update):** ✅ hotovo ve v12.67–v12.69 – dvoustrana na PC, kalendář v Měsíci, list Útraty a zápisky, Vyhodnocení se Stálo to za to, Kronika po kapitolách I–IV. Poznámky, mise, razítka a Sbírka → TODO-395; Osa života (nový vzhled) → TODO-396.
+
+### Bezpečnostní kontrola S29 (17. 11.) – zpráva v Projektu `claude/BEZPECNOST-S29.md`
+- ⏳ Čeká na Milanovo rozhodnutí, nic se neměnilo. Nálezy: 🔴 B1 uložené XSS v Nákupním seznamu (obchod u sdílené ceny), 🔴 B2 limit AI obejitelný typem `bank_statement` (999 volání), 🔴 B3 kontaktní formulář bez limitu a bez ošetření HTML, 🟠 B4 souběžná volání počítadlo nezapočítá, 🟠 B5 chat bez stropu na délku, 🟠 B6 trial donekonečna (nové e-maily, účty bez e-mailu), 🟠 B7 profil / reviews / referrals čitelné pro každého přihlášeného, 🟡 B8 domácnost s otevřeným vstupem, 🟡 B9 zápisy bez omezení, 🟡 B10 doporučení jdou nafouknout.
+- Ověřit ve Firebase konzoli: je vypnuté anonymní přihlášení? je zapnutý App Check?
+- ✅ v12.60 (17. 11.): opraveno B1–B5, částečně B6 (účet bez e-mailu = limity Free pro AI) a B7 (profil jen pro majitele, admina, partnera, člena domácnosti). Nasazení pravidla → worker → GitHub. Zbývá B8–B10 a rozhodnutí k opakovaným účtům (trial jen s ověřeným e-mailem, App Check, vypnout anonymní přihlášení po schválení v Google Play).
+- ✅ v12.61 (17. 11.): B6 trial jen s ověřeným e-mailem i v pravidlech · B7 seznam kódů doporučení jen admin · B8 kód domácnosti jen majitel · B9 omezené zápisy (podpora, affiliate, kliky, katalog) · B10 body za doporučení počítá a Premium zapisuje worker (`/redeem-points`), konverze jen pozvaný, 50 b., ověřený e-mail, potvrzení po 14 dnech. Admin už žádosti o body ručně neaktivuje.
+- ⚠️ Známé omezení B10: kdo má aktivní předplatné přes Stripe a uplatní body, prodlouží si `premiumUntil`; další platba přes Stripe může konec přepsat na konec svého období (body by propadly). Řešit, až se to stane.
+- ℹ️ Bonus za přidaného partnera (share.js, PARTNER_BONUS_PTS) zapisuje do cizího `users/{uid}/referral/earned` – pravidla to nikdy nepouštěla, bonus tedy nikdy nefungoval. Rozhodnout, jestli ho zrušit, nebo udělat přes worker.
+
+---
+
+## Dodatek Session 29 · v12.62–v12.69 (2026-11-19 až 2026-11-23) **(Session 29)**
+Shrnutí: `doc/Summary_s29.md` · plán další session: `doc/PLAN-SESSION-30.md`.
+
+### v12.62 (19. 11.)
+- ✅ Admin → Item Tagy: automatické potvrzení zelených štítků (práh, filtr 🤖).
+- ✅ Kalendář → Pracovní: příplatek 🌇 Odpolední, simulace ranní → odpolední → noční → zrušit.
+- ✅ Transakce → ⚠️ Podezřelé: druhá transakce páru; Měsíční report → Stálo to za to: skupiny po položkách, povinné platby se nehodnotí.
+
+### v12.65–v12.66 (22. 11.)
+- ✅ Sleva u položky bez řádkové částky (`lineAmt` = cena × počet − sleva) – všude, i u uložených účtenek.
+- ✅ Duplikáty: maže se vždy přebytečná kopie; hlášky 🗑 SMAŽE SE / ✅ ZŮSTANE; swipe → ✎ Upravit u všech upravitelných transakcí.
+- ✅ `firebase.json`: `microphone=(self)` (diktování v Deníku).
+
+### v12.67 (22. 11.)
+- ✅ Transakce → 🔍 Filtr: „❔ ?“ (bez kategorie, smazaná kategorie), podkategorie bez výběru kategorie.
+- ✅ Finanční radar → Do výplaty: 5 stejných karet; Měsíc → Den po dni: graf 375 px.
+- ✅ Deník: větší desky na PC.
+- ✅ Kalendář → Výplatnice → Historie: kompaktní detail (tabulka nahoře, „kód text …… částka“), kompaktní formulář.
+
+### v12.68 (23. 11.) – Deník 2. část
+- ✅ Dvoustrana na PC se stejnou výškou stránek, listování po dvou.
+- ✅ Měsíc: kalendář místo Den po dni (klik na den → Týden).
+- ✅ Nový list Útraty a zápisky; Vyhodnocení se Stálo to za to a Co se opakuje; Kronika po kapitolách I–IV.
+
+### v12.69 (23. 11.)
+- ✅ Statistika položek: Nákupů × Ks (dřív „Ks“ = počet řádků) + KPI Kusů.
+- ✅ Cena talíře: Kč/kg, odkud je energie, cukry/tuky/sůl/vláknina na 1 000 kcal, Odkud to v košíku je, Srovnání potravin; bílkoviny jen u zdrojů bílkovin, bez zdvojených názvů.
+- ✅ Grafy → Obchody a graf 12 měsíců u druhu zboží: na PC poloviční výška.
+- ✅ Deník → Útraty a zápisky na papíře knihy.
+- ✅ Kalkulačky: rozklikávací dlaždice; Co kdyby zdražilo s posuvníkem 1–30 % a grafem; Skutečná hodinová mzda s grafem.
+
+### Nové a zbývající
+- ⏸ **TODO-395 · Deník 3. část** – Poznámky (2 stránky + lístečky), mise a razítka na stránkách (⭐ úkol, SPLACENO), Sbírka razítek, vlastní mise s odměnou; vlepená účtenka → konkrétní účtenka; Noční papír u původních karet.
+- ❓ **TODO-396 · Osa života – nový vzhled z konceptu** (vodorovná osa, etapy, plány čárkovaně, čára „dnes“) – čeká na Milana.
+- 💡 **TODO-397 · Statistika položek → jednotlivé nákupy po kliknutí na řádek** (návrh).
+- 💡 **TODO-398 · Výška SVG grafů na PC v celé appce** (Měsíční report, Vozidla, Témata…) (návrh).
+- 💡 **TODO-399 · NutriDatabáze – vlastní pár pro konkrétní výrobek** (nabídnuto v12.63).
+- ⏸ Dál otevřené: TODO-378, 379, 390, Stripe × body, bonus za partnera, 391–394.
+

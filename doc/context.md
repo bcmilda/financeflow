@@ -3,6 +3,7 @@
 > Tento dokument je aktualizací hlavního `context.md` v Projectu. Datum vytvoření: 2026-05-14
 > Merge dokumentů ´context.md session 1+2+3´ a context_combinate z combinated patche 7 + 7.1
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 Dokument je ze zálohy doc_s4, kde Claude konsolidoval všechny sessions, k tomu bylo přidáno Merge z session 1-3 a -> doplněny informace v souboru CONTEXT_CONSOLIDATED_2026-05-14.md (Claude)
 Tento CONTEXT_CONSOLIDATED_2026-05-14.md byl mergeován s PATCH-session7-COMBINED (s7+7.1) (Claude)
 
@@ -574,3 +575,12 @@ v `Summary_s25.md`.
 ## Session 28 · dodatek (7.–8. 11. 2026) **(Session 28)**
 - Milan schválil a dostal **nový editor účtenky** (varianta B, v12.42). Zelený tag se jmenuje **Druh**.
 - Na příští session: přesun do investic vs. zůstatek peněženky (TODO-384, nejdřív probrat), Cashback „Propojit s transakcí“ (TODO-385), „Opakovaná platba“ u běžné transakce (TODO-386), upozornění u zůstatku „ke dni“ (TODO-387), pokračování auditu (TODO-377).
+
+---
+
+## Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69 **(Session 29)**
+
+- **Hlavní témata:** Průvodce, NutriDatabáze, Tracker, audit výpočtů S29 (inflace, AI, komunita), bezpečnostní kontrola B1–B10, Deník jako kniha (nový koncept), chytré pohledy, Finanční radar s jedním příjmem.
+- **Nasazeno:** pravidla v12.61, worker v12.63, `firebase.json` s mikrofonem.
+- **Milan čte na telefonu** – odpovědi krátké, výsledek první, cesta v appce u každé změny.
+- **Příště:** kontrola v12.67–v12.69 na datech, Deník 3. část (TODO-395), otevřené body auditu (TODO-378, 379, 390), otázky v `doc/PLAN-SESSION-30.md`.

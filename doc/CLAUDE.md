@@ -682,3 +682,27 @@ TODO-374 (editor účtenky – varianta B, návrh čeká na Milana) · TODO-377 
 - **Rozdělená platba:** úprava rodiče jde do částí (`splitSyncDeti`), úprava rozdělení `openSplitModal` nad existujícími částmi.
 - Před změnou „neodečítá se / nepočítá se“ nejdřív nasimulovat uživatelova data (SKILL 119).
 - Plán další session: `doc/PLAN-SESSION-29.md` (sekce 5–6).
+
+---
+
+# Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69 **(Session 29)**
+
+## Stav
+- **Verze v12.69**, 58 JS modulů, 246 sad `tools/smoke_*` + `smoke.js` + `check_tdz` + test pravidel (154 případů) – vše prochází.
+- Worker **v12.63** (nasazeno: `/nutri`, `/nutri-mapa`, `/nutri-upresni`, `/redeem-points`), pravidla DB **v12.61** (nasazeno), `firebase.json` s `microphone=(self)`.
+- Shrnutí `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`, úkoly `doc/todo.md` → „Dodatek Session 29“.
+
+## Co se změnilo v jádře
+- `radarPrijemMesice` = jeden příjem pro celý Finanční radar (karta, volně utratit, projekce, graf); `radarPaydayInfo` s ⭐ hlavním zdrojem a čekáním 6 dní.
+- `lineAmt` (receipts.js) = cena × počet − sleva i bez `lineTotal`; všude stejný výpočet (s pojistkou `typeof lineAmt`).
+- Deník (`denik-kniha.js`): desky s PINem, záložky, listování za prstem, dvoustrana na PC (`_knihaDvoj`, `knihaLevaStrana`, stránka 0 = obsah). Listy `mesic, tyden, utraty, cisla, ukoly, dluhy, barvy, obalky, konec, kronika`; části z `renderDenik`: `mesic, cisla, kronika, vydaje, hodnoceni`.
+- Kalkulačky: dlaždice `_kalkDlazdice`, chytré karty přes `KALK_EXTRA` (`zdrazeni`, `mzda`) z `chytre.js`.
+- NutriDatabáze jen v R2 (licence) – nikdy do repa ani na web; citace „Na základě dat z NutriDatabaze.cz, verze 11.26, ÚZEI, Praha“.
+
+## Pravidla pro práci (S29)
+- Milan čte na telefonu: odpověď krátce, nejdřív výsledek, u každé změny cesta v appce.
+- Soubory do `/mnt/user-data/outputs/vX.YY/` rozbalené, poslat jednotlivě.
+- Soukromý hook: na `js/admin.js`, `doc/CLAUDE.md` a části `worker.js` nejde Bash – Read s offsetem + Edit, kopírovat samostatným `cp`. Neobcházet.
+- Staré testy vyřezávají jednu funkci → nové volání jiné funkce chránit `typeof X === 'function'`.
+- Každý nový smoke test s negativní kontrolou na předchozí verzi.
+- Chromium: `/home/claude/pw/harness.js`, před spuštěním `pkill -9 -f chrome`, schovat `#ffUpdateBanner`, telefon 390 px i PC 1350 px.

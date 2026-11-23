@@ -1,6 +1,7 @@
 # FinanceFlow – Technická vysvětlení a omezení
 
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ## 📖 Proč tento dokument existuje
 
@@ -655,3 +656,25 @@ Na GitHubu (`dev`) byly dva commity ze S26 (jen `doc/`), které Milan lokálně 
 
 ### Proč jsou daně z výplaty od prosince 2025 nižší **(Session 27, 25. 10.)**
 Od pásky za prosinec 2025 je vedle slevy na poplatníka (2 570 Kč) i sleva na dítě 1 267 Kč/měs (`slevaDet`). Daň = 15 % × hrubá zaokrouhlená nahoru na stovky − slevy: květen 25 3 550 Kč vs. květen 26 2 253 Kč (rozdíl 1 267 + 30 Kč z nižšího základu). Březen 25: 33 h přesčasu (165 h odpracováno proti fondu 132 h) = 5 750 Kč mzda + 1 164 Kč příplatek – dva řádky, jeden přesčas.
+
+---
+
+## Session 29 **(Session 29)**
+
+### Proč COICOP ukazoval asi 6 600 Kč bez přiřazení **(Session 29, 22. 11.)**
+Výplata −33 000 Kč byla v kategorii „?“ a počítala se mezi výdaje bez COICOP. Záporné číslo se odečetlo od skutečných ~39 600 Kč. Po opravě transakce čísla sedí.
+
+### Proč „707 Kč za 28 rohlíků“ **(Session 29, 23. 11.)**
+„Ks“ byl počet nákupů (řádků účtenek). 707 Kč ÷ 3,29 Kč ≈ 215 rohlíků za 7 měsíců. Od v12.69 jsou sloupce Nákupů a Ks zvlášť (FIX-536).
+
+### Proč v Deníku nešel mikrofon **(Session 29, 20. 11.)**
+`firebase.json` posílal `Permissions-Policy: microphone=()`, prohlížeč tak mikrofon zakázal na celém webu. Změněno na `(self)` (FIX-531).
+
+### Proč u horkého nápoje vyšlo 20 Kč **(Session 29, 21. 11.)**
+Ne chyba AI: 2 × 5 Kč, sleva 10 Kč, ale bez řádkové částky appka slevu neodečetla (FIX-533).
+
+### Proč u duplikátu účtenky byly dvě různé hlášky **(Session 29, 21. 11.)**
+Jedna u kopie chráněné účtenkou („nesmaže“), druhá u volné kopie. Od v12.66 appka smaže vždy kopii bez účtenky a hláška říká, co se smaže a co zůstane (FIX-534).
+
+### Proč se NutriDatabáze napojuje na druh, ne na výrobek **(Session 29, v12.63)**
+Párovací tabulka jde přes obecný název z taxonomie; název z účtenky („KNEDLIK HOUSKOVY“) potravinu upřesní jen v rámci stejného druhu. Vlastní pár pro konkrétní výrobek je TODO-399.

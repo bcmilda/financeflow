@@ -11,6 +11,7 @@
 > Doplnění ze `s5` jsou označena `**(Merge S1-5)**`.
 > Poslední aktualizace: 2026-05-28 (Session 9 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ---
 
@@ -3030,3 +3031,42 @@ U skoro všech účtenek „Jídlo & Nákupy“. Teď podle kategorií položek.
 ### Ověřeno (bez opravy)
 - Rozdělené platby se ve statistikách, rozpočtech, predikci a součtech počítají **po částech** ve svých kategoriích (rodič s částmi vyřazen – `getActual`, `getHistAvg`, `expSum`); peněženka jen přes rodiče.
 - Eurová peněženka neodečítala platbu z 3. 10.: zůstatek 0 € „ke dni“ po 3. 10. – podle návrhu (`_walletTxPoStavu`), ne chyba výpočtu. TODO-387.
+
+---
+
+# Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69 **(Session 29)**
+
+## Opravy
+- **FIX-517** (v12.46) · Vozidla a Energie zamrzly, když se data nepodařilo načíst (nekonečné opakování bez přestávky). → SKILL 123.
+- **FIX-518** (v12.49, audit I7) · Finanční obraz volal osobní inflaci s objektem místo seznamu cen, chyba se spolkla → vždy oficiální inflace.
+- **FIX-519** (v12.49, audit I1) · Jedna chybně přečtená cena (12,90 → 129) udělala z indexu inflace +433 % → karta ⚠️ Podezřelá cena (2,5× od obvyklé se nepočítá).
+- **FIX-520** (v12.49, audit A1) · AI rádce dostával počáteční zůstatky peněženek bez transakcí a kurzu (10 500 místo 36 650 Kč).
+- **FIX-521** (v12.49, audit A3) · Kontrola čísel v AI komentáři reportu pustila „míra úspor 87 %“ (87 = počet transakcí).
+- **FIX-522** (v12.50, Milan) · Duplikáty: „podobný název“ do 31 dní hlásil každou opakovanou platbu → do 5 dní, šablony nikdy.
+- **FIX-523** (v12.52, Milan) · Deník → Kde jsi na cestě: „Životní styl 0 % příjmu“ – dělilo se podle znaménka částky.
+- **FIX-524** (v12.53, Milan) · Skener otevřel širokoúhlý objektiv bez ostření (bílá obrazovka u másla ve fólii).
+- **FIX-525** (v12.54, Milan) · Příští měsíc: příjmy 0 bez váhy stability; Od výplaty k výplatě bral odhad jen z prvního měsíce.
+- **FIX-526** (v12.54, Milan) · Víceslovný zelený druh („Hotová jídla“) se rozpadal na dva tagy.
+- **FIX-527** (v12.54, Milan) · Karta výrobku: druh mimo seznam se tiše zahodil.
+- **FIX-528** (v12.59, Milan) · Klepnutí na odkaz na neexistující stránku shodilo celou appku (Deník → Ohodnoť útraty, Report → Přidat účtenku, okno Měřidla). → SKILL 122.
+- **FIX-529** (v12.63) · Admin → NutriDatabáze padal u řádku bez páru (`r.p && r.p.j`); tagy nešlo oddělit čárkou.
+- **FIX-530** (v12.63, Milan) · Finanční radar → Měsíc: karta Příjmy a „Můžeš ještě volně utratit“ měly různý příjem. → ADR-287, SKILL 126.
+- **FIX-531** (v12.63–v12.64, Milan) · Mikrofon v Deníku nešel – `firebase.json` měl `Permissions-Policy: microphone=()`. → SKILL 127.
+- **FIX-532** (v12.64, Milan) · Křížek ve Vzhledu knihy „prakticky nereaguje“ – překrýval ho nadpis.
+- **FIX-533** (v12.65, Milan) · Položka se slevou bez řádkové částky (2 × 5 Kč, sleva 10 Kč) se počítala bez slevy – rozdíl s účtenkou, součet kategorií 338 místo 328. → ADR-290.
+- **FIX-534** (v12.66, Milan) · Smazat duplikát u kopie chráněné účtenkou = slepá ulička 🔒; swipe → Upravit nešel u některých transakcí. → ADR-291.
+- **FIX-535** (v12.67, Milan) · Transakce → Filtr: chyběla kategorie „?“ a podkategorie šla vybrat jen po kategorii.
+- **FIX-536** (v12.69, Milan: „707 Kč za 28 rohlíků?“) · Statistika položek: „Ks“ byl počet řádků účtenek, ne kusů. → ADR-294, SKILL 124.
+- **FIX-537** (v12.69, Milan) · Cena talíře: citron a švestka v žebříčku bílkovin (1 054 a 3 452 Kč / 100 g), arašídy dvakrát.
+- **FIX-538** (v12.69, Milan) · Grafy → Obchody a graf 12 měsíců u druhu zboží byly na PC obří. → SKILL 125.
+
+## Bezpečnost
+- B1–B10 z kontroly S29 opraveny ve v12.60–v12.61 – viz `SECURITY.md` sekce Session 29 a Projekt `claude/BEZPECNOST-S29.md`.
+
+## Ověřeno (bez opravy)
+- **COICOP ~6 600 Kč bez přiřazení** (22. 11.): záporná výplata −33 000 Kč v kategorii „?“ se odečetla od součtu nepřiřazených (~39 600 Kč). Po opravě dat čísla sedí.
+- **„20 Kč“ u horkého nápoje** nebyla chyba AI, ale appky (FIX-533).
+
+## Otevřené
+- ⚠️ Vozidla – Čistý náklad Kč/km (TODO-390, audit V1/V3).
+- ⚠️ Body za doporučení × Stripe (`premiumUntil`), bonus za partnera nikdy nefungoval – `SECURITY.md`.

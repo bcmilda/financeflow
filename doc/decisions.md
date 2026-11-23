@@ -10,6 +10,7 @@
 > Konflikty a superseded rozhodnutí jsou explicitně vyznačeny.
 > Poslední aktualizace: 2026-05-28 (Session 9 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ---
 
@@ -2044,3 +2045,86 @@ Milan: „Proč bych porovnával výdaje s někým, kdo za danou věc neutrácí
 ### ADR-275 · „Položka účtenky“ v Podezřelých ponechat s podmínkou názvu **(Session 28, v12.39, Milan 8. 11.)**
 - Shoda ceny nestačí: podobný název položky nebo obchodu, nebo transakce bez vlastního názvu ve stejné kategorii za ≥ 100 Kč (případ benzínky z S26). Milan zvolil „nechat jako ve v12.39“ (ne vypnout, ne jen název).
 - **Status:** ✅ v12.39
+
+---
+
+# Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69 **(Session 29)**
+
+### ADR-276 · Průvodce aplikací – stavba kapitoly **(Session 29, v12.45–v12.46, Milan)**
+- Kapitola: Co to je · Proč · Příklad s čísly · Jak na to · Otevřít · Časté chyby · Navazuje. Přečtené kapitoly v `uiCfg`. 8 oddílů, 33 kapitol.
+- **Status:** ✅ v12.46
+
+### ADR-277 · NutriDatabáze – jen pro nebalené, data jen v R2 **(Session 29, v12.47)**
+- Pořadí zdrojů živin: fotka / ruční zápis → Open Food Facts → NutriDatabáze. Balený výrobek s kódem, který OFF nezná, hodnoty nedostane (žádné odhady).
+- Licence: soubor nešířit – jen R2 (`nutri/data.json`, `nutri/mapa.json`), worker vydá jen vyžádané potraviny. Citace u každé hodnoty.
+- **Status:** ✅ v12.47
+
+### ADR-278 · Tracker – samostatná data, dva režimy **(Session 29, v12.48, Milan)**
+- `users/{uid}/tracker/{id}`, režim „Jen ano / ne“ a „Počet za den“. Propojení s financemi odloženo (TODO-389).
+- **Status:** ✅ v12.48
+
+### ADR-279 · Osobní inflace – měsíční řetězový index jako ČSÚ **(Session 29, v12.49, Milan)**
+- Za měsíc / Od začátku roku / Meziročně (po 13 měsících), vážené útratou, nekoupená položka drží cenu, od 5 položek. Cena 2,5× jiná než obvykle se nepočítá (Podezřelá cena). Přepínač akčních cen platí pro celou stránku. Shrinkflace přes cenu za kg/l.
+- **Status:** ✅ v12.49
+
+### ADR-280 · AI čísla nepočítá, jen komentuje **(Session 29, v12.49, audit A4)**
+- Rezervu, simulace a Avalanche × Sněhová koule počítá appka (blok „Předpočítáno“), AI je jen komentuje. Worker kontroluje procenta proti procentům, částky proti částkám.
+- **Status:** ✅ v12.49
+
+### ADR-281 · Predikce × skutečnost – predikce z dat před měsícem, skutečnost živě **(Session 29, v12.51–v12.52, Milan)**
+- Predikce měsíce jen z transakcí před ním (zpětné doplnění se promítne), snímek ze začátku měsíce jen jako poznámka. Jeden zdroj `denikPredikceTabulka` pro Deník i Report.
+- **Status:** ✅ v12.52
+
+### ADR-282 · Deník jako kniha – osobní data, zámek je clona **(Session 29, v12.55–v12.57)**
+- `users/{uid}/data/kniha` (partnerovi se nesdílí), vzhled `uiCfg.kniha`. Zámek = PIN appky nebo vlastní, ukládá se jen otisk – není to šifrování. Deník pro všechny (v12.52).
+- Zrušeno (Milan): večerní připomínka, propojení úkolu s termínem do Budoucích plateb; odloženo: fotka u zápisu, sdílená stránka s partnerem (TODO-391).
+- **Status:** ✅ v12.57
+
+### ADR-283 · Komunita proti ČSÚ – průměr 12 dokončených měsíců **(Session 29, v12.54, Milan)**
+- ČSÚ uvádí roční průměr na měsíc → proti němu tvůj průměr až 12 dokončených měsíců; rozběhnutý měsíc jen přepínačem s „⏳ probíhá“.
+- **Status:** ✅ v12.54
+
+### ADR-284 · Víceslovné tagy **(Session 29, v12.54, Milan)**
+- Tag odděluje `#` nebo čárka, mezera je součást tagu. Zelený druh se nerozpadá.
+- **Status:** ✅ v12.54
+
+### ADR-285 · Body za doporučení počítá worker **(Session 29, v12.61, bezpečnost B10)**
+- Konverzi zapisuje jen pozvaný (50 bodů, ověřený e-mail), potvrdit jde po 14 dnech (čas serveru); `/redeem-points` prodlouží Premium sám.
+- ⚠️ Známé omezení: Stripe může `premiumUntil` přepsat – řešit, až nastane.
+- **Status:** ✅ v12.61
+
+### ADR-286 · Zelené štítky se potvrzují samy **(Session 29, v12.62, Milan)**
+- Nejčastější štítek s ≥ 2 hlasy a ≥ 60 % hlasů položky, jistě napárovaný na taxonomii; práh 1/2/3/5 nebo vypnout; ruční volba se nepřepisuje.
+- **Status:** ✅ v12.62
+
+### ADR-287 · Finanční radar – jeden příjem pro celou stránku **(Session 29, v12.63, Milan)**
+- `radarPrijemMesice` → karta Příjmy, „Můžeš ještě volně utratit“, projekce i graf. Do očekávané výplaty a 6 dní po ní odhad z průměru 3 měsíců (⭐ hlavní zdroj), pak ⚠️ výplata nepřišla. Zpožděná výplata prodlouží starý cyklus Do výplaty (max 6 dní). Druhá čára „vč. ostatních“.
+- **Status:** ✅ v12.63
+
+### ADR-288 · NutriDatabáze – upřesnění podle názvu z účtenky **(Session 29, v12.63, Milan)**
+- Worker `/nutri-upresni` vybírá jen ze stejného druhu (shodné první slovo, kmen 5 znaků), při shodě vyhrává „trh“, pak výchozí pár; vrací jen kódy. Vlastní pár pro konkrétní výrobek nabídnut (TODO-399).
+- **Status:** ✅ v12.63
+
+### ADR-289 · Skener – čtení číslic v telefonu zdarma **(Session 29, v12.63, Milan: „prozatím čtení zdarma v telefonu“)**
+- Tesseract 5 z CDN (jsdelivr / unpkg) jen na číslice, kód se přijme jen s platnou kontrolní číslicí; živě po 6 s, z fotky zmenšené. Žádné AI.
+- **Status:** ✅ v12.63
+
+### ADR-290 · Zaplaceno za položku = cena × počet − sleva **(Session 29, v12.65)**
+- `lineAmt`: bez `lineTotal` se sleva odečte (nejvýš do výše ceny). Jeden výpočet ve všech modulech, i u uložených účtenek.
+- **Status:** ✅ v12.65
+
+### ADR-291 · Duplikát účtenky – maže se vždy kopie bez účtenky **(Session 29, v12.66, Milan: „účtenka musí zůstat“)**
+- Když uživatel klepne „Smazat“ u chráněné kopie, appka role prohodí. Dialog: 🗑 SMAŽE SE / ✅ ZŮSTANE / Výsledek.
+- **Status:** ✅ v12.66
+
+### ADR-292 · Deník – koncept knihy **(Session 29, v12.64–v12.68, Milan, plátno „Deník – koncept přepracované knihy“)**
+- Zavřené desky s PINem, záložky po straně, listování za prstem; na PC dvoustrana (stránka 0 = obsah, dvojice sudá | lichá, stejná výška). Listy: Měsíc (kalendář) · Týden (Den po dni) · Útraty a zápisky · Čísla · Úkoly · Dluhy · Barvy · Obálky · Vyhodnocení (+ Stálo to za to, Co se opakuje) · Kronika (kapitoly I–IV). Osa života beze změny (TODO-396).
+- **Status:** ✅ v12.68 · zbývá TODO-395
+
+### ADR-293 · Kalkulačky jako rozklikávací dlaždice **(Session 29, v12.69, Milan)**
+- Mřížka užších dlaždic, otevřená přes celou šířku. Chytré karty (Co kdyby zdražilo, Skutečná hodinová mzda) jako dlaždice přes `KALK_EXTRA`; zdražení posuvníkem 1–30 %.
+- **Status:** ✅ v12.69
+
+### ADR-294 · Statistika položek – Nákupů a Ks zvlášť **(Session 29, v12.69, Milan)**
+- Nákupů = řádků na účtenkách, Ks = součet množství (vážené v kg / l). Ø cena je za kus.
+- **Status:** ✅ v12.69

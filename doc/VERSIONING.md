@@ -4,6 +4,7 @@
 > Po schválení Milanem přesunout do `doc/VERSIONING.md`.
 > Vytvořeno: Session 7, 2026-04-23
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ---
 
@@ -596,3 +597,32 @@ Worker ani pravidla DB se v v11.58–v11.60 nemění.
 | v12.12 | 26. 10. | Statistiky a Nákupní DNA s přepínačem měsíc / Vše, 🔗 Spojit s…, report strana Obchody (5 stran) |
 
 **Testy po v12.12:** 189 sad `tools/smoke_*` + `smoke.js` = 190, vše prochází.
+
+---
+
+## Session 29 · verze **(Session 29)**
+> v12.13–v12.42 (Session 28) viz `doc/Summary_s28.md`.
+
+| Verze | Datum | Hlavní změna |
+|---|---|---|
+| v12.43 | 12. 11. | Editor účtenky D1/D2, Propojit při zápisu, Opakovaná platba |
+| v12.44 | 12. 11. | Automatický zápis týdenních, čtvrtletních a ročních šablon |
+| v12.45–v12.46 | 13. 11. | 🧭 Průvodce (33 kapitol), FIX-517 |
+| v12.47 | 13. 11. | 🥕 NutriDatabáze (worker) |
+| v12.48 | 13. 11. | 📍 Tracker |
+| v12.49 | 13. 11. | Audit S29: inflace, AI, komunita (pravidla + worker) |
+| v12.50–v12.52 | 14.–15. 11. | Radar Do výplaty, Predikce × skutečnost, Deník pro všechny, grafy |
+| v12.53–v12.54 | 15.–16. 11. | Skener, Příští měsíc, Komunita 12 měsíců, víceslovné tagy |
+| v12.55–v12.57 | 17. 11. | 📖 Deník jako kniha 1.–3. část |
+| v12.58–v12.59 | 17. 11. | Chytré pohledy, FIX-528 pojistka stránek |
+| v12.60–v12.61 | 17. 11. | 🛡️ Bezpečnost B1–B10 (pravidla + worker) |
+| v12.62 | 19. 11. | Item Tagy automaticky, Odpolední, Stálo to za to po položkách |
+| v12.63 | 20. 11. | Radar jeden příjem, NutriDatabáze upřesnění, OCR skeneru, COICOP seznam (worker) |
+| v12.64 | 20. 11. | Deník – desky, záložky, listování; `firebase.json` mikrofon |
+| v12.65 | 22. 11. | Sleva bez řádkové částky |
+| v12.66 | 22. 11. | Duplikáty, swipe |
+| v12.67 | 22. 11. | Filtr „?“, Radar karty, Výplatnice kompaktně |
+| v12.68 | 23. 11. | Deník 2. část (dvoustrana PC, kalendář, Útraty, Kronika) |
+| v12.69 | 23. 11. | Statistika položek, Cena talíře, grafy na PC, Kalkulačky dlaždice |
+
+**Testy po v12.69:** 246 sad `tools/smoke_*` + `smoke.js` + `check_tdz` + test pravidel (154), vše prochází. Worker v12.63, pravidla v12.61.

@@ -11,6 +11,7 @@
 > Doplnění z Milanova merge jsou označena `**(Merge Session 1-3)**`.
 > Poslední aktualizace: 2026-05-28 (Session 9 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-09) · v11.30 → v11.57“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ---
 
@@ -1686,3 +1687,49 @@ po vyúčtování: Kč/m³ = celkem Kč ÷ spotřeba m³;   ≈ Kč/kWh = Kč/m�
 - **Sleva položky (v12.42):** `lineTotal = cena × počet − sleva`; původní cena = `lineTotal + sleva`; ušetřeno = Σ `discount`.
 - **Úprava rozdělené platby (v12.41):** nová částka rodiče `P`, části `c_i` → `c_i' = ⌊c_i × P / Σc⌋` (v haléřích), zbytek na největší část.
 - **Kurz cizí měny (v12.40):** `amtCZK = částka × kurz ČNB ke dni transakce` (lístek `fxRatesForDate`), záložně aktuální kurz; přesun z Doručených v Kč stejným kurzem.
+
+---
+
+# Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69 **(Session 29)**
+
+### Zaplaceno za položku (v12.65, ADR-290)
+```
+lineAmt = lineTotal                                   když je na účtence
+        = cena × počet − min(sleva, cena × počet)     jinak
+```
+
+### Příjem měsíce ve Finančním radaru (v12.63, ADR-287)
+```
+skutečné příjmy měsíce (hlavní zdroj ⭐ + ostatní)
+hlavní příjem ještě nepřišel a dnes ≤ očekávaná výplata + 6 dní: max(skutečné, průměr příjmů 3 měsíců)   (stav „odhad“)
+po 6 dnech bez výplaty: skutečné (⚠️ výplata nepřišla)
+volně utratit = příjem − projekce výdajů
+```
+
+### Osobní inflace po měsících (v12.49, ADR-279)
+```
+index měsíce = Σ (cena_m / poslední známá cena) × váha útraty      (řetězově jako ČSÚ)
+nekoupená položka drží cenu · cena > 2,5× nebo < 1/2,5 obvyklé se nepočítá · se známou gramáží cena za kg/l
+```
+
+### Co kdyby zdražilo (v12.58, v12.69)
+```
+ročně navíc = Σ kategorie (průměr dokončených měsíců × 12) × p / 100,   p = 1–30 %
+```
+
+### Skutečná hodinová mzda (v12.58)
+```
+skutečná = (čistá hodinovka × placené hodiny − km tam × 2 × dní × Kč/km) ÷ (placené hodiny + minut tam × 2 × dní / 60)
+```
+
+### Cena talíře (v12.58, v12.69)
+```
+Kč / 1 000 kcal = útrata ÷ kcal × 1 000 · Kč / 100 g bílkovin jen u potravin s ≥ 5 g bílkovin / 100 g
+energie: bílkoviny × 4 kcal, tuky × 9 kcal, zbytek = sacharidy a ostatní
+cukry / tuky / sůl / vláknina na 1 000 kcal = Σ g ÷ Σ kcal × 1 000
+```
+
+### Statistika položek (v12.69, ADR-294)
+```
+Nákupů = počet řádků · Ks = Σ množství (nevážené) · Ø cena/ks = průměr (částka ÷ množství)
+```

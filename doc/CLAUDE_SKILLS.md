@@ -2,6 +2,7 @@
 
 > Pravidla z opakovaných chyb. Claude je dodržuje při KAŽDÉ úpravě FinanceFlow.
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
+> **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
 
 ## SKILL 1 – Text a barvy na tmavém pozadí
 - **NIKDY** nepoužívat `var(--text3)` ani `var(--text2)` pro důležitý/čtený text – jsou špatně čitelné na tmavém pozadí.
@@ -935,3 +936,34 @@ U eurové peněženky i u přesunu do investic výpočet odečítal správně �
 
 ### SKILL 120 · Pevná konstanta místo dat, která appka má, je chyba **(Session 28, v12.40)**
 Doručené přepočítávaly 25 Kč/€, i když appka stahuje kurzy ČNB (i ke dni). Při psaní nového modulu hledat existující zdroj (`fxRatesForDate`, `_FX_RATES`, `txCZK`) dřív, než napíšu číslo.
+
+---
+
+# Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69 **(Session 29)**
+
+### SKILL 121 · Test vyřezává jednu funkci → nové volání chránit `typeof` **(Session 29)**
+Staré smoke testy spouštějí jednu funkci izolovaně ve `vm`. Nové volání jiné funkce (`jenHlavniPrijmy`, `lineAmt`) je shodí. Psát `typeof X === 'function' ? X(…) : záloha`.
+
+### SKILL 122 · Odkaz na neexistující stránku nesmí shodit appku **(Session 29, v12.59)**
+`showPage` nejdřív schoval všechny stránky a pak spadl. Pojistka v `showPage` / zavírání okna + test, který projde všechny odkazy, okna a funkce z tlačítek celé appky.
+
+### SKILL 123 · Neúspěšné načtení neopakovat bez přestávky **(Session 29, v12.46)**
+Vozidla a Energie se při chybě načítaly znovu a znovu → zamrznutí. Po neúspěchu nic neopakovat (nebo s odstupem).
+
+### SKILL 124 · Sloupec pojmenovat podle toho, co opravdu sčítá **(Session 29, v12.69)**
+„Ks“ byl počet řádků účtenek → „707 Kč za 28 rohlíků“. Počet nákupů a počet kusů jsou dvě čísla.
+
+### SKILL 125 · SVG s `width:100%` roste na PC do obřích rozměrů **(Session 29, v12.69)**
+viewBox navržený pro telefon (420 × 240) má na 1 100 px výšku 630 px. Na širokém displeji širší viewBox (×2), nebo `max-width`.
+
+### SKILL 126 · Jedna hodnota na stránce = jedna funkce **(Session 29, v12.63)**
+Příjem na kartě a v „volně utratit“ se počítal dvakrát jinak. Zavést jeden zdroj (`radarPrijemMesice`) a všechny karty ho číst.
+
+### SKILL 127 · „Nejde mikrofon / kamera“ → zkontrolovat `Permissions-Policy` **(Session 29, v12.64)**
+`firebase.json` s `microphone=()` zakáže diktování na celém webu bez chyby v konzoli appky.
+
+### SKILL 128 · Soukromý hook se neobchází **(Session 29)**
+Na `js/admin.js`, `doc/CLAUDE.md` a části `worker.js` Bash nejde: číst Read s offsetem, měnit Edit, kopírovat samostatným `cp` bez dalších příkazů.
+
+### SKILL 129 · Nový smoke test vždy s negativní kontrolou **(Session 29)**
+Spustit i na předchozí verzi (soubory z `outputs/vX.YY/`, jinak `git show HEAD:`) – test, který na staré verzi projde, nic nehlídá.
