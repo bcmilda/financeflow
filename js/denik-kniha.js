@@ -1,4 +1,4 @@
-// FinanceFlow · v12.68 · denik-kniha.js · 2026-11-23
+// FinanceFlow · v12.69 · denik-kniha.js · 2026-11-23
 // ══════════════════════════════════════════════════════════════════════
 //  📖 DENÍK JAKO KNIHA (S29, Milan: „alternativa pro lidi, kterým se líbí zápisníky, papír a tužka“)
 //  cesta: Analýzy → 📖 Deník
@@ -206,6 +206,12 @@ function knihaStyl() {
 .kn-kap{margin:14px 2px 6px;font-family:var(--kp-tisk,Georgia,serif);font-size:1.05rem;font-weight:700;color:var(--text)}
 .kn-kap span{display:block;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;opacity:.7;font-weight:600}
 .kn-skup>*+*{margin-top:8px}
+.kn-vyd{display:flex;align-items:center;gap:10px;width:100%;padding:9px 2px;border:0;border-bottom:1px solid var(--kp-linka);background:none;color:var(--kp-text);font-family:var(--kp-tisk,Georgia,serif);text-align:left;cursor:pointer}
+.kn-vyd .n{flex:1;min-width:0;display:flex;flex-direction:column}
+.kn-vyd .n b{font-weight:600;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kn-vyd .n i{font-style:normal;font-size:.7rem;color:var(--kp-tlum)}
+.kn-vyd .z{font-family:var(--kp-font);color:var(--kp-ink);font-size:.9rem;white-space:nowrap}
+.kn-vyd .c{font-weight:700;color:#a3231c;white-space:nowrap}
 .kn-dvoj .kn-skup>:last-child{flex:1}
 .kn-dvoj{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
 .kn-dvoj>.kn-strana{display:flex;flex-direction:column}
@@ -599,10 +605,11 @@ function knihaListHTML(id, D, m, y) {
   if (id === 'dluhy') return knihaListDluhy(D);
   if (id === 'barvy') return knihaListBarvy(D, m, y);
   if (id === 'obalky') return knihaListObalky(D, m, y);
-  if (id === 'utraty') return `<div class="kn-skup"><div class="kn-obal"><div class="kn-papir">
+  if (id === 'utraty') return `<div class="kn-obal"><div class="kn-papir">
       <div class="kn-h">Útraty a zápisky</div>
-      <div class="kn-pozn">Největší výdaje měsíce. Klepni na výdaj a připiš si, proč to bylo a jestli to stálo za to.</div>
-    </div></div>${_knihaCasti.vydaje || ''}</div>`;
+      <div class="kn-pozn" style="margin-bottom:6px">Největší výdaje měsíce. Klepni na výdaj a připiš si, proč to bylo a jestli to stálo za to. ✎ = počet zápisů.</div>
+      ${_knihaCasti.vydaje || ''}
+    </div></div>`;
   if (id === 'konec') return `<div class="kn-skup">${knihaListKonec(D, m, y)}${_knihaCasti.hodnoceni || ''}</div>`;
   if (id === 'kronika') return `<div class="kn-skup">${_knihaCasti.kronika || ''}
     <div class="kn-kap"><span>Kapitola IV</span>Rok v číslech</div>

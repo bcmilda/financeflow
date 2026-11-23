@@ -1,4 +1,4 @@
-// FinanceFlow · v12.68 · admin.js · 2026-11-23
+// FinanceFlow · v12.69 · admin.js · 2026-11-23
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,13 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.69', datum: '2026-11-23', zmeny: [
+    '✅ Účtenky → 📐 Statistika položek: sloupec „Ks“ byl počet nákupů, ne kusů – teď zvlášť Nákupů a Ks (součet kusů, u váženého kg) + KPI Kusů',
+    '✅ Účtenky → 🧬 DNA nákupu → Živiny → 🍽️ Cena talíře: Kč za 1 kg jídla, odkud je energie (bílkoviny/tuky/sacharidy), cukry, tuky, sůl a vláknina na 1 000 kcal, Odkud to v košíku je, Srovnání dvou potravin; bílkoviny jen u potravin s ≥ 5 g / 100 g, bez zdvojených názvů',
+    '✅ Grafy → Obchody a Účtenky → Analýza (graf 12 měsíců u druhu zboží): na počítači poloviční výška',
+    '✅ Deník → Útraty a zápisky: výdaje přímo na papíře knihy',
+    '✅ Kalkulačky: užší obdélníkové dlaždice v mřížce, klepnutím se rozbalí; Co kdyby zdražilo má posuvník 1–30 % a graf, Skutečná hodinová mzda graf času a peněz',
+  ] },
   { verze: 'v12.68', datum: '2026-11-23', zmeny: [
     '✅ Deník: na počítači je kniha otevřená na dvoustranu (obsah | Měsíc, Týden | Útraty …), obě stránky stejně vysoké; listuje se po dvou',
     '✅ Deník → Měsíc: místo řádků Den po dni kalendář měsíce (útrata pod dnem, ✎ = zápis) – klepnutí na den otevře jeho týden',

@@ -25,7 +25,7 @@ t('dozadu se otáčí levá stránka', /getElementById\(_knihaDvoj && dir < 0 \?
 
 // 2) Zbytek konceptu
 t('nový list „Útraty a zápisky“ hned za Týdnem', /\{ id: 'tyden'[^\n]*\n\s*\{ id: 'utraty', nazev: 'Útraty a zápisky'/.test(kn));
-t('Zápisky k výdajům na listu Útraty, ne v Kronice', /const _vydaje=_denikVydajeHTML\(m,y\);/.test(pj) && !/\$\{_denikVydajeHTML\(m,y\)\}/.test(pj) && /_knihaCasti\.vydaje/.test(kn));
+t('Zápisky k výdajům na listu Útraty, ne v Kronice', /const _vydaje=_denikVydajeHTML\(m,y(,typeof knihaRender==='function')?\);/.test(pj) && !/\$\{_denikVydajeHTML\(m,y\)\}/.test(pj) && /_knihaCasti\.vydaje/.test(kn));
 t('Stálo to za to + Co se opakuje u Vyhodnocení', /const _hodnoceni=`\$\{typeof revDenikHTML/.test(pj) && /knihaListKonec\(D, m, y\)\}\$\{_knihaCasti\.hodnoceni/.test(kn));
 t('Kronika po kapitolách I–IV (Osa života beze změny)', /_kap\('I','Kde jsi na cestě'\)/.test(pj) && /_kap\('II','Životní mapa'\)/.test(pj) && /_kap\('III','Osa života'\)\}\$\{_osaZivotaHTML\(\)\}/.test(pj) && /Kapitola IV<\/span>Rok v číslech/.test(kn));
 t('Měsíc: kalendář místo Den po dni, klepnutí otevře týden', /class="kn-kal"/.test(kn) && /onclick="knihaDenNaTyden\(\$\{d\}\)"/.test(kn) && /function knihaDenNaTyden\(d\)/.test(kn));

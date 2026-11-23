@@ -1,4 +1,4 @@
-// FinanceFlow · v12.65 · temata.js · 2026-11-22
+// FinanceFlow · v12.69 · temata.js · 2026-11-23
 // ══════════════════════════════════════════════════════════════════════
 //  S28 (v12.20, Milan): ⭐ SLEDOVANÁ TÉMATA – káva, pivo, Mac, kebab…
 //  „Hlavní je označit položku a přiřadit ji k tématu“ · „AI paměť by se hodila“ ·
@@ -223,7 +223,7 @@ function temataRender() {
     </div></div>`;
 }
 function _temaDetailHTML(D, x, s, ro) {
-  const W = 340, H = 140, L = 44, P = 10, B = 22, sw = (W - L - P) / 12, mx = Math.max(1, ...s.rada.map(r => r.kc), s.prumer);
+  const W = 340 * (typeof innerWidth === 'number' && innerWidth >= 900 ? 2 : 1), H = 140, L = 44, P = 10, B = 22, sw = (W - L - P) / 12, mx = Math.max(1, ...s.rada.map(r => r.kc), s.prumer);
   const Y = v => H - B - v / mx * (H - B - P);
   window._temaRada = s.rada;
   const bars = s.rada.map((r, k) => `<rect data-tsl="${k}" x="${(L + k * sw + 2).toFixed(1)}" y="${Y(r.kc).toFixed(1)}" width="${(sw - 4).toFixed(1)}" height="${Math.max(r.kc > 0 ? 1.5 : 0, H - B - Y(r.kc)).toFixed(1)}" rx="2" fill="${k === 11 ? '#fde68a' : '#f59e0b'}" stroke="${k === 11 ? '#e8eaf2' : 'none'}" stroke-width="1.5"/>

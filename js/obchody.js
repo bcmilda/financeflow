@@ -1,4 +1,4 @@
-// FinanceFlow · v12.11 · obchody.js · 2026-10-25
+// FinanceFlow · v12.69 · obchody.js · 2026-11-23
 // ══════════════════════════════════════════════════════
 //  S27 (v12.07, Milan 23. 10.): 🏪 TREND NÁKUPŮ PO OBCHODECH – jeden zdroj pro celou appku
 //  „U trendu útrat se bude hodit i trend za 12 měsíců, za kalendářní rok. Barva v tabulce = barva osy
@@ -145,7 +145,7 @@ function _obchOsa(mx) { const k = Math.pow(10, Math.floor(Math.log10(Math.max(mx
 function _obchCis(v) { return v >= 10000 ? Math.round(v / 1000) + ' tis.' : Math.round(v).toLocaleString('cs-CZ'); }
 function obchSvgLinie(labels, series, opt) {
   opt = opt || {};
-  const W = 420, H = opt.h || 240, P = { l: 46, r: 10, t: 12, b: 26 }, n = labels.length;   // úzký viewBox = čitelné písmo i na telefonu
+  const W = 420 * (typeof innerWidth === 'number' && innerWidth >= 900 ? 2 : 1), H = opt.h || 240, P = { l: 46, r: 10, t: 12, b: 26 }, n = labels.length;   // v12.69 (Milan: „proč jsou grafy na PC tak obrovské“): na širokém displeji dvojnásobně široký viewBox = poloviční výška   // úzký viewBox = čitelné písmo i na telefonu
   const fmt = (OBCH_MIRY[opt.mira || 'kc'] || OBCH_MIRY.kc).f;
   const { krok, max } = _obchOsa(Math.max(1, ...series.flatMap(s => s.values)));
   const x = i => P.l + (n <= 1 ? (W - P.l - P.r) / 2 : (W - P.l - P.r) * i / (n - 1)), y = v => P.t + (H - P.t - P.b) * (1 - v / max);
@@ -160,7 +160,7 @@ function obchSvgLinie(labels, series, opt) {
 }
 function obchSvgSloupce(skupiny, series, opt) {
   opt = opt || {};
-  const W = 420, H = opt.h || 240, P = { l: 46, r: 10, t: 16, b: 26 }, n = skupiny.length, k = Math.max(1, series.length);
+  const W = 420 * (typeof innerWidth === 'number' && innerWidth >= 900 ? 2 : 1), H = opt.h || 240, P = { l: 46, r: 10, t: 16, b: 26 }, n = skupiny.length, k = Math.max(1, series.length);
   const fmt = (OBCH_MIRY[opt.mira || 'kc'] || OBCH_MIRY.kc).f;
   const { krok, max } = _obchOsa(Math.max(1, ...series.flatMap(s => s.values)));
   const y = v => P.t + (H - P.t - P.b) * (1 - v / max), sir = (W - P.l - P.r) / Math.max(1, n), bw = Math.max(3, Math.min(40, sir * 0.8 / k));

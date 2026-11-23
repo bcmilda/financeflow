@@ -38,7 +38,7 @@ Object.keys(src).forEach(f => { for (const m of src[f].matchAll(/\bon(?:click|ch
 t('každá funkce volaná z tlačítka nebo pole je v appce definovaná', Object.keys(chybi).length === 0, chybi);
 
 console.log('── Co kdyby zdražilo v Kalkulačkách ──');
-t('karta je v Kalkulačkách a v Inflaci už ne', /chytreZdrazeniCard\(D, \(typeof _inflCollect === 'function' \? _inflCollect\(\)\.obs : \[\]\)\)/.test(src['kalkulacky.js']) && !/chytreZdrazeniCard\(/.test(src['inflace.js']) && /h \+= chytreSlevyCard\(all\.obs\);/.test(src['inflace.js']));
+t('karta je v Kalkulačkách a v Inflaci už ne', /chytreZdra(zeniCard|zeniTelo)\(D, \(typeof _inflCollect === 'function' \? _inflCollect\(\)\.obs : \[\]\)\)/.test(src['kalkulacky.js']) && !/chytreZdrazeniCard\(/.test(src['inflace.js']) && /h \+= chytreSlevyCard\(all\.obs\);/.test(src['inflace.js']));
 t('přepnutí procenta překreslí jen kartu, ne stránku', /el\.replaceWith\(t\.firstElementChild\);/.test(src['chytre.js']) && !/function chytreZdrazeniPct[\s\S]{0,400}renderInflace\(\)/.test(src['chytre.js']));
 
 console.log(`\n${bad ? '❌' : '✅'} v12.59: ${ok} OK, ${bad} chyb`);

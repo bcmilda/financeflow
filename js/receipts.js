@@ -1,4 +1,4 @@
-// FinanceFlow · v12.65 · receipts.js · 2026-11-22
+// FinanceFlow · v12.69 · receipts.js · 2026-11-23
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -652,7 +652,7 @@ function _taxUtrataDetailHTML(p, vse) {
   window._taxUtrRada = rada;
   const kc = x => Math.round(x).toLocaleString('cs-CZ') + ' Kč';
   const mx = Math.max(1, ...rada.map(r => r.kc), prumer);
-  const W = 340, H = 150, L = 44, P = 10, B = 22, sw = (W - L - P) / 12;
+  const W = 340 * (typeof innerWidth === 'number' && innerWidth >= 900 ? 2 : 1), H = 150, L = 44, P = 10, B = 22, sw = (W - L - P) / 12;   // v12.69 (Milan: „proč jsou grafy na PC tak obrovské“): na širokém displeji dvojnásobně široký viewBox = poloviční výška
   const Y = v => H - B - v / mx * (H - B - P);
   const bars = rada.map((r, i) => `<rect data-sl="${i}" x="${(L + i * sw + 2).toFixed(1)}" y="${Y(r.kc).toFixed(1)}" width="${(sw - 4).toFixed(1)}" height="${Math.max(r.kc > 0 ? 1.5 : 0, H - B - Y(r.kc)).toFixed(1)}" rx="2" fill="${i === 11 ? '#93c5fd' : '#60a5fa'}" stroke="${i === 11 ? '#e8eaf2' : 'none'}" stroke-width="1.5"/>
       <rect x="${(L + i * sw).toFixed(1)}" y="${P}" width="${sw.toFixed(1)}" height="${H - P}" fill="transparent" style="cursor:pointer" onclick="taxUtrataSloupec(${i})"/>`).join('');

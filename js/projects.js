@@ -1,4 +1,4 @@
-// FinanceFlow · v12.68 · projects.js · 2026-11-23
+// FinanceFlow · v12.69 · projects.js · 2026-11-23
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -8170,7 +8170,7 @@ function renderDenik(){
   //  v12.68 (koncept knihy, Milan 22. 11.): Zápisky k výdajům mají vlastní list „Útraty a zápisky“, Stálo to za to
   //  a Co se opakuje patří k Vyhodnocení měsíce; v Kronice zůstávají kapitoly I Kde jsi na cestě, II Životní mapa, III Osa života.
   const _kap=(c,t)=>`<div class="kn-kap"><span>Kapitola ${c}</span>${t}</div>`;
-  const _vydaje=_denikVydajeHTML(m,y);
+  const _vydaje=_denikVydajeHTML(m,y,typeof knihaRender==='function');
   const _hodnoceni=`${typeof revDenikHTML==='function'?revDenikHTML(m,y):''}${typeof revPatternsHTML==='function'?revPatternsHTML(m,y):''}`;
   const _kronika=`
     ${_kap('I','Kde jsi na cestě')}${_denikCestaHTML()}
@@ -8202,7 +8202,8 @@ function renderDenik(){
 let _denikVydajeVse = false;
 function denikVydajeToggle(){ _denikVydajeVse = !_denikVydajeVse; renderDenik(); }
 
-function _denikVydajeHTML(m, y){
+//  v12.69 (Milan: „Zápisky k výdajům nejsou konzistentní s pozadím knihy“): kniha=true → řádky na papíře knihy, bez tmavé karty
+function _denikVydajeHTML(m, y, kniha){
   const D = getData();
   let txs;
   try { txs = getTx(m, y, D) || []; } catch(e){ return ''; }
@@ -8216,6 +8217,7 @@ function _denikVydajeHTML(m, y){
     .sort((a,b) => b.castka - a.castka);
 
   if(!vydaje.length){
+    if(kniha) return `<div class="kn-pozn" style="font-style:italic">V ${CZ_M[m]} ${y} zatím není žádný výdaj, ke kterému by se dalo psát.</div>`;
     //  Prázdný stav musí VYSVĚTLIT, co se hledalo – ne jen mlčet.
     return `<div class="card" style="margin-bottom:14px">
       <div class="card-header"><span class="card-title">📝 Zápisky k výdajům</span></div>
@@ -8239,6 +8241,9 @@ function _denikVydajeHTML(m, y){
     const nazev = String(t.name || t.note || 'Bez názvu')
       .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const kat = c ? String(c.name||'').replace(/&/g,'&amp;').replace(/</g,'&lt;') : '';
+    if(kniha) return `<button type="button" class="kn-vyd" onclick="pznOtevri('${String(t.id).replace(/'/g,"\\'")}','denik')">
+      <span class="n"><b>${nazev}</b><i>${den}${kat?' · '+kat:''}</i></span>
+      ${n ? `<span class="z" aria-label="${n} zápisů">✎ ${n}</span>` : ''}<span class="c">${fmtB(castka)}</span></button>`;
     return `<div onclick="pznOtevri('${String(t.id).replace(/'/g,"\\'")}','denik')"
       style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border);cursor:pointer">
       <div style="flex:1;min-width:0">
@@ -8251,6 +8256,10 @@ function _denikVydajeHTML(m, y){
     </div>`;
   }).join('');
 
+  const _tl = skryto > 0
+    ? `<button type="button" class="${kniha?'kn-btn maly':'btn btn-ghost btn-sm'}" style="margin-top:10px;width:100%" onclick="denikVydajeToggle()">Zobrazit všech ${vydaje.length} výdajů (+${skryto})</button>`
+    : (_denikVydajeVse && vydaje.length > LIMIT ? `<button type="button" class="${kniha?'kn-btn maly':'btn btn-ghost btn-sm'}" style="margin-top:10px;width:100%" onclick="denikVydajeToggle()">Zobrazit jen největší</button>` : '');
+  if(kniha) return radky + _tl;
   return `<div class="card" style="margin-bottom:14px">
     <div class="card-header"><span class="card-title">📝 Zápisky k výdajům</span></div>
     <div class="card-body">
