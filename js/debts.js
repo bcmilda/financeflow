@@ -1,4 +1,4 @@
-// FinanceFlow · v12.44 · debts.js · 2026-11-12
+// FinanceFlow · v12.72 · debts.js · 2026-11-24
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
@@ -776,6 +776,26 @@ function txOpakReset(){
 function txOpakPrepni(){
   const on=document.getElementById('txOpak')?.checked;
   const o=document.getElementById('txOpakOpts'); if(o) o.style.display=on?'block':'none';
+  if(on) txOpakKdy();
+}
+//  v12.72 (Milan: „opakovaná platba → ročně nezobrazí den splatnosti jako u Šablony opakujících plateb“):
+//  pod frekvencí je vidět den splatnosti (= den transakce) a kdy bude další platba. Čistá funkce.
+function txOpakKdyText(datum, freq){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(datum||'')); if(!m) return '';
+  const y=+m[1], mo=+m[2]-1, d=+m[3];
+  const dalsi=(()=>{ const o={weekly:[0,0,7],biweekly:[0,0,14],monthly:[0,1,0],quarterly:[0,3,0],yearly:[1,0,0]}[freq]||[0,1,0];
+    if(o[2]) return new Date(y,mo,d+o[2]);
+    const ty=y+o[0], tm=mo+o[1], posl=new Date(ty,tm+1,0).getDate();   // 31. → poslední den kratšího měsíce
+    return new Date(ty,tm,Math.min(d,posl)); })();
+  const dny=['neděli','pondělí','úterý','středu','čtvrtek','pátek','sobotu'];
+  const mes=['ledna','února','března','dubna','května','června','července','srpna','září','října','listopadu','prosince'];
+  const kdy={weekly:'každý týden v '+dny[new Date(y,mo,d).getDay()],biweekly:'každé 2 týdny v '+dny[new Date(y,mo,d).getDay()],
+    monthly:'každý měsíc '+d+'.',quarterly:'každé 3 měsíce '+d+'.',yearly:'každý rok '+d+'. '+mes[mo]}[freq]||'každý měsíc '+d+'.';
+  return '📅 Splatnost: <b>'+kdy+'</b> · další platba <b>'+dalsi.getDate()+'. '+(dalsi.getMonth()+1)+'. '+dalsi.getFullYear()+'</b>';
+}
+function txOpakKdy(){
+  const el=document.getElementById('txOpakKdy'); if(!el) return;
+  el.innerHTML=txOpakKdyText(document.getElementById('txDate')?.value, document.getElementById('txOpakFreq')?.value||'monthly');
 }
 function txOpakSablona(tx, freq, dnes){
   if(!tx || (tx.type!=='income' && tx.type!=='expense') || !(tx.amount>0) || !tx.date) return null;
@@ -808,7 +828,7 @@ function txOpakZaloz(tx){
   if(typeof showToast==='function') showToast('🔁 Opakovaná šablona založena – najdeš ji v Opakované šablony');
   return s;
 }
-Object.assign(window,{txOpakReset,txOpakPrepni,txOpakSablona,txOpakZaloz});
+Object.assign(window,{txOpakReset,txOpakPrepni,txOpakSablona,txOpakZaloz,txOpakKdyText,txOpakKdy});
 // f3: zobraz/skryj možnosti opakované splátky
 function toggleDebtRecurring(){
   const on=document.getElementById('debtRecurring')?.checked;

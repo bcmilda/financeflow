@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · kalkulacky.js · 2026-11-23
+// FinanceFlow · v12.72 · kalkulacky.js · 2026-11-24
 // ══════════════════════════════════════════════════════════════════════
 //  🧮 KALKULAČKY (TODO-356 + TODO-355, Session 27)
 //  cesta: menu → Nástroje → 🧮 Kalkulačky
@@ -726,7 +726,18 @@ const KALK_EXTRA = {
   mzda: { ikona: '⏱️', nazev: 'Skutečná hodinová mzda', popis: 'Kolik si za hodinu opravdu odneseš, když započítáš cestu do práce.',
     teaser: D => typeof chytreMzdaTeaser === 'function' ? chytreMzdaTeaser(D) : { hlavni: '–', pod: '' },
     telo: D => typeof chytreMzdaTelo === 'function' ? chytreMzdaTelo(D) : '' },
+  //  v12.72 (Milan: „Simulace života → celou kartu přemísti do Kalkulačky, název Simulace života“):
+  //  formulář a výpočet beze změny (projects.js simulaceFormHTML / runSimulace / simCompute), jen bydlí tady.
+  simulace: { ikona: '🧭', nazev: 'Simulace života', popis: 'Tvoje finanční budoucnost až do důchodu ve třech scénářích: nechat na účtu, investovat, nebo splatit dluh dřív.',
+    teaser: D => typeof simulaceTeaser === 'function' ? simulaceTeaser(D) : { hlavni: '–', pod: '' },
+    telo: D => typeof simulaceFormHTML === 'function' ? simulaceFormHTML(D) : '',
+    po: () => { if (typeof runSimulace === 'function') runSimulace(); } },   // výsledek a graf až po vložení do stránky
 };
+//  Po vložení otevřené dlaždice do stránky (kalkulačka, která kreslí do hotového DOM).
+function _kalkPo(id) {
+  const X = KALK_EXTRA[id];
+  if (X && X.po && window._kalk.otevrena === id) { try { X.po(); } catch (e) { console.error('[kalkulacky]', id, e); } }
+}
 function _kalkDlazdice(id, ikona, nazev, popis, t, teloFn) {
   const otevrena = window._kalk.otevrena === id;
   let telo = '';
@@ -781,6 +792,7 @@ function renderKalkulacky() {
     + KALK_KARTY.concat(Object.keys(KALK_EXTRA).map(id => ({ id }))).map(k => _kalkKartaHTML(k, D)).join('')   // v12.59/v12.58: 📈 Co kdyby zdražilo, ⏱️ Skutečná hodinová mzda
     + '</div>'
     + `<div style="font-size:.74rem;color:#a8aec8;text-align:center;margin:4px 0 18px">Chystá se: 🏖️ finanční nezávislost · 🏠 hypotéka vs. nájem · 🚗 auto vlastní vs. leasing · 👵 penzijko a DIP · 📉 inflace úspor</div>`;
+  if (window._kalk.otevrena) _kalkPo(window._kalk.otevrena);   // v12.72
 }
 
 //  Přepočítá jen výsledek a souhrn karty – políčka zůstanou (kurzor, klávesnice).
@@ -798,6 +810,7 @@ function _kalkKartaZnovu(id) {
   if (!k || !el) { renderKalkulacky(); return; }
   const tmp = document.createElement('div'); tmp.innerHTML = _kalkKartaHTML(k, getData());
   el.replaceWith(tmp.firstElementChild);
+  _kalkPo(id);   // v12.72
 }
 function kalkOtevri(id) {
   const predtim = window._kalk.otevrena;

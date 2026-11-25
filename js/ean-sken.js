@@ -1,4 +1,4 @@
-// FinanceFlow · v12.63 · ean-sken.js · 2026-11-20
+// FinanceFlow · v12.72 · ean-sken.js · 2026-11-24
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -2055,3 +2055,56 @@ function eanZrusOdmitnuti(klic, ean) {
   S.uiCfg.eanOdmitnute = n;
 }
 Object.assign(window, { eanNactiZamky, eanGramazZKarty, eanKodProKlic, eanDoplnSeznam, eanNactiKomunitu, eanAutoEditor, eanAutoDoplnVse, eanZapamatujOdmitnuti, eanZrusOdmitnuti });
+
+
+// ══════════════════════════════════════════════════════
+//  v12.72 (Milan: „schválně se podívej na položky z aliasů z Kauflandu, jestli je neobjevíš“)
+//  cesta: Analýza účtenek → 🗺️ Mapa položek → 🔗 Moje spojení kódů (dole)
+//  Spojení „obchod + text z účtenky → čárový kód“ (users/{uid}/eanAliasy) leží mimo účtenky, takže
+//  smazání účtenky ho nesmaže. Dosud nebylo nikde vidět (SKILL 95) – tady je seznam s hledáním.
+//  Klíč spojení je zkrácený: bez diakritiky, mezery = _, tečky = čárky (eanAliasKlic). Nový sken
+//  kód doplní jen tehdy, když AI přečte text z účtenky STEJNĚ (po stejné úpravě) – jiná zkratka = jiný klíč.
+// ══════════════════════════════════════════════════════
+function eanSpojeniSeznam(aliasy, hledat) {
+  const q = String(hledat || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return Object.entries(aliasy || {}).filter(([k, v]) => k && v && v.ean).map(([klic, v]) => {
+    const i = klic.indexOf('__');
+    const obchod = (i >= 0 ? klic.slice(0, i) : '').replace(/_/g, ' ');
+    const zkratka = (i >= 0 ? klic.slice(i + 2) : klic).replace(/_/g, ' ').replace(/,/g, '.');
+    return { klic, obchod, zkratka, ean: String(v.ean), kdy: v.kdy || 0 };
+  }).filter(x => !q || (x.obchod + ' ' + x.zkratka + ' ' + x.ean).includes(q))
+    .sort((a, b) => a.obchod.localeCompare(b.obchod, 'cs') || a.zkratka.localeCompare(b.zkratka, 'cs'));
+}
+let _eanSpojeniQ = '';
+function eanSpojeniHTML() {
+  return `<details class="card" id="eanSpojeniBox" style="margin-top:14px" ontoggle="if(this.open)eanSpojeniNacti()">
+    <summary style="cursor:pointer;font-weight:700;font-size:.88rem;color:var(--text)">🔗 Moje spojení kódů <span id="eanSpojeniPocet" style="font-weight:400;color:#a8aec8"></span></summary>
+    <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin:6px 0 8px">Obchod + text z účtenky → čárový kód. Podle nich appka na nové účtence doplní kód sama (✅ místo 📷).
+      Doplní ho jen tehdy, když AI přečte text z účtenky stejně jako poprvé. Spojení se ukládá zvlášť – smazáním účtenky nezmizí.</div>
+    <input type="search" class="fi" placeholder="🔍 Obchod, text z účtenky nebo kód (např. kaufland)" value="${typeof escHtml === 'function' ? escHtml(_eanSpojeniQ) : ''}"
+      oninput="eanSpojeniHledej(this.value)" autocomplete="off" style="font-size:.82rem;margin-bottom:8px">
+    <div id="eanSpojeniSeznam" style="font-size:.78rem;color:#a8aec8">Klepni pro načtení…</div></details>`;
+}
+async function eanSpojeniNacti() {
+  const el = document.getElementById('eanSpojeniSeznam'); if (!el) return;
+  el.textContent = 'Načítám…';
+  try { await eanNactiAliasy(true); } catch (e) {}
+  eanSpojeniVykresli();
+}
+function eanSpojeniHledej(v) { _eanSpojeniQ = String(v || ''); eanSpojeniVykresli(); }
+function eanSpojeniVykresli() {
+  const el = document.getElementById('eanSpojeniSeznam'); if (!el) return;
+  const esc = s => (typeof escHtml === 'function') ? escHtml(s) : String(s == null ? '' : s);
+  const vse = eanSpojeniSeznam(_eanAliasy || {}, ''), l = _eanSpojeniQ ? eanSpojeniSeznam(_eanAliasy || {}, _eanSpojeniQ) : vse;
+  const pc = document.getElementById('eanSpojeniPocet'); if (pc) pc.textContent = '(' + vse.length + ')';
+  if (!vse.length) { el.innerHTML = 'Zatím žádné spojení – vznikne, když u položky účtenky vyfotíš čárový kód (📷).'; return; }
+  if (!l.length) { el.innerHTML = 'Nic nenalezeno.'; return; }
+  const max = 300;
+  el.innerHTML = l.slice(0, max).map(x => {
+    const n = typeof _eanNazevZCache === 'function' ? _eanNazevZCache(x.ean) : '';
+    return `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--border)">
+      <span style="min-width:0;color:var(--text)">🏬 ${esc(x.obchod || '?')} · <b style="font-family:monospace">${esc(x.zkratka.toUpperCase())}</b>${n ? `<br><span style="color:#a8aec8;font-size:.72rem">${esc(n)}</span>` : ''}</span>
+      <span style="flex-shrink:0;text-align:right;cursor:pointer;color:#60a5fa" onclick="if(typeof mapaKartaEan==='function')mapaKartaEan('${esc(x.ean)}')" title="Otevřít kartu výrobku">${esc(x.ean)}${x.kdy ? `<br><span style="color:#8b93ad;font-size:.68rem">${new Date(x.kdy).toLocaleDateString('cs-CZ')}</span>` : ''}</span></div>`;
+  }).join('') + (l.length > max ? `<div style="padding-top:6px">… a dalších ${l.length - max} – upřesni hledání.</div>` : '');
+}
+Object.assign(window, { eanSpojeniSeznam, eanSpojeniHTML, eanSpojeniNacti, eanSpojeniHledej, eanSpojeniVykresli });

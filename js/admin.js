@@ -1,4 +1,4 @@
-// FinanceFlow · v12.71 · admin.js · 2026-11-24
+// FinanceFlow · v12.72 · admin.js · 2026-11-24
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,15 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.72', datum: '2026-11-24', zmeny: [
+    '✅ Transakce → úprava → 🔗 Propojit s jinou transakcí: hledá i v poznámce, #tazích, položkách účtenky, kategorii, podkategorii a datu (19. 11.); výsledků až 30, u každého poznámka a tagy',
+    '✅ Transakce → + / úprava → 🔁 Opakovaná platba: pod frekvencí „📅 Splatnost: každý rok 21. listopadu · další platba 21. 11. 2027“',
+    '✅ Import z banky → 📥 Doručené: výběr podkategorie (zapamatuje se u protiúčtu spolu s kategorií)',
+    '✅ Import z banky → 📲 Notifikace z telefonu: tlačítko „⬇️ Stáhnout FinanceFlow Inbox pro Android“ s ikonou',
+    '🐛 Nastavení → Novinky a nabídky e-mailem: popis stál vedle nadpisu a lámal ho po slovech – teď je pod ním',
+    '✅ Kalkulačky → 🧭 Simulace života: celá karta Finanční simulace života přesunuta do Kalkulaček (výpočet beze změny); položka menu Simulace života zrušena, staré odkazy otevřou Kalkulačky',
+    '✅ Analýza účtenek → 🗺️ Mapa položek → 🔗 Moje spojení kódů: seznam spojení obchod + text z účtenky → čárový kód s hledáním (dosud nebyla nikde vidět)',
+  ] },
   { verze: 'v12.71', datum: '2026-11-24', zmeny: [
     '✅ Analýza účtenek → 📋 Historie: modrý řádek „U N účtenek chybí typ platby“ – jedním klepnutím nastaví 💳 Platební kartu (nebo jiný typ) všem starším účtenkám bez typu, i jejich částem po kategoriích; ručně nastavené se nemění',
     '✅ Editor účtenky → Druh: sójové kostky, sójové maso, plátky → Luštěniny (ČSÚ 01.176); Druh nabízí všechny štítky ČSÚ (Luštěniny, Sladkosti, Pečivo…)',

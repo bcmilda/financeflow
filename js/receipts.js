@@ -1,4 +1,4 @@
-// FinanceFlow · v12.71 · receipts.js · 2026-11-24
+// FinanceFlow · v12.72 · receipts.js · 2026-11-24
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -2916,7 +2916,9 @@ function buildMapaTab(receipts) {
       <div id="mapaUzivPrevod" style="margin-top:14px"></div>`
       : `<div class="empty"><div class="ei">🗺️</div><div class="et">Zatím žádné položky</div>
          <div style="font-size:.76rem;color:#a8aec8;margin-top:6px">Naskenuj účtenku a položky se tu objeví.</div></div>`}
-    </div></div></div>`;
+    </div></div>
+    ${typeof eanSpojeniHTML === 'function' ? eanSpojeniHTML() : ''}${/* v12.72: 🔗 Moje spojení kódů */''}
+    </div>`;
 }
 
 function mapaUzivStatHTML() {

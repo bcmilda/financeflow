@@ -61,9 +61,9 @@ t('jiná částka účtenku nenabídne',c.inboxUctenkaK(Object.assign({},p,{amou
     const c2={console,window:{},getData:()=>S,getWallets:()=>S.wallets,fmtP:v=>String(v),document:{getElementById:id=>c2.els[id]},els:{inboxBox:{innerHTML:''}}};
     c2.window=c2; vm.createContext(c2); vm.runInContext(sms+'\n'+ib,c2);
     vm.runInContext('_inbox={}; _inboxZar={}',c2); c2.inboxRender(); let h=c2.els.inboxBox.innerHTML;
-    t('📲 stálý odkaz na APK (release nejnovejsi) a postup instalace – bez telefonu rozbalený',/href="https:\/\/github\.com\/bcmilda\/financeflow-inbox\/releases\/download\/nejnovejsi\/financeflow-inbox\.apk"/.test(h)&&/⬇️ Stáhnout appku pro Android/.test(h)&&/<details open/.test(h)&&/Instalovat neznámé aplikace/.test(h)&&/TESTOVACI PLATBA/.test(h));
+    t('📲 stálý odkaz na APK (release nejnovejsi) a postup instalace – bez telefonu rozbalený',/href="https:\/\/github\.com\/bcmilda\/financeflow-inbox\/releases\/download\/nejnovejsi\/financeflow-inbox\.apk"/.test(h)&&/⬇️ Stáhnout (appku|<b>FinanceFlow Inbox<\/b>) pro Android/.test(h)&&/<details open/.test(h)&&/Instalovat neznámé aplikace/.test(h)&&/TESTOVACI PLATBA/.test(h));
     vm.runInContext("_inboxZar={d1:{name:'Pixel',kdy:1}}",c2); c2.inboxRender(); h=c2.els.inboxBox.innerHTML;
-    t('s propojeným telefonem je postup sbalený, odkaz zůstává',/⬇️ Stáhnout appku/.test(h)&&!/<details open/.test(h));
+    t('s propojeným telefonem je postup sbalený, odkaz zůstává',/⬇️ Stáhnout (appku|<b>FinanceFlow Inbox)/.test(h)&&!/<details open/.test(h));
   }
   console.log(`\n${ok} OK, ${bad} chyb`); if(bad) process.exitCode=1;
 })();

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.40 · inbox.js · 2026-11-08
+// FinanceFlow · v12.72 · inbox.js · 2026-11-24
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -32,7 +32,9 @@ function _inboxStahnoutHTML(zar) {
       <li>Do 📥 Doručených přijde „1,00 Kč TESTOVACI PLATBA“ – tu zahoď a počkej na skutečnou platbu kartou.</li></ol>`;
   return `<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--border2)">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <a class="btn btn-sm btn-primary" href="${INBOX_APK_URL}" target="_blank" rel="noopener" download style="text-decoration:none">⬇️ Stáhnout appku pro Android</a>
+        <a class="btn btn-sm btn-primary" href="${INBOX_APK_URL}" target="_blank" rel="noopener" download style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">
+          <img src="icons/icon-192.png" alt="" width="24" height="24" style="border-radius:6px;flex-shrink:0" onerror="this.remove()">
+          <span>⬇️ Stáhnout <b>FinanceFlow Inbox</b> pro Android</span></a>
         <span style="font-size:.7rem;color:#a8aec8">jen Android · APK mimo Google Play</span></div>
       <details${zar ? '' : ' open'} style="margin-top:6px"><summary style="cursor:pointer;font-size:.76rem;color:#c2c7da">📋 Jak nainstalovat a propojit</summary>${kroky}</details>
     </div>`;
@@ -160,7 +162,7 @@ function inboxNavrh(x, p) {
   const out = { wallet, catId: p.catId || '', nazev: '', pay: inboxTypPlatby(x, p), ident, proti, duvod: [] };
   if (wallet) out.duvod.push({ druh: 'penezenka', klic: ident, kam: wallet });
   if (proti && pam[proti] && pam[proti] !== wallet) { out.catId = 'presun:' + pam[proti]; out.duvod.push({ druh: 'vlastni', klic: proti, kam: pam[proti] }); }
-  else if (proti && pro[proti]) { out.catId = pro[proti].catId || out.catId; out.nazev = pro[proti].nazev || ''; out.duvod.push({ druh: 'protiucet', klic: proti, kam: pro[proti] }); }
+  else if (proti && pro[proti]) { out.catId = pro[proti].catId || out.catId; out.nazev = pro[proti].nazev || ''; out.subcat = pro[proti].subcat || ''; out.duvod.push({ druh: 'protiucet', klic: proti, kam: pro[proti] }); }
   if (p.vyber) {   // výběr z bankomatu → přesun do první peněženky typu Hotovost
     const hot = ((typeof getWallets === 'function' ? getWallets() : (getData().wallets || [])) || []).find(w => w && !w.archived && w.type === 'cash' && w.id !== wallet);
     if (hot) { out.catId = 'presun:' + hot.id; out.duvod.push({ druh: 'vyber', kam: hot.id }); }
@@ -213,6 +215,20 @@ function _inboxPrevezmi(n, u) {
   S.transactions = (S.transactions || []).filter(t => t !== n && t.id != n.id);
 }
 
+//  v12.72: podkategorie vybrané kategorie (přesun a investice podkategorie nemají)
+function inboxPodkatOpt(D, catId, vyb) {
+  const esc = s => (typeof escHtml === 'function') ? escHtml(s) : String(s == null ? '' : s);
+  const c = !catId || String(catId).startsWith('presun:') ? null : ((D || getData()).categories || []).find(k => k && k.id === catId);
+  const subs = (c && Array.isArray(c.subs)) ? c.subs.filter(Boolean) : [];
+  if (!subs.length) return `<option value="">${c ? '— bez podkategorií —' : '🗂️ Podkategorie…'}</option>`;
+  return `<option value="">🗂️ Podkategorie…</option>` + subs.map(x => `<option value="${esc(x)}"${x === vyb ? ' selected' : ''}>${esc(x)}</option>`).join('');
+}
+function inboxPodkat(id) {
+  const c = document.getElementById('ib_cat_' + id), sel = document.getElementById('ib_sub_' + id);
+  if (c && sel) sel.innerHTML = inboxPodkatOpt(getData(), c.value, '');
+}
+window.inboxPodkatOpt = inboxPodkatOpt; window.inboxPodkat = inboxPodkat;
+
 // ── akce ──
 async function _inboxStav(id, zmena) {
   const uid = window._currentUser?.uid; if (!uid) return;
@@ -225,6 +241,7 @@ async function inboxPrijmout(id) {
   if (typeof viewingUid !== 'undefined' && viewingUid) return;
   const x = (_inbox || {})[id]; const p = x && inboxRozpoznej(x); if (!p) return;
   const catId = document.getElementById('ib_cat_' + id)?.value || p.catId || '';
+  const subcat = catId.startsWith('presun:') ? '' : (document.getElementById('ib_sub_' + id)?.value || '');   // v12.72
   const name = (document.getElementById('ib_name_' + id)?.value || '').trim() || p.merchant || 'Platba';
   const wallet = document.getElementById('ib_wal_' + id)?.value || '';
   const _payEl = document.getElementById('ib_pay_' + id);   // S28 (v12.15): typ platby
@@ -266,6 +283,7 @@ async function inboxPrijmout(id) {
     if (cur) { tx.currency = cur; if (amtCZK != null) tx.amtCZK = amtCZK; if (fxRef) { tx.fxRef = fxRef; tx.fxRefDate = fxRefDate; } }
     if (wallet) tx.wallet = wallet;
     if (payType) tx.payType = payType;
+    if (subcat) tx.subcat = subcat;   // v12.72
     S.transactions.push(tx); txId = tx.id;
   }
   //  zapamatovat kartu / vlastní účet → peněženka
@@ -282,6 +300,7 @@ async function inboxPrijmout(id) {
     } else if (catId) {
       const v = { catId };
       if (name && name !== p.merchant) v.nazev = name.slice(0, 80);
+      if (subcat) v.subcat = subcat;   // v12.72: i podkategorie
       S.uiCfg.inboxProtiucty = Object.assign({}, S.uiCfg.inboxProtiucty, { [proti]: v });
     }
   }
@@ -396,9 +415,11 @@ function inboxRender() {
       ${nav.duvod.map(_duvodHTML).join('')}
       ${m ? `<div style="font-size:.74rem;color:#fbbf24;margin:6px 0">⚠️ Možná už zapsáno: ${esc(m.name || '')} ${esc(kc(m.amount || m.amt))} (${esc(m.date)})</div>` : ''}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
-        <select class="fi" id="ib_cat_${esc(id)}" style="font-size:.78rem"><option value="">📂 Kategorie…</option>${cats.map(c => `<option value="${esc(c.id)}"${c.id === catVyb ? ' selected' : ''}>${esc((c.icon || '') + ' ' + c.name)}</option>`).join('')}
+        <select class="fi" id="ib_cat_${esc(id)}" style="font-size:.78rem" onchange="inboxPodkat('${esc(id)}')"><option value="">📂 Kategorie…</option>${cats.map(c => `<option value="${esc(c.id)}"${c.id === catVyb ? ' selected' : ''}>${esc((c.icon || '') + ' ' + c.name)}</option>`).join('')}
           ${invest.length ? `<optgroup label="📈 Investice a spoření">${invest.map(c => `<option value="${esc(c.id)}"${c.id === catVyb ? ' selected' : ''}>${esc((c.icon || '') + ' ' + c.name)}</option>`).join('')}</optgroup>` : ''}
           ${_wal.length > 1 ? `<optgroup label="${p.type === 'income' ? '↔️ Přesun z vlastní peněženky' : '↔️ Přesun do vlastní peněženky'}">${_wal.map(w => `<option value="presun:${esc(w.id)}"${'presun:' + w.id === presunVyb ? ' selected' : ''}>↔️ ${esc(w.name)}</option>`).join('')}</optgroup>` : ''}</select>
+        ${/* v12.72 (Milan: „u notifikací si nemohu zařadit podkategorii“) */''}
+        <select class="fi" id="ib_sub_${esc(id)}" style="font-size:.78rem" aria-label="Podkategorie">${inboxPodkatOpt(D, catVyb, nav.subcat)}</select>
         <select class="fi" id="ib_wal_${esc(id)}" style="font-size:.78rem"><option value="">👛 Peněženka…</option>${walOpt(walVyb)}</select>
         <input class="fi" id="ib_name_${esc(id)}" value="${esc(nav.nazev || p.merchant)}" style="font-size:.78rem" placeholder="Název">
         <select class="fi" id="ib_pay_${esc(id)}" style="font-size:.78rem" title="Typ platby"><option value="">💳 Typ platby…</option>${_pays.map(t => `<option value="${esc(t.id)}"${t.id === nav.pay ? ' selected' : ''}>${esc((t.icon ? t.icon + ' ' : '') + t.name)}</option>`).join('')}</select>

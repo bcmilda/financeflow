@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · projects.js · 2026-11-23
+// FinanceFlow · v12.72 · projects.js · 2026-11-24
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -6479,9 +6479,17 @@ function fxLossDetailHTML(fx, txs, D){
 // ══════════════════════════════════════════════════════
 //  FINANČNÍ SIMULACE ŽIVOTA
 // ══════════════════════════════════════════════════════
+//  v12.72 (Milan: „Simulace života → celou kartu přemísti do Kalkulačky, název Simulace života“):
+//  karta je teď dlaždice 🧭 Simulace života v 🧮 Kalkulačkách (KALK_EXTRA.simulace v kalkulacky.js).
+//  Stará stránka (odkazy z Průvodce, záložky) jen otevře Kalkulačky s rozbalenou simulací.
 function renderSimulace() {
-  const el = document.getElementById('simulaceContent'); if(!el) return;
-  const D = getData();
+  try { if (window._kalk) { window._kalk.otevrena = 'simulace'; localStorage.setItem('ffKalkStav', JSON.stringify(window._kalk)); } } catch (e) {}
+  if (typeof showPageByName === 'function') showPageByName('kalkulacky');
+  if (typeof renderKalkulacky === 'function') renderKalkulacky();
+}
+//  Hodnoty z dat pro předvyplnění (stejné jako dřív na stránce Simulace života).
+function simulaceVychozi(D) {
+  D = D || getData();
   const baseIncome = computeBaseIncome(D) || 0;
   const baseExp = (() => {
     let total = 0;
@@ -6503,18 +6511,20 @@ function renderSimulace() {
   },0);
   const savWallets = (D.wallets||[]).filter(w=>w.type==='savings'||w.type==='investment');
   const currentSavings = savWallets.reduce((a,w)=>a+(w.balance||0),0);
-
-  el.innerHTML = `
-    <div onclick="showPageByName('kalkulacky')" style="cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:14px;border-radius:14px;background:var(--surface2);border:1px solid var(--border2)">
-      <div style="font-size:1.5rem">🧮</div>
-      <div style="flex:1;min-width:0"><div style="font-weight:700;color:#e8eaf2;font-size:.9rem">Nové: Kalkulačky</div>
-        <div style="font-size:.76rem;color:#a8aec8;line-height:1.45">Rezerva, cena zlozvyku a do výplaty – předvyplněné z tvých dat, výsledek jako pásmo pravděpodobnosti.</div></div>
-      <div style="color:#e8eaf2;font-weight:700">→</div>
-    </div>
-    <div class="card" style="margin-bottom:16px">
-      <div class="card-header"><span class="card-title">🔮 Finanční simulace života</span></div>
-      <div class="card-body">
-        <div style="font-size:.8rem;color:var(--text2);margin-bottom:14px">Zadejte parametry a aplikace spočítá vaši finanční budoucnost ve třech scénářích.</div>
+  return { baseIncome, baseExp, totalDebt, wAvgDebtRate, monthlyPayments, currentSavings };
+}
+//  Souhrn na dlaždici v Kalkulačkách: měsíční přebytek z dat (příjem − výdaje − splátky).
+function simulaceTeaser(D) {
+  const v = simulaceVychozi(D);
+  const prebytek = Math.round((v.baseIncome || 0) - (v.baseExp || 0) - (v.monthlyPayments || 0));
+  return { hlavni: (typeof fmtB === 'function' ? fmtB(prebytek) : prebytek + ' Kč') + '/měs',
+    pod: prebytek > 0 ? 'zbývá ti po výdajích a splátkách – kam ho poslat?' : 'po výdajích a splátkách nic nezbývá – podívej se, co s tím' };
+}
+//  Formulář simulace (bez obalu karty) – vloží se do dlaždice; po vložení zavolat runSimulace().
+function simulaceFormHTML(D) {
+  const { baseIncome, baseExp, totalDebt, wAvgDebtRate, monthlyPayments, currentSavings } = simulaceVychozi(D);
+  return `
+        <div style="font-size:.8rem;color:var(--text2);margin-bottom:14px">Zadej parametry a appka spočítá tvou finanční budoucnost ve třech scénářích.</div>
         <div class="frow">
           <div class="fg"><label>Váš věk</label><input class="fi" type="number" id="simAge" value="35" min="18" max="64" oninput="runSimulace()"></div>
           <div class="fg"><label>Věk odchodu do důchodu</label><input class="fi" type="number" id="simRetireAge" value="65" min="40" max="80" oninput="runSimulace()"></div>
@@ -6543,13 +6553,10 @@ function renderSimulace() {
             <div class="fg"><label>% příjmu investovat</label><input class="fi" type="number" id="simInvestPct" value="15" min="0" max="100" oninput="runSimulace()"></div>
           </div>
         </div>
-      </div>
-    </div>
     <div id="simulaceResult"></div>
     <canvas id="simulaceChart" height="200" style="margin-top:16px"></canvas>`;
-
-  runSimulace();
 }
+Object.assign(window, { renderSimulace, simulaceVychozi, simulaceTeaser, simulaceFormHTML });
 
 // ══════════════════════════════════════════════════════════════════════
 //  SIMULACE ŽIVOTA – VÝPOČETNÍ JÁDRO (S21, FIX-294 až FIX-298)

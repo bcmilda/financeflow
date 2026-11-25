@@ -1,4 +1,4 @@
-// FinanceFlow · v12.30 · settings.js · 2026-11-04
+// FinanceFlow · v12.72 · settings.js · 2026-11-24
 // ══════════════════════════════════════════════════════
 //  NASTAVENÍ – FinanceFlow v6.47
 //  Wallet-style sekce, PIN, Dark/Light mode,
@@ -766,7 +766,7 @@ function renderSettingsPage() {
             E-mail je v appce kvůli přihlášení – posílat na něj nabídky je jiný
             účel, na který je potřeba souhlas. Výchozí stav je VYPNUTO a nikdy
             se nezaškrtává sám. Ukládá se hned jako komunitní souhlas. -->
-      <div class="settings-item">
+      <div class="settings-item" style="flex-direction:column;align-items:stretch;gap:6px">${/* v12.72 (Milan: špatné zalomení – popis stál vedle nadpisu a mačkal ho do úzkého sloupce) */''}
         <div style="display:flex;align-items:center;gap:10px">
           <span class="settings-icon">✉️</span>
           <div class="settings-item-body">

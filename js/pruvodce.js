@@ -1,4 +1,4 @@
-// FinanceFlow · v12.49 · pruvodce.js · 2026-11-13
+// FinanceFlow · v12.72 · pruvodce.js · 2026-11-24
 //  v12.46: oddíly 5–8 (Auto a domácnost, Přehledy, Rodina, Nástroje) – celkem 8 oddílů, 32 kapitol
 // ══════════════════════════════════════════════════════
 //  S29 (v12.45, Milan): 🧭 PRŮVODCE APLIKACÍ
@@ -376,13 +376,13 @@ const PRUVODCE = [
       otevrit: [{ label: 'Otevřít Kalkulačky', page: 'kalkulacky' }],
       chyby: ['Kalkulačky počítají k dnešku, ne ke zvolenému měsíci.'],
       navazuje: ['vyplata', 'simulace', 'tagy'] },
-    { id: 'simulace', nazev: 'Simulace života', cesta: 'Nástroje → 🧭 Simulace života',
+    { id: 'simulace', nazev: 'Simulace života', cesta: 'Nástroje → 🧮 Kalkulačky → 🧭 Simulace života',
       co: 'Dlouhodobé porovnání tří cest: <b>A</b> neinvestuji, <b>B</b> investuji, <b>C</b> splatím dluh dřív (bez dluhu: odejdu dřív do důchodu).',
       proc: 'Ukáže, kam vede stejná koruna podle toho, kam ji pošleš – na tvých příjmech, výdajích a dluzích.',
       priklad: { text: 'Přebytek <b>5 000 Kč</b> měsíčně, spotřebák s úrokem 8,9 %.',
         radky: [['A: nechám na účtu', 'úspory rostou jen o vklady'], ['B: investuji', 'roste i výnos'], ['C: splatím dluh dřív', 'dluh zmizí dřív, ušetříš úroky']] },
-      kroky: ['Otevři <b>Nástroje → 🧭 Simulace života</b>.', 'Uprav předpoklady: výnos investic, inflaci a věk odchodu do důchodu.', 'Porovnej křivky A, B a C v grafu.'],
-      otevrit: [{ label: 'Otevřít Simulaci', page: 'simulace' }],
+      kroky: ['Otevři <b>Nástroje → 🧮 Kalkulačky</b> a klepni na dlaždici <b>🧭 Simulace života</b>.', 'Uprav předpoklady: výnos investic, inflaci a věk odchodu do důchodu.', 'Porovnej křivky A, B a C v grafu.'],
+      otevrit: [{ label: 'Otevřít Simulaci', page: 'kalkulacky', akce: () => { if (window._kalk && window._kalk.otevrena !== 'simulace' && typeof kalkOtevri === 'function') kalkOtevri('simulace'); } }],   // v12.72: dlaždice v Kalkulačkách
       chyby: ['Půjčka bez úroku – scénář C pak nemá co porovnat.'],
       navazuje: ['obraz', 'pujcky', 'investice'] },
     { id: 'kurzy', nazev: 'Kurzy měn', cesta: 'Nástroje → 💱 Kurzy měn',

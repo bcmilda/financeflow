@@ -1,4 +1,4 @@
-// FinanceFlow · v12.67 · ui.js · 2026-11-22
+// FinanceFlow · v12.72 · ui.js · 2026-11-24
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -2363,10 +2363,19 @@ function txPropojKandidati(t, D, q) {
   return ((D || getData()).transactions || []).filter(x => x && x.type === typ && _txPropId(x.id) !== _txPropId(t.id) && !uz.includes(_txPropId(x.id))
       && !x.splitParent && !x.isBalancing && !(typeof isTransferTx === 'function' && isTransferTx(x))
       && Math.abs((Date.parse((x.date || '') + 'T12:00:00') || 0) - d0) <= 730 * 864e5)
-    .filter(x => !qq || (x.name || '').toLowerCase().includes(qq) || (x.note || '').toLowerCase().includes(qq)
+    .filter(x => !qq || txPropojText(x, D).includes(qq)
       || (isFinite(qn) && Math.abs((parseFloat(x.amount || x.amt) || 0) - qn) < 0.5))
     .map(x => ({ x, stejna: Math.abs((parseFloat(x.amount || x.amt) || 0) - castka) < 0.5 ? 0 : 1, dni: Math.abs((Date.parse((x.date || '') + 'T12:00:00') || 0) - d0) }))
-    .sort((a, b) => a.stejna - b.stejna || a.dni - b.dni).slice(0, 8).map(o => o.x);
+    .sort((a, b) => a.stejna - b.stejna || a.dni - b.dni).slice(0, qq ? 30 : 12).map(o => o.x);   // v12.72: víc výsledků (dřív 8)
+}
+//  v12.72 (Milan: „je tam malý počet transakcí… uměl by filtr prohledávat i poznámky a tagy?“):
+//  hledá v názvu, poznámce, tazích (i z položek účtenky), položkách účtenky, kategorii, podkategorii a datu (21. 11.).
+function txPropojText(x, D) {
+  const c = ((D || getData()).categories || []).find(k => k && k.id === (x.catId || x.category));
+  const d = String(x.date || ''), den = d ? `${+d.slice(8, 10)}. ${+d.slice(5, 7)}.` : '';
+  const tagy = typeof txVsechnyTagy === 'function' ? txVsechnyTagy(x) : (Array.isArray(x.tags) ? x.tags : []);
+  return [typeof txHledanyText === 'function' ? txHledanyText(x) : [x.name, x.note].join(' '), tagy.join(' '), tagy.map(g => '#' + g).join(' '),
+    c ? c.name : '', x.subcat || '', den, d].join(' \n ').toLowerCase();
 }
 //  v12.43 (S29, TODO-385, Milan: „Propojit s transakcí u Cashbacku se objeví až po uložení“):
 //  propojit jde už při ZÁPISU nové transakce. Nová transakce ještě nemá id → vybrané protistrany se drží
@@ -2417,6 +2426,9 @@ function txPropojRender(id, q) {
   if (!t || viewingUid) { box.style.display = 'none'; box.innerHTML = ''; return; }
   const esc = s => (typeof escHtml === 'function') ? escHtml(s) : String(s == null ? '' : s);
   const pop = x => `${esc(x.name || x.note || '–')} · ${x.type === 'income' ? '+' : '−'}${fmtP(x.amount || x.amt || 0)} Kč · ${esc(new Date((x.date || '') + 'T12:00:00').toLocaleDateString('cs-CZ'))}`;
+  //  v12.72: ve výběru i poznámka a tagy – ať je vidět, proč se transakce našla
+  const popDet = x => { const tg = typeof txVsechnyTagy === 'function' ? txVsechnyTagy(x) : []; const n = String(x.note || '').trim();
+    return pop(x) + ((n || tg.length) ? `<div style="font-size:.68rem;color:#8b93ad;margin-top:1px">${n ? '📝 ' + esc(n.slice(0, 60)) : ''}${n && tg.length ? ' · ' : ''}${tg.length ? tg.slice(0, 4).map(g => '🏷️ ' + esc(g)).join(' ') : ''}</div>` : ''); };
   const sp = txPropojene(t, D);
   const idS = esc(_txPropId(t.id)).replace(/'/g, '');
   let h = sp.map(x => `<div style="display:flex;align-items:center;gap:6px;font-size:.76rem;padding:6px 9px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;margin-bottom:4px">
@@ -2428,14 +2440,14 @@ function txPropojRender(id, q) {
     const k = txPropojKandidati(t, D, q);
     h += `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:8px 9px">
       <div style="font-size:.7rem;color:#a8aec8;margin-bottom:5px;line-height:1.45">${t.type === 'income' ? 'K jakému výdaji patří? (např. vrácené peníze za reklamaci)' : 'Ke kterému příjmu patří? (např. vrácení peněz)'} Jen odkaz – statistiky ani report se nemění.</div>
-      <input class="fi" id="txPropojQ" placeholder="Hledat název nebo částku" value="${esc(q || '')}" oninput="txPropojRender('${idS}', this.value)" style="font-size:.8rem;margin-bottom:5px" autocomplete="off">
-      ${k.length ? k.map(x => `<div style="font-size:.76rem;padding:6px 4px;border-top:1px solid var(--border);cursor:pointer" onclick="_txPropOtevreno=false;txPropoj('${idS}','${esc(_txPropId(x.id)).replace(/'/g, '')}')">${pop(x)}</div>`).join('') : '<div style="font-size:.72rem;color:#8b93ad">Nic nenalezeno.</div>'}
+      <input class="fi" id="txPropojQ" placeholder="Hledat název, poznámku, #tag, kategorii, částku nebo datum" value="${esc(q || '')}" oninput="txPropojRender('${idS}', this.value)" style="font-size:.8rem;margin-bottom:5px" autocomplete="off">
+      ${k.length ? k.map(x => `<div style="font-size:.76rem;padding:6px 4px;border-top:1px solid var(--border);cursor:pointer" onclick="_txPropOtevreno=false;txPropoj('${idS}','${esc(_txPropId(x.id)).replace(/'/g, '')}')">${popDet(x)}</div>`).join('') : '<div style="font-size:.72rem;color:#8b93ad">Nic nenalezeno.</div>'}
       <button type="button" class="btn btn-ghost btn-sm" style="font-size:.7rem;margin-top:4px" onclick="_txPropOtevreno=false;txPropojRender('${idS}')">Zavřít</button></div>`;
   }
   box.innerHTML = h; box.style.display = 'block';
   if (q != null) { const i = document.getElementById('txPropojQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
 }
-Object.assign(window, { txPropojene, txPropojKandidati, txPropoj, txOdpoj, txPropojRender, txPropojKoncept, txPropojNovaReset, txPropojUloz });
+Object.assign(window, { txPropojene, txPropojKandidati, txPropoj, txOdpoj, txPropojRender, txPropojKoncept, txPropojNovaReset, txPropojUloz , txPropojText });
 
 // ══════════════════════════════════════════════════════
 //  TODO-231: NAŠEPTÁVAČ NÁZEV / POZNÁMKA (vzor: nakupShowCatalogSuggest, tagsInputHandler)
