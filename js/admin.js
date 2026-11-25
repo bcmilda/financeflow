@@ -1,4 +1,4 @@
-// FinanceFlow · v12.70 · admin.js · 2026-11-24
+// FinanceFlow · v12.71 · admin.js · 2026-11-24
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.71', datum: '2026-11-24', zmeny: [
+    '✅ Analýza účtenek → 📋 Historie: modrý řádek „U N účtenek chybí typ platby“ – jedním klepnutím nastaví 💳 Platební kartu (nebo jiný typ) všem starším účtenkám bez typu, i jejich částem po kategoriích; ručně nastavené se nemění',
+    '✅ Editor účtenky → Druh: sójové kostky, sójové maso, plátky → Luštěniny (ČSÚ 01.176); Druh nabízí všechny štítky ČSÚ (Luštěniny, Sladkosti, Pečivo…)',
+    '🗂️ data/taxonomie.json 1.4 (sójové kostky, maso, plátky v Luštěninách) · data/product-groups.json (klíčová slova sójových výrobků)',
+  ] },
   { verze: 'v12.70', datum: '2026-11-24', zmeny: [
     '✅ Analýza účtenek → editor účtenky: bez data se účtenka neuloží (červené pole „Datum se z účtenky nepřečetlo“) – dřív se tiše vzalo dnešní datum',
     '✅ Analýza účtenek → editor účtenky: Typ platby pod peněženkou (💳 karta, 💵 hotovost…) – nová účtenka dostane naposledy použitý, propíše se do transakce',

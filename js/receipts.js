@@ -1,4 +1,4 @@
-// FinanceFlow · v12.70 · receipts.js · 2026-11-24
+// FinanceFlow · v12.71 · receipts.js · 2026-11-24
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -2442,6 +2442,8 @@ function buildHistoryTab(receipts) {
       </div>
     </div>`;
   }
+
+  html += rcptTypPlatbyHromadneHTML(S);   // v12.71: starší účtenky bez typu platby
 
   // Unikátní názvy obchodů pro filtr
   const storeNames = [...new Set(sorted.map(r=>r.store||'Neznámý').filter(Boolean))].sort();
@@ -5245,6 +5247,57 @@ function rpPridejZaokrouhleni() {
 Object.assign(window, { rcptDatumPlatne, rcptObchodyNaseptavac, rcptNazvyNaseptavac, rcptTypPlatbyVychozi, rpTypPlatby,
   rcptZaokrRozdil, rcptZaokrKat, rpPridejZaokrouhleni, rcptJeZaokrouhleni });
 
+//  v12.71 (Milan 24. 11.: „u starších naskenovaných účtenek můžeš přiřadit platbu kartou u všech?“)
+//  cesta: Analýza účtenek → 📋 Historie → modrý řádek nahoře „U N účtenek chybí typ platby“.
+//  Jednorázově a viditelně: vybereš typ (předvybraná 💳 Platební karta) a klepneš Nastavit. Mění jen
+//  transakce z účtenek, které typ platby NEMAJÍ (co jsi nastavil ručně, zůstane) – i jejich části
+//  po kategoriích a samotné účtenky. Když nic nechybí, řádek se neukáže.
+function rcptBezTypuPlatby(D) {
+  D = D || S;
+  return ((D && D.transactions) || []).filter(t => t && t.receiptAddedAt && !t.rcptCast && !t.payType);
+}
+function rcptTypPlatbyHromadneHTML(D) {
+  const bez = rcptBezTypuPlatby(D);
+  const typy = typeof getPayTypes === 'function' ? getPayTypes(D) : [];
+  if (!bez.length || !typy.length) return '';
+  const vych = typy.some(p => p.id === 'card') ? 'card' : typy[0].id;
+  const n = bez.length, sl = n === 1 ? 'účtenky' : 'účtenek';
+  return `<div style="background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.35);border-radius:10px;padding:11px 13px;margin-bottom:10px;font-size:.8rem;color:#c9cede;line-height:1.6">
+    💳 U <strong style="color:#e8eaf2">${n}</strong> ${sl} chybí typ platby.
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:7px">
+      <span style="font-size:.76rem;color:#a8aec8">Nastavit všem:</span>
+      <select id="rcptTypHrom" class="fi" style="font-size:.8rem;width:auto;min-width:170px" aria-label="Typ platby pro všechny účtenky bez typu">
+        ${typy.map(p => `<option value="${escHtml(p.id)}" ${p.id === vych ? 'selected' : ''}>${p.icon || '💳'} ${escHtml(p.name)}</option>`).join('')}
+      </select>
+      <button class="btn btn-accent btn-sm" onclick="rcptTypPlatbyHromadne(document.getElementById('rcptTypHrom').value)">Nastavit ${n} ${sl}</button>
+    </div>
+    <div style="font-size:.72rem;color:#a8aec8;margin-top:4px">Týká se jen účtenek bez typu platby – co máš už nastavené, se nezmění.</div>
+  </div>`;
+}
+//  Čistá část (testuje smoke_v1271): vrací počet změněných účtenek.
+function rcptTypPlatbyNastavVse(D, typ) {
+  if (!D || !typ) return 0;
+  const bez = rcptBezTypuPlatby(D);
+  const klice = new Set(bez.map(t => t.receiptAddedAt));
+  const splity = new Set(bez.filter(t => t.splitId).map(t => t.splitId));
+  bez.forEach(t => { t.payType = typ; });
+  (D.transactions || []).forEach(t => { if (t && t.rcptCast && t.splitId && splity.has(t.splitId) && !t.payType) t.payType = typ; });
+  (D.receipts || []).forEach(r => { if (r && klice.has(r.addedAt) && !r.payType) r.payType = typ; });
+  return bez.length;
+}
+function rcptTypPlatbyHromadne(typ) {
+  if (typeof viewingUid !== 'undefined' && viewingUid) { if (typeof showToast === 'function') showToast('Účtenky partnera upravit nejde'); return; }
+  const typy = typeof getPayTypes === 'function' ? getPayTypes(S) : [];
+  const p = typy.find(x => x.id === typ); if (!p) return;
+  const n = rcptBezTypuPlatby(S).length; if (!n) return;
+  if (typeof confirm === 'function' && !confirm(`Nastavit typ platby „${p.name}“ u ${n} ${n === 1 ? 'účtenky' : 'účtenek'} bez typu platby?`)) return;
+  const zm = rcptTypPlatbyNastavVse(S, typ);
+  save(); renderUctenky();
+  if (typeof switchUctenkyTab === 'function') switchUctenkyTab('history', document.getElementById('utab-history'));
+  if (typeof showToast === 'function') showToast(`💳 ${p.name}: nastaveno u ${zm} ${zm === 1 ? 'účtenky' : 'účtenek'}`);
+}
+Object.assign(window, { rcptBezTypuPlatby, rcptTypPlatbyNastavVse, rcptTypPlatbyHromadne });
+
 function buildReceiptPreviewHTML(receipt, n) {
   // Auto-detekuj kategorii pokud není nastavena nebo je generická
   if(!receipt.category || receipt.category === 'Jiné') {
@@ -6506,14 +6559,14 @@ function rpRender() {
   // Datalist pro tag suggestions (z community + uživatelovy historické tagy)
   const existingTags = [...new Set((window._editReceipt?.items||[]).map(it=>it.tag).filter(Boolean))];
   const communityTagSuggestions = window._communityTagSuggestions || [];
-  const allTagSuggestions = [...new Set([...existingTags, ...communityTagSuggestions])];
+  //  v12.71: i štítky z modelu ČSÚ (Luštěniny, Pečivo, Sladkosti…), ať jde Druh vybrat, ne jen psát
+  const csuTagy = (typeof _productDB !== 'undefined' && _productDB && _productDB.tags) ? Object.values(_productDB.tags) : [];
+  const zakladni = ['Kafe','Jogurt','Pečivo','Maso','Zelenina','Ovoce','Nápoje','Svačina','Drogerie','Kosmetika','Léky','Čistění'];
+  const allTagSuggestions = [...new Set([...existingTags, ...communityTagSuggestions, ...zakladni, ...csuTagy].filter(Boolean).map(t => String(t)))];
   if (_rucneNazvy) el.insertAdjacentHTML('beforeend', `<datalist id="rp_nazvy_list">${rcptNazvyNaseptavac(null, r.store).map(n => `<option value="${escHtml(n)}">`).join('')}</datalist>`);   // v12.70
   { const pc = document.getElementById('rp_pocet'); if (pc) pc.textContent = '· ' + r.items.length; }   // v12.70: počet se po ➕/✕ neobnovoval
   el.insertAdjacentHTML('beforeend', `<datalist id="rp_tag_suggestions">
-    ${allTagSuggestions.map(t=>`<option value="${t}">`).join('')}
-    <option value="Kafe"><option value="Jogurt"><option value="Pečivo"><option value="Maso">
-    <option value="Zelenina"><option value="Ovoce"><option value="Nápoje"><option value="Svačina">
-    <option value="Drogerie"><option value="Kosmetika"><option value="Léky"><option value="Čistění">
+    ${allTagSuggestions.map(t=>`<option value="${escHtml(t)}">`).join('')}
   </datalist>`);
 
   rpUpdateTotal();
