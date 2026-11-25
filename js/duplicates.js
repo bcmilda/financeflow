@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.66 · duplicates.js · 2026-11-22
+//  FinanceFlow · v12.70 · duplicates.js · 2026-11-24
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -132,18 +132,30 @@ function dupParyPolozka(transactions) {
   if (!R.length || typeof dupUctenkaPro !== 'function') return [];
   const txs = (transactions || []).filter(t => t && t.type === 'expense' && dupZastupuje(t) && !DUP_CONFIG.IGNORE_CATS.includes(t.catId || t.category));
   const sUct = [], bez = [];
-  txs.forEach(t => { const u = dupUctenkaPro(t); if (u && (u.r.items || []).length > 1) sUct.push({ t, r: u.r }); else if (!u) bez.push(t); });
+  txs.forEach(t => { const u = dupUctenkaPro(t); if (u && (u.r.items || []).length) sUct.push({ t, r: u.r }); else if (!u) bez.push(t); });
   const out = [];
   const kc = it => (it && it.lineTotal != null) ? (parseFloat(it.lineTotal) || 0) : (parseFloat(it && it.price) || 0) * (parseFloat(it && it.qty) || 1);
+  const sl = it => Math.abs(parseFloat(it && it.discount) || 0);
   sUct.forEach(({ t: a, r }) => {
-    const celkem = dupCastka(a);
+    const celkem = dupCastka(a), items = r.items || [];
+    const slevaCelkem = items.reduce((s, x) => s + sl(x), 0);
+    const nejvetsi = items.slice().sort((x, y) => kc(y) - kc(x))[0];
+    const den = b => a.date === b.date ? 'stejný den' : 'vedlejší den';
     bez.forEach(b => {
       if (b === a || dupJeNeni(a.id, b.id)) return;
       const dd = Math.abs((new Date(a.date) - new Date(b.date)) / 86400000); if (dd > 1) return;
       const amtB = dupCastka(b); if (!(amtB > 0) || Math.abs(amtB - celkem) <= 1) return;
-      const it = (r.items || []).find(x => Math.abs(kc(x) - amtB) <= 0.5 && dupPolozkaSedi(x, b, a, r));
-      if (!it) return;
-      out.push({ a, b, type: 'polozka', score: 0.75, reason: `Položka účtenky „${it.name || it.raw || '?'}“ ${fmt(kc(it))} Kč = tato transakce (${a.date === b.date ? 'stejný den' : 'vedlejší den'})` });
+      const it = items.length > 1 && items.find(x => Math.abs(kc(x) - amtB) <= 0.5 && dupPolozkaSedi(x, b, a, r));
+      if (it) { out.push({ a, b, type: 'polozka', score: 0.75, reason: `Položka účtenky „${it.name || it.raw || '?'}“ ${fmt(kc(it))} Kč = tato transakce (${den(b)})` }); return; }
+      //  v12.70 (Milan: „nerozpoznal duplicitu – tankování ve stejný den, jen částka je jednou se slevou a podruhé
+      //  bez“): účtenka z MOL 998 Kč (benzín 1 022,50 − sleva 25 + zaokrouhlení) a ručně „Auto · Palivo 1 022 Kč“.
+      //  Ručně se často zapíše cena ze stojanu, tedy PŘED slevou. Porovná se i ta – celá účtenka i položka se slevou.
+      if (!(slevaCelkem > 0)) return;
+      const pred = Math.round((celkem + slevaCelkem) * 100) / 100;
+      if (Math.abs(amtB - pred) <= 1 && nejvetsi && dupPolozkaSedi(nejvetsi, b, a, r)) {
+        out.push({ a, b, type: 'polozka', score: 0.7, reason: `Účtenka před slevou ${fmt(pred)} Kč (sleva ${fmt(slevaCelkem)} Kč) ≈ tato transakce (${den(b)})` }); return; }
+      const itS = items.find(x => sl(x) > 0 && Math.abs(kc(x) + sl(x) - amtB) <= 0.5 && dupPolozkaSedi(x, b, a, r));
+      if (itS) out.push({ a, b, type: 'polozka', score: 0.7, reason: `Položka účtenky „${itS.name || itS.raw || '?'}“ před slevou ${fmt(kc(itS) + sl(itS))} Kč ≈ tato transakce (${den(b)})` });
     });
   });
   return out;

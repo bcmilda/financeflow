@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · receipts.js · 2026-11-23
+// FinanceFlow · v12.70 · receipts.js · 2026-11-24
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -50,7 +50,9 @@ const RP_GENERIC_NAMES = ['uzeniny','uzenina','maso','masne vyrobky','maso a uze
   'tabakove vyrobky','tisk','noviny','casopisy','kvetiny','darkove zbozi','textil','obuv','hracky','papirnictvi','domaci potreby','zelezarstvi',
   'obcerstveni','jidlo','hotova jidla','hotove jidlo','menu','obed','polevka','hlavni jidlo','sluzba','sluzby','oddeleni',
   //  v12.06 (Milan: „obecné názvy typu uzeniny, sýry, mléč. sýry, mléč. výrobky – každý sýr či uzenina má jinou cenu“)
-  'mlec syry','mlec vyrobky','mlecne syry','mlec','syr','salam','salamy','lahudky vazene','uzeniny vazene','syry vazene','maso vazene'];
+  'mlec syry','mlec vyrobky','mlecne syry','mlec','syr','salam','salamy','lahudky vazene','uzeniny vazene','syry vazene','maso vazene',
+  //  v12.70: zaokrouhlení na celé koruny není zboží – do porovnání cen nepatří
+  'zaokrouhleni','zaokrouhleni ceny','zaokrouhleni ceny na cele koruny'];
 function rpIsGenericName(name){
   let n = String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   n = n.replace(/\b\d{1,2}\s*%/g,' ')                 // sazba DPH: „Zboží 21%"
@@ -5141,6 +5143,108 @@ function guessReceiptCategory(receipt) {
   return 'Jiné';
 }
 
+// ══════════════════════════════════════════════════════
+//  v12.70 (S30, Milan 23. 11.) – EDITOR ÚČTENKY: DATUM, TYP PLATBY, NAŠEPTÁVAČ, ZAOKROUHLENÍ
+//  cesta: Analýza účtenek → 📸 Skenovat (i ✍️ ručně, i ✎ v Historii) → editor účtenky
+//  • „někdy se datum z účtenky nezapíše a já nechci ukládat transakci bez data“ → bez platného data
+//    se neuloží (červené pole + věta), dřív se tiše vzalo dnešní datum.
+//  • „chybí typ platby (platební karta, hotovost)“ → výběr pod peněženkou; nová účtenka dostane
+//    naposledy použitý typ (napoprvé 💳 Platební karta), starší účtenka ten, který má její transakce.
+//  • „potřebuji našeptávač pro obchod i pro názvy položek“ → obchody a položky z tvých účtenek.
+//  • „někdy je na účtence zaokrouhlení na celé koruny, aplikace vždy bere vypočítanou částku“ →
+//    rozdíl pod 1 Kč mezi zaplacenou částkou a součtem položek se nabídne jako položka Zaokrouhlení
+//    v Poplatcích (nahoru i dolů – dolů se znaménkem mínus). Nic se nepřidává samo.
+// ══════════════════════════════════════════════════════
+function rcptDatumPlatne(d) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return false;
+  const x = new Date(d + 'T12:00:00');
+  return !isNaN(x) && x.getFullYear() > 1990 && x.toISOString().slice(0, 10) === d;
+}
+//  Obchody z tvých účtenek – nejčastější první, každý jen jednou (podle sjednoceného názvu).
+function rcptObchodyNaseptavac(D) {
+  D = D || (typeof S !== 'undefined' ? S : {});
+  const m = new Map();
+  ((D && D.receipts) || []).forEach(r => {
+    const s = String((r && r.store) || '').trim(); if (!s) return;
+    const k = (typeof normalizeStoreName === 'function' ? normalizeStoreName(s) : s).toLowerCase();
+    const o = m.get(k) || { n: 0, nazvy: new Map() };
+    o.n++; o.nazvy.set(s, (o.nazvy.get(s) || 0) + 1); m.set(k, o);
+  });
+  return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 150)
+    .map(o => [...o.nazvy.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+}
+//  Názvy položek z tvých účtenek (tvůj název, jinak text z účtenky). Položky z vybraného obchodu první.
+function rcptNazvyNaseptavac(D, obchod) {
+  D = D || (typeof S !== 'undefined' ? S : {});
+  const nk = x => (typeof normalizeStoreName === 'function' ? normalizeStoreName(x || '') : String(x || '')).toLowerCase();
+  const tady = obchod ? nk(obchod) : '';
+  const m = new Map();
+  ((D && D.receipts) || []).forEach(r => {
+    const zde = !!tady && nk(r && r.store) === tady;
+    ((r && r.items) || []).forEach(it => {
+      const n = String((it && (it.nazev || it.name)) || '').trim();
+      if (!n || n.length < 2 || /^zaokrouhl/i.test(n)) return;
+      const k = n.toLowerCase(), o = m.get(k) || { n, pocet: 0, zde: 0 };
+      o.pocet++; if (zde) o.zde++; m.set(k, o);
+    });
+  });
+  return [...m.values()].sort((a, b) => b.zde - a.zde || b.pocet - a.pocet || a.n.localeCompare(b.n, 'cs')).slice(0, 400).map(o => o.n);
+}
+//  Typ platby: uložený na účtence → typ její transakce → (nová účtenka) naposledy použitý / karta.
+function rcptTypPlatbyVychozi(r) {
+  if (!r) return '';
+  if (r.payType) return r.payType;
+  const t = (r.addedAt && typeof rcptNajdiTx === 'function' && typeof S !== 'undefined') ? rcptNajdiTx(r, S) : null;
+  if (t) return t.payType || '';   // starší účtenka – nic nevnucovat, ukáže se „neuvedeno“
+  return (typeof S !== 'undefined' && S.uiCfg && S.uiCfg.rcptPayType) || 'card';
+}
+function rcptTypPlatbyHTML(r) {
+  const typy = typeof getPayTypes === 'function' ? getPayTypes(typeof getData === 'function' ? getData() : S) : [];
+  if (!typy.length) return '';
+  r.payType = rcptTypPlatbyVychozi(r);
+  if (!r.payType) delete r.payType;
+  return `<select id="rp_paytype" class="fi" style="font-size:.8rem;margin-top:6px" title="Jak se platilo" aria-label="Typ platby" onchange="rpTypPlatby(this.value)">
+    <option value="" ${r.payType ? '' : 'selected'}>💳 Typ platby – neuvedeno</option>
+    ${typy.map(p => `<option value="${escHtml(p.id)}" ${r.payType === p.id ? 'selected' : ''}>${p.icon || '💳'} ${escHtml(p.name)}</option>`).join('')}
+  </select>`;
+}
+function rpTypPlatby(v) {
+  const r = typeof rpEditor === 'function' ? rpEditor() : window._editReceipt; if (!r) return;
+  if (v) r.payType = v; else delete r.payType;
+  r._payTypeZmena = true;   // vědomá volba (i „neuvedeno“) – propíše se do transakce
+}
+//  Zaokrouhlení: zaplaceno (natištěná částka, nebo částka, kterou sis zvolil) − součet položek, když je
+//  rozdíl menší než 1 Kč a účtenka ještě položku zaokrouhlení nemá. Jinak null.
+function rcptJeZaokrouhleni(it) { return !!it && (it._zaokr || /^zaokrouhl/i.test(String(it.nazev || it.name || '').trim())); }
+function rcptZaokrRozdil(r) {
+  if (!r || !Array.isArray(r.items) || !r.items.length) return null;
+  if (r.items.some(rcptJeZaokrouhleni)) return null;
+  const zapl = parseFloat(r._totalLocked ? r.total : r.printedTotal);
+  if (!isFinite(zapl) || zapl <= 0) return null;
+  const sum = r.items.reduce((a, it) => a + lineAmt(it), 0);
+  const d = Math.round((zapl - sum) * 100) / 100;
+  return Math.abs(d) >= 0.01 && Math.abs(d) < 1 ? d : null;
+}
+//  Kam zaokrouhlení patří: kategorie Poplatky a v ní podkategorie se „zaokrouhl…“ (když ji máš).
+function rcptZaokrKat(D) {
+  D = D || (typeof getData === 'function' ? getData() : S);
+  const cats = (D && D.categories) || [];
+  const c = cats.find(x => x && /^poplatky$/i.test(String(x.name || '').trim()) && x.type !== 'income')
+         || cats.find(x => x && x.id === 'cat42') || null;
+  const sub = c ? ((c.subs || []).find(s => /zaokrouhl/i.test(String(s))) || '') : '';
+  return { catId: c ? c.id : '', catName: c ? c.name : 'Poplatky', subcat: sub };
+}
+function rpPridejZaokrouhleni() {
+  const r = typeof rpEditor === 'function' ? rpEditor() : window._editReceipt; if (!r) return;
+  const d = rcptZaokrRozdil(r); if (d == null) return;
+  const k = rcptZaokrKat();
+  r.items.push({ name: 'Zaokrouhlení', price: d, qty: 1, lineTotal: d, itemCatId: k.catId, itemCat: k.catName, itemSubcat: k.subcat, _rucne: true });
+  if (typeof rpRender === 'function') rpRender(); else rpUpdateTotal();
+  if (typeof showToast === 'function') showToast(`🪙 Přidáno zaokrouhlení ${d > 0 ? '+' : '−'}${fmtP(Math.abs(d))} Kč`);
+}
+Object.assign(window, { rcptDatumPlatne, rcptObchodyNaseptavac, rcptNazvyNaseptavac, rcptTypPlatbyVychozi, rpTypPlatby,
+  rcptZaokrRozdil, rcptZaokrKat, rpPridejZaokrouhleni, rcptJeZaokrouhleni });
+
 function buildReceiptPreviewHTML(receipt, n) {
   // Auto-detekuj kategorii pokud není nastavena nebo je generická
   if(!receipt.category || receipt.category === 'Jiné') {
@@ -5181,9 +5285,11 @@ function buildReceiptPreviewHTML(receipt, n) {
     </div>
     <div style="margin-bottom:12px">
       <div>
-        <input id="rp_store" class="fi" value="${(r.store||'').replace(/"/g,'&quot;')}" placeholder="Název obchodu"
-          style="font-weight:700;font-size:.95rem;margin-bottom:6px"
+        <input id="rp_store" class="fi rp-naseptavac" value="${(r.store||'').replace(/"/g,'&quot;')}" placeholder="Název obchodu"
+          style="font-weight:700;font-size:.95rem;margin-bottom:6px" list="rp_store_list" autocomplete="off"
           oninput="rpHlavicka('store',this.value)">
+        ${/* v12.70 (Milan: „potřebuji našeptávač pro obchod“): obchody z tvých účtenek, nejčastější první */''}
+        <datalist id="rp_store_list">${rcptObchodyNaseptavac().map(o => `<option value="${escHtml(o)}">`).join('')}</datalist>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
           <input id="rp_city" class="fi" value="${escHtml(r.storeCity||'')}" placeholder="📍 Město pobočky" title="${escHtml(r.storeAddress||'')}"
             style="font-size:.78rem;flex:1 1 130px;min-width:120px" oninput="rpPobocka('storeCity',this.value)">
@@ -5195,9 +5301,11 @@ function buildReceiptPreviewHTML(receipt, n) {
               pod sebe zalomí, min-width drží čitelnou šířku. -->
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <input id="rp_date" class="fi" type="date" value="${r.date||''}"
-            style="font-size:.8rem;flex:1 1 140px;min-width:140px"
+            style="font-size:.8rem;flex:1 1 140px;min-width:140px${rcptDatumPlatne(r.date) ? '' : ';border:1.5px solid var(--expense)'}"
             oninput="rpHlavicka('date',this.value)">
         </div>
+        ${/* v12.70 (Milan: „někdy se datum z účtenky nezapíše a já nechci ukládat transakci bez data“) */''}
+        <div id="rp_date_warn" style="display:${rcptDatumPlatne(r.date) ? 'none' : 'block'};margin-top:5px;font-size:.74rem;color:var(--expense)">📅 Datum se z účtenky nepřečetlo – doplň ho, bez data se účtenka neuloží.</div>
         <div id="rp_swap_warn">${rcptDatumNavrhHTML(r)}</div>
         <!--  S26 (v11.70, Milan): místo „typu obchodu“ (nic viditelného neměnil) KATEGORIE PRO VŠECHNY
               POLOŽKY najednou – kromě těch, které si appka pamatuje z dřívějška (🧠). -->
@@ -5221,6 +5329,7 @@ function buildReceiptPreviewHTML(receipt, n) {
             ${ws.map(w=>`<option value="${w.id}" ${r.wallet===w.id?'selected':''}>${w.icon||'💼'} ${w.name}${w.currency&&w.currency!=='CZK'?' ('+w.currency+')':''}</option>`).join('')}
           </select>`;
         })()}
+        ${rcptTypPlatbyHTML(r)}
         ${rpArchivBlok(r)}
         <div id="rp_future_warn" style="display:${(r.date && new Date(r.date) > new Date(new Date().setHours(23,59,59,999)))?'flex':'none'};gap:8px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--expense-bg);border:1px solid rgba(248,113,113,.3);font-size:.74rem;color:var(--expense)">
           <span>⚠️</span><span>Datum je v budoucnosti – zkontroluj, jestli analyzér nepřečetl datum špatně. Transakce by spadla mimo aktuální měsíc.</span>
@@ -5242,7 +5351,7 @@ function buildReceiptPreviewHTML(receipt, n) {
     <!-- Položky -->
     <div style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <span style="font-size:.8rem;font-weight:700;color:var(--text2)">Položky <span style="font-size:.66rem;color:var(--text3);font-weight:400">· ${(r.items||[]).length}</span></span>
+        <span style="font-size:.8rem;font-weight:700;color:var(--text2)">Položky <span id="rp_pocet" style="font-size:.66rem;color:var(--text3);font-weight:400">· ${(r.items||[]).length}</span></span>
         <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${r.rucne ? `<button class="btn btn-ghost btn-sm" onclick="rpPridatSkenem()" style="font-size:.72rem">📷 Přidat skenem</button>` : ''}<button id="rp_vyber_btn" class="btn btn-ghost btn-sm" onclick="rpVyberPrepni()" title="Vybrat víc položek a přidat jim modrý tag nebo poznámku" style="font-size:.72rem;color:#93c5fd;border-color:rgba(96,165,250,.5)">${window._rpVyber ? '✓ Hotovo' : '☑ Vybrat'}</button><button class="btn btn-ghost btn-sm" onclick="rpAddItem()" style="font-size:.72rem">➕ Přidat</button></span>
       </div>
       <div id="rp_items" style="padding-bottom:4px"></div>
@@ -5960,6 +6069,15 @@ function rpItemNazev(i, v) {
   const it = _rpIt(i); if (!it) return;
   _rpUvolni();
   v = String(v || '').trim().slice(0, 120);
+  //  v12.70: RUČNÍ účtenka – co napíšeš do názvu, je zároveň „text z účtenky“ (podle něj se položka příště
+  //  pozná, má kategorii z paměti a počítá se ve statistikách). Dřív zůstal prázdný a položka byla „bez názvu“.
+  const _r = typeof rpEditor === 'function' ? rpEditor() : null;
+  if (_r && _r.rucne && v && !String(it.name || '').trim()) {
+    it.name = v; delete it.nazev;
+    const _nk = typeof rpNakupCat === 'function' ? rpNakupCat() : null;   // jen výchozí Nákup – tvoji volbu (i „všem položkám“) nepřepisuje
+    if (!it._rucne && !it._hromadne && (!it.itemCatId || (_nk && it.itemCatId === _nk.id)) && typeof guessItemCatId === 'function') rpPriradOdhad(it, guessItemCatId(v, null, it.ean));
+    rpRender(); return;
+  }
   //  v12.43: bez návrhu AI pole ukazuje text z účtenky – stejný text není „tvůj název“
   if (!v || v === (it.nazevAI || '') || (!it.nazevAI && v === String(it.name || '').trim())) delete it.nazev; else it.nazev = v;
   rpRender();
@@ -6162,6 +6280,10 @@ function rpRender() {
   const _pole = 'background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text)';
   let html = '';
   let _poradi = 0;   // v12.43: číslo položky v kroužku (pořadí na obrazovce)
+  //  v12.70 (Milan: „Celkem 218,40, ale Nákupy potravin 288,40 – po opravě částky se mezisoučet nepřepočítal“):
+  //  mezisoučet skupiny se kreslil jen při překreslení, změna ceny/počtu přepsala Celkem a řádek položky,
+  //  ale hlavičku skupiny ne. Hlavička teď nese indexy svých položek a rpUpdateTotal ji přepočítá taky.
+  const _rucneNazvy = r.rucne && typeof rcptNazvyNaseptavac === 'function';
   for(const [key, group] of Object.entries(groups)) {
     const cat = userCats.find(c=>c.id===key);
     if(cat) group.label = cat.name;
@@ -6174,8 +6296,8 @@ function rpRender() {
         <div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:2px solid ${color};margin-bottom:2px">
           <span style="font-size:.95rem">${icon}</span>
           <span style="font-weight:700;font-size:.92rem;flex:1;color:var(--text)">${_esc(group.label)}</span>
-          ${catSleva > 0 ? `<span style="font-size:.7rem;color:var(--income)">−${fmtP(catSleva)}</span>` : ''}
-          <span style="font-size:.8rem;color:var(--expense);font-weight:700">${fmtP(catTotal)} Kč</span>
+          <span class="rp-skup-sleva" data-rp-skup="${group.items.map(x => x.i).join(',')}" style="font-size:.7rem;color:var(--income)${catSleva > 0 ? '' : ';display:none'}">−${fmtP(catSleva)}</span>
+          <span class="rp-skup-sum" data-rp-skup="${group.items.map(x => x.i).join(',')}" style="font-size:.8rem;color:var(--expense);font-weight:700">${fmtP(catTotal)} Kč</span>
         </div>`;
     group.items.forEach(({it, i}) => {
       //  S24: 🗺️ = návrh z komunitní mapy. Jen předvyplněno – potvrdit stačí
@@ -6207,13 +6329,13 @@ function rpRender() {
             <span class="rp-k-cislo" title="Pořadí položky">${cislo}</span>
           </div>
           <div class="rp-k-nazev">
-            <input id="rp_nazev_${i}" value="${_esc(nazevUkaz)}" placeholder="Název položky" aria-label="Název položky"
+            <input id="rp_nazev_${i}" value="${_esc(nazevUkaz)}" placeholder="Název položky" aria-label="Název položky"${_rucneNazvy ? ' list="rp_nazvy_list" class="rp-naseptavac"' : ''}
               onchange="rpItemNazev(${i},this.value)" style="background:transparent;border:none;border-bottom:1px dotted #4b5674;border-radius:0;color:#fff;font-weight:700;padding:5px 0;font-size:.92rem;width:100%;box-sizing:border-box"
               autocomplete="off" autocorrect="off" spellcheck="false">
             ${puvod ? `<span style="font-size:.66rem">${puvod}</span>` : ''}
           </div>
           <div class="rp-k-suma">
-            <div id="rp_sum_${i}" title="Celkem za položku${disc > 0 ? ' (po slevě ' + fmtP(disc) + ' Kč)' : ''}" style="font-size:.98rem;font-weight:700;white-space:nowrap;color:${kc < 0 ? 'var(--income)' : 'var(--text)'}">${kc < 0 ? '♻️ ' : ''}${rpKc(kc)}</div>
+            <div id="rp_sum_${i}" title="Celkem za položku${disc > 0 ? ' (po slevě ' + fmtP(disc) + ' Kč)' : ''}" style="font-size:.98rem;font-weight:700;white-space:nowrap;color:${kc < 0 ? 'var(--income)' : 'var(--text)'}">${kc < 0 && !rcptJeZaokrouhleni(it) ? '♻️ ' : ''}${rpKc(kc)}</div>
             ${puvodne != null ? `<div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:2px"><span id="rp_puv_${i}" title="Cena před slevou" style="font-size:.8rem;color:#a8aec8;text-decoration:line-through;white-space:nowrap">${rpKc(puvodne)}</span><span id="rp_pct_${i}" title="Sleva ÷ cena před slevou" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:9px;background:#14532d;color:#86efac;white-space:nowrap${pct > 0 ? '' : ';display:none'}">−${pct}\u00a0%</span></div>` : ''}
           </div>
           <div class="rp-k-nazvy" style="display:flex;flex-direction:column;gap:3px;background:rgba(0,0,0,.18);border-radius:8px;padding:6px 8px">
@@ -6385,6 +6507,8 @@ function rpRender() {
   const existingTags = [...new Set((window._editReceipt?.items||[]).map(it=>it.tag).filter(Boolean))];
   const communityTagSuggestions = window._communityTagSuggestions || [];
   const allTagSuggestions = [...new Set([...existingTags, ...communityTagSuggestions])];
+  if (_rucneNazvy) el.insertAdjacentHTML('beforeend', `<datalist id="rp_nazvy_list">${rcptNazvyNaseptavac(null, r.store).map(n => `<option value="${escHtml(n)}">`).join('')}</datalist>`);   // v12.70
+  { const pc = document.getElementById('rp_pocet'); if (pc) pc.textContent = '· ' + r.items.length; }   // v12.70: počet se po ➕/✕ neobnovoval
   el.insertAdjacentHTML('beforeend', `<datalist id="rp_tag_suggestions">
     ${allTagSuggestions.map(t=>`<option value="${t}">`).join('')}
     <option value="Kafe"><option value="Jogurt"><option value="Pečivo"><option value="Maso">
@@ -6492,6 +6616,9 @@ function rcptDatumProhod() {
 window.rcptDatumProhozene = rcptDatumProhozene; window.rcptDatumProhod = rcptDatumProhod;
 function rpCheckFutureDate(){
   { const sw=document.getElementById('rp_swap_warn'); if(sw) sw.innerHTML=rcptDatumNavrhHTML(window._editReceipt); }
+  { const ok = rcptDatumPlatne(window._editReceipt?.date);   // v12.70: chybějící datum vidět hned
+    const dw = document.getElementById('rp_date_warn'); if (dw) dw.style.display = ok ? 'none' : 'block';
+    const di = document.getElementById('rp_date'); if (di) di.style.border = ok ? '' : '1.5px solid var(--expense)'; }
   const warn=document.getElementById('rp_future_warn'); if(!warn) return;
   const v=window._editReceipt?.date;
   const isFuture = v && new Date(v) > new Date(new Date().setHours(23,59,59,999));
@@ -6512,7 +6639,13 @@ function rpUpdateTotal() {
   const sum = Math.round((r.items||[]).reduce((a,it)=>a+lineAmt(it),0)*100)/100;
   if(!r._totalLocked) r.total = sum;
   (r.items || []).forEach((it, i) => { const e = document.getElementById('rp_sum_' + i); if (!e) return; const a = lineAmt(it);
-    e.textContent = (a < 0 ? '♻️ ' : '') + rpKc(a); e.style.color = a < 0 ? 'var(--income)' : 'var(--text)'; });
+    e.textContent = (a < 0 && !rcptJeZaokrouhleni(it) ? '♻️ ' : '') + rpKc(a); e.style.color = a < 0 ? 'var(--income)' : 'var(--text)'; });
+  //  v12.70: mezisoučty skupin (kategorií) – dřív zůstávaly na hodnotě z posledního překreslení
+  if (typeof document !== 'undefined' && document.querySelectorAll) document.querySelectorAll('#rp_items [data-rp-skup]').forEach(e => {
+    const ix = String(e.dataset.rpSkup || '').split(',').map(Number).filter(i => r.items && r.items[i]);
+    if (e.classList.contains('rp-skup-sum')) e.textContent = fmtP(ix.reduce((a, i) => a + lineAmt(r.items[i]), 0)) + ' Kč';
+    else { const sl = ix.reduce((a, i) => a + (parseFloat(r.items[i].discount) || 0), 0); e.textContent = '−' + fmtP(sl); e.style.display = sl > 0 ? '' : 'none'; }
+  });
   const el = document.getElementById('rp_total_display');
   if(el) el.textContent = '−' + fmtP(r.total||0) + ' Kč';
   //  v12.42: sleva u položky (zaplaceno, přeškrtnutá původní cena), „ušetřeno“ a Kam se účtenka zapíše
@@ -6748,6 +6881,15 @@ window.rpArchivOdstran = rpArchivOdstran;
 function rpSave() {
   const r = rpEditor();   // v11.95 (FIX-486)
   if(!r) { if(typeof showToast === 'function') showToast('⚠️ Rozpracovaná účtenka se nenašla – nic se neuložilo. Naskenuj ji prosím znovu.'); return; }
+  //  v12.70 (Milan): bez data se neukládá – dřív transakce dostala tiše dnešní datum
+  if(!rcptDatumPlatne(r.date)) {
+    if(typeof rpCheckFutureDate === 'function') rpCheckFutureDate();
+    const di = document.getElementById('rp_date');
+    if(di) { if(di.scrollIntoView) di.scrollIntoView({ behavior: 'smooth', block: 'center' }); try { di.focus(); } catch(e) {} }
+    if(typeof showToast === 'function') showToast('📅 Doplň datum nákupu – bez data se účtenka neuloží');
+    return;
+  }
+  if(r.payType && typeof S !== 'undefined' && !(typeof viewingUid !== 'undefined' && viewingUid)) { S.uiCfg = S.uiCfg || {}; S.uiCfg.rcptPayType = r.payType; }   // v12.70: příště předvyplnit
   publishToCatalog(r.items||[]);
   // Aktualizuj i cenový katalog pro hlídač
   if(r.items?.length && typeof publishPricesToCatalog === 'function') {
@@ -6772,6 +6914,7 @@ function rpSave() {
     if(cil) Object.assign(cil, upr); else S.receipts.push(upr);
     // FIX (Úkol 3): re-sync tagy + receiptItems do propojených transakcí (v12.33: podle pevné vazby, pak data+obchodu)
     const _nTx = syncReceiptToTransactions(cil || upr, stare);
+    delete (cil || upr)._payTypeZmena;   // v12.70: jen pomocný příznak pro tento zápis
     //  v12.35: kolik částí podle kategorií položek transakce má
     const _rod = (cil || upr).addedAt ? (S.transactions || []).find(t => t && t.rcptSplit && t.receiptAddedAt === (cil || upr).addedAt) : null;
     const _nCast = _rod && typeof rcptCastiTx === 'function' ? rcptCastiTx(S, _rod).length : 0;
@@ -7080,6 +7223,7 @@ function addReceiptAsTx(receipt) {
     wallet: (receipt.wallet && (S.wallets||[]).some(w=>w.id===receipt.wallet)) ? receipt.wallet
       : ((typeof rpDefaultWalletId==='function' && rpDefaultWalletId()) || undefined),
     date, catId: hlavniCatId, category: hlavniCatId,
+    ...(receipt.payType ? { payType: receipt.payType } : {}),   // v12.70: typ platby z editoru (karta, hotovost…)
     subcat: polozky.find(it=>it.itemSubcat)?.itemSubcat || '',
     tags: [...new Set(polozky.map(it=>it.tag).filter(Boolean))].join(', '),   // v12.54: čárka – druh může mít víc slov
     note: polozky.length
@@ -7128,7 +7272,7 @@ function addReceiptAsTx(receipt) {
   //  takže pozdější zápis (uschovaná fotka) musí účtenku najít podle id, ne podle odkazu.
   S.receipts.unshift({...receipt, id: receipt.id || ('rc' + _addedAt.toString(36) + Math.random().toString(36).slice(2, 6)), addedAt:_addedAt});
   // S25: automatické uschování fotek ze skenu (Analýza účtenek → editor → „uschovávat automaticky“)
-  { const _ul = S.receipts[0], _tok = _ul._scanTok; delete _ul._scanTok;
+  { const _ul = S.receipts[0], _tok = _ul._scanTok; delete _ul._scanTok; delete _ul._payTypeZmena;
     if (_tok && typeof rpArchivAuto === 'function') rpArchivAuto(_ul, _tok);
     if (typeof cenyOdeslat === 'function') cenyOdeslat(_ul); }   // S25: anonymní ceny po krajích (lze vypnout v Nastavení)
   if(receipt.items?.length && typeof publishPricesToCatalog === 'function') {
@@ -7478,6 +7622,8 @@ function syncReceiptToTransactions(r, stare) {
     //  S23: peněženka – uživatelova volba v editoru, jinak doplnit chybějící.
     if(r.wallet && (S.wallets||[]).some(w=>w.id===r.wallet)) t.wallet = r.wallet;
     else if(!t.wallet && typeof rpDefaultWalletId==='function'){ const dw = rpDefaultWalletId(); if(dw) t.wallet = dw; }
+    //  v12.70: typ platby z editoru (prázdná volba nic nemaže – „neuvedeno“ u starší účtenky nic nevnucuje)
+    if(r.payType) t.payType = r.payType; else if(r._payTypeZmena) delete t.payType;
     if(r.total != null && isFinite(r.total) && r.total > 0){
       const nova = Math.round(r.total*100)/100;
       t.amount = nova; t.amt = nova;
@@ -7728,6 +7874,23 @@ function rpRenderCheck(){
   const el = document.getElementById('rp_check'); if(!el) return;
   const r = window._editReceipt; if(!r){ el.innerHTML=''; return; }
   const c = (typeof receiptCompleteness==='function') ? receiptCompleteness(r) : null;
+  //  v12.70 (Milan: „pokud rozpoznáš rozdíl v desetinách → bude to zaokrouhlení, ručně přidávám položku Poplatky“)
+  const zk = typeof rcptZaokrRozdil === 'function' ? rcptZaokrRozdil(r) : null;
+  if(zk != null && (!c || c.ok)) {
+    const kat = rcptZaokrKat(), zapl = parseFloat(r._totalLocked ? r.total : r.printedTotal);
+    const znak = (zk > 0 ? '+' : '−') + fmtP(Math.abs(zk)) + ' Kč';
+    el.innerHTML = `<div style="display:flex;gap:9px;align-items:flex-start;margin-bottom:10px;padding:9px 11px;border-radius:9px;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.35)">
+      <span style="flex-shrink:0">🪙</span>
+      <div style="flex:1;min-width:0;font-size:.76rem;color:#e8eaf2;line-height:1.5">
+        Na účtence je zaplaceno <b>${fmtP(zapl)} Kč</b>, položky dávají <b>${fmtP(Math.round((zapl - zk) * 100) / 100)} Kč</b>.
+        Rozdíl <b>${znak}</b> je nejspíš zaokrouhlení na celé koruny.
+        <div style="margin-top:7px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-accent btn-sm" style="font-size:.72rem" onclick="rpPridejZaokrouhleni()">➕ Přidat Zaokrouhlení ${znak}</button>
+          <span style="font-size:.68rem;color:#a8aec8">do ${escHtml(kat.catName)}${kat.subcat ? ' › ' + escHtml(kat.subcat) : ''}</span>
+        </div>
+      </div></div>`;
+    return;
+  }
   if(!c || c.ok){ el.innerHTML=''; return; }
 
   const rozdil = Math.abs(c.diff);

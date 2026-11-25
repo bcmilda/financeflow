@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · admin.js · 2026-11-23
+// FinanceFlow · v12.70 · admin.js · 2026-11-24
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,17 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.70', datum: '2026-11-24', zmeny: [
+    '✅ Analýza účtenek → editor účtenky: bez data se účtenka neuloží (červené pole „Datum se z účtenky nepřečetlo“) – dřív se tiše vzalo dnešní datum',
+    '✅ Analýza účtenek → editor účtenky: Typ platby pod peněženkou (💳 karta, 💵 hotovost…) – nová účtenka dostane naposledy použitý, propíše se do transakce',
+    '✅ Analýza účtenek → editor účtenky: rozdíl pod 1 Kč mezi zaplacenou částkou a položkami = nabídka „➕ Přidat Zaokrouhlení +0,50 Kč“ do Poplatky › Zaokrouhlení (i dolů s mínusem)',
+    '🐛 Analýza účtenek → editor účtenky: mezisoučet kategorie (např. Nákupy potravin 288,40 vs Celkem 218,40) se po opravě ceny nepřepočítal; počet položek se po ➕/✕ neobnovoval',
+    '✅ Analýza účtenek → ✍️ Zapsat účtenku ručně: našeptávač obchodů a názvů položek z tvých účtenek; napsaný název = text z účtenky (kategorie z paměti)',
+    '🐛 Editor účtenky → pole Druh: bílý rámeček s černou šipkou při psaní na telefonu (tmavý vzhled)',
+    '✅ Transakce → ⚠️ Podezřelé: účtenka se slevou × ručně zapsaná cena před slevou (MOL 998 z účtenky × Auto · Palivo 1 022) se hlásí jako možný duplikát',
+    '✅ Majetek → 🚗 Vozidla → 📊 Detail: Po měsících – Najeto km, Natankováno, Zaplaceno (přepínač, graf s průměrem, klepnutí na měsíc, tabulka) místo grafu Útrata za palivo',
+    '✅ Majetek → 🚗 Vozidla → 📊 Detail → 🤝 Příspěvky na cestu: klepnutím upravíš datum, částku a od koho, nebo příspěvek smažeš',
+  ] },
   { verze: 'v12.69', datum: '2026-11-23', zmeny: [
     '✅ Účtenky → 📐 Statistika položek: sloupec „Ks“ byl počet nákupů, ne kusů – teď zvlášť Nákupů a Ks (součet kusů, u váženého kg) + KPI Kusů',
     '✅ Účtenky → 🧬 DNA nákupu → Živiny → 🍽️ Cena talíře: Kč za 1 kg jídla, odkud je energie (bílkoviny/tuky/sacharidy), cukry, tuky, sůl a vláknina na 1 000 kcal, Odkud to v košíku je, Srovnání dvou potravin; bílkoviny jen u potravin s ≥ 5 g / 100 g, bez zdvojených názvů',
