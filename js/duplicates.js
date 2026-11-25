@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.70 · duplicates.js · 2026-11-24
+//  FinanceFlow · v12.73 · duplicates.js · 2026-11-25
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -7,6 +7,7 @@
 const DUP_CONFIG = {
   EXACT_DAYS:    0,    // stejný datum + částka = přesný duplikát
   FUZZY_DAYS:    5,    // ±5 dní = opožděné zaúčtování
+  SABLONA_DAYS:  7,    // v12.73: automaticky zapsaná platba šablony × jiná platba do ±7 dní (zaplaceno po / před splatností)
   NAME_SIM_THR:  0.72, // práh podobnosti názvu (Jaro-Winkler)
   NAME_DAYS:     5,    // v12.50: podobný název jen do 5 dní (dřív do 31 → hlásilo pravidelné platby)
   IGNORE_CATS:   ['transfer'], // přesuny mezi peněženkami ignoruj
@@ -86,6 +87,15 @@ function dupPorovnej(a, b, amtA, amtB) {
   const dayDiff = Math.abs((new Date(a.date) - new Date(b.date)) / 86400000);
   const kat = (a.catId || a.category) === (b.catId || b.category);
   if (dayDiff === 0 && kat) return { type: 'exact', score: 1.0, reason: `Stejná částka ${fmt(amtA)} Kč, datum ${a.date}, kategorie` };
+  //  v12.73 (Milan: „do Duplikátů bych tuto platbu také označil“): šablona zapsala platbu v den splatnosti,
+  //  ale zaplatil jsi o pár dní později / dřív a tutéž platbu přidal z notifikace, výpisu nebo ručně.
+  //  Kategorie ani název nemusí sedět (notifikace má název obchodníka). Jen jedna z dvojice je ze šablony –
+  //  dvě platby téže šablony jsou opakování, ne duplikát (níž).
+  if (dupZeSablony(a) !== dupZeSablony(b) && dayDiff <= DUP_CONFIG.SABLONA_DAYS) {
+    const s = dupZeSablony(a) ? a : b, j = s === a ? b : a;
+    return { type: 'sablona', score: Math.round((0.9 - dayDiff * 0.04) * 100) / 100,
+      reason: `Platba šablony „${String(s.note).replace(/^Auto-šablona:\s*/, '')}“ (zapsána ${s.date}) a platba ${j.date}${dayDiff ? ` – rozdíl ${Math.round(dayDiff)} ${dayDiff === 1 ? 'den' : dayDiff < 5 ? 'dny' : 'dní'}` : ' – stejný den'}` };
+  }
   if (dayDiff > 0 && dayDiff <= DUP_CONFIG.FUZZY_DAYS && kat && !(dupZeSablony(a) && dupZeSablony(b)))
     return { type: 'delayed', score: 0.6 + (1 - dayDiff / DUP_CONFIG.FUZZY_DAYS) * 0.3, reason: `Stejná částka ${fmt(amtA)} Kč, rozdíl ${Math.round(dayDiff)} ${dayDiff === 1 ? 'den' : 'dny/dní'}` };
   //  v12.50 (Milan: „Příspěvek na cestu – David“ 4. 10. a 27. 10. – „jde o jiný datum (23 dní)“): stejná částka
@@ -343,9 +353,9 @@ function dupVseFiltr(f) { _dupVseFiltr = f; dupVseKresli(); }
 function dupVseKresli() {
   const o = document.getElementById('dupVseOkno'); if (!o) return;
   const vse = dupParyVse(), D = getData(), ro = typeof viewingUid !== 'undefined' && !!viewingUid;
-  const pocet = { vse: vse.length, exact: 0, delayed: 0, fuzzy_name: 0, polozka: 0 }; vse.forEach(p => pocet[p.type]++);
+  const pocet = { vse: vse.length, exact: 0, delayed: 0, fuzzy_name: 0, polozka: 0, sablona: 0 }; vse.forEach(p => pocet[p.type]++);
   const pary = _dupVseFiltr === 'vse' ? vse : vse.filter(p => p.type === _dupVseFiltr);
-  const typ = { exact: ['🔴', 'Přesný duplikát', 'var(--expense)'], delayed: ['🟡', 'Možný duplikát', 'var(--debt)'], fuzzy_name: ['🟠', 'Podobná transakce', 'var(--debt)'], polozka: ['🧾', 'Položka účtenky', 'var(--debt)'] };
+  const typ = { exact: ['🔴', 'Přesný duplikát', 'var(--expense)'], delayed: ['🟡', 'Možný duplikát', 'var(--debt)'], fuzzy_name: ['🟠', 'Podobná transakce', 'var(--debt)'], polozka: ['🧾', 'Položka účtenky', 'var(--debt)'], sablona: ['🔁', 'Platba šablony', 'var(--debt)'] };
   const M = typeof CZ_M !== 'undefined' ? CZ_M : [];
   const e = typeof escHtml === 'function' ? escHtml : (x => String(x == null ? '' : x));
   const kat = t => { const c = (D.categories || []).find(x => x.id === (t.catId || t.category)); return c ? (c.icon || '') + ' ' + c.name : ''; };
@@ -376,7 +386,7 @@ function dupVseKresli() {
     <div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:1rem;flex:1">⚠️ Podezřelé páry – všechny měsíce</div>
       <button onclick="dupVseZavri()" style="background:none;border:none;color:#a8aec8;font-size:1.3rem;cursor:pointer">✕</button></div>
     <div style="font-size:.74rem;color:#a8aec8;margin:4px 0 8px;line-height:1.5">Stejná částka a stejný den, do 5 dní ve stejné kategorii, nebo podobný název do 5 dní. Stejná platba po týdnech (předplatné, příspěvek) se nehlásí. U každého páru smaž tu navíc, nebo potvrď „Není duplikát“ – appka si to zapamatuje a pár už neukáže.</div>
-    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">${chip('vse', 'Vše')}${chip('exact', '🔴 Přesné')}${chip('delayed', '🟡 Možné')}${chip('fuzzy_name', '🟠 Podobné')}${pocet.polozka ? chip('polozka', '🧾 Z účtenky') : ''}</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">${chip('vse', 'Vše')}${chip('exact', '🔴 Přesné')}${chip('delayed', '🟡 Možné')}${chip('fuzzy_name', '🟠 Podobné')}${pocet.polozka ? chip('polozka', '🧾 Z účtenky') : ''}${pocet.sablona ? chip('sablona', '🔁 Šablona') : ''}</div>
     ${h || '<div style="padding:24px 0;text-align:center;color:var(--text2);font-size:.84rem">✅ Žádné podezřelé páry</div>'}
     ${pary.length > 200 ? `<div style="font-size:.72rem;color:var(--text3);text-align:center;margin-top:6px">Zobrazeno prvních 200 z ${pary.length}.</div>` : ''}
   </div>`;
@@ -466,6 +476,7 @@ function buildDupBadge(t, dupMap) {
     delayed:     { icon: '🟡', label: 'Možný duplikát',     color: 'var(--debt)'    },
     fuzzy_name:  { icon: '🟠', label: 'Podobná transakce',  color: 'var(--debt)'    },
     polozka:     { icon: '🧾', label: 'Položka účtenky',    color: 'var(--debt)'    },
+    sablona:     { icon: '🔁', label: 'Platba šablony',     color: 'var(--debt)'    },
   };
   const lbl = typeLabels[best.type] || typeLabels.delayed;
 
@@ -550,7 +561,7 @@ function openDupDetail(txId) {
       const other = (D.transactions||[]).find(x => x.id == dup.otherId);
       if (!other) return '';
       const oAmt = other.amount || other.amt || 0;
-      const typeColors = { exact:'var(--expense)', delayed:'var(--debt)', fuzzy_name:'var(--debt)', polozka:'var(--debt)' };
+      const typeColors = { exact:'var(--expense)', delayed:'var(--debt)', fuzzy_name:'var(--debt)', polozka:'var(--debt)', sablona:'var(--debt)' };
       return `<div style="padding:10px 12px;border:1px solid rgba(251,191,36,.25);border-radius:10px;margin-bottom:8px;background:rgba(251,191,36,.04)">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
           <div>

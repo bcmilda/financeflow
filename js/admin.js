@@ -1,4 +1,4 @@
-// FinanceFlow · v12.72 · admin.js · 2026-11-24
+// FinanceFlow · v12.73 · admin.js · 2026-11-25
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.73', datum: '2026-11-25', zmeny: [
+    '✅ Import z banky → 📥 Doručené: platba se stejnou částkou (± 1 Kč) jako opakovaná šablona do ±7 dní od splatnosti → „🔁 Je to platba šablony X“. Zaplaceno po splatnosti: zapsaná platba dostane skutečné datum, nová nevznikne. Zaplaceno předem: zapíše se jako platba šablony a v den splatnosti se už nezapíše',
+    '✅ Transakce → ⚠️ Podezřelé: nový typ „🔁 Platba šablony“ – automaticky zapsaná platba šablony a jiná platba se stejnou částkou do ±7 dní (i s jinou kategorií a názvem), s pravděpodobností 90–62 % podle rozdílu dnů; filtr 🔁 Šablona',
+    '🗂️ firebase.json: složky doc/ a docs/ se nenasazují na web; nové doc/design/ (návrhy vzhledu) a doc/materialy/ (podklady ze sessions) s README',
+  ] },
   { verze: 'v12.72', datum: '2026-11-24', zmeny: [
     '✅ Transakce → úprava → 🔗 Propojit s jinou transakcí: hledá i v poznámce, #tazích, položkách účtenky, kategorii, podkategorii a datu (19. 11.); výsledků až 30, u každého poznámka a tagy',
     '✅ Transakce → + / úprava → 🔁 Opakovaná platba: pod frekvencí „📅 Splatnost: každý rok 21. listopadu · další platba 21. 11. 2027“',

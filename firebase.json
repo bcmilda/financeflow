@@ -35,6 +35,8 @@
       "tiers-preview.html",
       "nahled-*.html",
       "tools/**",
+      "doc/**",
+      "docs/**",
       "*.log",
       "package.json",
       "package-lock.json"
