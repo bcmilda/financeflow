@@ -1,4 +1,4 @@
-// FinanceFlow · v12.77 · ean-sken.js · 2026-11-26
+// FinanceFlow · v12.78 · ean-sken.js · 2026-11-26
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -120,10 +120,36 @@ function eanNazevVyrobku(p, ean) {
 Object.assign(window, { eanProduktZCache, eanNactiVse, eanNazevVyrobku });
 
 function eanAliasPro(obchod, raw) {
-  const k = eanAliasKlic(obchod, raw);
-  if (k && typeof eanJeViceDruhu === 'function' && eanJeViceDruhu(k)) return '';   // v11.94: víc druhů = nevíme který
-  return (k && _eanAliasy && _eanAliasy[k] && _eanAliasy[k].ean) || '';
+  const zkus = o => { const k = eanAliasKlic(o, raw);
+    if (k && typeof eanJeViceDruhu === 'function' && eanJeViceDruhu(k)) return '';   // v11.94: víc druhů = nevíme který
+    return (k && _eanAliasy && _eanAliasy[k] && _eanAliasy[k].ean) || ''; };
+  //  v12.78: když u tohohle názvu obchodu spojení není, zkusí sloučené varianty (🔀 Sjednocení názvů obchodů)
+  return zkus(obchod) || eanObchodySestry(obchod).reduce((a, o) => a || zkus(o), '');
 }
+//  v12.78 (Milan: „sloučíš názvy obchodů, ale paměť čárových kódů bude dál patřit špatně zapsanému názvu?
+//  Potřebuji, aby se i název obchodu spároval s čárovým kódem, i když se název přenese špatně“).
+//  Klíč spojení (obchod + zkratka) zůstává podle názvu z účtenky – sdílí ho komunita. Při hledání kódu se ale
+//  vyzkouší i všechny ostatní názvy, které máš sloučené pod stejný obchod. Řetězce (Kaufland × „Kaufland Česká
+//  republika v.o.s.“, Penny, Albert, Lidl, Tesco, Billa, Globus, CBA) sjednocují pevná pravidla už v klíči.
+let _eanSestry = null, _eanSestryPodpis = '';
+function eanObchodySestry(obchod) {
+  if (typeof S === 'undefined' || !S || typeof normalizeStoreName !== 'function') return [];
+  const A = S.uiCfg && S.uiCfg.obchodAliasy; if (!A || typeof A !== 'object' || !Object.keys(A).length) return [];
+  const rc = Array.isArray(S.receipts) ? S.receipts : [], tx = Array.isArray(S.transactions) ? S.transactions : [];
+  const podpis = rc.length + ':' + tx.length + ':' + JSON.stringify(A);
+  if (!_eanSestry || podpis !== _eanSestryPodpis) {
+    const m = new Map();
+    const pridej = o => { if (!o) return; const z = normalizeStoreName(o, true), k = normalizeStoreName(o); if (z === k && !m.has(k)) return;
+      (m.get(k) || m.set(k, new Set()).get(k)).add(z); };
+    rc.forEach(r => pridej(r && r.store));
+    tx.forEach(t => pridej(t && (t.receiptStore || t.storeName)));
+    m.forEach((v, k) => { if (rc.some(r => r && normalizeStoreName(r.store, true) === k)) v.add(k); });   // jednotný název může být i název z účtenek
+    _eanSestry = m; _eanSestryPodpis = podpis;
+  }
+  const z = normalizeStoreName(obchod || '', true), g = _eanSestry.get(normalizeStoreName(obchod || ''));
+  return g ? [...g].filter(x => x !== z) : [];
+}
+window.eanObchodySestry = eanObchodySestry;
 
 //  Semafor nutričních hodnot na 100 g podle britského systému „traffic light"
 //  (Food Standards Agency): zelená = nízký obsah, oranžová = střední, červená = vysoký.
@@ -1906,11 +1932,15 @@ window.eanKodPodobny = eanKodPodobny;
 //  Vrací počet doplněných. nazev(ean) volitelně vrátí název výrobku pro eanNazev.
 function eanDoplnSeznam(items, obchod, moje, komunita, odmitnute, nazev) {
   let n = 0;
+  const zkus = (o, nm) => eanKodProKlic(_eanKlic(o, nm), moje, komunita, odmitnute)
+      || (typeof eanKodZPameti === 'function' ? eanKodZPameti(o, nm, odmitnute) : null)   // v12.28
+      || (typeof eanKodPodobny === 'function' ? eanKodPodobny(o, nm, moje, odmitnute) : null);   // v12.32: zkratka ↔ rozepsaný název
+  const sestry = typeof eanObchodySestry === 'function' ? eanObchodySestry(obchod) : [];
   (items || []).forEach(it => {
     if (!it || !it.name || it.ean) return;
-    const v = eanKodProKlic(_eanKlic(obchod, it.name), moje, komunita, odmitnute)
-      || (typeof eanKodZPameti === 'function' ? eanKodZPameti(obchod, it.name, odmitnute) : null)   // v12.28
-      || (typeof eanKodPodobny === 'function' ? eanKodPodobny(obchod, it.name, moje, odmitnute) : null);   // v12.32: zkratka ↔ rozepsaný název
+    //  v12.78: nejdřív název obchodu z účtenky, pak sloučené varianty stejného obchodu
+    let v = zkus(obchod, it.name);
+    for (let i = 0; !v && i < sestry.length; i++) v = zkus(sestry[i], it.name);
     if (!v) return;
     it.ean = v.ean;
     const nz = typeof nazev === 'function' ? nazev(v.ean) : '';
@@ -1966,7 +1996,9 @@ function _eanNazevZCache(ean) {
 //  Klíče položek bez kódu – z účtenek i z transakcí (položky jen v transakci).
 function _eanKliceBezKodu(D) {
   const k = new Set();
-  ((D || {}).receipts || []).forEach(r => (r && r.items || []).forEach(it => { if (it && it.name && !it.ean) { const x = _eanKlic(r.store, it.name); if (x) k.add(x); } }));
+  ((D || {}).receipts || []).forEach(r => { const ss = (typeof eanObchodySestry === 'function' && r) ? eanObchodySestry(r.store) : [];
+    (r && r.items || []).forEach(it => { if (it && it.name && !it.ean) { const x = _eanKlic(r.store, it.name); if (x) k.add(x);
+      ss.forEach(o => { const y = _eanKlic(o, it.name); if (y) k.add(y); }); } }); });   // v12.78: i klíče sloučených obchodů
   ((D || {}).transactions || []).forEach(t => (t && Array.isArray(t.receiptItems) ? t.receiptItems : []).forEach(it => {
     if (it && it.name && !it.ean) { const x = _eanKlic(t.receiptStore || t.storeName || '', it.name); if (x) k.add(x); }
   }));

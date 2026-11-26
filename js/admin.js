@@ -1,4 +1,4 @@
-// FinanceFlow · v12.77 · admin.js · 2026-11-26
+// FinanceFlow · v12.78 · admin.js · 2026-11-26
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.78', datum: '2026-11-26', zmeny: [
+    '✅ 🧾 Analýza účtenek → čárové kódy: u obchodů sloučených v 🏪 Obchody → 🔀 Sjednocení názvů se kód doplní i z účtenek a spojení pod jinou variantou názvu (např. „Nakupní Centrum Řeznictví Groh Lubomír“ ↔ „Řeznictví Groh Lubomír“). Řetězce (Kaufland × „Kaufland Česká republika v.o.s.“, Penny, Albert, Lidl, Tesco, Billa, Globus, CBA) sjednocují pevná pravidla odjakživa',
+    '⚡ 🧾 Analýza účtenek → editor účtenky: vlastní rychlý našeptávač pro Obchod, Název položky (ruční účtenka) a Druh místo <datalist>, který po druhém písmenu zamrzal – bez diakritiky, nejdřív co tak začíná, max 8 návrhů, ↑ ↓ Enter Esc',
+    '⚡ 💳 Transakce → ➕ / úprava: našeptávač Názvu a Poznámky už nepočítá seznam z celé historie při každém písmenu',
+  ] },
   { verze: 'v12.77', datum: '2026-11-26', zmeny: [
     '✅ 🧾 Analýza účtenek → 🏪 Obchody: „🔀 Sjednocení názvů obchodů“ – návrhy podobných názvů (např. „Nakupní Centrum Řeznictví Groh Lubomír“ + „Řeznictví Groh Lubomír“), sloučení pod jeden název, ruční sloučení a seznam sloučených s ✕ pro vrácení. Platí ve všech statistikách, trendech, inflaci i reportu; účtenky se nepřepisují, nově naskenované se zařadí samy',
     '✅ 🧾 Analýza účtenek → 🗂 Historie: filtr obchodu podle sjednoceného názvu; našeptávač obchodu u ruční účtenky nabízí jednotný název',

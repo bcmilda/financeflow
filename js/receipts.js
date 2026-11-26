@@ -1,4 +1,4 @@
-// FinanceFlow · v12.77 · receipts.js · 2026-11-26
+// FinanceFlow · v12.78 · receipts.js · 2026-11-26
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -5309,6 +5309,76 @@ function rcptDatumPlatne(d) {
   const x = new Date(d + 'T12:00:00');
   return !isNaN(x) && x.getFullYear() > 1990 && x.toISOString().slice(0, 10) === d;
 }
+// ── v12.78: VLASTNÍ NAŠEPTÁVAČ ─────────────────────────────────────
+//  Milan: „našeptávač je strašně pomalý a dlouho naskakuje, první písmeno ok, po přidání dalšího zamrzává“.
+//  Nativní <datalist> nechává filtrování a vykreslení seznamu na prohlížeči (stovky obchodů, názvů a druhů
+//  u každé položky) a v Chrome po dalším písmenu tuhne. Teď: seznam se připraví jednou (bez diakritiky),
+//  filtr běží až po krátké pauze v psaní (60 ms), ukáže nejvýš 8 návrhů – nejdřív ty, které tak začínají.
+//  Ovládání: klepnutí, ↑ ↓ Enter, Esc. Výběr vyvolá stejné události (input + change) jako ruční psaní.
+const _ffNasData = {};
+let _ffNasT = null, _ffNasAkt = null, _ffNasIdx = -1, _ffNasTichy = false;
+function _ffNasNorm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function ffNasZdroj(id, seznam) {
+  const v = new Set(); _ffNasData[id] = [];
+  (seznam || []).forEach(t => { t = String(t || '').trim(); const k = _ffNasNorm(t); if (!t || v.has(k)) return; v.add(k); _ffNasData[id].push({ t, k }); });
+  return _ffNasData[id].length;
+}
+function ffNasFiltr(id, q, limit) {
+  limit = limit || 8;
+  const Z = _ffNasData[id] || [], k = _ffNasNorm(q).trim();
+  if (!k) return Z.slice(0, limit).map(o => o.t);
+  const a = [], b = [];
+  for (const o of Z) {
+    if (o.k === k) continue;                        // přesně to, co už je napsané, nenabízet
+    if (o.k.startsWith(k)) { a.push(o.t); if (a.length >= limit) break; }
+    else if (b.length < limit && o.k.includes(k)) b.push(o.t);
+  }
+  return a.concat(b).slice(0, limit);
+}
+function _ffNasBox() {
+  let b = document.getElementById('ffNasBox');
+  if (!b) { b = document.createElement('div'); b.id = 'ffNasBox'; b.setAttribute('role', 'listbox');
+    b.style.cssText = 'position:fixed;z-index:99999;display:none;background:var(--surface,#141c28);border:1px solid var(--border,#2a3346);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.5);overflow:hidden;max-height:320px;overflow-y:auto';
+    document.body.appendChild(b); }
+  return b;
+}
+function ffNasInput(inp, id) {
+  if (_ffNasTichy || !inp) return;
+  clearTimeout(_ffNasT);
+  _ffNasT = setTimeout(() => _ffNasUkaz(inp, id), 60);
+}
+function _ffNasUkaz(inp, id) {
+  if (typeof document === 'undefined' || document.activeElement !== inp) return;
+  const v = ffNasFiltr(id, inp.value, 8), b = _ffNasBox();
+  _ffNasAkt = inp; _ffNasIdx = -1;
+  if (!v.length) { b.style.display = 'none'; return; }
+  const rc = inp.getBoundingClientRect(), dole = window.innerHeight - rc.bottom;
+  b.style.left = Math.max(4, rc.left) + 'px';
+  b.style.width = Math.max(200, rc.width) + 'px';
+  if (dole < 200 && rc.top > dole) { b.style.top = ''; b.style.bottom = (window.innerHeight - rc.top + 2) + 'px'; }
+  else { b.style.bottom = ''; b.style.top = (rc.bottom + 2) + 'px'; }
+  b.innerHTML = v.map((t, i) => `<div role="option" data-i="${i}" onmousedown="event.preventDefault();ffNasVyber(${i})" style="padding:9px 12px;cursor:pointer;font-size:.84rem;color:var(--text,#e8edf5);border-bottom:1px solid var(--border,#2a3346)">${escHtml(t)}</div>`).join('');
+  b._v = v; b.style.display = 'block';
+}
+function ffNasVyber(i) {
+  const b = _ffNasBox(), inp = _ffNasAkt, t = b._v && b._v[i];
+  b.style.display = 'none'; if (!inp || t == null) return;
+  inp.value = t;
+  _ffNasTichy = true;
+  try { inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); } finally { _ffNasTichy = false; }
+}
+function ffNasKlav(e, inp) {
+  const b = document.getElementById('ffNasBox'); if (!b || b.style.display === 'none' || _ffNasAkt !== inp) return;
+  const n = (b._v || []).length; if (!n) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); _ffNasIdx = (_ffNasIdx + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+    [...b.children].forEach((c, i) => { c.style.background = i === _ffNasIdx ? 'var(--surface3,#24324a)' : ''; });
+  } else if (e.key === 'Enter' && _ffNasIdx >= 0) { e.preventDefault(); ffNasVyber(_ffNasIdx); }
+  else if (e.key === 'Escape') { b.style.display = 'none'; }
+}
+function ffNasSkryj() { setTimeout(() => { const b = document.getElementById('ffNasBox'); if (b) b.style.display = 'none'; }, 150); }
+Object.assign(window, { ffNasZdroj, ffNasFiltr, ffNasInput, ffNasVyber, ffNasKlav, ffNasSkryj });
+
 //  Obchody z tvých účtenek – nejčastější první, každý jen jednou (podle sjednoceného názvu).
 function rcptObchodyNaseptavac(D) {
   D = D || (typeof S !== 'undefined' ? S : {});
@@ -5487,11 +5557,12 @@ function buildReceiptPreviewHTML(receipt, n) {
     </div>
     <div style="margin-bottom:12px">
       <div>
-        <input id="rp_store" class="fi rp-naseptavac" value="${(r.store||'').replace(/"/g,'&quot;')}" placeholder="Název obchodu"
-          style="font-weight:700;font-size:.95rem;margin-bottom:6px" list="rp_store_list" autocomplete="off"
-          oninput="rpHlavicka('store',this.value)">
-        ${/* v12.70 (Milan: „potřebuji našeptávač pro obchod“): obchody z tvých účtenek, nejčastější první */''}
-        <datalist id="rp_store_list">${rcptObchodyNaseptavac().map(o => `<option value="${escHtml(o)}">`).join('')}</datalist>
+        <input id="rp_store" class="fi" value="${(r.store||'').replace(/"/g,'&quot;')}" placeholder="Název obchodu"
+          style="font-weight:700;font-size:.95rem;margin-bottom:6px" autocomplete="off"
+          oninput="rpHlavicka('store',this.value);ffNasInput(this,'obchody')" onfocus="ffNasInput(this,'obchody')" onkeydown="ffNasKlav(event,this)" onblur="ffNasSkryj()">
+        ${/* v12.70 (Milan: „potřebuji našeptávač pro obchod“): obchody z tvých účtenek, nejčastější první.
+             v12.78: vlastní našeptávač místo <datalist> (ten v Chrome po druhém písmenu zamrzal) */''}
+        ${(ffNasZdroj('obchody', rcptObchodyNaseptavac()), '')}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
           <input id="rp_city" class="fi" value="${escHtml(r.storeCity||'')}" placeholder="📍 Město pobočky" title="${escHtml(r.storeAddress||'')}"
             style="font-size:.78rem;flex:1 1 130px;min-width:120px" oninput="rpPobocka('storeCity',this.value)">
@@ -6531,7 +6602,7 @@ function rpRender() {
             <span class="rp-k-cislo" title="Pořadí položky">${cislo}</span>
           </div>
           <div class="rp-k-nazev">
-            <input id="rp_nazev_${i}" value="${_esc(nazevUkaz)}" placeholder="Název položky" aria-label="Název položky"${_rucneNazvy ? ' list="rp_nazvy_list" class="rp-naseptavac"' : ''}
+            <input id="rp_nazev_${i}" value="${_esc(nazevUkaz)}" placeholder="Název položky" aria-label="Název položky"${_rucneNazvy ? ` oninput="ffNasInput(this,'nazvy')" onfocus="ffNasInput(this,'nazvy')" onkeydown="ffNasKlav(event,this)" onblur="ffNasSkryj()"` : ''}
               onchange="rpItemNazev(${i},this.value)" style="background:transparent;border:none;border-bottom:1px dotted #4b5674;border-radius:0;color:#fff;font-weight:700;padding:5px 0;font-size:.92rem;width:100%;box-sizing:border-box"
               autocomplete="off" autocorrect="off" spellcheck="false">
             ${puvod ? `<span style="font-size:.66rem">${puvod}</span>` : ''}
@@ -6582,8 +6653,8 @@ function rpRender() {
           <div class="rp-k-dolni">
             <label class="rp-k-druh" title="${escHtml(RP_DRUH_NAPOVEDA)}" style="display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:0 0 0 9px">
               <span style="font-size:.7rem;font-weight:700;color:var(--income);white-space:nowrap">Druh</span>
-              <input id="rp_tag_${i}" type="text" value="${escHtml(it.tag||'')}" placeholder="např. Čokoláda" aria-label="Druh zboží"
-                list="rp_tag_suggestions" style="flex:1;min-width:0;width:100%;background:transparent;border:none;color:var(--income);font-size:.86rem;font-style:italic;padding:8px 6px 8px 0">
+              <input id="rp_tag_${i}" type="text" value="${escHtml(it.tag||'')}" placeholder="např. Čokoláda" aria-label="Druh zboží" autocomplete="off"
+                oninput="ffNasInput(this,'druhy')" onfocus="ffNasInput(this,'druhy')" onkeydown="ffNasKlav(event,this)" onblur="ffNasSkryj()" style=""flex:1;min-width:0;width:100%;background:transparent;border:none;color:var(--income);font-size:.86rem;font-style:italic;padding:8px 6px 8px 0">
             </label>
             <div class="rp-k-akce">
             ${/* S24 (TODO-308): čárový kód z obalu → co to doopravdy je + spojení mezi obchody */''}
@@ -6712,11 +6783,9 @@ function rpRender() {
   const csuTagy = (typeof _productDB !== 'undefined' && _productDB && _productDB.tags) ? Object.values(_productDB.tags) : [];
   const zakladni = ['Kafe','Jogurt','Pečivo','Maso','Zelenina','Ovoce','Nápoje','Svačina','Drogerie','Kosmetika','Léky','Čistění'];
   const allTagSuggestions = [...new Set([...existingTags, ...communityTagSuggestions, ...zakladni, ...csuTagy].filter(Boolean).map(t => String(t)))];
-  if (_rucneNazvy) el.insertAdjacentHTML('beforeend', `<datalist id="rp_nazvy_list">${rcptNazvyNaseptavac(null, r.store).map(n => `<option value="${escHtml(n)}">`).join('')}</datalist>`);   // v12.70
+  if (_rucneNazvy) ffNasZdroj('nazvy', rcptNazvyNaseptavac(null, r.store));   // v12.70; v12.78 vlastní našeptávač
   { const pc = document.getElementById('rp_pocet'); if (pc) pc.textContent = '· ' + r.items.length; }   // v12.70: počet se po ➕/✕ neobnovoval
-  el.insertAdjacentHTML('beforeend', `<datalist id="rp_tag_suggestions">
-    ${allTagSuggestions.map(t=>`<option value="${escHtml(t)}">`).join('')}
-  </datalist>`);
+  ffNasZdroj('druhy', allTagSuggestions);   // v12.78: vlastní našeptávač místo <datalist>
 
   rpUpdateTotal();
 }

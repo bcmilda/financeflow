@@ -66,7 +66,7 @@ try {
   t('položky: z vybraného obchodu první, tvůj název, bez zaokrouhlení', nz[0] === 'Šunka od kosti' && !nz.some(x => /zaokrouhl/i.test(x)) && nz.includes('MLEKO 1,5%'), nz);
 } catch (e) { bad++; console.log('❌ našeptávač:', e.message); }
 t('ruční účtenka: název položky = text z účtenky, když chybí', /if \(_r && _r\.rucne && v && !String\(it\.name \|\| ''\)\.trim\(\)\) \{\s*it\.name = v;/.test(rc));
-t('obchod má našeptávač', /list="rp_store_list"/.test(rc) && /<datalist id="rp_store_list">/.test(rc));
+t('obchod má našeptávač (v12.78 vlastní místo datalistu)', /ffNasInput\(this,'obchody'\)/.test(rc) && /ffNasZdroj\('obchody', rcptObchodyNaseptavac\(\)\)/.test(rc));
 t('pole Druh a našeptávače: tmavý vzhled bez bílého rámečku', /\.rp-k-druh input,\.rp-naseptavac\{color-scheme:dark\}/.test(css) && /\.rp-k-druh input\{-webkit-appearance:none;appearance:none;background:transparent !important/.test(css));
 
 // 5) Duplicita: tankování se slevou (MOL 998 z účtenky × ručně 1 022)

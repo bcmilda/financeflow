@@ -1,4 +1,4 @@
-// FinanceFlow · v12.72 · ui.js · 2026-11-24
+// FinanceFlow · v12.78 · ui.js · 2026-11-26
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -2453,8 +2453,17 @@ Object.assign(window, { txPropojene, txPropojKandidati, txPropoj, txOdpoj, txPro
 //  TODO-231: NAŠEPTÁVAČ NÁZEV / POZNÁMKA (vzor: nakupShowCatalogSuggest, tagsInputHandler)
 //  Zdroj: vlastní historie transakcí uživatele, ne katalog – řazeno podle četnosti použití.
 // ══════════════════════════════════════════════════════
+//  v12.78 (Milan: „našeptávač je pomalý, po dalším písmenu zamrzává“): seznam se počítal z CELÉ historie
+//  transakcí při každém písmenu. Teď se spočítá jednou a drží se, dokud se nezmění počet transakcí (max 60 s).
+let _txFreqCache={};
 function _txFieldFreqList(field){
-  const D=getData();
+  const D=getData(), txs=D.transactions||[], c=_txFreqCache[field];
+  if(c && c.txs===txs && c.n===txs.length && Date.now()-c.kdy<60000) return c.v;
+  const v=_txFieldFreqListSpocti(field,D);
+  _txFreqCache[field]={txs,n:txs.length,kdy:Date.now(),v:v.map(o=>Object.assign(o,{k:o.val.toLowerCase()}))};
+  return _txFreqCache[field].v;
+}
+function _txFieldFreqListSpocti(field,D){
   const map={};
   (D.transactions||[]).forEach(t=>{
     const v=(t[field]||'').trim();
@@ -2469,7 +2478,7 @@ function txShowNameSuggest(val){
   const el=document.getElementById('txNameSuggest'); if(!el) return;
   const q=(val||'').toLowerCase().trim();
   if(q.length<2){ el.style.display='none'; return; }
-  const matches=_txFieldFreqList('name').filter(c=>c.val.toLowerCase().includes(q)).slice(0,8);
+  const matches=[];for(const c of _txFieldFreqList('name')){ if(c.k.includes(q)){ matches.push(c); if(matches.length>=8) break; } }
   if(!matches.length){ el.style.display='none'; return; }
   el.style.display='block';
   el.innerHTML=matches.map(c=>`
@@ -2491,7 +2500,7 @@ function txShowNoteSuggest(val){
   const el=document.getElementById('txNoteSuggest'); if(!el) return;
   const q=(val||'').toLowerCase().trim();
   if(q.length<2){ el.style.display='none'; return; }
-  const matches=_txFieldFreqList('note').filter(c=>c.val.toLowerCase().includes(q)).slice(0,8);
+  const matches=[];for(const c of _txFieldFreqList('note')){ if(c.k.includes(q)){ matches.push(c); if(matches.length>=8) break; } }
   if(!matches.length){ el.style.display='none'; return; }
   el.style.display='block';
   el.innerHTML=matches.map(c=>`
