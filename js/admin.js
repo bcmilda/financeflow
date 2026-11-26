@@ -1,4 +1,4 @@
-// FinanceFlow · v12.79 · admin.js · 2026-11-26
+// FinanceFlow · v12.80 · admin.js · 2026-11-26
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,15 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.80', datum: '2026-11-26', zmeny: [
+    '🐛 🧾 Analýza účtenek → editor účtenky: pole Druh mělo od v12.78 bílý rámeček a bílé písmo (rozbitý styl) – zase zelené jako dřív',
+    '✅ 🧾 Analýza účtenek → editor účtenky: appka si u výrobku pamatuje jen KATEGORII, ne podkategorii (Supermarket / Obchůdek bývá podle obchodu – rohlík pokaždé jinde)',
+    '🐛 🧾 Analýza účtenek → 🧠 Učení → Kontrola přiřazení (Odhad podle názvu): „Mysli“ (müsli) se odhadovalo jako „myš“ = Elektronika. Krátké slovo (do 3 písmen) smí mít jen 1písmennou koncovku (sýr → sýry ano, myš → mysli ne); „mysli“ přidáno k cereáliím (taxonomie 1.5)',
+    '✅ 🧾 Analýza účtenek → 🧾 Doklady → 🛡️ Záruka: kromě počtu měsíců jde zadat i konkrétní datum konce záruky (31.1.2027)',
+    '✅ 🧾 Analýza účtenek → 🏪 Obchody v měsíci: u plateb z notifikací se ukazuje obchodník z banky, ne název, který dáš transakci (od teď; starší platby dál podle názvu)',
+    '✅ 🧾 Analýza účtenek → 🍽️ Cena talíře → Srovnání potravin: tabulka se záhlavím (jména obou potravin) a čarami mezi řádky',
+    '✅ 🧮 Kalkulačky: kalkulačka se otevírá v samostatném okně nad stránkou (na telefonu přes celou obrazovku); zavře ✕, klepnutí vedle nebo Esc',
+  ] },
   { verze: 'v12.79', datum: '2026-11-26', zmeny: [
     '🐛 🧾 Analýza účtenek → editor účtenky: výběr druhu „🔀 Který druh?“ (jedna zkratka → víc výrobků, např. jogurt jahoda / mango / smetana) se u obchodu sloučeného v 🔀 Sjednocení názvů ukáže i pod jinou variantou názvu obchodu; výběr i ✕ Odebrat ze zkratky pracují se správnou zkratkou',
   ] },

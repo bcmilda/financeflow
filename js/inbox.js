@@ -1,4 +1,4 @@
-// FinanceFlow · v12.73 · inbox.js · 2026-11-25
+// FinanceFlow · v12.80 · inbox.js · 2026-11-26
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -245,7 +245,9 @@ async function inboxSablonaSpojit(id) {
   const wallet = document.getElementById('ib_wal_' + id)?.value || '';
   const _payEl = document.getElementById('ib_pay_' + id);
   const payType = _payEl ? (_payEl.value || '') : inboxTypPlatby(x, p);
+  //  v12.80: obchodník z notifikace se uloží zvlášť – 🏪 Obchody v měsíci ho ukážou, i když transakci přejmenuješ
   const zN = { id, bank: p.bank, postedAt: x.postedAt || 0 };
+  if (p.merchant) zN.obchodnik = String(p.merchant).slice(0, 80);
   let t;
   if (sh.druh === 'zapsana') t = sh.tx;
   else {
@@ -333,7 +335,9 @@ async function inboxPrijmout(id) {
     if (r) { amtCZK = Math.round(amt * r * 100) / 100; if (zListku) { fxRef = zListku; fxRefDate = h.date || null; } }
   }
   const novyId = () => (typeof genTxId === 'function') ? genTxId() : (typeof uid === 'function' ? uid() : String(Date.now() * 16 + Math.floor(Math.random() * 16)));
+  //  v12.80: obchodník z notifikace se uloží zvlášť – 🏪 Obchody v měsíci ho ukážou, i když transakci přejmenuješ
   const zN = { id, bank: p.bank, postedAt: x.postedAt || 0 };
+  if (p.merchant) zN.obchodnik = String(p.merchant).slice(0, 80);
   const note = `📲 z notifikace ${p.bank}${p.currency !== 'CZK' ? ` (${p.amount} ${p.currency})` : ''}`;
   S.transactions = S.transactions || [];
   let txId;

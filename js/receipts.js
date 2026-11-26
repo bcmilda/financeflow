@@ -1,4 +1,4 @@
-// FinanceFlow · v12.79 · receipts.js · 2026-11-26
+// FinanceFlow · v12.80 · receipts.js · 2026-11-26
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -1489,10 +1489,12 @@ const DOKLAD_VAROVANI_DNI = 60;   // odkdy se hlásí „záruka brzy končí"
 function dokladZaruka(rec, dnes) {
   const ted = dnes || Date.now();
   const mes = parseInt(rec && rec.warrantyMonths, 10);
-  if (!mes || !rec.date) return { stav: 'bez', text: 'bez záruky' };
-  const d = new Date(rec.date);
+  //  v12.80 (Milan: „přidej k zárukám možnost zapsat konkrétní datum“): rec.warrantyDo = 'YYYY-MM-DD' má přednost.
+  const doDatum = rec && /^\d{4}-\d{2}-\d{2}$/.test(String(rec.warrantyDo || '')) ? String(rec.warrantyDo) : '';
+  if (!doDatum && (!mes || !rec.date)) return { stav: 'bez', text: 'bez záruky' };
+  const d = doDatum ? new Date(doDatum + 'T00:00:00') : new Date(rec.date);
   if (isNaN(d)) return { stav: 'bez', text: 'bez záruky' };
-  d.setMonth(d.getMonth() + mes);
+  if (!doDatum) d.setMonth(d.getMonth() + mes);
   //  Počítáme celé DNY mezi daty, ne hodiny – jinak záruka končící zítra
   //  hlásí „za 2 dny" (dnes 00:00 vs zítra 23:59).
   d.setHours(0, 0, 0, 0);
@@ -1738,16 +1740,31 @@ async function dokladOtevri(i) {
 }
 window.dokladOtevri = dokladOtevri;
 
+//  v12.80: počet měsíců NEBO konkrétní datum konce záruky (31.1.2027, 31. 1. 2027, 2027-01-31).
+function dokladZarukaVstup(v) {
+  const t = String(v == null ? '' : v).trim();
+  if (!t) return null;
+  if (/^\d{1,3}$/.test(t)) { const m = parseInt(t, 10); return m >= 0 && m <= 240 ? { mes: m } : null; }
+  let y, mo, d, x;
+  if ((x = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +x[1]; mo = +x[2]; d = +x[3]; }
+  else if ((x = t.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/))) { d = +x[1]; mo = +x[2]; y = +x[3]; }
+  else return null;
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || y < 2000 || y > 2100) return null;
+  return { do: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` };
+}
 function dokladZaruku(i) {
   const r = _dokRec(i); if (!r) return;
-  const nyni = r.warrantyMonths ? String(r.warrantyMonths) : '';
-  const v = prompt('Záruka na kolik měsíců? (24 = běžná, 0 = bez záruky)\nPočítá se od data účtenky ' + (r.date || ''), nyni || '24');
+  const nyni = r.warrantyDo ? String(r.warrantyDo).split('-').reverse().map(Number).join('.') : r.warrantyMonths ? String(r.warrantyMonths) : '';
+  const v = prompt('Záruka – zadej počet měsíců NEBO datum konce záruky\n• 24 = běžná záruka (počítá se od data účtenky ' + (r.date || '–') + ')\n• 31.1.2027 = záruka do konkrétního dne\n• 0 = bez záruky', nyni || '24');
   if (v === null) return;
-  const m = parseInt(v, 10);
-  if (isNaN(m) || m < 0 || m > 240) { alert('Zadej počet měsíců (0–240).'); return; }
-  if (m === 0) delete r.warrantyMonths; else r.warrantyMonths = m;
+  const z = dokladZarukaVstup(v);
+  if (!z) { alert('Zadej počet měsíců (0–240) nebo datum, např. 31.1.2027.'); return; }
+  if (z.do) { r.warrantyDo = z.do; delete r.warrantyMonths; }
+  else if (z.mes === 0) { delete r.warrantyMonths; delete r.warrantyDo; }
+  else { r.warrantyMonths = z.mes; delete r.warrantyDo; }
   save(); renderUctenky();
-  if (typeof showToast === 'function') showToast(m ? '🛡️ Záruka nastavena' : 'Záruka zrušena');
+  if (typeof showToast === 'function') showToast(z.do ? `🛡️ Záruka do ${v.trim()}` : z.mes ? '🛡️ Záruka nastavena' : 'Záruka zrušena');
 }
 window.dokladZaruku = dokladZaruku;
 
@@ -5777,12 +5794,11 @@ function rpPriradOdhad(it, g) {
 function guessItemCatId(itemName, receiptCat, ean) {
   const D = getData();
   // 1. Osobní volba (učení kategorií)
+  //  v12.80 (Milan: „rohlíky kupuješ pokaždé v jiném obchodě, pamatovat podkategorii ‚Obchůdek‘ nedává smysl –
+  //  stačí kategorie Nákupy potravin“): u položek účtenky se pamatuje JEN kategorie. Podkategorie bývá podle
+  //  obchodu (Supermarket / Obchůdek), ne podle výrobku – dřívější zapamatovaná podkategorie se už nepoužije.
   const cat1 = rpOsobniVolba(lookupCategoryMapping(itemName), D);
-  if(cat1) {
-    const c = lookupCategoryMapping(itemName);
-    const subcat = (c.subcat && (cat1.subs||[]).includes(c.subcat)) ? c.subcat : '';
-    return {catId: cat1.id, catName: cat1.name, subcat, fromMemory: true};
-  }
+  if(cat1) return {catId: cat1.id, catName: cat1.name, subcat: '', fromMemory: true};
   // 2. Komunitní mapa – návrh
   const m = rpMapaNavrh(itemName, D, ean);
   if(m && m.catId) {
@@ -6666,7 +6682,7 @@ function rpRender() {
             <label class="rp-k-druh" title="${escHtml(RP_DRUH_NAPOVEDA)}" style="display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:0 0 0 9px">
               <span style="font-size:.7rem;font-weight:700;color:var(--income);white-space:nowrap">Druh</span>
               <input id="rp_tag_${i}" type="text" value="${escHtml(it.tag||'')}" placeholder="např. Čokoláda" aria-label="Druh zboží" autocomplete="off"
-                oninput="ffNasInput(this,'druhy')" onfocus="ffNasInput(this,'druhy')" onkeydown="ffNasKlav(event,this)" onblur="ffNasSkryj()" style=""flex:1;min-width:0;width:100%;background:transparent;border:none;color:var(--income);font-size:.86rem;font-style:italic;padding:8px 6px 8px 0">
+                oninput="ffNasInput(this,'druhy')" onfocus="ffNasInput(this,'druhy')" onkeydown="ffNasKlav(event,this)" onblur="ffNasSkryj()" style="flex:1;min-width:0;width:100%;background:transparent;border:none;color:var(--income);font-size:.86rem;font-style:italic;padding:8px 6px 8px 0">
             </label>
             <div class="rp-k-akce">
             ${/* S24 (TODO-308): čárový kód z obalu → co to doopravdy je + spojení mezi obchody */''}
@@ -6755,11 +6771,9 @@ function rpRender() {
     if(subcatEl) {
       subcatEl.addEventListener('change', () => {
         r.items[i].itemSubcat = subcatEl.value;
-        //  S24: i výběr podkategorie je rozhodnutí – dřív se nepamatoval vůbec.
+        //  v12.80: podkategorie platí jen pro tuto účtenku – appka si u výrobku pamatuje jen kategorii
+        //  (podkategorie bývá podle obchodu: Supermarket / Obchůdek). Dřív (S24) se pamatovala i podkategorie.
         r.items[i]._rucne = true; r.items[i]._fromMap = false;
-        if(r.items[i].name && r.items[i].itemCatId) {
-          saveCategoryMapping(r.items[i].name, r.items[i].itemCatId, subcatEl.value, 'uzivatel');
-        }
       });
     }
     //  S25: vážené zboží – částka za položku (z účtenky) zůstává, cena za kg se dopočítá
@@ -7546,8 +7560,9 @@ function addReceiptAsTx(receipt) {
   //  řídí mapou a dostane i její pozdější opravy.
   polozky.forEach(it => {
     if(!it.name || !it.itemCatId) return;
-    if(it._rucne) saveCategoryMapping(it.name, it.itemCatId, it.itemSubcat||'', 'uzivatel');
-    else if(it._fromMemory) saveCategoryMapping(it.name, it.itemCatId, it.itemSubcat||'');
+    //  v12.80: jen kategorie, podkategorie položky se nepamatuje (bývá podle obchodu)
+    if(it._rucne) saveCategoryMapping(it.name, it.itemCatId, '', 'uzivatel');
+    else if(it._fromMemory) saveCategoryMapping(it.name, it.itemCatId, '');
   });
   if(store && hlavniCatId) saveCategoryMapping(store, hlavniCatId, '');
 

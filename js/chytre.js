@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · chytre.js · 2026-11-23
+// FinanceFlow · v12.80 · chytre.js · 2026-11-26
 // ══════════════════════════════════════════════════════════════════════
 //  CHYTRÉ POHLEDY (S29, Milan 17. 11.: „něco, co ostatní aplikace nemají“) – čtyři karty nad daty, která appka už má:
 //   🏷️ Skutečné slevy        · cesta: Analýzy → 🧮 Inflace → karta „Skutečné slevy“
@@ -213,7 +213,9 @@ function chytreTalirHTML() {
   const vyber = T.radky.slice(0, 60), A = vyber[+st.a] || vyber[0], B = vyber[+st.b] || vyber[1];
   const opt = sel => vyber.map((r, i) => `<option value="${i}" ${r === sel ? 'selected' : ''}>${_chE(r.nazev)}</option>`).join('');
   const srov = (l, fa, fb, lepsiNizsi) => { const a = fa(A), b = fb(B), lep = a == null || b == null || a === b ? 0 : (lepsiNizsi ? (a < b ? 1 : 2) : (a > b ? 1 : 2));
-    return `<tr><td style="padding:4px;color:#a8aec8">${l}</td><td style="padding:4px;text-align:right;${lep === 1 ? 'color:var(--income);font-weight:700' : ''}">${a == null ? '—' : a.t}</td><td style="padding:4px;text-align:right;${lep === 2 ? 'color:var(--income);font-weight:700' : ''}">${b == null ? '—' : b.t}</td></tr>`; };
+    //  v12.80 (Milan: „doplň formát tabulky v porovnání 2 položek“): řádky s čarou jako seznamy nad tím, záhlaví se jmény
+    const td = 'padding:7px 6px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;';
+    return `<tr><td style="padding:7px 6px 7px 0;border-bottom:1px solid var(--border);color:#a8aec8">${l}</td><td style="${td}${lep === 1 ? 'color:var(--income);font-weight:700' : ''}">${a == null ? '—' : a.t}</td><td style="${td}${lep === 2 ? 'color:var(--income);font-weight:700' : ''}">${b == null ? '—' : b.t}</td></tr>`; };
   const v = (r, f, fmtF) => { const x = f(r); return x == null || !isFinite(x) ? null : Object.assign(Object(x), { t: fmtF(x) }); };
   const r100 = (k, nizsi, lab) => srov(lab + ' / 100 g', r => v(r, r => r.na100[k], g1), r => v(r, r => r.na100[k], g1), nizsi);
   const telo = T.polozek < 3 ? `<div style="font-size:.8rem;color:#a8aec8;line-height:1.55">Za posledních 90 dní znám živiny i váhu jen u ${T.polozek} ${T.polozek === 1 ? 'potraviny' : 'potravin'}. Až jich bude víc (karty výrobků, vážené zboží), spočítám, kolik tě stojí kalorie a bílkoviny.</div>` : `
@@ -236,7 +238,12 @@ function chytreTalirHTML() {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px">
         <select class="fi" style="font-size:.76rem;padding:5px" aria-label="První potravina" onchange="chytreTalirNastav('a',this.value)">${opt(A)}</select>
         <select class="fi" style="font-size:.76rem;padding:5px" aria-label="Druhá potravina" onchange="chytreTalirNastav('b',this.value)">${opt(B)}</select></div>
-      <table style="width:100%;border-collapse:collapse;font-size:.76rem"><tbody>
+      <table style="width:100%;border-collapse:collapse;font-size:.8rem;table-layout:fixed">
+        <colgroup><col style="width:40%"><col style="width:30%"><col style="width:30%"></colgroup>
+        <thead><tr style="font-size:.7rem;color:#a8aec8;text-transform:uppercase;letter-spacing:.04em">
+          <th scope="col" style="text-align:left;font-weight:700;padding:6px 6px 6px 0;border-bottom:1px solid var(--border)">Údaj</th>
+          <th scope="col" style="text-align:right;font-weight:700;padding:6px;border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none" title="${_chE(A.nazev)}">${_chE(A.nazev)}</th>
+          <th scope="col" style="text-align:right;font-weight:700;padding:6px;border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none" title="${_chE(B.nazev)}">${_chE(B.nazev)}</th></tr></thead><tbody>
         ${srov('Cena za 1 kg', r => v(r, r => r.naKg, c1), r => v(r, r => r.naKg, c1), true)}
         ${srov('Cena za 1 000 kcal', r => v(r, r => r.naKcal, c1), r => v(r, r => r.naKcal, c1), true)}
         ${srov('Cena za 100 g bílkovin', r => v(r, r => r.naBilk, c1), r => v(r, r => r.naBilk, c1), true)}
