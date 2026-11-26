@@ -14,14 +14,14 @@ const sb={console,Date,Math,Number,isNaN,String,Array,Object,parseFloat,setTimeo
   URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},
   document:{createElement:()=>({click(){}}),body:{appendChild(){},removeChild(){}}}};
 vm.createContext(sb);
-vm.runInContext([pick('mapImportRows'),pick('parseImportDate'),pick('downloadImportTemplate')].join('\n'),sb);
+vm.runInContext([pick('mapImportRows'),pick('parseImportDate'),pick('downloadImportTemplate')].concat(['importCislo','_importNorm','importNajdiPenezenku','importNajdiTypPlatby','importSablonaCSV'].filter(n=>src.includes('function '+n+'(')).map(pick)).join('\n'),sb);   // v12.74
 let ok=0,bad=0;const t=(n,c,i)=>{if(c){ok++;console.log('  ✅',n)}else{bad++;console.log('  ❌',n,i===undefined?'':JSON.stringify(i))}};
 const rad=s=>s.trim().split('\n').map(r=>r.split(';'));
 
 console.log('── stažená šablona ──');
 sb.downloadImportTemplate();
 const sab=sb.mapImportRows(rad(csv),'template');
-t('výdaj v ukázce je záporně',/;výdaj;-1250\.50;/.test(csv),csv.split('\n')[1]);
+t('výdaj v ukázce je záporně',/;výdaj;-1250[.,]50;/.test(csv),csv.split('\n')[1]);
 t('ukázka se naimportuje jako výdaj + příjem',sab.length===2&&sab[0].type==='expense'&&sab[0].amount===1250.5&&sab[1].type==='income'&&sab[1].amount===45000,sab.map(r=>[r.type,r.amount]));
 t('kategorie se přiřadí podle názvu, jak ji uživatel napsal',sab[0].catId==='c1');
 

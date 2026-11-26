@@ -1,4 +1,4 @@
-// FinanceFlow · v12.73 · admin.js · 2026-11-25
+// FinanceFlow · v12.74 · admin.js · 2026-11-25
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.74', datum: '2026-11-25', zmeny: [
+    '✅ 📥 Import dat → 📊 CSV / Excel → 📋 Šablona pro import: nové sloupce Peněženka a Typ platby, ukázka v českém zápisu (21.03.2026, -1250,50) s tvými názvy kategorií, peněženky a typu platby',
+    '✅ 📥 Import dat → 📊 CSV / Excel: částka s desetinnou čárkou i tečkou a tisíce s mezerou, tečkou i čárkou (1 250,50 · 1.250,50 · -1250.5); datum i „21. 3. 2026“; peněženka a typ platby podle názvu (bez ohledu na diakritiku), neznámé se ukážou v náhledu',
+    '🐛 📥 Import dat → 📊 CSV / Excel → soubor .xlsx z Excelu: nešel načíst vůbec („Soubor je prázdný“) – ZIP se nerozbaloval. Teď se rozbalí, prázdná buňka neposune sloupce, datum z Excelu se převede; starý .xls má srozumitelnou hlášku',
+  ] },
   { verze: 'v12.73', datum: '2026-11-25', zmeny: [
     '✅ Import z banky → 📥 Doručené: platba se stejnou částkou (± 1 Kč) jako opakovaná šablona do ±7 dní od splatnosti → „🔁 Je to platba šablony X“. Zaplaceno po splatnosti: zapsaná platba dostane skutečné datum, nová nevznikne. Zaplaceno předem: zapíše se jako platba šablony a v den splatnosti se už nezapíše',
     '✅ Transakce → ⚠️ Podezřelé: nový typ „🔁 Platba šablony“ – automaticky zapsaná platba šablony a jiná platba se stejnou částkou do ±7 dní (i s jinou kategorií a názvem), s pravděpodobností 90–62 % podle rozdílu dnů; filtr 🔁 Šablona',

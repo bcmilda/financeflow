@@ -36,7 +36,8 @@ const KNOWN = new Set(['window','document','console','Math','JSON','Date','Objec
   'globalThis','arguments','require','module','exports','process','__dirname','Function','BigInt',
   'TextEncoder','TextDecoder','Uint8Array','ArrayBuffer','DataView','Proxy','Reflect','queueMicrotask',
   'Infinity','NaN','escape','unescape','WeakSet','Sentry','gtag','dataLayer','firebase',
-  'getComputedStyle','File','Response','Request','self']);
+  'getComputedStyle','File','Response','Request','self',
+  'DecompressionStream']);   // v12.74: rozbalení .xlsx v importu (vestavěné v prohlížeči)
 // Volitelny allowlist projektovych globalu, ktere zijou mimo kontrolovane soubory
 // (inline skripty, jine moduly). Doplnuj, kdyz skript hlasi neco, co existuje.
 ['toast','closeSidebar','loadData','renderPartnersList','showPage','renderPage'].forEach(n => KNOWN.add(n));
