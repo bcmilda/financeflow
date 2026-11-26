@@ -1,4 +1,4 @@
-// FinanceFlow · v12.75 · admin.js · 2026-11-25
+// FinanceFlow · v12.76 · admin.js · 2026-11-25
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,12 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.76', datum: '2026-11-25', zmeny: [
+    '🐛 📊 Predikce (i Příští měsíc, Finanční obraz, Radar, Deník, Report): občasný výdaj poprvé v historii (kominík 1× ročně) se dělil jen měsíci od svého prvního výskytu → další měsíc celá částka + sezónnost. Teď se rozpočítá na měsíce, které v appce sleduješ (nejvýš 12): 1 500 Kč / 10 = 150 Kč',
+    '🐛 📊 Predikce: pevné platby (nájem, zálohy na energie, předplatné, tarif – každý měsíc zhruba stejná částka) dostávaly sezónní přirážku (prosinec +35 %). Teď bez přirážky a poslední částkou, takže zdražení předplatného se projeví hned',
+    '✅ 📊 Predikce: kategorie = součet podkategorií – nájem v Bydlení nezdraží jen proto, že je v kategorii i proměnlivý výdaj; štítek „+% sez.“ jen tam, kde přirážka v odhadu opravdu je; vysvětlivka v „Jak číst tabulku“',
+    '⚡ 📊 Predikce: výpočet odhadů je mnohonásobně rychlejší (příprava dat jednou za vykreslení, ne při každém z tisíců výpočtů) – tabulka Predikce, Příští měsíc a Finanční obraz se načtou rychleji',
+  ] },
   { verze: 'v12.75', datum: '2026-11-25', zmeny: [
     '🐛 📅 Kalendář → 🧾 Výplatnice → 🔭 Megagraf: skládané sloupce + „↓ Od největší“ se řadily jen podle spodní řady (např. hodiny o víkendu), ne podle celého sloupce. Nová volba řazení „Σ Celý sloupec“ (součet řad na hlavní ose), u skládaných sloupců výchozí',
     '✅ 📅 Kalendář → 🧾 Výplatnice → 🔭 Megagraf: „➕ Doplňkový graf pod megagrafem“ – až 4 další řady (výchozí přesčas, víkend, noční) se stejnými měsíci ve stejném pořadí jako megagraf (i seřazené, kumulativně, za stejné období). Sloupce lícují pod sebou, klepnutí na měsíc ho vybere v obou grafech',

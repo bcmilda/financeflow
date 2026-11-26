@@ -1,4 +1,4 @@
-// FinanceFlow · v12.64 · helpers.js · 2026-11-20
+// FinanceFlow · v12.76 · helpers.js · 2026-11-25
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -710,61 +710,119 @@ function fxLossSummary(txs, D){
 //  nejvýš 12. Kategorie bez výdaje za 12 měsíců → 0 (dřív průměr z dávné historie).
 //  Běžící (nedokončený) měsíc se do okna nebere – 6 dní listopadu by se počítalo jako celý měsíc s malou útratou.
 //  opts.vynechat(t) – transakce, které volající počítá zvlášť (Příští měsíc: čtvrtletní a roční šablony).
+//  v12.75 (Milan: „kominík přijde 1× za rok, 9 měsíců nic, pak částka a další měsíc částka + sezónnost – proč
+//  to nebere předchozí měsíce roku? Podobně zálohy na energie, YouTube, tarify“):
+//   1) Dělitel „od prvního výdaje v kategorii“ platí jen pro PRAVIDELNÝ výdaj (každý měsíc od prvního výskytu,
+//      aspoň 2 měsíce, nanejvýš 1 výpadek na 6 měsíců). Občasný výdaj (kominík, lékař, jednorázovka) se dělí
+//      měsíci, po které vůbec něco sleduješ (první transakce v appce), nejvýš 12. Dřív: kominík poprvé v říjnu
+//      = 1 sledovaný měsíc → odhad listopadu celá částka. Teď 1 500 / 12 = 125 Kč (rezerva jako u pojistky).
+//   2) Pevná platba (každý měsíc zhruba stejná částka ±10 %: zálohy, předplatné, tarif, nájem) se odhaduje
+//      poslední částkou (zdražení se projeví hned) a BEZ sezónnosti – prosinec nezvedá YouTube o 35 %.
+//   3) Sezónnost jen u proměnlivých výdajů, které se objevily aspoň ve 3 měsících z 12 (jídlo, oblečení…).
+//  opts._info → vrátí { avg, druh: 'pevna'|'pravidelna'|'obcasna', sezona, mesicu, vyskytu } místo čísla.
+//  opts._bezPodkat → jen transakce bez podkategorie (predictCat sčítá kategorii po podkategoriích).
 function getHistAvg(catId,sub,forM,forY,data,type,opts){
   type = type || 'expense';
   const D=data||getData();
   const txs=D.transactions||[];
   const _vyn=opts&&typeof opts.vynechat==='function'?opts.vynechat:null;
+  const _info=!!(opts&&opts._info), _bezPodkat=!!(opts&&opts._bezPodkat);
   const _dnes=String(typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10));
   const _bezi=(+_dnes.slice(0,4))*12+(+_dnes.slice(5,7))-1;   // index běžícího měsíce
   const _konec=Math.min(forY*12+forM,isFinite(_bezi)?_bezi:Infinity), _zacatek=_konec-12;
   let _prvni=Infinity;
-  const splitIdsWithChildren=new Set(txs.filter(t=>t&&t.splitId&&t.splitParent).map(t=>t.splitId)
-    .filter(sid=>txs.some(c=>c&&c.splitId===sid&&!c.splitParent)));
+  //  v12.76: příprava (rozdělené platby, měsíc každé transakce, transakce po kategoriích, začátek sledování)
+  //  se dělá jednou za vykreslení, ne při každém volání – tabulka Predikce volá getHistAvg tisíckrát.
+  //  Cache žije jen do konce aktuální úlohy (setTimeout 0), takže úprava transakce se projeví hned.
+  const _priprav=()=>{
+    const splits=new Set(txs.filter(t=>t&&t.splitId&&t.splitParent).map(t=>t.splitId));
+    const deti=new Set(); txs.forEach(t=>{ if(t&&t.splitId&&!t.splitParent&&splits.has(t.splitId)) deti.add(t.splitId); });
+    const poKat=new Map(); let start=Infinity;
+    txs.forEach(t=>{ if(!t)return; const d=new Date(t.date),dy=d.getFullYear(),dm=d.getMonth(),i=dy*12+dm;
+      if(isFinite(i)&&i<start)start=i;
+      let a=poKat.get(t.catId); if(!a){a=[];poKat.set(t.catId,a);} a.push({t,dy,dm,i}); });
+    return {n:txs.length,deti,poKat,start};
+  };
+  let K=null;
+  try{ if(typeof setTimeout==='function'){ const W=window._ffHistCache=window._ffHistCache||new WeakMap(); K=W.get(txs);
+    if(!K||K.n!==txs.length){ K=_priprav(); W.set(txs,K); setTimeout(()=>W.delete(txs),0); } } }catch(e){ K=null; }
+  if(!K)K=_priprav();
+  const splitIdsWithChildren=K.deti;
   const askedForTransferCat=!!(window._transferCatIds&&window._transferCatIds.has(catId));
   const byMonth={};
-  txs.filter(t=>{
-    if(!t||t.type!==type||t.catId!==catId)return false;
-    if(t.isBalancing)return false;
-    if(!askedForTransferCat&&isTransferTx(t))return false;   // TODO-212 – stejné pravidlo jako getActual
-    if(t.splitId&&t.splitParent&&splitIdsWithChildren.has(t.splitId))return false;
-    if(sub&&t.subcat!==sub)return false;
-    const d=new Date(t.date),dm=d.getMonth(),dy=d.getFullYear();
-    if(dy>forY||(dy===forY&&dm>=forM))return false;
-    return true;
-  }).forEach(t=>{
-    const d=new Date(t.date);const i=d.getFullYear()*12+d.getMonth();
+  (K.poKat.get(catId)||[]).forEach(({t,dy,dm,i})=>{
+    if(t.type!==type)return;
+    if(t.isBalancing)return;
+    if(!askedForTransferCat&&isTransferTx(t))return;   // TODO-212 – stejné pravidlo jako getActual
+    if(t.splitId&&t.splitParent&&splitIdsWithChildren.has(t.splitId))return;
+    if(sub&&t.subcat!==sub)return;
+    if(_bezPodkat&&t.subcat)return;
+    if(dy>forY||(dy===forY&&dm>=forM))return;
     if(!isFinite(i))return;
     if(i<_prvni)_prvni=i;
     if(i<_zacatek||i>=_konec||(_vyn&&_vyn(t)))return;
     byMonth[i]=(byMonth[i]||0)+txCZK(t,D);
   });
   if(_prvni===Infinity)return null;
-  const _mesicu=_konec-Math.max(_zacatek,_prvni);
-  if(_mesicu<=0)return null;
-  return Object.values(byMonth).reduce((a,b)=>a+b,0)/_mesicu;
+  const _odPrvni=Math.max(_zacatek,_prvni), _mesicuKat=_konec-_odPrvni;
+  if(_mesicuKat<=0)return null;
+  const soucet=Object.values(byMonth).reduce((a,b)=>a+b,0);
+  //  Kdy začalo sledování vůbec (první transakce v appce).
+  const _start=Math.min(isFinite(K.start)?K.start:_prvni,_prvni);
+  const vyskyty=Object.keys(byMonth).map(Number).filter(i=>byMonth[i]>0).sort((a,b)=>a-b);
+  const chybi=_mesicuKat-vyskyty.filter(i=>i>=_odPrvni).length;
+  const pravidelna=_mesicuKat>=2&&chybi<=Math.floor(_mesicuKat/6);
+  let druh, avg;
+  if(pravidelna){
+    const hod=vyskyty.map(i=>byMonth[i]).sort((a,b)=>a-b), med=hod[Math.floor(hod.length/2)]||0;
+    const blizko=hod.filter(v=>med>0&&Math.abs(v-med)<=med*0.1).length;
+    druh=hod.length>=2&&blizko>=Math.ceil(hod.length*0.75)?'pevna':'pravidelna';
+    avg=soucet/_mesicuKat;
+    //  Pevná platba: poslední dokončený měsíc (zdražení / nová záloha se projeví hned), jinak medián.
+    if(druh==='pevna'&&type!=='income') avg=byMonth[_konec-1]>0?byMonth[_konec-1]:med;
+  } else {
+    druh='obcasna';
+    const mes=_konec-Math.max(_zacatek,_start);
+    avg=mes>0?soucet/mes:soucet;
+  }
+  if(!_info)return avg;
+  return { avg, druh, sezona: druh!=='pevna'&&vyskyty.length>=3, mesicu: _mesicuKat, vyskytu: vyskyty.length };
 }
 function predictCat(catId,sub,m,y,data,type,opts){
   type = type || 'expense';
   const D=data||getData();
-  let avg=getHistAvg(catId,sub,m,y,D,type,opts);
-  if(avg===null){
-    // FIX-252: i fallback (kategorie bez historie) musí přes txCZK a bez vyrovnání
-    const curExp=getActual(catId,sub,S.curMonth,S.curYear,D,type);
-    if(!curExp)return null;
-    avg=curExp;
-  }
   //  S23: sezónnost je kalibrovaná na VÝDAJE (prosinec dražší apod.).
   //  Na příjmy ji pouštět nesmíme – výplata v prosinci není o 12 % vyšší jen
   //  proto, že je prosinec. Stejně tak dárky k narozeninám jsou výdaj.
-  const seasMult = type==='income' ? 1 : (SEASON[m]?.mult||1);
+  //  v12.75: a jen u proměnlivých výdajů (getHistAvg → info.sezona), ne u pevných plateb a jednorázovek.
+  const seasMult = type==='income'||(opts&&opts._bezSezony) ? 1 : (SEASON[m]?.mult||1);
+  const o=Object.assign({},opts||{},{_info:true});
+  const odhad=info=>info?info.avg*(info.sezona?seasMult:1):null;
+  let v=null;
+  if(sub) v=odhad(getHistAvg(catId,sub,m,y,D,type,o));
+  else {
+    //  v12.75: kategorie = součet podkategorií – nájem a záloha v Bydlení nedostanou sezónnost jen proto,
+    //  že je v kategorii i proměnlivý výdaj, a kominík se nerozpustí do „pravidelné“ kategorie.
+    const subs=new Set(); let bez=false;
+    (D.transactions||[]).forEach(t=>{ if(t&&t.catId===catId&&t.type===type){ if(t.subcat)subs.add(t.subcat); else bez=true; } });
+    const dily=[...subs].map(s=>odhad(getHistAvg(catId,s,m,y,D,type,o)));
+    if(bez) dily.push(odhad(getHistAvg(catId,null,m,y,D,type,Object.assign({},o,{_bezPodkat:true}))));
+    const zn=dily.filter(x=>x!==null);
+    if(zn.length) v=zn.reduce((a,b)=>a+b,0);
+  }
+  if(v===null){
+    // FIX-252: i fallback (kategorie bez historie) musí přes txCZK a bez vyrovnání
+    const curExp=getActual(catId,sub,S.curMonth,S.curYear,D,type);
+    if(!curExp)return null;
+    v=curExp*seasMult;
+  }
   let bdayBoost=0;
   const cat=getCat(catId,D.categories);
   if(type!=='income' && cat.name&&cat.name.toLowerCase().includes('dárek')){
     const bdays=(D.birthdays||[]).filter(b=>b.month-1===m);
     bdayBoost=bdays.reduce((a,b)=>a+(b.gift||0),0);
   }
-  return Math.round(avg*seasMult)+bdayBoost;
+  return Math.round(v)+bdayBoost;
 }
 
 // ══════════════════════════════════════════════════════

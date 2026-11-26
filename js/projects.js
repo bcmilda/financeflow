@@ -1,4 +1,4 @@
-// FinanceFlow · v12.72 · projects.js · 2026-11-24
+// FinanceFlow · v12.76 · projects.js · 2026-11-25
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -7678,7 +7678,7 @@ function denikPredikceTabulka(D,m,y){
 window.denikPredikceTabulka=denikPredikceTabulka;
 //  Popisek zdroje predikce (Deník i Report)
 function denikPredZdrojText(T){
-  let t='Predikce = průměr za posledních až 12 měsíců před tímto měsícem × sezónnost, přepočítává se živě (zpětně doplněné transakce se promítnou)';
+  let t='Predikce = průměr za posledních až 12 měsíců před tímto měsícem × sezónnost (jen proměnlivé výdaje; pevné platby poslední částkou, občasné výdaje rozpočítané na sledované měsíce), přepočítává se živě (zpětně doplněné transakce se promítnou)';
   if(T.snimekJiny) t+=`. Na začátku měsíce (snímek ${new Date(T.snimek.kdy).toLocaleDateString('cs-CZ')}) appka čekala výdaje ${fmtB(T.snimek.vydaje)}`;
   return t;
 }

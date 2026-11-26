@@ -46,11 +46,12 @@ const D5 = { categories: [{ id: 'poj', name: 'Pojištění' }, { id: 'lek', name
     tx('lek', 500, '2025-08-01'), tx('lek', 500, '2026-02-01'), tx('lek', 500, '2026-05-01'), tx('lek', 500, '2026-09-01'),
     tx('el', 15000, '2024-10-01'), tx('kr', 1500, '2026-09-05'), tx('kr', 1500, '2026-10-05')]) };
 const p = id => c5.predictCat(id, null, 10, 2026, D5);
-t('roční pojistka 12 000 Kč v březnu → listopad 1 120 Kč (1 000 × sezóna 1,12; dřív 13 440)', p('poj') === 1120, p('poj'));
+//  v12.75: jednorázovka / roční platba bez sezónnosti (1 000, ne 1 120) – sezónnost jen u proměnlivých výdajů
+t('roční pojistka 12 000 Kč v březnu → listopad 1 000 Kč (rezerva 12 000 / 12, bez sezónnosti; dřív 13 440)', p('poj') === 1000, p('poj'));
 t('lékař 500 Kč 3× ročně → 140 Kč (125 × 1,12; dřív 560)', p('lek') === 140, p('lek'));
 t('televize před dvěma lety → 0 (dřív 16 800 každý měsíc)', p('el') === 0, p('el'));
-t('pravidelný výdaj 6 000 Kč měsíčně zůstává 6 000 (× 1,12), běžící listopad (900 Kč za 6 dní) se nepočítá', p('jidlo') === 6720, p('jidlo'));
-t('nová kategorie s pravidelnou platbou (2 měsíce) se nepodhodnotí: 1 500 × 1,12', p('kr') === 1680, p('kr'));
+t('pevný výdaj 6 000 Kč měsíčně zůstává 6 000 (v12.75 bez sezónnosti), běžící listopad (900 Kč za 6 dní) se nepočítá', p('jidlo') === 6000, p('jidlo'));
+t('nová kategorie s pravidelnou platbou (2 měsíce) se nepodhodnotí: 1 500 (pevná, bez sezónnosti)', p('kr') === 1500, p('kr'));
 t('volající může platby vynechat (Příští měsíc: čtvrtletní a roční šablony)', c5.predictCat('poj', null, 10, 2026, D5, undefined, { vynechat: x => x.name === 'Pojistka' }) === 0);
 t('Příští měsíc: platby čtvrtletních / ročních šablon mimo odhad a neodečítají se od něj',
   /vynechat: t => _neMesNazvy\.has/.test(PR) && /exp\.filter\(r => !r\.neMes\)/.test(PR) && /_pristiNeMes\(sb\)\) row\.neMes = true/.test(PR));
