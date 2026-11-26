@@ -1,4 +1,4 @@
-// FinanceFlow · v12.72 · receipts.js · 2026-11-24
+// FinanceFlow · v12.77 · receipts.js · 2026-11-26
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -148,7 +148,16 @@ function mapToCOICOP(tx) {
 }
 
 // Normalizace názvů obchodů – sloučí varianty jako "PENNY", "PENNY MARKET s.r.o.", "Penny Market"
-function normalizeStoreName(name) {
+//  v12.77 (Milan: „stejné obchody se liší v názvu, tím vytvářejí jiný obchod a przní statistiky“):
+//  vlastní sjednocení názvů – S.uiCfg.obchodAliasy { klíč názvu: 'Jednotný název' }. Platí všude, kde se
+//  obchod počítá přes normalizeStoreName (statistiky, Obchody, Inflace, Report, Review, Duplikáty…).
+//  Účtenky se nepřepisují, sloučení jde kdykoli vrátit. bezAliasu = true → jen pevná pravidla níž:
+//  používá ho klíč čárových kódů (eanAliasKlic), který sdílí komunita a nesmí se měnit podle uživatele.
+function rcptObchodKlic(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function rcptObchodAliasy() { return (typeof S !== 'undefined' && S && S.uiCfg && S.uiCfg.obchodAliasy) || null; }
+function normalizeStoreName(name, bezAliasu) {
+  //  samostatná (testy si ji berou samotnou): pevná pravidla → pak vlastní sjednocení
+  const zakl = (function (name) {
   if(!name) return 'Neznámý';
   let n = name.trim()
     .replace(/\s+(s\.r\.o\.|a\.s\.|spol\. s r\.o\.|s\.p\.|v\.o\.s\.)\.?$/i, '')
@@ -168,6 +177,12 @@ function normalizeStoreName(name) {
   if(lower.includes('cba')) return 'CBA';
   // Zkrácení příliš dlouhých názvů obchodů (max 40 znaků)
   return n.length > 40 ? n.slice(0,38)+'…' : n;
+})(name);
+  if (bezAliasu) return zakl;
+  const A = (typeof S !== 'undefined' && S && S.uiCfg && S.uiCfg.obchodAliasy) || null;
+  if (!A) return zakl;
+  const k = String(zakl || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();   // = rcptObchodKlic
+  return A[k] || zakl;
 }
 
 function renderUctenky() {
@@ -2274,6 +2289,124 @@ function removeDuplicateReceipts() {
   alert(`✅ Odstraněno ${smaz.length} ${smaz.length === 1 ? 'kopie' : 'kopií'}${txN ? ` a ${txN} ${txN === 1 ? 'transakce' : 'transakcí'}` : ''}. Zbývá ${S.receipts.length} účtenek.`);
 }
 
+// ── v12.77: SJEDNOCENÍ NÁZVŮ OBCHODŮ ─────────────────────────────────
+//  Milan: „některé stejné obchody se liší v názvu, tím vytvářejí jiný obchod a przní statistiky. Nyní to
+//  opravuji přepisem názvu ručně.“ Návrhy podobných názvů + ruční sloučení + seznam sloučených s možností vrátit.
+//  Ukládá se do S.uiCfg.obchodAliasy (klíč základního názvu → jednotný název), účtenky se nepřepisují.
+const RCPT_OBCH_SLOVA = new Set(['nakupni', 'centrum', 'obchod', 'obchodni', 'prodejna', 'potraviny', 'market', 'supermarket', 'hypermarket',
+  'sro', 'spol', 'the', 'shop', 'store', 'provozovna', 'pobocka', 'filialka', 'czech', 'republic', 'ceska', 'republika']);
+function _rcptObchTokeny(n) { return rcptObchodKlic(n).split(' ').filter(w => w.length >= 3 && !/^\d+$/.test(w) && !RCPT_OBCH_SLOVA.has(w)); }
+//  Základní názvy obchodů z účtenek (bez vlastního sloučení) s počtem účtenek a tím, pod co teď patří.
+function rcptObchodyPrehled(D) {
+  const m = new Map();
+  ((D && D.receipts) || []).forEach(r => { if (!r) return;
+    const z = normalizeStoreName(r.store, true), k = rcptObchodKlic(z);
+    const o = m.get(k) || { zakl: z, klic: k, n: 0 }; o.n++; m.set(k, o); });
+  m.forEach(o => { o.kanon = normalizeStoreName(o.zakl); });
+  return [...m.values()].sort((a, b) => b.n - a.n || a.zakl.localeCompare(b.zakl, 'cs'));
+}
+//  Návrhy: názvy, kde jsou všechna podstatná slova kratšího obsažená v delším („Řeznictví Groh Lubomír“ ⊂
+//  „Nakupní Centrum Řeznictví Groh Lubomír“), nebo se z 60 % shodují. Skupina se ukáže, jen když ještě
+//  není sloučená a uživatel ji neodmítl („Nejsou stejné“).
+function rcptObchodyNavrhy(D) {
+  const P = rcptObchodyPrehled(D), T = P.map(o => new Set(_rcptObchTokeny(o.zakl)));
+  const par = P.map((_, i) => i), f = i => par[i] === i ? i : (par[i] = f(par[i]));
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const a = T[i], b = T[j]; if (!a.size || !b.size) continue;
+    const [mn, mx] = a.size <= b.size ? [a, b] : [b, a];
+    const spol = [...mn].filter(w => mx.has(w)).length;
+    const pod = spol === mn.size && [...mn].some(w => w.length >= 4);
+    if (pod || spol / new Set([...a, ...b]).size >= 0.6) par[f(i)] = f(j);
+  }
+  const ne = new Set(((D && D.uiCfg && D.uiCfg.obchodNeslucovat) || []));
+  const sk = new Map(); P.forEach((o, i) => { const r = f(i); (sk.get(r) || sk.set(r, []).get(r)).push(o); });
+  return [...sk.values()].filter(g => new Set(g.map(o => o.kanon)).size >= 2 && !ne.has(g.map(o => o.klic).sort().join('|')))
+    .sort((a, b) => b.reduce((x, o) => x + o.n, 0) - a.reduce((x, o) => x + o.n, 0));
+}
+function _rcptObchMuze() { return typeof S !== 'undefined' && S && !(typeof viewingUid !== 'undefined' && viewingUid); }
+function rcptObchodSlouc(klice, nazev) {
+  nazev = String(nazev || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  klice = (klice || []).filter(Boolean);
+  if (!_rcptObchMuze() || !nazev || klice.length < 1) return false;
+  S.uiCfg = S.uiCfg || {};
+  const A = Object.assign({}, S.uiCfg.obchodAliasy || {});
+  const stare = new Set(klice.map(k => rcptObchodKlic(A[k] || '')).filter(Boolean));
+  //  co už bylo sloučené pod některý z těchto názvů, jde pod nový název taky
+  Object.keys(A).forEach(y => { const c = rcptObchodKlic(A[y]); if (klice.includes(c) || stare.has(c)) A[y] = nazev; });
+  klice.forEach(k => { A[k] = nazev; });
+  S.uiCfg.obchodAliasy = A;
+  if (typeof save === 'function') save();
+  return true;
+}
+function rcptObchodZrus(klic) {
+  if (!_rcptObchMuze()) return;
+  S.uiCfg = S.uiCfg || {};
+  const A = Object.assign({}, S.uiCfg.obchodAliasy || {}); delete A[klic]; S.uiCfg.obchodAliasy = A;
+  if (typeof save === 'function') save();
+  if (typeof showToast === 'function') showToast('↩️ Obchod je zase samostatně');
+  if (typeof renderUctenky === 'function') renderUctenky();
+}
+function rcptObchodNavrhSlouc(i) {
+  const g = (window._rcptObchNavrhy || [])[i]; if (!g) return;
+  const nazev = document.getElementById('rcObN_' + i)?.value || '';
+  if (!String(nazev).trim()) { if (typeof showToast === 'function') showToast('Napiš, pod jakým názvem je sloučit'); return; }
+  if (rcptObchodSlouc(g.map(o => o.klic), nazev)) {
+    if (typeof showToast === 'function') showToast(`🔀 Sloučeno pod „${String(nazev).trim()}“ – statistiky se přepočítaly`);
+    renderUctenky();
+  }
+}
+function rcptObchodNavrhOdmitni(i) {
+  const g = (window._rcptObchNavrhy || [])[i]; if (!g || !_rcptObchMuze()) return;
+  S.uiCfg = S.uiCfg || {};
+  S.uiCfg.obchodNeslucovat = [...new Set([...(S.uiCfg.obchodNeslucovat || []), g.map(o => o.klic).sort().join('|')])];
+  if (typeof save === 'function') save();
+  renderUctenky();
+}
+function rcptObchodRucne() {
+  const k = document.getElementById('rcObZ')?.value || '', nazev = document.getElementById('rcObK')?.value || '';
+  if (!k || !String(nazev).trim()) { if (typeof showToast === 'function') showToast('Vyber obchod a napiš, pod jaký název patří'); return; }
+  if (rcptObchodSlouc([k], nazev)) {
+    if (typeof showToast === 'function') showToast(`🔀 Přiřazeno pod „${String(nazev).trim()}“`);
+    renderUctenky();
+  }
+}
+function rcptObchodSlouceniHTML(D) {
+  const e = s => (typeof escHtml === 'function') ? escHtml(s) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const P = rcptObchodyPrehled(D), N = rcptObchodyNavrhy(D);
+  window._rcptObchNavrhy = N;
+  const kanony = [...new Set(P.map(o => o.kanon))].sort((a, b) => a.localeCompare(b, 'cs'));
+  const A = (D && D.uiCfg && D.uiCfg.obchodAliasy) || {};
+  const slouc = {}; P.forEach(o => { if (A[o.klic] && rcptObchodKlic(A[o.klic]) !== o.klic) (slouc[A[o.klic]] = slouc[A[o.klic]] || []).push(o); });
+  const nSl = Object.keys(slouc).length;
+  const inp = 'background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:.78rem;color:var(--text)';
+  const navrhy = N.slice(0, 12).map((g, i) => {
+    const vych = [...g].sort((a, b) => b.n - a.n)[0];
+    return `<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">${g.map(o => `<span style="font-size:.76rem;background:var(--surface2);border-radius:999px;padding:3px 9px">${e(o.zakl)} <span style="color:var(--text2)">· ${o.n}×</span>${o.kanon !== o.zakl ? ` <span style="color:#a78bfa">→ ${e(o.kanon)}</span>` : ''}</span>`).join('')}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <span style="font-size:.74rem;color:var(--text2)">Sloučit pod názvem</span>
+        <input id="rcObN_${i}" list="rcObDL" value="${e(vych.kanon)}" maxlength="60" style="flex:1 1 180px;${inp}">
+        <button class="btn btn-sm btn-primary" onclick="rcptObchodNavrhSlouc(${i})">🔀 Sloučit</button>
+        <button class="btn btn-sm" onclick="rcptObchodNavrhOdmitni(${i})">Nejsou stejné</button>
+      </div></div>`; }).join('');
+  return `<div class="card" style="margin-bottom:12px"><div class="card-header"><span class="card-title">🔀 Sjednocení názvů obchodů</span>
+      <span style="font-size:.72rem;color:var(--text2)">${N.length ? `${N.length} ${N.length === 1 ? 'návrh' : N.length < 5 ? 'návrhy' : 'návrhů'}` : ''}${nSl ? `${N.length ? ' · ' : ''}${nSl} sloučen${nSl === 1 ? 'ý' : 'ých'}` : ''}</span></div>
+    <div class="card-body">
+      <div style="font-size:.74rem;color:var(--text2);line-height:1.5;margin-bottom:10px">Stejný obchod pod různými názvy se počítá jako víc obchodů. Sloučení platí ve všech statistikách, trendech, reportu i inflaci. Účtenky se nepřepisují – sloučení jde kdykoli vrátit. Nově naskenované účtenky se zařadí samy.</div>
+      <datalist id="rcObDL">${kanony.map(k => `<option value="${e(k)}">`).join('')}</datalist>
+      ${navrhy || '<div style="font-size:.76rem;color:var(--text2);margin-bottom:8px">Žádné podobné názvy jsem nenašel.</div>'}
+      <details style="margin-top:4px"><summary style="cursor:pointer;font-size:.78rem;font-weight:600">✏️ Sloučit ručně${nSl ? ` · sloučené obchody (${nSl})` : ''}</summary>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0">
+          <select id="rcObZ" style="flex:1 1 200px;${inp}"><option value="">Obchod z účtenek…</option>${P.map(o => `<option value="${e(o.klic)}">${e(o.zakl)} (${o.n}×)${o.kanon !== o.zakl ? ' → ' + e(o.kanon) : ''}</option>`).join('')}</select>
+          <span style="font-size:.74rem;color:var(--text2)">patří pod</span>
+          <input id="rcObK" list="rcObDL" maxlength="60" placeholder="Jednotný název" style="flex:1 1 160px;${inp}">
+          <button class="btn btn-sm btn-primary" onclick="rcptObchodRucne()">🔀 Sloučit</button>
+        </div>
+        ${nSl ? Object.entries(slouc).sort((a, b) => a[0].localeCompare(b[0], 'cs')).map(([k, os]) => `<div style="font-size:.76rem;margin:6px 0"><b>${e(k)}</b> ← ${os.map(o => `<span style="white-space:nowrap">${e(o.zakl)} <button class="btn btn-sm" style="padding:0 6px;min-height:0" onclick="rcptObchodZrus('${e(o.klic)}')" aria-label="Vrátit ${e(o.zakl)}" title="Vrátit jako samostatný obchod">✕</button></span>`).join(', ')}</div>`).join('') : ''}
+      </details>
+    </div></div>`;
+}
+
 function buildStoresTab(storeStats, totalSpent, receipts) {
   receipts = receipts || S.receipts || [];
   let html = '<div id="utab-stores-content" style="display:none">';
@@ -2281,6 +2414,7 @@ function buildStoresTab(storeStats, totalSpent, receipts) {
     html += '<div class="card"><div class="card-body"><div class="empty"><div class="et">Žádné obchody zatím</div></div></div></div>';
     return html+'</div>';
   }
+  html += rcptObchodSlouceniHTML(S);   // v12.77: sjednocení názvů obchodů
 
   // Seskup receipty dle NORMALIZOVANÉHO názvu
   const storeReceipts = {};
@@ -2446,13 +2580,14 @@ function buildHistoryTab(receipts) {
   html += rcptTypPlatbyHromadneHTML(S);   // v12.71: starší účtenky bez typu platby
 
   // Unikátní názvy obchodů pro filtr
-  const storeNames = [...new Set(sorted.map(r=>r.store||'Neznámý').filter(Boolean))].sort();
+  //  v12.77: filtr podle sjednoceného názvu – sloučené obchody pod jednou položkou
+  const storeNames = [...new Set(sorted.map(r=>normalizeStoreName(r.store)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'cs'));
 
   html += `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
     <!-- Filtr obchodu -->
     <select id="histStoreFilter" onchange="filterHistory()" style="flex:1;min-width:120px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:.76rem;color:var(--text2)">
       <option value="">🏪 Všechny obchody</option>
-      ${storeNames.map(s=>`<option value="${s}">${s}</option>`).join('')}
+      ${storeNames.map(s=>`<option value="${escHtml(s.toLowerCase())}">${escHtml(s)}</option>`).join('')}
     </select>
     <!-- Řazení -->
     <select id="histSortOrder" onchange="filterHistory()" style="flex:0 0 auto;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:.76rem;color:var(--text2)">
@@ -2493,7 +2628,7 @@ function buildHistoryTab(receipts) {
       `<span style="font-size:.66rem;padding:1px 6px;background:rgba(236,72,153,.12);border:1px solid rgba(236,72,153,.35);border-radius:8px;color:var(--text2);white-space:nowrap">${v.icon} ${n} ${Math.round(v.total)} Kč</span>`
     ).join('');
 
-    html += `<div class="card hist-row" data-store="${(r.store||'').toLowerCase()}" data-date="${r.date||''}" data-total="${r.total||0}" style="margin-bottom:6px;overflow:hidden">
+    html += `<div class="card hist-row" data-store="${escHtml(normalizeStoreName(r.store).toLowerCase())}" data-date="${r.date||''}" data-total="${r.total||0}" style="margin-bottom:6px;overflow:hidden">
       <div style="padding:10px 12px">
         <!-- Horní řádek: datum + obchod + částka + akce -->
         <div style="display:flex;align-items:center;gap:8px">
@@ -2593,7 +2728,7 @@ function filterHistory() {
   // Skryj/zobraz dle filtru
   arr.forEach(row => {
     const store = row.dataset.store||'', kc = Math.abs(parseFloat(row.dataset.total) || 0);
-    const ok = (!storeFilter || store.includes(storeFilter)) && (od == null || kc >= od - 0.005) && (d0 == null || kc <= d0 + 0.005);
+    const ok = (!storeFilter || store === storeFilter) && (od == null || kc >= od - 0.005) && (d0 == null || kc <= d0 + 0.005);
     row.style.display = ok ? '' : 'none';
   });
 
@@ -4667,8 +4802,18 @@ function editReceiptFromHistory(index, klic, slotPrimo) {
   //  byl editor bez položek.
   const _pv = document.getElementById('receiptPreview');
   if(_pv && _pv.querySelector('#receiptEditForm')) {
-    if(_pv.style.display !== 'none' && _lastReceiptResult && _lastReceiptResult.historyIndex === undefined
-       && !confirm('Rozdělaná účtenka ze skenu není uložená a zavře se. Pokračovat?')) return;
+    //  v12.77 (Milan: „co znamená ‚Rozdělaná účtenka‘? Jak může být stará účtenka rozdělaná?“): hláška se netýká
+    //  otevírané účtenky, ale NOVÉ neuložené účtenky v záložce Skenovat (sken nebo ruční zadání). Teď řekne
+    //  kterou, a Zrušit tě do Skenovat rovnou přepne, ať ji můžeš uložit.
+    if(_pv.style.display !== 'none' && _lastReceiptResult && _lastReceiptResult.historyIndex === undefined) {
+      const _nr = (window._editReceipt || _lastReceiptResult.receipt || {});
+      const _popis = [_nr.store || 'bez obchodu', _nr.date || 'bez data', _nr.total ? (typeof fmtB === 'function' ? fmtB(_nr.total) : _nr.total + ' Kč') : ''].filter(Boolean).join(' · ');
+      if(!confirm(`V záložce 📷 Skenovat máš rozpracovanou NOVOU účtenku, která ještě není uložená:\n${_popis}\n\nOK = zahodit ji a otevřít úpravu této účtenky\nZrušit = vrátit se do Skenovat a nejdřív ji uložit`)) {
+        if(typeof switchUctenkyTab === 'function') switchUctenkyTab('scan', document.getElementById('utab-scan'));
+        return;
+      }
+      _lastReceiptResult = null; window._editReceipt = null;
+    }
     _pv.innerHTML = ''; _pv.style.display = 'none';
   }
   document.querySelectorAll('[id^="rcpt_edit_"]').forEach(e => e.remove());
@@ -5173,9 +5318,11 @@ function rcptObchodyNaseptavac(D) {
     const k = (typeof normalizeStoreName === 'function' ? normalizeStoreName(s) : s).toLowerCase();
     const o = m.get(k) || { n: 0, nazvy: new Map() };
     o.n++; o.nazvy.set(s, (o.nazvy.get(s) || 0) + 1); m.set(k, o);
+    //  v12.77: sloučený obchod se našeptá jednotným názvem
+    if (typeof normalizeStoreName === 'function' && normalizeStoreName(s) !== normalizeStoreName(s, true)) o.kanon = normalizeStoreName(s);
   });
   return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 150)
-    .map(o => [...o.nazvy.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+    .map(o => o.kanon || [...o.nazvy.entries()].sort((a, b) => b[1] - a[1])[0][0]);
 }
 //  Názvy položek z tvých účtenek (tvůj název, jinak text z účtenky). Položky z vybraného obchodu první.
 function rcptNazvyNaseptavac(D, obchod) {

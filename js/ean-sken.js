@@ -1,4 +1,4 @@
-// FinanceFlow · v12.72 · ean-sken.js · 2026-11-24
+// FinanceFlow · v12.77 · ean-sken.js · 2026-11-26
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -40,7 +40,8 @@ function eanJeObchodni(kod) { const s = String(kod || ''); return (s.length === 
 function eanAliasKlic(obchod, raw) {
   const nn = (typeof normName === 'function') ? normName : (t => String(t || '').toLowerCase());
   const nk = (typeof normKey === 'function') ? normKey : nn;
-  const o = nn((typeof normalizeStoreName === 'function') ? normalizeStoreName(obchod || '') : (obchod || '')) || 'obchod';
+  //  v12.77: bez vlastního sjednocení názvů (true) – klíč sdílí komunita, sloučení obchodů ho nesmí změnit
+  const o = nn((typeof normalizeStoreName === 'function') ? normalizeStoreName(obchod || '', true) : (obchod || '')) || 'obchod';
   const k = nk(raw || '');
   if (!k) return '';
   return (o + '__' + k).replace(/ /g, '_').replace(/\./g, ',').replace(/[^a-z0-9_,-]/g, '').slice(0, 150);

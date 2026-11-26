@@ -1,4 +1,4 @@
-// FinanceFlow · v12.76 · admin.js · 2026-11-25
+// FinanceFlow · v12.77 · admin.js · 2026-11-26
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.77', datum: '2026-11-26', zmeny: [
+    '✅ 🧾 Analýza účtenek → 🏪 Obchody: „🔀 Sjednocení názvů obchodů“ – návrhy podobných názvů (např. „Nakupní Centrum Řeznictví Groh Lubomír“ + „Řeznictví Groh Lubomír“), sloučení pod jeden název, ruční sloučení a seznam sloučených s ✕ pro vrácení. Platí ve všech statistikách, trendech, inflaci i reportu; účtenky se nepřepisují, nově naskenované se zařadí samy',
+    '✅ 🧾 Analýza účtenek → 🗂 Historie: filtr obchodu podle sjednoceného názvu; našeptávač obchodu u ruční účtenky nabízí jednotný název',
+    '🐛 🧾 Analýza účtenek → 🗂 Historie → ✎: matoucí hláška „Rozdělaná účtenka ze skenu není uložená“ – teď řekne, že jde o NOVOU neuloženou účtenku v záložce Skenovat (obchod, datum, částka), a „Zrušit“ tě tam přepne, ať ji můžeš uložit',
+  ] },
   { verze: 'v12.76', datum: '2026-11-25', zmeny: [
     '🐛 📊 Predikce (i Příští měsíc, Finanční obraz, Radar, Deník, Report): občasný výdaj poprvé v historii (kominík 1× ročně) se dělil jen měsíci od svého prvního výskytu → další měsíc celá částka + sezónnost. Teď se rozpočítá na měsíce, které v appce sleduješ (nejvýš 12): 1 500 Kč / 10 = 150 Kč',
     '🐛 📊 Predikce: pevné platby (nájem, zálohy na energie, předplatné, tarif – každý měsíc zhruba stejná částka) dostávaly sezónní přirážku (prosinec +35 %). Teď bez přirážky a poslední částkou, takže zdražení předplatného se projeví hned',
