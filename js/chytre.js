@@ -1,4 +1,4 @@
-// FinanceFlow · v12.80 · chytre.js · 2026-11-26
+// FinanceFlow · v12.81 · chytre.js · 2026-11-26
 // ══════════════════════════════════════════════════════════════════════
 //  CHYTRÉ POHLEDY (S29, Milan 17. 11.: „něco, co ostatní aplikace nemají“) – čtyři karty nad daty, která appka už má:
 //   🏷️ Skutečné slevy        · cesta: Analýzy → 🧮 Inflace → karta „Skutečné slevy“
@@ -139,7 +139,7 @@ function chytreZdrazeniPct(p, jenNahled) {
 
 // ══════════════════════════════════════════════════════════════════════
 //  🍽️ CENA TALÍŘE
-//  Z účtenek za posledních 90 dní: kolik stojí 1 000 kcal a 100 g bílkovin z toho, co kupuješ.
+//  Z účtenek za zvolený měsíc (do v12.80 za 90 dní): kolik stojí 1 000 kcal a 100 g bílkovin z toho, co kupuješ.
 //  polozky = [{ nazev, utrata, gramy (jedlé), kcal (na 100 g), bilkoviny (na 100 g) }]
 // ══════════════════════════════════════════════════════════════════════
 //  v12.69 (Milan: „Cena talíře je velmi obecná – proč tam nejsou cukry, tuky…? Srovnání potravin?“):
@@ -173,10 +173,12 @@ function chytreTalir(polozky) {
     na1000: sum.kcal > 0 ? Object.fromEntries(CH_TALIR_Z.map(([z]) => [z, sum[z] / sum.kcal * 1000])) : null,
     zdroje, bilkLevne: por('naBilk', 1).slice(0, 5), bilkDrahe: por('naBilk', -1).slice(0, 3), kcalLevne: por('naKcal', 1).slice(0, 5) };
 }
-function chytreTalirPolozky(receipts, odIso, dep) {
+//  v12.81: doIso (volitelné, bez toho dne) – 🥗 Výživa počítá jen zvolený měsíc
+function chytreTalirPolozky(receipts, odIso, dep, doIso) {
   const out = [], seen = new Set();
   (receipts || []).forEach(r => {
     if (!r || !r.date || String(r.date).slice(0, 10) < odIso) return;
+    if (doIso && String(r.date).slice(0, 10) >= doIso) return;
     const sig = `${r.store}|${r.date}|${Math.round((r.total || 0) * 100)}|${(r.items || []).length}`; if (seen.has(sig)) return; seen.add(sig);
     (r.items || []).forEach(it => {
       if (!it || !it.name) return;
@@ -193,14 +195,20 @@ function chytreTalirNastav(k, val) {
   const el = document.getElementById('chytreTalir'); if (!el) return;
   const t = document.createElement('div'); t.innerHTML = chytreTalirHTML(); if (t.firstElementChild) el.replaceWith(t.firstElementChild);
 }
-function chytreTalirHTML() {
+//  v12.81 (Milan, S30: „proč je Cena talíře za 90 dní, když je to stránka měsíce?“): jen zvolený měsíc
+//  (S.curMonth / S.curYear), bez 90 dní a bez přepínače. Bydlí v záložce 🥗 Výživa.
+function chytreTalirHTML(m, y) {
   if (typeof dnaKartaPolozky !== 'function' || typeof dnaMnozstvi !== 'function' || typeof dnaJeJidlo !== 'function') return '';
-  const od = new Date(Date.now() - 90 * 864e5), odIso = `${od.getFullYear()}-${String(od.getMonth() + 1).padStart(2, '0')}-${String(od.getDate()).padStart(2, '0')}`;
+  if (m == null) m = (typeof S !== 'undefined' && S) ? S.curMonth : new Date().getMonth();
+  if (y == null) y = (typeof S !== 'undefined' && S) ? S.curYear : new Date().getFullYear();
+  const odIso = `${y}-${String(m + 1).padStart(2, '0')}-01`, dalsi = new Date(y, m + 1, 1);
+  const doIso = `${dalsi.getFullYear()}-${String(dalsi.getMonth() + 1).padStart(2, '0')}-01`;
+  const mesTxt = (typeof CZ_M !== 'undefined' ? String(CZ_M[m]).toLowerCase() : String(m + 1)) + ' ' + y;
   const produkt = e => (typeof eanProduktZCache === 'function') ? eanProduktZCache(e) : null;
   const kartaLok = it => (it.ean || typeof mapaKartaLok !== 'function' || typeof normName !== 'function') ? null : mapaKartaLok({ klic: normName(it.name || '') });
   const nutri = it => typeof nutriProPolozku === 'function' ? nutriProPolozku(it) : null;
   const P = chytreTalirPolozky(S.receipts || [], odIso, { utrata: it => (typeof lineAmt === 'function' ? lineAmt(it) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1)),
-    ziviny: it => (dnaKartaPolozky(it, produkt, kartaLok, nutri) || {}).n || null, jeJidlo: dnaJeJidlo, gramy: dnaMnozstvi });
+    ziviny: it => (dnaKartaPolozky(it, produkt, kartaLok, nutri) || {}).n || null, jeJidlo: dnaJeJidlo, gramy: dnaMnozstvi }, doIso);
   const T = chytreTalir(P), zNutri = P.some(p => p.zdroj === 'nutri');
   const c1 = v => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: v < 100 ? 1 : 0 }).format(v) + ' Kč';
   const g1 = v => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v) + ' g';
@@ -218,7 +226,7 @@ function chytreTalirHTML() {
     return `<tr><td style="padding:7px 6px 7px 0;border-bottom:1px solid var(--border);color:#a8aec8">${l}</td><td style="${td}${lep === 1 ? 'color:var(--income);font-weight:700' : ''}">${a == null ? '—' : a.t}</td><td style="${td}${lep === 2 ? 'color:var(--income);font-weight:700' : ''}">${b == null ? '—' : b.t}</td></tr>`; };
   const v = (r, f, fmtF) => { const x = f(r); return x == null || !isFinite(x) ? null : Object.assign(Object(x), { t: fmtF(x) }); };
   const r100 = (k, nizsi, lab) => srov(lab + ' / 100 g', r => v(r, r => r.na100[k], g1), r => v(r, r => r.na100[k], g1), nizsi);
-  const telo = T.polozek < 3 ? `<div style="font-size:.8rem;color:#a8aec8;line-height:1.55">Za posledních 90 dní znám živiny i váhu jen u ${T.polozek} ${T.polozek === 1 ? 'potraviny' : 'potravin'}. Až jich bude víc (karty výrobků, vážené zboží), spočítám, kolik tě stojí kalorie a bílkoviny.</div>` : `
+  const telo = T.polozek < 3 ? `<div style="font-size:.8rem;color:#a8aec8;line-height:1.55">V ${mesTxt} znám živiny i váhu jen u ${T.polozek} ${T.polozek === 1 ? 'potraviny' : 'potravin'}. Až jich bude víc (karty výrobků, vážené zboží), spočítám, kolik tě stojí kalorie a bílkoviny.</div>` : `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px">
       ${dlazdice(T.naKcal != null ? c1(T.naKcal) : '—', 'za 1 000 kcal')}${dlazdice(T.naBilk != null ? c1(T.naBilk) : '—', 'za 100 g bílkovin')}${dlazdice(T.naKg != null ? c1(T.naKg) : '—', 'za 1 kg jídla')}
     </div>
@@ -251,7 +259,7 @@ function chytreTalirHTML() {
         ${r100('bilk', false, 'Bílkoviny')}${r100('cukry', true, 'Cukry')}${r100('tuky', true, 'Tuky')}${r100('nasycene', true, 'Nasycené tuky')}${r100('sul', true, 'Sůl')}${r100('vlaknina', false, 'Vláknina')}
       </tbody></table>
       <div style="font-size:.68rem;color:#a8aec8;margin-top:4px">Zeleně je lepší hodnota (levnější, víc bílkovin a vlákniny, méně cukru, tuku a soli).</div>` : ''}
-    <div style="font-size:.7rem;color:#a8aec8;margin-top:10px;line-height:1.5">Z účtenek za posledních 90 dní, jen potraviny se známými živinami a váhou (${T.polozek} druhů, útrata ${_chKc(T.utrata)}). Levná kalorie není totéž co zdravé jídlo – ber to jako pohled na cenu, ne jako radu, co jíst.${zNutri && typeof nutriCitaceHTML === 'function' ? '<br>' + nutriCitaceHTML() : ''}</div>`;
+    <div style="font-size:.7rem;color:#a8aec8;margin-top:10px;line-height:1.5">Z účtenek za ${mesTxt}, jen potraviny se známými živinami a váhou (${T.polozek} druhů, útrata ${_chKc(T.utrata)}). Levná kalorie není totéž co zdravé jídlo – ber to jako pohled na cenu, ne jako radu, co jíst.${zNutri && typeof nutriCitaceHTML === 'function' ? '<br>' + nutriCitaceHTML() : ''}</div>`;
   return `<div class="card" style="margin-top:14px" id="chytreTalir"><div class="card-header"><span class="card-title">🍽️ Cena talíře</span></div><div class="card-body">${telo}</div></div>`;
 }
 

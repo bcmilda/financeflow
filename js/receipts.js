@@ -1,4 +1,4 @@
-// FinanceFlow · v12.80 · receipts.js · 2026-11-26
+// FinanceFlow · v12.81 · receipts.js · 2026-11-26
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -461,6 +461,7 @@ function renderUctenky() {
     + '<button class="tx-filt-btn" id="utab-mapa" onclick="switchUctenkyTab(\'mapa\',this)">🗺️ Mapa položek</button>'
     + '<button class="tx-filt-btn" id="utab-vyrobky" onclick="switchUctenkyTab(\'vyrobky\',this)">📦 Moje výrobky</button>'
     + '<button class="tx-filt-btn" id="utab-polstat" onclick="switchUctenkyTab(\'polstat\',this)">📐 Statistika položek'+_utDia()+'</button>'
+    + '<button class="tx-filt-btn" id="utab-vyziva" onclick="switchUctenkyTab(\'vyziva\',this)">🥗 Výživa</button>'
     + '<button class="tx-filt-btn" id="utab-stats" onclick="switchUctenkyTab(\'stats\',this)\">📊 Statistiky'+_utDia()+'</button>'
     + '<button class="tx-filt-btn" id="utab-compare" onclick="switchUctenkyTab(\'compare\',this)\">🇨🇿 Srovnání ČR'+_utDia()+'</button>'
     + '<button class="tx-filt-btn" id="utab-trend" onclick="switchUctenkyTab(\'trend\',this)\">📈 Trend'+_utDia()+'</button>'
@@ -482,6 +483,7 @@ function renderUctenky() {
     //  S25 (v11.55, Milan: „samostatnou kartu“): 📦 Moje výrobky – vlastní záložka (dřív sekce v Mapě položek)
     + '<div id="utab-vyrobky-content" style="display:none"><div class="card"><div class="card-body"><div class="eanMojeBox" data-samostatne="1"></div></div></div></div>'
     + (typeof spTabHTML === 'function' ? spTabHTML() : '')   // S25: Statistika položek (statistika-polozek.js)
+    + '<div id="utab-vyziva-content" style="display:none"><div id="vyzivaObsah"></div></div>'   // v12.81: 🥗 Výživa (vyziva.js)
     + buildStatsTab(hasData, uniqueReceipts, totalSpent, allItems, catStats)
     + buildCompareTab(hasData, coicopUserTotals, COICOP_GROUPS_DEF, uniqueReceipts, catStats, householdSize)
     + buildTrendTab(coicopMonthly, COICOP_GROUPS_DEF, last6Months)
@@ -495,7 +497,7 @@ function renderUctenky() {
   switchUctenkyTab(_activeUctenkyTab);
   //  v12.11: grafy a Živiny hned po vložení (bez probliknutí prázdné plochy)
   try { if (typeof _obchTrendKresli === 'function') _obchTrendKresli(); } catch (e) {}
-  try { if (typeof dnaZivinyKresli === 'function') dnaZivinyKresli(); } catch (e) {}
+  try { if (typeof vyzivaKresli === 'function') vyzivaKresli(); } catch (e) {}   // v12.81: dřív dnaZivinyKresli v Učení
 
   // Obnov stav fronty a preview po překreslení
   updateReceiptQueue();
@@ -2845,7 +2847,7 @@ function switchUctenkyTab(tab, btn) {
   //  dřív se po klepnutí na záložku tváří funkčně, ale účtenka v paměti chyběla). Editor z Historie se zavírá jako dřív.
   window._receiptEditorOpen = false;
   if (!_rpNovaUctenkaOtevrena()) window._editReceipt = null;
-  ['scan','learn','mapa','vyrobky','polstat','stats','compare','trend','prices','discounts','doklady','stores','history'].forEach(t=>{
+  ['scan','learn','mapa','vyrobky','polstat','vyziva','stats','compare','trend','prices','discounts','doklady','stores','history'].forEach(t=>{
     const c=document.getElementById('utab-'+t+'-content');
     const b=document.getElementById('utab-'+t);
     if(c)c.style.display='none';
@@ -2857,6 +2859,7 @@ function switchUctenkyTab(tab, btn) {
   //  ne při každém vykreslení Analýzy účtenek.
   if(tab==='doklady' && typeof dokladyNactiNahledy==='function') { dokladyNactiNahledy(); if(typeof dokladyFiltruj==='function') dokladyFiltruj(); }
   if(tab==='doklady' && typeof dokladyPocitadlo==='function') dokladyPocitadlo();   // S25 v11.50
+  if(tab==='vyziva' && typeof vyzivaKresli==='function') vyzivaKresli();   // v12.81: 🥗 Výživa
   //  S25 (v11.55): 📦 Moje výrobky – názvy, spojení se zkratkami a karty výrobků se dotáhnou při otevření
   if(tab==='vyrobky' && typeof eanMojeVyrobkyKresli==='function') {
     eanMojeVyrobkyKresli();
@@ -4433,7 +4436,9 @@ function dnaJeJidlo(it, maZiviny) {
 }
 
 //  Čistý výpočet (testuje tools/smoke_dna_ziviny.js).
-function dnaZivinyData(receipts, m, y, produkt, kartaLok, bezZivin, nutri) {
+//  v12.81: kazda(r, it, n, g, utrata) – volitelně pro každou položku jídla (n / g = null, když je neznáme);
+//  🥗 Výživa z toho skládá skupiny potravin a nákupy měsíce, aby součty seděly s tímto souhrnem.
+function dnaZivinyData(receipts, m, y, produkt, kartaLok, bezZivin, nutri, kazda) {
   const sum = {}; DNA_ZIVINY.forEach(([k]) => { sum[k] = 0; });
   const ns = { a: 0, b: 0, c: 0, d: 0, e: 0 }; let nsUtrata = 0;
   const prispevek = { cukry: {}, sul: {} };
@@ -4458,6 +4463,7 @@ function dnaZivinyData(receipts, m, y, produkt, kartaLok, bezZivin, nutri) {
       //  v12.47: NutriDatabáze udává hodnoty na 100 g JEDLÉHO podílu → koupená váha × jedlý podíl (banán 64 %)
       const g0 = n ? dnaMnozstvi(it) : null;
       const g = g0 && n.zdroj === 'nutri' && n.jedle > 0 && n.jedle < 1 ? g0 * n.jedle : g0;
+      if (typeof kazda === 'function') kazda(r, it, n && g ? n : null, n && g ? g : null, utrata);
       if (!n || !g) { const k = it.name; chybi[k] = (chybi[k] || 0) + utrata; return; }
       pokrytaUtrata += utrata; pokrytoPolozek++; gramu += g;
       if (n.zdroj === 'nutri') zNutri++;
@@ -4480,12 +4486,12 @@ function dnaZivinyData(receipts, m, y, produkt, kartaLok, bezZivin, nutri) {
   };
 }
 
-function dnaZivinyHTML(d, m, y) {
+function dnaZivinyHTML(d, m, y, titulek) {
   const mes = (typeof CZ_M !== 'undefined' ? CZ_M[m] : String(m + 1)) + ' ' + y;
   const fmtG = v => v >= 1000 ? (Math.round(v / 100) / 10).toLocaleString('cs-CZ') + ' kg' : Math.round(v).toLocaleString('cs-CZ') + ' g';
   //  V tabulce jen čísla, jednotka je u názvu živiny (na telefonu se 4 sloupce s jednotkami nevešly)
   const fmtV = (v, j) => j === 'kcal' ? Math.round(v).toLocaleString('cs-CZ') : (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString('cs-CZ');
-  const hlava = `<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">🥗 Živiny v nákupu</span>
+  const hlava = `<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">${titulek || '🥗 Živiny v nákupu'}</span>
     <span style="font-size:.68rem;color:#a8aec8">${escHtml(mes)}</span></div><div class="card-body">`;
   //  Prázdný stav vysvětlí, co chybí a jak to doplnit (SKILL 22)
   if (!d.jidloPolozek) return hlava + `<div style="font-size:.8rem;color:#c9cede;line-height:1.6">V ${escHtml(mes.toLowerCase())} zatím nemáš žádnou účtenku s jídlem nebo pitím.</div></div></div>`;
@@ -4664,9 +4670,8 @@ function buildLearnTab(receipts, allItems, storeStats, totalSpent) {
   html += '</div></div></div>';
 
   //  S26 (v11.67): 🥗 Živiny v nákupu – pod Nákupní DNA, kreslí se po vykreslení záložky
-  html += '<div id="dnaZiviny"></div>';
-  //  v12.11: kreslí se hned po vložení stránky (renderUctenky); setTimeout jen jako záloha
-  setTimeout(() => { const z = document.getElementById('dnaZiviny'); if (z && !z.innerHTML.trim() && typeof dnaZivinyKresli === 'function') dnaZivinyKresli(); }, 0);
+  //  v12.81 (Milan, S30): Živiny v nákupu a Cena talíře se přestěhovaly do vlastní záložky 🥗 Výživa
+  html += '<div class="card" style="margin-top:14px"><div class="card-body" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span style="font-size:.8rem;color:#c9cede">🥗 Živiny v nákupu a 🍽️ Cena talíře jsou nově v záložce <b>Výživa</b>.</span><button class="btn btn-sm" onclick="switchUctenkyTab(\'vyziva\',document.getElementById(\'utab-vyziva\'))">Otevřít Výživu →</button></div></div>';
 
   // ── S12.1d: MĚSÍČNÍ PŘEHLED OBCHODŮ – tabulka (aktuální měsíc) ──
   const CZ_M2 = ['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];

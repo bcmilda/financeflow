@@ -1,4 +1,4 @@
-// FinanceFlow · v12.80 · admin.js · 2026-11-26
+// FinanceFlow · v12.81 · admin.js · 2026-11-26
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.81', datum: '2026-11-26', zmeny: [
+    '✅ 🧾 Analýza účtenek → 🥗 Výživa (nová záložka, nový modul vyziva.js): Souhrn měsíce (nakoupeno kcal i kJ, na den, vystačí dospělým, pokrytí útraty), Živiny měsíce, Podle skupin potravin (přepínač Energie / Tuky / Nasycené / Cukry / Sůl / Bílkoviny / Vláknina), Nákupy měsíce (kcal, cukr, sůl, Kč za 1 000 kcal, klepnutím otevře účtenku) a Cena talíře. Vše jen za měsíc zvolený nahoře, bez odhadu celku',
+    '✅ 🧾 Analýza účtenek → 🥗 Výživa → 🍽️ Cena talíře: počítá se za zvolený měsíc (dřív 90 dní)',
+    '✅ 🧾 Analýza účtenek → 🧠 Učení: Živiny v nákupu a Cena talíře se přestěhovaly do Výživy (v Učení zůstal odkaz); Průvodce aplikací vede do Výživy',
+  ] },
   { verze: 'v12.80', datum: '2026-11-26', zmeny: [
     '🐛 🧾 Analýza účtenek → editor účtenky: pole Druh mělo od v12.78 bílý rámeček a bílé písmo (rozbitý styl) – zase zelené jako dřív',
     '✅ 🧾 Analýza účtenek → editor účtenky: appka si u výrobku pamatuje jen KATEGORII, ne podkategorii (Supermarket / Obchůdek bývá podle obchodu – rohlík pokaždé jinde)',

@@ -66,7 +66,8 @@ t('bez jídla v měsíci: vysvětlení místo prázdna',ctx.dnaZivinyHTML(ctx.dn
 const xss=ctx.dnaZivinyData([{store:'X',date:'2026-10-02',total:50,items:[{name:'<img src=x onerror=1> 100g',qty:1,price:50,lineTotal:50,ean:OREO,eanNazev:'<b>zlé</b>'}]}],9,2026,produkt,kartaLok);
 t('názvy se escapují',!ctx.dnaZivinyHTML(xss,9,2026).includes('<b>zlé'));
 const src=R('receipts.js','../js/receipts.js');
-t('karta je v záložce Učení pod Nákupní DNA',src.indexOf("html += '<div id=\"dnaZiviny\"></div>';")>src.indexOf('🧬 Nákupní DNA</span>'));
+//  v12.81: karta se přestěhovala do záložky 🥗 Výživa (vyziva.js), v Učení zůstal odkaz
+t('karta je v záložce 🥗 Výživa (v Učení jen odkaz)',/jsou nově v záložce <b>Výživa<\/b>/.test(src)&&/dnaZivinyHTML\(V\.d, m, y, '🥗 Živiny měsíce'\)/.test(R('vyziva.js','../js/vyziva.js')));
 t('pole Balení bez barev (Milan)',!/rp_bal_[\s\S]{0,400}var\(--income\)55/.test(src));
 
 console.log(`\n${ok} OK, ${bad} chyb`); if(bad) process.exitCode=1;

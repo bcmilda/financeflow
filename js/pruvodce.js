@@ -1,4 +1,4 @@
-// FinanceFlow · v12.72 · pruvodce.js · 2026-11-24
+// FinanceFlow · v12.81 · pruvodce.js · 2026-11-26
 //  v12.46: oddíly 5–8 (Auto a domácnost, Přehledy, Rodina, Nástroje) – celkem 8 oddílů, 32 kapitol
 // ══════════════════════════════════════════════════════
 //  S29 (v12.45, Milan): 🧭 PRŮVODCE APLIKACÍ
@@ -336,13 +336,13 @@ const PRUVODCE = [
       otevrit: [{ label: 'Otevřít Inflaci', page: 'inflace', premium: true }],
       chyby: ['Málo účtenek – index potřebuje stejné výrobky koupené vícekrát s odstupem.'],
       navazuje: ['uctenka', 'dna', 'detektor'] },
-    { id: 'dna', nazev: 'Nákupní DNA a živiny', cesta: 'AI Asistent → Analýza účtenek → 🧠 Učení → 🧬 Nákupní DNA',
-      co: 'Z účtenek: co kupuješ nejčastěji, za co utrácíš podle skupin zboží a <b>🥗 Živiny v nákupu</b> – kolik energie, tuků, cukru a soli domácnost za měsíc nakoupila.',
+    { id: 'dna', nazev: 'Nákupní DNA a výživa', cesta: 'AI Asistent → Analýza účtenek → 🥗 Výživa (živiny) · 🧠 Učení → 🧬 Nákupní DNA',
+      co: 'Z účtenek: co kupuješ nejčastěji a za co utrácíš podle skupin zboží (🧬 Nákupní DNA v Učení). V záložce <b>🥗 Výživa</b> kolik energie, tuků, cukru a soli domácnost za měsíc nakoupila – po skupinách potravin, po jednotlivých nákupech a 🍽️ Cena talíře.',
       proc: 'Uvidíš skladbu nákupů, ne jen útratu. Živiny se berou z karet výrobků (čárový kód, Open Food Facts) – nic se neodhaduje.',
       priklad: { text: 'Jogurt 200 g se 12 g cukru na 100 g, koupený 2×.',
         radky: [['Nakoupeno', '400 g'], ['Cukr (400 × 12 ÷ 100)', '48 g'], ['Položka bez gramáže', 'v seznamu „chybí“']] },
-      kroky: ['U balených položek klepni v editoru účtenky na 📷 a vyfoť čárový kód.', 'Otevři <b>Analýza účtenek → 🧠 Učení</b> a sjeď na 🧬 Nákupní DNA.', 'Pod ní je 🥗 Živiny v nákupu za zvolený měsíc.'],
-      otevrit: [{ label: 'Otevřít Analýzu účtenek', page: 'uctenky', premium: true }],
+      kroky: ['U balených položek klepni v editoru účtenky na 📷 a vyfoť čárový kód.', 'Otevři <b>Analýza účtenek → 🥗 Výživa</b> – vše za měsíc zvolený nahoře.', 'Klepnutím na nákup v „Nákupy měsíce“ otevřeš účtenku.'],
+      otevrit: [{ label: 'Otevřít Výživu', page: 'uctenky', premium: true, akce: () => { if (typeof switchUctenkyTab === 'function') switchUctenkyTab('vyziva', document.getElementById('utab-vyziva')); } }],   // v12.81
       chyby: ['Položky bez kódu a bez gramáže se do živin nezapočítají – appka nic nedopočítává.'],
       navazuje: ['uctenka', 'inflace', 'tagy'] },
   ] },
