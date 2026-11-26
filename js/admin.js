@@ -1,4 +1,4 @@
-// FinanceFlow · v12.78 · admin.js · 2026-11-26
+// FinanceFlow · v12.79 · admin.js · 2026-11-26
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,9 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.79', datum: '2026-11-26', zmeny: [
+    '🐛 🧾 Analýza účtenek → editor účtenky: výběr druhu „🔀 Který druh?“ (jedna zkratka → víc výrobků, např. jogurt jahoda / mango / smetana) se u obchodu sloučeného v 🔀 Sjednocení názvů ukáže i pod jinou variantou názvu obchodu; výběr i ✕ Odebrat ze zkratky pracují se správnou zkratkou',
+  ] },
   { verze: 'v12.78', datum: '2026-11-26', zmeny: [
     '✅ 🧾 Analýza účtenek → čárové kódy: u obchodů sloučených v 🏪 Obchody → 🔀 Sjednocení názvů se kód doplní i z účtenek a spojení pod jinou variantou názvu (např. „Nakupní Centrum Řeznictví Groh Lubomír“ ↔ „Řeznictví Groh Lubomír“). Řetězce (Kaufland × „Kaufland Česká republika v.o.s.“, Penny, Albert, Lidl, Tesco, Billa, Globus, CBA) sjednocují pevná pravidla odjakživa',
     '⚡ 🧾 Analýza účtenek → editor účtenky: vlastní rychlý našeptávač pro Obchod, Název položky (ruční účtenka) a Druh místo <datalist>, který po druhém písmenu zamrzal – bez diakritiky, nejdřív co tak začíná, max 8 návrhů, ↑ ↓ Enter Esc',

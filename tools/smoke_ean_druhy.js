@@ -27,7 +27,7 @@ c.window=c; vm.createContext(c);
 vm.runInContext(['eanKontrola','eanAliasKlic','eanDruhy','eanDruhyKody','eanJeViceDruhu','_eanDruhyUloz','eanDruhPridej','eanDruhOdeber','eanDruhNakupu',
   '_eanOdmitnutoMa','eanKodProKlic','eanAliasPro','eanObchodySestry','eanZapamatujOdmitnuti','_eanOdmitnute','eanPrirad','eanPriradKPolozce'].map(n=>pick(es,n)).join('\n')+'\nvar _eanSestry=null,_eanSestryPodpis="";'
   +'\nlet _eanAliasy={}, _eanZamky={}, _eanStav={}, _eanProdukty={};',c);
-vm.runInContext(['_rpDruhNazev','_rpDruhKlic','rpDruhyPodRadkem','rpDruhyHTML','rpDruhVyber','rpDruhNevim','rpDruhRozbal','rpDruhOdeber','rpKodNazev','_rpSlova','_rpGramaz','rpKodSedi','rpKodRadekHTML'].map(n=>pick(rc,n)).join('\n')
+vm.runInContext(['_rpDruhNazev','_rpDruhKlicVse','_rpDruhKlic','rpDruhyPodRadkem','rpDruhyHTML','rpDruhVyber','rpDruhNevim','rpDruhRozbal','rpDruhOdeber','rpKodNazev','_rpSlova','_rpGramaz','rpKodSedi','rpKodRadekHTML'].map(n=>pick(rc,n)).join('\n')
   +'\nlet _rpKodNacitam=false; const _rpKodZkuseno=new Set();',c);
 const K=c.eanAliasKlic('Billa','BL Luštěninové chipsy 65g');
 

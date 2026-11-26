@@ -1,4 +1,4 @@
-// FinanceFlow · v12.78 · receipts.js · 2026-11-26
+// FinanceFlow · v12.79 · receipts.js · 2026-11-26
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -6147,9 +6147,21 @@ function _rpDruhNazev(e, d) {
   return (p && p.stav === 'nalezeno' && typeof eanNazevVyrobku === 'function' && eanNazevVyrobku(p, e)) || (d && d[e] && d[e].n) || ('Kód ' + e);
 }
 //  Klíč zkratky položky, když vede k víc výrobkům (a vybraný kód patří mezi ně), jinak ''.
-function _rpDruhKlic(it) {
+//  v12.79 (Milan: „jedna zkratka má 2–3 druhy – jogurt jahoda, mango, smetana – má se objevit výběr druhu“):
+//  u obchodů sloučených v 🔀 Sjednocení názvů se druhy hledají i pod ostatními variantami názvu obchodu
+//  (dřív jen pod názvem z této účtenky → u lehce jiného názvu se výběr druhu neukázal).
+function _rpDruhKlicVse(it) {
   const r = window._editReceipt;
-  const klic = it && it.name && r && typeof eanAliasKlic === 'function' ? eanAliasKlic(r.store || '', it.name) : '';
+  if (!it || !it.name || !r || typeof eanAliasKlic !== 'function') return '';
+  const vlastni = eanAliasKlic(r.store || '', it.name);
+  const vice = k => k && typeof eanJeViceDruhu === 'function' && eanJeViceDruhu(k);
+  if (vice(vlastni)) return vlastni;
+  const sestry = typeof eanObchodySestry === 'function' ? eanObchodySestry(r.store || '') : [];
+  for (const o of sestry) { const k = eanAliasKlic(o, it.name); if (vice(k)) return k; }
+  return vlastni;
+}
+function _rpDruhKlic(it) {
+  const klic = _rpDruhKlicVse(it);
   return klic && typeof eanJeViceDruhu === 'function' && eanJeViceDruhu(klic) && (!it.ean || eanDruhyKody(klic).includes(String(it.ean))) ? klic : '';
 }
 //  Výběr pod řádkem položky – široký na celý telefon (řádek se posouvá do strany, výběr ne).
@@ -6182,7 +6194,7 @@ function rpDruhyHTML(it, i, klic) {
 }
 function rpDruhVyber(i, e) {
   const r = window._editReceipt, it = r && r.items && r.items[i]; if (!it) return;
-  const klic = eanAliasKlic(r.store || '', it.name || '');
+  const klic = _rpDruhKlicVse(it);   // v12.79: i sloučené varianty názvu obchodu
   it.ean = String(e); it.eanNazev = _rpDruhNazev(String(e), eanDruhy(klic)).slice(0, 100);
   if (typeof eanGramazZKarty === 'function') eanGramazZKarty(it);
   rpRender();
@@ -6196,7 +6208,7 @@ function rpDruhRozbal(i, e) {
 }
 async function rpDruhOdeber(i, e) {
   const r = window._editReceipt, it = r && r.items && r.items[i]; if (!it) return;
-  const klic = eanAliasKlic(r.store || '', it.name || ''); const nazev = _rpDruhNazev(e, eanDruhy(klic));
+  const klic = _rpDruhKlicVse(it); const nazev = _rpDruhNazev(e, eanDruhy(klic));   // v12.79
   if (typeof confirm === 'function' && !confirm(`Odebrat „${nazev}“ ze zkratky „${it.name}“?\n\nKód zmizí i z tvých účtenek s touto zkratkou a appka ho k ní už sama nenabídne.`)) return;
   const zbylo = eanDruhOdeber(klic, e);
   //  rozpracovaná účtenka je kopie – i v ní kód pryč
