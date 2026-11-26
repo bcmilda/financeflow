@@ -1,4 +1,4 @@
-// FinanceFlow · v12.67 · vyplatnice.js · 2026-11-22
+// FinanceFlow · v12.75 · vyplatnice.js · 2026-11-25
 // ══════════════════════════════════════════════════════════════════════
 //  VÝPLATNICE – FÁZE 1 (TODO-257, S21 · Milan)
 //  Evidence výplatních pásek měsíc po měsíci. Model ověřený na čtyřech
@@ -574,12 +574,14 @@ function _vyplXPopisky(mesice) {
 
 //  Klepnutí / najetí na měsíc: zvýrazní sloupec a vypíše hodnoty pod grafem.
 window._vyplGraf = window._vyplGraf || {};
-function vyplVyber(id, i) {
+function vyplVyber(id, i, bezSpoje) {
   const g = window._vyplGraf[id], el = typeof document !== 'undefined' && document.getElementById(id);
   if (!g || !el) return;
   el.classList.add('vg-vyb');
   el.querySelectorAll('.vg-sl').forEach(s => s.classList.toggle('vg-akt', +s.dataset.i === i));
   const ct = document.getElementById(id + '_ct'); if (ct) ct.innerHTML = g.cteni(i);
+  //  v12.75: megagraf a doplňkový graf pod ním – klepnutí na měsíc ho vybere v obou.
+  if (g.spoj && !bezSpoje) vyplVyber(g.spoj, i, true);
 }
 window.vyplVyber = vyplVyber;
 
@@ -952,13 +954,14 @@ const _vyplH = v => String(Math.round(v * 100) / 100).replace('.', ',');
 
 //  Kombinovaný graf: sloupce (vedle sebe / skládané) a čáry; hlavní osa vlevo, vedlejší vpravo.
 //  o = { id, mesice, vyska, sloupce:[{label,barva,hodnoty}], rezim:'vedle'|'sklad', cary:[{label,barva,hodnoty,osa:'P'?}],
-//        osaL:{max,ticks,fmt,nazev,min}, osaP, prumer:{v,label}, udalosti:[…], cteni(i) }
+//        osaL:{max,ticks,fmt,nazev,min}, osaP, prumer:{v,label}, udalosti:[…], cteni(i),
+//        mr (pravý okraj – dva grafy pod sebou ho mají stejný, aby sloupce lícovaly), spoj (id grafu, kde se vybere stejný měsíc) }
 function _vyplKombi(o) {
   const n = o.mesice.length, H = o.vyska || 170, L = o.osaL, P = o.osaP || null;
   const mk = A => v => { const mn = A.min || 0; return Math.max(0, Math.min(100, ((+v || 0) - mn) / ((A.max - mn) || 1) * 100)); };
   const pL = mk(L), pP = P ? mk(P) : pL;
-  window._vyplGraf[o.id] = { cteni: o.cteni, n };
-  const mr = P ? 44 : 6, okraj = `margin-left:44px;margin-right:${mr}px`;
+  window._vyplGraf[o.id] = { cteni: o.cteni, n, spoj: o.spoj || '' };
+  const mr = o.mr != null ? o.mr : (P ? 44 : 6), okraj = `margin-left:44px;margin-right:${mr}px`;
   const tk = L.ticks.map(t => `<div class="vg-mr" style="bottom:${pL(t)}%"></div><div class="vg-tk" style="bottom:${pL(t)}%">${L.fmt(t)}</div>`).join('')
     + (P ? P.ticks.map(t => `<div class="vg-tk vg-tkp" style="bottom:${pP(t)}%">${P.fmt(t)}</div>`).join('') : '');
   const sl = o.sloupce || [];
@@ -1089,14 +1092,22 @@ function _vyplMegaObsah(opt) {
   //  v12.08 (Milan: „proč se megagraf neseřadil podle velikosti?“): řadilo se podle PRVNÍ řady na hlavní ose
   //  (Odvody v %), která byla vedle Dobírky v Kč neviditelně malá – graf vypadal neseřazený. Teď si řadu
   //  pro řazení vybereš; výchozí zůstává první na hlavní ose.
-  const klicR = razeni && (aktivni.find(r => r.k === s.razeniK) || aktivni.find(r => r.osa === 'L') || aktivni[0]);
-  let radaZ = rada;
+  //  v12.75 (Milan: „při skládaných sloupcích a řazení od největšího se neseřadí celé sloupce“): řadilo se
+  //  podle první řady na hlavní ose (spodní díl sloupce). Nově volba „Σ Celý sloupec“ = součet řad na hlavní
+  //  ose; u skládaných sloupců je výchozí. Jen když mají řady na hlavní ose stejnou jednotku.
+  const typ = s.typ || 'vedle';
+  const Lpred = aktivni.filter(r => r.osa === 'L');
+  const sumR = Lpred.length > 1 && Lpred.every(r => r.jed === Lpred[0].jed)
+    ? { k: '_sum', label: typ === 'sklad' ? 'celý sloupec (součet řad na hlavní ose)' : 'součet řad na hlavní ose', kratce: 'Σ Celý sloupec', barva: '#e2e8f0',
+        hodnoty: rada.map((z, i) => Lpred.reduce((a, r) => a + Math.max(0, +r.hodnoty[i] || 0), 0)) } : null;
+  const volbyR = sumR ? [sumR].concat(aktivni) : aktivni;
+  const klicR = razeni && (volbyR.find(r => r.k === s.razeniK) || (typ === 'sklad' && sumR) || aktivni.find(r => r.osa === 'L') || aktivni[0]);
+  let radaZ = rada, ord = null;
   if (klicR) {
-    const ord = rada.map((z, i) => i).sort((a, b) => razeni === 'desc' ? (klicR.hodnoty[b] || 0) - (klicR.hodnoty[a] || 0) : (klicR.hodnoty[a] || 0) - (klicR.hodnoty[b] || 0));
+    ord = rada.map((z, i) => i).sort((a, b) => razeni === 'desc' ? (klicR.hodnoty[b] || 0) - (klicR.hodnoty[a] || 0) : (klicR.hodnoty[a] || 0) - (klicR.hodnoty[b] || 0));
     radaZ = ord.map(i => rada[i]); aktivni.forEach(r => { r.hodnoty = ord.map(i => r.hodnoty[i]); });
   }
   const L = aktivni.filter(r => r.osa === 'L'), P = aktivni.filter(r => r.osa === 'P');
-  const typ = s.typ || 'vedle';
   const jedL = L[0] ? L[0].jed : (P[0] ? P[0].jed : 'Kč'), jedP = P[0] ? P[0].jed : '';
   const smes = L.some(r => r.jed !== jedL) || P.some(r => r.jed !== jedP);
   const maxL = typ === 'sklad' && L.length > 1 ? Math.max(...rada.map((z, i) => L.reduce((a, r) => a + Math.max(0, r.hodnoty[i] || 0), 0)), 1) : Math.max(...L.flatMap(r => r.hodnoty), 1);
@@ -1107,7 +1118,9 @@ function _vyplMegaObsah(opt) {
   const seg = (klic, akt, moz) => `<div class="vg-seg2">${moz.map(([v, l]) => `<button class="${String(akt) === String(v) ? 'on' : ''}" onclick="vyplMegaNastav('${klic}',${typeof v === 'number' ? v : `'${v}'`})">${l}</button>`).join('')}</div>`;
   const cela = !!(opt && opt.cela);
   const vyska = cela ? Math.max(300, Math.min(620, Math.round(((typeof window !== 'undefined' && window.innerHeight) || 800) * 0.55))) : 230;
-  const graf = aktivni.length ? _vyplKombi({ id: 'vgMega', mesice: radaZ.map(z => z.m), vyska, osaL, osaP,
+  const dopl = aktivni.length ? _vyplDoplData({ dle, kum, ord, aktivni }) : null;
+  const mrSpol = dopl && dopl.zap ? ((P.length || dopl.P.length) ? 44 : 6) : null;
+  const graf = aktivni.length ? _vyplKombi({ id: 'vgMega', mesice: radaZ.map(z => z.m), vyska, osaL, osaP, mr: mrSpol, spoj: dopl && dopl.zap ? 'vgMegaDopl' : '',
       sloupce: typ === 'cary' ? [] : L.map(r => ({ label: r.label, barva: r.barva, hodnoty: r.hodnoty })), rezim: typ,
       cary: (typ === 'cary' ? L : []).map(r => ({ label: r.label, barva: r.barva, hodnoty: r.hodnoty })).concat(P.map(r => ({ label: r.label, barva: r.barva, hodnoty: r.hodnoty, osa: 'P' }))),
       udalosti: udal,
@@ -1134,8 +1147,8 @@ function _vyplMegaObsah(opt) {
       ${seg('razeni', razeni, [['', 'Podle času'], ['desc', '↓ Od největší'], ['asc', '↑ Od nejmenší']])}
       ${cela ? '' : '<button class="btn btn-sm" onclick="vyplMegaCela(true)">🔭 Otevřít na samostatné stránce</button>'}
     </div>
-    ${klicR ? (aktivni.length > 1
-      ? `<div class="vg-pozn" style="margin:-2px 0 6px">Seřadit podle řady:</div><div class="vg-chipy" style="margin-bottom:6px">${aktivni.map(r => `<button class="vg-chip${r.k === klicR.k ? ' on' : ''}" onclick="vyplMegaNastav('razeniK','${r.k}')"><span class="vg-dot" style="background:${r.barva};margin:0"></span>${r.kratce}</button>`).join('')}</div>${s.kum ? '<div class="vg-pozn" style="margin:-2px 0 6px">Kumulace je při řazení vypnutá.</div>' : ''}`
+    ${klicR ? (volbyR.length > 1
+      ? `<div class="vg-pozn" style="margin:-2px 0 6px">Seřadit podle řady:</div><div class="vg-chipy" style="margin-bottom:6px">${volbyR.map(r => `<button class="vg-chip${r.k === klicR.k ? ' on' : ''}" onclick="vyplMegaNastav('razeniK','${r.k}')"><span class="vg-dot" style="background:${r.barva};margin:0"></span>${r.kratce}</button>`).join('')}</div>${s.kum ? '<div class="vg-pozn" style="margin:-2px 0 6px">Kumulace je při řazení vypnutá.</div>' : ''}`
       : `<div class="vg-pozn" style="margin:-2px 0 6px">Seřazeno podle řady <b>${klicR.label}</b>${s.kum ? ' · kumulace je při řazení vypnutá' : ''}.</div>`) : ''}
     ${aktivni.length ? `<div class="vg-sek2">Zobrazené řady a jejich osa</div>
     <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">${aktivni.map(r => `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.78rem">
@@ -1146,7 +1159,88 @@ function _vyplMegaObsah(opt) {
     ${_vyplLegenda(aktivni.map(r => ({ label: `${r.label} · ${r.osa === 'L' ? 'hlavní' : 'vedlejší'} osa`, barva: r.barva })))}
     ${smes ? `<div class="vg-pozn" style="color:#fbbf24;margin:0 0 6px">⚠️ Na jedné ose jsou různé jednotky – u jedné z řad nahoře klepni na „Vedlejší ▶“.</div>` : ''}
     ${graf}
+    ${dopl ? _vyplDoplHTML(dopl, { kat, radaZ, vyska, mr: mrSpol, klicR, kum }) : ''}
     ${aktivni.length ? _vyplTabulka(hl, radky, souhrn) : ''}`;
+}
+
+// ── Doplňkový graf pod megagrafem (v12.75) ─────────────────────────────
+//  Milan: „všechna data se do jednoho grafu nevejdou – doplňkový graf, který zachová pořadí měsíců z prvního
+//  megagrafu a doplní vybrané řady (přesčasy, So+Ne, noční). Důležité je zachovat posloupnost měsíců.“
+//  Měsíce, období, řazení i kumulace se berou z megagrafu; vlastní jsou jen řady, osa a typ grafu.
+//  Sloupce obou grafů lícují (stejné okraje), klepnutí na měsíc ho vybere v obou.
+const VYPL_DOPL_MAX = 4;
+const VYPL_DOPL_SLOTY = ['#38bdf8', '#f472b6', '#facc15', '#a3e635'];
+const VYPL_DOPL_VYCHOZI = ['prescasH', 'vikendH', 'nocniH'];
+function _vyplDoplStav() {
+  const s = window._vyplStav.megaDopl || {};
+  return { zap: !!s.zap, typ: s.typ || 'vedle', rady: Array.isArray(s.rady) ? s.rady : [] };
+}
+function vyplDoplNastav(klic, hodnota) {
+  const s = JSON.parse(JSON.stringify(_vyplDoplStav())); s[klic] = hodnota;
+  if (klic === 'zap' && hodnota && !s.rady.length) s.rady = VYPL_DOPL_VYCHOZI.map((k, i) => ({ k, osa: 'L', slot: i }));
+  window._vyplStav.megaDopl = s; _vyplStavUloz(); _vyplPrekresli('mega');
+}
+function vyplDoplRada(k) {
+  const s = JSON.parse(JSON.stringify(_vyplDoplStav()));
+  const i = s.rady.findIndex(r => r.k === k);
+  if (i < 0) {
+    if (s.rady.length >= VYPL_DOPL_MAX) { if (typeof showToast === 'function') showToast(`V doplňkovém grafu nejvýš ${VYPL_DOPL_MAX} řady – nejdřív nějakou vypni`); return; }
+    const vol = [0, 1, 2, 3].find(x => !s.rady.some(r => r.slot === x));
+    s.rady.push({ k, osa: 'L', slot: vol });
+  } else s.rady.splice(i, 1);
+  window._vyplStav.megaDopl = s; _vyplStavUloz(); _vyplPrekresli('mega');
+}
+function vyplDoplOsa(k, osa) {
+  const s = JSON.parse(JSON.stringify(_vyplDoplStav()));
+  const r = s.rady.find(x => x.k === k); if (!r || r.osa === osa) return;
+  r.osa = osa; window._vyplStav.megaDopl = s; _vyplStavUloz(); _vyplPrekresli('mega');
+}
+window.vyplDoplNastav = vyplDoplNastav; window.vyplDoplRada = vyplDoplRada; window.vyplDoplOsa = vyplDoplOsa;
+
+function _vyplDoplData(c) {
+  const ds = _vyplDoplStav();
+  //  Řada, která je i v megagrafu, má stejnou barvu jako tam.
+  const A = ds.rady.map(r => { const d = c.dle(r.k) || {}, vMega = c.aktivni.find(x => x.k === r.k);
+    const o = Object.assign({}, d, r, { barva: vMega ? vMega.barva : VYPL_DOPL_SLOTY[(r.slot || 0) % VYPL_DOPL_SLOTY.length] });
+    if (c.kum && d.suma && d.hodnoty) { let a = 0; o.hodnoty = d.hodnoty.map(v => (a += (+v || 0))); o.kumul = true; }
+    if (o.hodnoty && c.ord) o.hodnoty = c.ord.map(i => o.hodnoty[i]);
+    return o; }).filter(r => r.hodnoty);
+  return { zap: ds.zap, typ: ds.typ, A, L: A.filter(r => r.osa === 'L'), P: A.filter(r => r.osa === 'P') };
+}
+function _vyplDoplHTML(d, c) {
+  if (!d.zap) return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px">
+      <button class="btn btn-sm" onclick="vyplDoplNastav('zap',true)">➕ Doplňkový graf pod megagrafem</button>
+      <span class="vg-pozn" style="margin:0">stejné měsíce ve stejném pořadí, jiné řady – např. přesčas, So+Ne, noční</span></div>`;
+  const { A, L, P, typ } = d;
+  const jedL = L[0] ? L[0].jed : (P[0] ? P[0].jed : 'h'), jedP = P[0] ? P[0].jed : '';
+  const smes = L.some(r => r.jed !== jedL) || P.some(r => r.jed !== jedP);
+  const n = c.radaZ.length;
+  const maxL = typ === 'sklad' && L.length > 1 ? Math.max(...c.radaZ.map((z, i) => L.reduce((a, r) => a + Math.max(0, r.hodnoty[i] || 0), 0)), 1) : Math.max(...L.flatMap(r => r.hodnoty), 1);
+  const osaL = _vyplOsaJed(maxL, jedL), osaP = P.length ? _vyplOsaJed(Math.max(...P.flatMap(r => r.hodnoty), 1), jedP) : null;
+  const vyska = Math.max(160, Math.round(c.vyska * 0.6));
+  const chip = r => { const a = A.find(x => x.k === r.k);
+    return `<button class="vg-chip${a ? ' on' : ''}" onclick="vyplDoplRada('${r.k}')" title="${r.label} (${r.jed})">${a ? `<span class="vg-dot" style="background:${a.barva};margin:0"></span>` : ''}${r.kratce}${a ? `<b class="vg-osaz">${a.osa === 'L' ? 'H' : 'V'}</b>` : ''}</button>`; };
+  const graf = A.length && n ? _vyplKombi({ id: 'vgMegaDopl', mesice: c.radaZ.map(z => z.m), vyska, osaL, osaP, mr: c.mr, spoj: 'vgMega',
+      sloupce: typ === 'cary' ? [] : L.map(r => ({ label: r.label, barva: r.barva, hodnoty: r.hodnoty })), rezim: typ,
+      cary: (typ === 'cary' ? L : []).map(r => ({ label: r.label, barva: r.barva, hodnoty: r.hodnoty })).concat(P.map(r => ({ label: r.label, barva: r.barva, hodnoty: r.hodnoty, osa: 'P' }))),
+      cteni: i => `<b>${_vyplMesicNazev(c.radaZ[i].m)}</b>${c.klicR ? ` <span style="color:#8b93ad">· ${i + 1}. místo v megagrafu</span>` : ''}<br>` + A.map(r => `<span style="white-space:nowrap;margin-right:10px"><span class="vg-dot" style="background:${r.barva}"></span>${r.kratce} <b>${_vyplFmtJed(r.hodnoty[i] || 0, r.jed)}</b>${r.osa === 'P' ? ' <span style="color:#8b93ad">(V)</span>' : ''}</span>`).join('') })
+    : `<div class="vg-pozn">Vyber aspoň jednu řadu doplňkového grafu.</div>`;
+  return `<div class="vg-dopl" style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--border,#2a3346)">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <div class="vg-sek2" style="margin:0;flex:1 1 200px">Doplňkový graf · stejné měsíce ve stejném pořadí${c.klicR ? ' (seřazené jako megagraf)' : ''}${c.kum ? ' · kumulativně' : ''}</div>
+      <div class="vg-seg2">${[['vedle', 'Sloupce'], ['sklad', 'Skládané'], ['cary', 'Čáry']].map(([v, l]) => `<button class="${typ === v ? 'on' : ''}" onclick="vyplDoplNastav('typ','${v}')">${l}</button>`).join('')}</div>
+      <button class="vg-chip" style="padding:2px 8px" onclick="vyplDoplNastav('zap',false)" aria-label="Skrýt doplňkový graf">✕ Skrýt</button>
+    </div>
+    <details class="vg-det"><summary>➕ Řady doplňkového grafu <span style="color:#8b93ad">· nejvýš ${VYPL_DOPL_MAX}</span></summary>
+      ${VYPL_MEGA_SKUPINY.map(([g, gl]) => `<div class="vg-sek2">${gl}</div><div class="vg-chipy">${c.kat.filter(r => r.skup === g).map(chip).join('')}</div>`).join('')}
+    </details>
+    ${A.length ? `<div style="display:flex;flex-direction:column;gap:4px;margin:6px 0 8px">${A.map(r => `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.78rem">
+      <span class="vg-dot" style="background:${r.barva};margin:0"></span><span style="flex:1 1 120px;min-width:0">${r.label}${r.kumul ? ' <span style="color:#8b93ad">(kumulativně)</span>' : ''}</span>
+      <div class="vg-seg2"><button class="${r.osa === 'L' ? 'on' : ''}" onclick="vyplDoplOsa('${r.k}','L')">◀ Hlavní</button><button class="${r.osa === 'P' ? 'on' : ''}" onclick="vyplDoplOsa('${r.k}','P')">Vedlejší ▶</button></div>
+      <button class="vg-chip" style="padding:2px 8px" onclick="vyplDoplRada('${r.k}')" aria-label="Odebrat">✕</button></div>`).join('')}</div>` : ''}
+    ${smes ? `<div class="vg-pozn" style="color:#fbbf24;margin:0 0 6px">⚠️ Na jedné ose jsou různé jednotky – u jedné z řad klepni na „Vedlejší ▶“.</div>` : ''}
+    ${graf}
+  </div>`;
 }
 
 function _vyplMegaKarta(zaznamy) {

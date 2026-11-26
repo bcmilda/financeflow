@@ -1,4 +1,4 @@
-// FinanceFlow · v12.74 · admin.js · 2026-11-25
+// FinanceFlow · v12.75 · admin.js · 2026-11-25
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.75', datum: '2026-11-25', zmeny: [
+    '🐛 📅 Kalendář → 🧾 Výplatnice → 🔭 Megagraf: skládané sloupce + „↓ Od největší“ se řadily jen podle spodní řady (např. hodiny o víkendu), ne podle celého sloupce. Nová volba řazení „Σ Celý sloupec“ (součet řad na hlavní ose), u skládaných sloupců výchozí',
+    '✅ 📅 Kalendář → 🧾 Výplatnice → 🔭 Megagraf: „➕ Doplňkový graf pod megagrafem“ – až 4 další řady (výchozí přesčas, víkend, noční) se stejnými měsíci ve stejném pořadí jako megagraf (i seřazené, kumulativně, za stejné období). Sloupce lícují pod sebou, klepnutí na měsíc ho vybere v obou grafech',
+  ] },
   { verze: 'v12.74', datum: '2026-11-25', zmeny: [
     '✅ 📥 Import dat → 📊 CSV / Excel → 📋 Šablona pro import: nové sloupce Peněženka a Typ platby, ukázka v českém zápisu (21.03.2026, -1250,50) s tvými názvy kategorií, peněženky a typu platby',
     '✅ 📥 Import dat → 📊 CSV / Excel: částka s desetinnou čárkou i tečkou a tisíce s mezerou, tečkou i čárkou (1 250,50 · 1.250,50 · -1250.5); datum i „21. 3. 2026“; peněženka a typ platby podle názvu (bez ohledu na diakritiku), neznámé se ukážou v náhledu',
