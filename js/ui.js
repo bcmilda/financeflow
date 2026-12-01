@@ -1,4 +1,4 @@
-// FinanceFlow · v12.78 · ui.js · 2026-11-26
+// FinanceFlow · v12.83 · ui.js · 2026-11-28
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -1168,6 +1168,9 @@ function _pctCell(pct, cur, prev){
   }
   const cls = pct <= -5 ? 'pct-dn' : pct < 5 ? 'pct-neu' : 'pct-up';
   const col = pct <= -5 ? 'var(--income)' : pct < 5 ? '#60a5fa' : pct < 30 ? 'var(--debt)' : 'var(--expense)';
+  //  v12.83: z malé základny (< 100 Kč) nebo při obří změně (≥ 300 %) ukázat rozdíl v Kč
+  if(prev>0 && (prev<100 || Math.abs(pct)>=300) && cur!==undefined)
+    return `<span class="pct-pill ${cls}" style="color:${col};white-space:nowrap" title="${pct>0?'+':''}${pct} %">${cur>=prev?'+':'−'}${fmtB(Math.abs(Math.round(cur-prev)))}</span>`;
   return `<span class="pct-pill ${cls}" style="color:${col}">${pct>0?'+':''}${pct}%</span>`;
 }
 
@@ -1210,15 +1213,23 @@ function renderSouhrn(tableOnly){
     if(!p2) return '<td style="color:#5a6078">–</td>';
     const d2 = cur>0 ? Math.round((cur-p2)/p2*100) : null;
     const col = d2===null?'#a8aec8':d2>10?'var(--expense)':d2<-10?'var(--income)':'#a8aec8';
-    return `<td style="color:#a8aec8" title="Očekávaný výdaj dle historie">${fmt(p2)}${d2!==null?`<br><span style="font-size:.68rem;font-weight:700;color:${col}">${d2>0?'+':''}${d2} %</span>`:''}</td>`;
+    //  v12.83 (Milan: „+30805 % za 300 Kč“): u malé predikce (< 100 Kč) nebo obří odchylky
+    //  (≥ 300 %) procenta nic neříkají → ukáže se rozdíl v Kč.
+    const _vKc = d2!==null && (p2<100 || Math.abs(d2)>=300);
+    const _txt = d2===null ? '' : _vKc ? `${cur>=p2?'+':'−'}${fmtB(Math.abs(Math.round(cur-p2)))}` : `${d2>0?'+':''}${d2} %`;
+    return `<td style="color:#a8aec8" title="Očekávaný výdaj dle historie">${fmt(p2)}${d2!==null?`<br><span style="font-size:.68rem;font-weight:700;color:${col};white-space:nowrap">${_txt}</span>`:''}</td>`;
   };
   let totalPred=0;
   //  v9.68: na mobilu se šest sloupců nevejde a tabulka se rozlítá. Obalíme ji
   //  vodorovným posuvníkem a prvnímu sloupci dáme pevnou šířku + sticky, aby
   //  bylo při posouvání pořád vidět, o kterou kategorii jde.
+  //  v12.83 (Milan – posun tabulky): pevný (sticky) byl jen řádek kategorie, podkategorie a
+  //  CELKEM ujížděly pod ním → čísla vypadala posunutá do jiných sloupců. Teď je první
+  //  sloupec pevný ve VŠECH řádcích, s vlastním pozadím a stínem na hraně.
+  const _stk = bg => `position:sticky;left:0;background:${bg};z-index:1;box-shadow:2px 0 4px rgba(0,0,0,.25);`;
   let html=`<div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
     <table class="stat-table souhrn-table" style="min-width:640px;width:100%">
-    <thead><tr><th style="position:sticky;left:0;background:var(--surface2);z-index:2;min-width:132px">Kategorie</th><th>Minulý měsíc</th><th>Tento měsíc</th><th>🔮 Predikce</th><th>Změna</th><th>Podíl</th></tr></thead><tbody>`;  // S16.14 (Milan): minulý PRVNÍ (čtení zleva doprava v čase)
+    <thead><tr><th style="${_stk('var(--surface2)')}z-index:2;min-width:132px">Kategorie</th><th>Minulý měsíc</th><th>Tento měsíc</th><th>🔮 Predikce</th><th>Změna</th><th>Podíl</th></tr></thead><tbody>`;  // S16.14 (Milan): minulý PRVNÍ (čtení zleva doprava v čase)
   //  v9.67 (report): seřadit od největší letošní útraty. V BETA záložce zůstává
   //  původní pořadí podle číselníku kategorií.
   const _list = _rep
@@ -1245,17 +1256,17 @@ function renderSouhrn(tableOnly){
       if(share<0.03 && !moved && _shown>=6){ _hidden++; return; }
       _shown++;
     }
-    html+=`<tr style="${_bg}"><td style="position:sticky;left:0;background:${_bg?'var(--surface2)':'var(--surface)'};z-index:1;white-space:nowrap"><span style="margin-right:5px">${cat.icon}</span>${cat.name}</td><td style="color:#a8aec8">${prev?fmt(prev):'–'}</td><td>${cur?fmt(cur):'–'}</td>${predCell(pc,cur)}<td>${_pctCell(pct,cur,prev)}</td><td>${pctCelku}%</td></tr>`;
+    html+=`<tr style="${_bg}"><td style="${_stk(_bg?'var(--surface2)':'var(--surface)')}white-space:nowrap"><span style="margin-right:5px">${cat.icon}</span>${cat.name}</td><td style="color:#a8aec8">${prev?fmt(prev):'–'}</td><td>${cur?fmt(cur):'–'}</td>${predCell(pc,cur)}<td>${_pctCell(pct,cur,prev)}</td><td>${pctCelku}%</td></tr>`;
     (cat.subs||[]).forEach(sub=>{
       const sc=getActual(cat.id,sub,S.curMonth,S.curYear,D);const sp=getActual(cat.id,sub,pm,py,D);
       if(!sc&&!sp)return;
       const spct=sp>0?Math.round((sc-sp)/sp*100):null;
       const sPc=pred(cat.id,sub);
-      html+=`<tr style="font-size:.78rem;color:var(--text2)"><td style="padding-left:20px">↳ ${sub}</td><td style="color:#a8aec8">${sp?fmt(sp):'–'}</td><td>${sc?fmt(sc):'–'}</td>${predCell(sPc,sc)}<td>${_pctCell(spct,sc,sp)}</td><td></td></tr>`;
+      html+=`<tr style="font-size:.78rem;color:var(--text2)"><td style="${_stk('var(--surface)')}padding-left:20px;white-space:nowrap">↳ ${sub}</td><td style="color:#a8aec8">${sp?fmt(sp):'–'}</td><td>${sc?fmt(sc):'–'}</td>${predCell(sPc,sc)}<td>${_pctCell(spct,sc,sp)}</td><td></td></tr>`;
     });
   });
   const totPredDiff = totalPred>0 ? Math.round((totalCur-totalPred)/totalPred*100) : null;
-  html+=`<tr style="font-weight:700;border-top:2px solid var(--border2)"><td>💰 CELKEM VÝDAJE</td><td style="color:#a8aec8">${fmt(totalPrev)}</td><td style="color:var(--expense)">${fmt(totalCur)}</td><td style="color:#a8aec8">${totalPred?fmt(totalPred):'–'}${totPredDiff!==null?`<br><span style="font-size:.68rem;color:${totPredDiff>10?'var(--expense)':totPredDiff<-10?'var(--income)':'#a8aec8'}">${totPredDiff>0?'+':''}${totPredDiff} %</span>`:''}</td><td>${totalPrev>0?`<span class="pct-pill ${totalCur>totalPrev?'pct-up':'pct-dn'}">${totalCur>=totalPrev?'+':''}${Math.round((totalCur-totalPrev)/totalPrev*100)}%</span>`:'–'}</td><td>100%</td></tr>`;
+  html+=`<tr style="font-weight:700;border-top:2px solid var(--border2)"><td style="${_stk('var(--surface)')}white-space:nowrap">💰 CELKEM VÝDAJE</td><td style="color:#a8aec8">${fmt(totalPrev)}</td><td style="color:var(--expense)">${fmt(totalCur)}</td><td style="color:#a8aec8">${totalPred?fmt(totalPred):'–'}${totPredDiff!==null?`<br><span style="font-size:.68rem;color:${totPredDiff>10?'var(--expense)':totPredDiff<-10?'var(--income)':'#a8aec8'}">${totPredDiff>0?'+':''}${totPredDiff} %</span>`:''}</td><td>${totalPrev>0?`<span class="pct-pill ${totalCur>totalPrev?'pct-up':'pct-dn'}">${totalCur>=totalPrev?'+':''}${Math.round((totalCur-totalPrev)/totalPrev*100)}%</span>`:'–'}</td><td>100%</td></tr>`;
   html+=`</tbody></table></div>`;
   //  v9.67 (report): tlačítko pro rozbalení schovaných drobností
   if(_rep && (_hidden>0 || _souhrnExpanded)){

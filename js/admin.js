@@ -1,4 +1,4 @@
-// FinanceFlow · v12.82 · admin.js · 2026-11-27
+// FinanceFlow · v12.83 · admin.js · 2026-11-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.83', datum: '2026-11-28', zmeny: [
+    '✅ 📊 Měsíční report → 5 · Souhrn výdajů: při posunu tabulky do strany zůstává první sloupec (kategorie, ↳ podkategorie i CELKEM) pevně na místě – čísla už „neujíždějí“ pod názvy',
+    '✅ 📊 Měsíční report → 5 · Souhrn výdajů: u malé predikce/minulého měsíce (pod 100 Kč) nebo změny přes 300 % se místo nesmyslných procent (+30 805 %) ukáže rozdíl v Kč (+308 Kč)',
+  ] },
   { verze: 'v12.82', datum: '2026-11-27', zmeny: [
     '✅ 📊 Měsíční report → Rozpočtové zdraví: bar kategorie se vyplní podle čerpání limitu (290 / 1 000 Kč = 29 %), barva dál podle skóre; popisek „% základu“ přejmenován na „% příjmu“',
     '✅ 💳 Transakce → ✂️ Rozdělit / Upravit rozdělení: u každé části jde zvolit ⭐ sledované téma (pivo, káva…); v úpravě rozdělené platby odkaz, kde téma nastavit',
