@@ -102,7 +102,7 @@
     <div class="kick">Právní informace</div>
     <h1>Tvá data, tvá pravidla.</h1>
     <p>FinanceFlow je osobní finanční aplikace. Bereme soukromí vážně — tady najdeš, jaká data zpracováváme, proč, a jaká máš práva.</p>
-    <div class="updated">Poslední aktualizace: 7. října 2026</div>
+    <div class="updated">Poslední aktualizace: 1. prosince 2026</div>
   </div>
 
   <!-- ZÁSADY OCHRANY -->
@@ -111,16 +111,18 @@
     <p class="lead">Jak FinanceFlow nakládá s tvými údaji.</p>
 
     <h3>1. Kdo zpracovává tvá data (správce)</h3>
-    <p>Provozovatelem aplikace FinanceFlow a správcem osobních údajů je <span class="fill">[DOPLŇ: jméno / název, případně IČO a sídlo]</span>. Kontakt: <a href="mailto:info@financeflow.cz">info@financeflow.cz</a>.</p>
+    <p>Provozovatelem aplikace FinanceFlow a správcem osobních údajů je <strong>Milan Migdal</strong>, IČO 29719313, se sídlem Lučina 97, 739 39 Lučina, Česká republika. Kontakt: <a href="mailto:info@financeflow.cz">info@financeflow.cz</a>.</p>
 
     <h3>2. Jaká data zpracováváme</h3>
     <ul>
       <li><strong>Údaje o účtu:</strong> e-mailová adresa, zobrazované jméno a případně profilová fotka (při přihlášení přes Google).</li>
       <li><strong>Finanční data, která zadáš:</strong> transakce, částky, kategorie, rozpočty, dluhy, aktiva, nákupní seznamy a finanční cíle.</li>
-      <li><strong>Účtenky a výpisy:</strong> fotografie účtenek a bankovní výpisy, které nahraješ k automatickému zpracování (OCR / analýza).</li>
+      <li><strong>Účtenky, výpisy a doklady:</strong> fotografie účtenek a bankovní výpisy, které nahraješ k automatickému zpracování (OCR / analýza), a fotky dokladů a záruk, které si v aplikaci uschováš.</li>
+      <li><strong>Obsah, který napíšeš:</strong> poznámky, deník, přání, narozeniny a zprávy, které nám pošleš přes kontaktní formulář.</li>
       <li><strong>Zabezpečení:</strong> PIN ukládáme výhradně v <strong>zašifrované (hashované)</strong> podobě, nikdy ne v čitelné formě.</li>
       <li><strong>Notifikace:</strong> technický identifikátor zařízení pro doručování push notifikací (pokud je zapneš).</li>
-      <li><strong>Technické údaje:</strong> anonymizované informace o chybách aplikace (pro stabilitu).</li>
+      <li><strong>Technické údaje:</strong> informace o chybách aplikace a o prohlížeči a zařízení, na kterém nastaly (pro stabilitu) – bez jména a e-mailu.</li>
+      <li><strong>Statistiky používání:</strong> jen pokud k tomu dáš souhlas – které obrazovky v aplikaci otevíráš a přibližná poloha odvozená z IP adresy (Google Analytics). Souhlas zapneš nebo vypneš v <strong>Nastavení → Notifikace → Soukromí → Analytické cookies</strong>.</li>
     </ul>
     <div class="note">FinanceFlow <strong>nesbírá</strong> reklamní identifikátory, neprodává data třetím stranám a nezobrazuje reklamu.</div>
 
@@ -142,12 +144,15 @@
     <table>
       <tr><th>Poskytovatel</th><th>Účel</th><th>Umístění dat</th></tr>
       <tr><td>Google Firebase</td><td>Přihlášení, databáze, hosting</td><td>EU (europe-west1)</td></tr>
-      <tr><td>Cloudflare</td><td>Bezpečné API (proxy)</td><td>EU / globální CDN</td></tr>
-      <tr><td>Anthropic (Claude)</td><td>Analýza účtenek a výpisů (AI)</td><td>USA*</td></tr>
-      <tr><td>Sentry</td><td>Hlášení chyb (anonymní)</td><td>EU</td></tr>
+      <tr><td>Cloudflare</td><td>Bezpečné API (proxy), úložiště fotek dokladů (R2)</td><td>EU / globální CDN</td></tr>
+      <tr><td>Anthropic (Claude)</td><td>Analýza účtenek, výpisů a AI rádce</td><td>USA*</td></tr>
+      <tr><td>Sentry</td><td>Hlášení chyb (bez jména a e-mailu)</td><td>EU</td></tr>
       <tr><td>Resend</td><td>Odesílání e-mailů</td><td>EU / USA*</td></tr>
+      <tr><td>Google Analytics</td><td>Statistiky používání – jen s tvým souhlasem</td><td>EU / USA*</td></tr>
+      <tr><td>Stripe</td><td>Platby za Premium na webu (údaje o kartě zpracovává jen Stripe, k nám se nedostanou)</td><td>EU / USA*</td></tr>
     </table>
     <p style="font-size:.85rem;color:var(--text3)">* Předání mimo EU probíhá na základě standardních smluvních doložek (SCC) schválených Evropskou komisí.</p>
+    <p>Při skenování čárového kódu výrobku se do veřejné databáze <strong>Open Food Facts</strong> posílá jen číslo kódu – žádné osobní údaje. Data, která si sám sdílíš s partnerem nebo domácností, uvidí jen lidé, které jsi pozval.</p>
 
     <h3>5. Jak dlouho data uchováváme</h3>
     <p>Data uchováváme po dobu, kdy máš aktivní účet. Po smazání účtu jsou tvá data trvale odstraněna z produkčních serverů (zpravidla do 30 dnů). Data můžeš kdykoli smazat i sám přímo v aplikaci. U dlouhodobě neaktivního účtu (bez přihlášení déle než 12 měsíců) si vyhrazujeme právo účet deaktivovat a data smazat. Z bezpečnostních důvodů mohou tvá data po nezbytnou dobu zůstat v šifrovaných zálohách, které se cyklicky přepisují.</p>
@@ -166,6 +171,7 @@
     <ul>
       <li><strong>Fotoaparát / fotky:</strong> pro vyfocení nebo nahrání účtenky.</li>
       <li><strong>Oznámení (notifikace):</strong> pro push upozornění (cenové alerty, splátky), pokud je zapneš.</li>
+      <li><strong>Mikrofon:</strong> pro diktování textu v Deníku. Řeč na text převádí prohlížeč nebo systém telefonu; nahrávka se nám neposílá, uloží se jen výsledný text.</li>
       <li><strong>Úložiště:</strong> pro offline fungování a uložení tvých dat ve tvém zařízení.</li>
     </ul>
 
@@ -211,7 +217,7 @@
     </ul>
 
     <h3>4. Předplatné a platby (Premium)</h3>
-    <p>Některé funkce jsou součástí placeného Premium. Podmínky, cena a způsob platby jsou uvedeny v aplikaci v okamžiku nákupu. <span class="fill">[DOPLŇ: pravidla vrácení peněz a délka předplatného, až bude platební brána aktivní.]</span></p>
+    <p>Některé funkce jsou součástí placeného Premium. Podmínky, cena a způsob platby jsou uvedeny v okamžiku nákupu. Premium se kupuje na webu financeflow.cz přes platební bránu Stripe – v aplikaci pro Android se nic nekupuje. Předplatné je měsíční nebo roční a automaticky se obnovuje, dokud ho nezrušíš. Zrušit ho můžeš kdykoli; Premium pak platí do konce zaplaceného období. Za započaté období peníze nevracíme, pokud zákon nestanoví jinak.</p>
 
     <div class="warn"><strong>Důležité — nejsme finanční poradce.</strong> FinanceFlow poskytuje nástroje a přehledy pro tvou vlastní informaci. Předpovědi, srovnání a doporučení nejsou investičním, daňovým ani právním poradenstvím. Finanční rozhodnutí činíš na vlastní odpovědnost.</p>
 
@@ -232,7 +238,8 @@
     <ul>
       <li><strong>Nezbytné úložiště:</strong> používáme <code>localStorage</code> a <code>IndexedDB</code> pro fungování aplikace offline a pro tvé nastavení. Bez nich by aplikace nefungovala.</li>
       <li><strong>Přihlášení:</strong> Firebase ukládá relaci, abys nemusel/a se přihlašovat opakovaně.</li>
-      <li><strong>Žádné reklamní ani sledovací cookies třetích stran.</strong></li>
+      <li><strong>Analytické cookies (Google Analytics):</strong> jen s tvým souhlasem, ve výchozím stavu vypnuté. Zapneš nebo vypneš je v Nastavení → Notifikace → Soukromí.</li>
+      <li><strong>Žádné reklamní cookies.</strong></li>
     </ul>
     <p>Úložiště můžeš kdykoli vymazat v nastavení svého prohlížeče (tím se ale odhlásíš a smažeš lokální cache).</p>
   </section>
@@ -243,7 +250,7 @@
     <p class="lead">Otázky k soukromí, datům nebo podmínkám?</p>
     <div class="card">
       <p style="margin-bottom:4px"><strong>FinanceFlow</strong></p>
-      <p style="margin-bottom:4px">Provozovatel: <span class="fill">[DOPLŇ: jméno / IČO]</span></p>
+      <p style="margin-bottom:4px">Provozovatel: Milan Migdal, IČO 29719313, Lučina 97, 739 39 Lučina, Česká republika</p>
       <p style="margin-bottom:0">E-mail: <a href="mailto:info@financeflow.cz">info@financeflow.cz</a></p>
     </div>
   </section>
