@@ -1,5 +1,5 @@
 /**
- * FinanceFlow · Cloudflare Worker · v12.63 · 2026-11-20  (S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
+ * FinanceFlow · Cloudflare Worker · v12.85 · 2026-11-28  (S30: 🥗 OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
  * Proxy pro Claude API – ověřuje Firebase token, rate limiting (ADR-041), volá Claude
  * Změny v6: Firebase Admin SDK (JWT/WebCrypto), per-type měsíční kvóty Free/Trial/Premium
  *
@@ -855,7 +855,11 @@ function eanNormalizuj(ean, p, zdroj) {
     kcal: cislo('energy-kcal_100g'), tuky: cislo('fat_100g'), nasycene: cislo('saturated-fat_100g'),
     sacharidy: cislo('carbohydrates_100g'), cukry: cislo('sugars_100g'), vlaknina: cislo('fiber_100g'),
     bilkoviny: cislo('proteins_100g'), sul: cislo('salt_100g'),
+    //  v12.85 (Výživa fáze 3): energie v kJ přímo z OFF (je na obalu); bez ní ji appka dopočte ×4,184
+    kj: cislo('energy-kj_100g'),
   };
+  //  výrobek má jen kJ → kcal dopočítat (jinak by se do živin vůbec nezapočítal)
+  if (nutrice.kcal === null && nutrice.kj !== null) nutrice.kcal = Math.round(nutrice.kj / 4.184 * 10) / 10;
   Object.keys(nutrice).forEach(k => { if (nutrice[k] === null) delete nutrice[k]; });
   const grade = (g) => /^[a-e]$/.test(String(g || '')) ? g : null;
   const o = {

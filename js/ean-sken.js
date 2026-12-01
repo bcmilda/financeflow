@@ -1,4 +1,4 @@
-// FinanceFlow · v12.78 · ean-sken.js · 2026-11-26
+// FinanceFlow · v12.85 · ean-sken.js · 2026-11-28
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -185,7 +185,7 @@ function eanNutriceHTML(n) {
     .map(([k, l, j, ref]) => { const pct = Math.round(n[k] / ref * 100);
       return `<div style="margin:5px 0">
       <div style="display:flex;justify-content:space-between;font-size:.74rem"><span style="color:#a8aec8">${l}</span>
-        <span style="color:var(--text)">${fmt(n[k])}${j} <span style="color:#93c5fd;font-size:.66rem">· ${pct} % denní dávky</span></span></div>
+        <span style="color:var(--text)">${k === 'kcal' && typeof ffEnergie === 'function' ? ffEnergie(n.kcal, n.kj) : fmt(n[k]) + j} <span style="color:#93c5fd;font-size:.66rem">· ${pct} % denní dávky</span></span></div>
       <div style="height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:3px">
         <div style="width:${Math.max(3, Math.min(100, pct))}%;height:100%;background:#60a5fa"></div></div>
     </div>`; }).join('');

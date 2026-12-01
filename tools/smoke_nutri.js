@@ -82,7 +82,7 @@ t('balený výrobek s čárovým kódem NutriDatabázi nedostane (žádné odhad
 t('rohlík: pár je, hodnota chybí → poznamená se k dotažení', c.nutriProPolozku({ name: 'Rohlík' }) === null && vm.runInContext("_nutriChybi.has('0400')", c));
 const d = { console, Math, Set, Date, Object, String, parseFloat, isFinite, normName: x => x, lineAmt: it => it.lineTotal, rpVazene: it => it.unit === 'kg', gramazPolozky: () => null, cenyKodPolozky: () => '01.1' };
 vm.createContext(d);
-vm.runInContext(['const DNA_ZIVINY = ' + (RC.match(/const DNA_ZIVINY = (\[[\s\S]*?\]);/) || [, '[]'])[1] + ';', vyber(RC, 'dnaKartaPolozky'), vyber(RC, 'dnaMnozstvi'), vyber(RC, 'dnaJeJidlo'), vyber(RC, 'dnaZivinyData'), 'this.D=dnaZivinyData;this.K=dnaKartaPolozky;'].join('\n'), d);
+vm.runInContext(['const DNA_ZIVINY = ' + (RC.match(/const DNA_ZIVINY = (\[[\s\S]*?\]);/) || [, '[]'])[1] + ';', vyber(RC, 'dnaKartaPolozky'), vyber(RC, 'dnaMnozstvi'), vyber(RC, 'dnaMnozstviInfo'), 'const OBVYKLA_VAHA = {};', vyber(RC, 'obvyklaVaha'), vyber(RC, 'dnaJeJidlo'), vyber(RC, 'dnaZivinyData'), 'this.D=dnaZivinyData;this.K=dnaKartaPolozky;'].join('\n'), d);
 const uct = [{ store: 'Penny', date: '2026-11-11', total: 60, items: [{ name: 'Banány', qty: 1, unit: 'kg', price: 30, lineTotal: 30 }, { name: 'Oreo', ean: '8594001234567', qty: 1, price: 30, lineTotal: 30 }] }];
 const nutriF = it => c.nutriProPolozku(it);
 const z = d.D(uct, 10, 2026, () => null, () => null, () => false, nutriF);

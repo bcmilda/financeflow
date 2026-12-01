@@ -1,4 +1,4 @@
-// FinanceFlow · v12.76 · helpers.js · 2026-11-25
+// FinanceFlow · v12.85 · helpers.js · 2026-11-28
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -204,6 +204,15 @@ function ffCisloStyl(text, maxRem, sirkaZnaku) {
 }
 window.ffCisloStyl = ffCisloStyl;
 const fmtBP=v=>`${fmtP(czkToBase(v))} ${curSym()}`; // přesná varianta (desetiny)
+//  v12.85 (Výživa fáze 3, Milan: „energie má 2 formy: kJ a kcal“): vždy obě jednotky.
+//  kj z obalu (OFF energy-kj_100g) má přednost, jinak dopočet 1 kcal = 4,184 kJ.
+function ffKj(kcal, kj) { const a = parseFloat(kj); if (isFinite(a) && a > 0) return a; const b = parseFloat(kcal); return isFinite(b) ? b * 4.184 : null; }
+function ffEnergie(kcal, kj) {
+  const c = parseFloat(kcal); if (!isFinite(c)) return '';
+  const f = v => Math.round(v).toLocaleString('cs-CZ');
+  return `${f(ffKj(c, kj))} kJ / ${f(c)} kcal`;
+}
+window.ffKj = ffKj; window.ffEnergie = ffEnergie;
 window.baseCur=baseCur;window.baseRate=baseRate;window.czkToBase=czkToBase;window.curSym=curSym;window.fmtB=fmtB;window.fmtBP=fmtBP;
 // v8.58 (TODO-144/146): součty v základní měně (CZK) přes txCZK – cizí peněženky se už nesčítají 1:1 jako Kč.
 const incSum=(txs,data)=>txs.filter(t=>t.type==='income'&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t)).reduce((a,t)=>a+txCZK(t,data),0);
@@ -932,7 +941,65 @@ function showPageByName(name){
   _rp_force();
 }
 //  S27 (v11.86): přepnutí měsíce = chci vidět ten měsíc → vypne i „Hledat ve všech měsících“ v Transakcích.
-function changeMonth(d){if(typeof _txDateFilter!=='undefined'&&_txDateFilter.active){_txDateFilter.active=false;}{const _am=typeof document!=='undefined'&&document.getElementById('txSearchAllMonths');if(_am)_am.checked=false;}S.curMonth+=d;if(S.curMonth<0){S.curMonth=11;S.curYear--;}if(S.curMonth>11){S.curMonth=0;S.curYear++;}updateMLabel();_rp_force();}
+function changeMonth(d){if(typeof _txDateFilter!=='undefined'&&_txDateFilter.active){_txDateFilter.active=false;}{const _am=typeof document!=='undefined'&&document.getElementById('txSearchAllMonths');if(_am)_am.checked=false;}S.curMonth+=d;if(S.curMonth<0){S.curMonth=11;S.curYear--;}if(S.curMonth>11){S.curMonth=0;S.curYear++;}updateMLabel();
+  //  v12.85 (Milan: „při změně měsíce ať stránka zůstane na stejném místě, aktuálně se posune dolů“)
+  const _k=ffKotvaZapamatuj(); _rp_force(); ffKotvaDrz(_k);}
+
+// ══════════════════════════════════════════════════════════════════════
+//  v12.85 · KOTVA PŘI ZMĚNĚ MĚSÍCE (všechny stránky). Před překreslením si zapamatuje první kartu,
+//  která začíná pod hlavičkou, a její odsazení shora. Po překreslení i po asynchronním dokreslení
+//  karet (Živiny, Cena talíře, grafy – až ~2 s) ji vrací na stejné místo. Jakmile uživatel sám
+//  posune stránku (prst, kolečko, klávesa), přestane. Karta se pozná podle nadpisu bez měsíce,
+//  roku a čísel (nadpis „Souhrn výdajů – Listopad 2026“ = „Souhrn výdajů – Říjen 2026“).
+// ══════════════════════════════════════════════════════════════════════
+const FF_KOTVA_MESICE = /(?<!\p{L})(leden|ledna|lednu|únor|února|únoru|březen|března|březnu|duben|dubna|dubnu|květen|května|květnu|červenec|července|červenci|červen|června|červnu|srpen|srpna|srpnu|září|říjen|října|říjnu|listopad|listopadu|prosinec|prosince|prosinci)(?!\p{L})/giu;
+function ffKotvaKlic(el) {
+  const t = el.querySelector && el.querySelector('.card-title, .stat-label, h2, h3');
+  const txt = (el.id ? '#' + el.id + '|' : '') + (t ? t.textContent : '');
+  return txt.replace(FF_KOTVA_MESICE, '').replace(/\d+/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function _ffKotvaKarty() {
+  if (typeof document === 'undefined') return [];
+  const page = document.querySelector('.page.active'); if (!page) return [];
+  return Array.from(page.querySelectorAll('.card, .stat-card')).filter(el => el.offsetParent !== null || el.getClientRects().length);
+}
+function _ffKotvaHlava() {
+  const h = document.querySelector('.topbar, .top-bar, header'); const r = h && h.getBoundingClientRect();
+  return r && r.bottom > 0 && r.bottom < 200 ? r.bottom : 0;
+}
+function ffKotvaZapamatuj() {
+  try {
+    if (typeof window === 'undefined' || (window.scrollY || 0) < 40) return null;   // nahoře – není co držet
+    const hl = _ffKotvaHlava(), karty = _ffKotvaKarty(); if (!karty.length) return null;
+    let el = karty.find(k => k.getBoundingClientRect().top >= hl - 2);
+    if (!el) el = karty.find(k => k.getBoundingClientRect().bottom > hl);
+    if (!el) return null;
+    const klic = ffKotvaKlic(el), stejne = karty.filter(k => ffKotvaKlic(k) === klic);
+    return { klic, vyskyt: stejne.indexOf(el), poradi: karty.indexOf(el), top: el.getBoundingClientRect().top };
+  } catch (e) { return null; }
+}
+function ffKotvaVrat(k) {
+  if (!k) return false;
+  try {
+    const karty = _ffKotvaKarty();
+    const stejne = karty.filter(x => ffKotvaKlic(x) === k.klic);
+    const el = (k.klic && stejne[k.vyskyt]) || (k.klic && stejne[0]) || karty[k.poradi];
+    if (!el) return false;
+    const rozdil = el.getBoundingClientRect().top - k.top;
+    if (Math.abs(rozdil) > 2) window.scrollBy(0, rozdil);
+    return true;
+  } catch (e) { return false; }
+}
+function ffKotvaDrz(k) {
+  if (!k || typeof window === 'undefined') return;
+  if (window._ffKotvaStop) window._ffKotvaStop();
+  let konec = false;
+  const stop = () => { konec = true; ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(t => window.removeEventListener(t, stop, true)); window._ffKotvaStop = null; };
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(t => window.addEventListener(t, stop, { capture: true, passive: true }));
+  window._ffKotvaStop = stop;
+  ffKotvaVrat(k);
+  [0, 60, 200, 450, 900, 1500, 2200].forEach(ms => setTimeout(() => { if (!konec) ffKotvaVrat(k); if (ms === 2200) stop(); }, ms));
+}
 // Session 10: alias – vynutí render i přes anti-flicker guard (uživatelská akce).
 function _rp_force(){ if(typeof forceRender==='function') forceRender(); else renderPage(); }
 function updateMLabel(){document.getElementById('mlabel').textContent=`${CZ_M[S.curMonth]} ${S.curYear}`;}

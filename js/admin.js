@@ -1,4 +1,4 @@
-// FinanceFlow · v12.84 · admin.js · 2026-11-28
+// FinanceFlow · v12.85 · admin.js · 2026-11-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,12 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.85', datum: '2026-11-28', zmeny: [
+    '✅ Energie všude v kJ i kcal („1 470 kJ / 351 kcal“): 🗺️ Mapa položek → výrobek → Nutriční hodnoty, karta výrobku po skenu kódu, 🧾 Analýza účtenek → 🥗 Výživa → Živiny měsíce (kJ pod kcal), Cena talíře → srovnání dvou potravin; worker bere kJ přímo z obalu (Open Food Facts), jinak dopočet × 4,184',
+    '✅ 🧾 Analýza účtenek → editor účtenky: nebalené zboží (pečivo, ovoce, zelenina, brambory, vážené z pultu) s živinami z NutriDatabáze má u položky 🥕 místo 📷 – kód není potřeba; klepnutím jde kód vyfotit i tak',
+    '✅ 🥗 Výživa a blok „Co je v tomhle nákupu“: kus bez známé gramáže dostane obvyklou váhu (rohlík 43 g, houska 60 g, banán 180 g…) a započítá se; u výsledku je vidět „⚖️ Obvyklá váha kusu“. Přesnou váhu doplníš v 🗺️ Mapě položek → výrobek → Balení (má přednost)',
+    '✅ Všechny stránky – šipky ‹ › měsíce: stránka zůstane na stejném místě (drží kartu, na kterou se díváš, i když se karty nad ní dokreslují později); posuneš-li sám, přestane',
+  ] },
   { verze: 'v12.84', datum: '2026-11-28', zmeny: [
     '✅ 🧾 Analýza účtenek → 🗂 Historie → ✎ účtenka (i nová po skenu): pod Celkem nový sbalený blok „🥗 Co je v tomhle nákupu“ – v hlavičce kcal a kolik dní jídla to je pro 1 dospělého; po rozkliknutí energie v kJ i kcal, tuky, nasycené, cukry, sůl, bílkoviny, vláknina, cukr a sůl proti doporučené denní dávce, položka s nejvíc cukru / soli / tuku a pokrytí účtenky',
     '✅ 🧾 Analýza účtenek → 🥗 Výživa (a blok u účtenky): do útraty za jídlo se počítá jen jídlo a pití (potraviny, nealko, alkohol); tabák už pokrytí nesnižuje – drogerie, ubrousky ani nářadí se nepočítaly ani dřív',

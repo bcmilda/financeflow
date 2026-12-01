@@ -1,4 +1,4 @@
-// FinanceFlow · v12.63 · nutri.js · 2026-11-20
+// FinanceFlow · v12.85 · nutri.js · 2026-11-28
 // ══════════════════════════════════════════════════════
 //  S29 (v12.47, Milan): 🥕 NUTRIDATABÁZE (ÚZEI) – živiny nebalených potravin
 //  „Zkusíš teď napojit Nutridatabase s párovací tabulkou a pak s kartou Moje výrobky a Mapa položek?“
@@ -66,6 +66,19 @@ function nutriTaxPolozky(it, D) {
 function nutriProPolozku(it, D) {
   if (!it || !nutriBezKodu(it.ean)) return null;
   return nutriProTax(nutriTaxPolozky(it, D), it.name || '');
+}
+//  v12.85 (Výživa fáze 3): NEBALENÉ zboží – pečivo, ovoce, zelenina, brambory a vážené (maso, sýr,
+//  lahůdky z pultu). Nemá čárový kód, živiny bere z NutriDatabáze → v editoru účtenky 🥕 místo 📷.
+//  Balené (toustový chléb, jogurt) kód má → 📷 zůstává, i když NutriDatabáze obecnou hodnotu zná.
+const NUTRI_NEBALENE = ['pecivo', 'ovoce', 'zelenina', 'brambory'];
+function nutriNebalene(it, D) {
+  if (!it || it.ean) return false;
+  const vazene = typeof rpVazene === 'function' && rpVazene(it);
+  if (!vazene) {
+    const m = typeof rpMapaNavrh === 'function' ? rpMapaNavrh(it.name || '', D, it.ean) : null;
+    if (!m || !m.tax || !NUTRI_NEBALENE.includes(m.tax.podId)) return false;
+  }
+  return !!nutriProPolozku(it, D);
 }
 
 //  Dotáhne párovací tabulku a chybějící hodnoty z workeru. Vrací true, když přibylo něco nového
@@ -251,5 +264,5 @@ async function nutriAdminNahraj(soubor) {
   } catch (e) { zprava('⚠️ ' + e.message); }
 }
 
-Object.assign(window, { NUTRI_CITACE, nutriBezKodu, nutriKodPro, nutriProTax, nutriTaxPolozky, nutriProPolozku, nutriNacti, nutriNactiAKresli,
+Object.assign(window, { NUTRI_CITACE, nutriNebalene, nutriBezKodu, nutriKodPro, nutriProTax, nutriTaxPolozky, nutriProPolozku, nutriNacti, nutriNactiAKresli,
   nutriCitaceHTML, nutriZdrojHTML, nutriZapomenMapu, nutriParseCSV, renderAdminNutri, nutriAdminKresli, nutriAdminUloz, nutriAdminNahraj });

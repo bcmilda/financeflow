@@ -1,4 +1,4 @@
-// FinanceFlow · v12.84 · receipts.js · 2026-11-28
+// FinanceFlow · v12.85 · receipts.js · 2026-11-28
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -4422,11 +4422,33 @@ function dnaKartaPolozky(it, produkt, kartaLok, nutri) {
   return { n: (n && typeof n === 'object') ? n : null, ns: /^[a-e]$/.test(ns) ? ns : '' };
 }
 //  Kolik gramů (mililitrů) se koupilo: vážené = váha, balené = gramáž × kusy.
-function dnaMnozstvi(it) {
+function dnaMnozstvi(it) { const x = dnaMnozstviInfo(it); return x ? x.g : null; }
+//  v12.85 (Výživa fáze 3, rozhodnutí 7): { g, zdroj } – zdroj 'obvykla' = obvyklá váha kusu
+function dnaMnozstviInfo(it) {
   const q = parseFloat(it.qty) || 1;
-  if (typeof rpVazene === 'function' && rpVazene(it)) return q * 1000;
+  if (typeof rpVazene === 'function' && rpVazene(it)) return { g: q * 1000, zdroj: 'vazene' };
   const g = (typeof gramazPolozky === 'function') ? gramazPolozky(it) : null;
-  return g && (g.j === 'g' || g.j === 'ml') && g.m > 0 ? g.m * Math.round(q) || g.m : null;
+  if (g && (g.j === 'g' || g.j === 'ml') && g.m > 0) return { g: g.m * Math.round(q) || g.m, zdroj: g.zdroj || '' };
+  const o = obvyklaVaha(it);
+  return o ? { g: o.g * Math.max(1, Math.round(q)), zdroj: 'obvykla', nazev: o.nazev } : null;
+}
+//  OBVYKLÁ VÁHA KUSU – jen když gramáž neznáme odjinud (ruční balení, obal, karta, název z účtenky
+//  mají přednost). Klíč = obecný název z taxonomie. U ovoce a zeleniny NÁKUPNÍ váha (se slupkou) –
+//  jedlý podíl (banán 64 %) dopočítá NutriDatabáze. Přepíšeš v 🗺️ Mapě položek → výrobek → Balení.
+const OBVYKLA_VAHA = {
+  'rohlík': 43, 'grahamový rohlík': 50, 'houska': 60, 'kaiserka': 60, 'bulka': 60, 'dalamánek': 60,
+  'croissant': 60, 'kobliha': 70, 'koláč': 70, 'šáteček': 80, 'donut': 60, 'muffin': 80, 'preclík': 80,
+  'makovka': 50, 'pita': 80, 'tortilla': 60, 'chléb': 1000,
+  'banán': 180, 'jablko': 150, 'hruška': 170, 'pomeranč': 200, 'mandarinka': 80, 'kiwi': 80, 'citron': 110,
+  'limetka': 60, 'avokádo': 200, 'mango': 350, 'broskev': 150, 'nektarinka': 150,
+  'okurka': 350, 'paprika': 160, 'cibule': 120, 'česnek': 50, 'mrkev': 80, 'brokolice': 400, 'květák': 800,
+  'cuketa': 250, 'lilek': 300,
+};
+function obvyklaVaha(it) {
+  if (!it || !it.name) return null;
+  const m = typeof rpMapaNavrh === 'function' ? rpMapaNavrh(it.name, null, it.ean) : null;
+  const id = m && m.tax && String(m.tax.nazev || '').toLowerCase();   // obecný název s diakritikou (id je bez ní)
+  return id && OBVYKLA_VAHA[id] ? { g: OBVYKLA_VAHA[id], nazev: id } : null;
 }
 //  Je položka jídlo / pití? Podle CZ-COICOP 01 a 02 (koš ČSÚ nebo taxonomie), nebo má živiny.
 function dnaJeJidlo(it, maZiviny) {
@@ -4446,7 +4468,7 @@ function dnaZivinyData(receipts, m, y, produkt, kartaLok, bezZivin, nutri, kazda
   const ns = { a: 0, b: 0, c: 0, d: 0, e: 0 }; let nsUtrata = 0;
   const prispevek = { cukry: {}, sul: {} };
   let jidloUtrata = 0, pokrytaUtrata = 0, jidloPolozek = 0, pokrytoPolozek = 0, gramu = 0, zNutri = 0;
-  const chybi = {};
+  const chybi = {}, zObvykle = new Set();
   const seen = new Set();
   (receipts || []).forEach(r => {
     if (!r || !r.date) return;
@@ -4464,12 +4486,13 @@ function dnaZivinyData(receipts, m, y, produkt, kartaLok, bezZivin, nutri, kazda
       jidloUtrata += utrata; jidloPolozek++;
       if (znamka) { ns[znamka] += utrata; nsUtrata += utrata; }
       //  v12.47: NutriDatabáze udává hodnoty na 100 g JEDLÉHO podílu → koupená váha × jedlý podíl (banán 64 %)
-      const g0 = n ? dnaMnozstvi(it) : null;
+      const mi = n ? dnaMnozstviInfo(it) : null, g0 = mi ? mi.g : null;
       const g = g0 && n.zdroj === 'nutri' && n.jedle > 0 && n.jedle < 1 ? g0 * n.jedle : g0;
       if (typeof kazda === 'function') kazda(r, it, n && g ? n : null, n && g ? g : null, utrata);
       if (!n || !g) { const k = it.name; chybi[k] = (chybi[k] || 0) + utrata; return; }
       pokrytaUtrata += utrata; pokrytoPolozek++; gramu += g;
       if (n.zdroj === 'nutri') zNutri++;
+      if (mi && mi.zdroj === 'obvykla') zObvykle.add(mi.nazev);   // v12.85
       DNA_ZIVINY.forEach(([k]) => { const v = parseFloat(n[k]); if (isFinite(v) && v >= 0) sum[k] += v * g / 100; });
       ['cukry', 'sul'].forEach(k => {
         const v = parseFloat(n[k]); if (!(v > 0)) return;
@@ -4481,7 +4504,7 @@ function dnaZivinyData(receipts, m, y, produkt, kartaLok, bezZivin, nutri, kazda
   const top = k => Object.entries(prispevek[k]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([nazev, g]) => ({ nazev, g }));
   const na100 = {}; DNA_ZIVINY.forEach(([k]) => { na100[k] = gramu > 0 ? sum[k] / gramu * 100 : null; });
   return {
-    sum, na100, gramu, jidloUtrata, pokrytaUtrata, jidloPolozek, pokrytoPolozek, zNutri,
+    sum, na100, gramu, jidloUtrata, pokrytaUtrata, jidloPolozek, pokrytoPolozek, zNutri, obvykla: [...zObvykle],
     pokryti: jidloUtrata > 0 ? Math.round(pokrytaUtrata / jidloUtrata * 100) : 0,
     nutri: nsUtrata > 0 ? Object.fromEntries(Object.entries(ns).map(([k, v]) => [k, Math.round(v / nsUtrata * 100)])) : null,
     topCukry: top('cukry'), topSul: top('sul'),
@@ -4509,11 +4532,13 @@ function dnaZivinyHTML(d, m, y, titulek) {
     const c = { nizka: '#34d399', stredni: '#fbbf24', vysoka: '#f87171' }[u];
     return c ? `<span title="${{ nizka: 'nízký', stredni: 'střední', vysoka: 'vysoký' }[u]} obsah na 100 g (FSA)" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-left:6px"></span>` : '';
   };
+  //  v12.85: energie i v kJ – pod kcal menším písmem (4 sloupce se na telefon nevejdou vedle sebe)
+  const kj = (v, k) => k !== 'kcal' || v == null ? '' : `<div style="font-size:.64rem;font-weight:400;color:#a8aec8">${Math.round(v * 4.184).toLocaleString('cs-CZ')} kJ</div>`;
   const radky = DNA_ZIVINY.map(([k, nazev, j]) => `<tr style="border-top:1px solid var(--border)">
       <td style="padding:6px 4px;color:#e8eaf2${k === 'nasycene' ? ';padding-left:12px;color:#c9cede' : ''}">${nazev} <span style="color:#a8aec8;font-size:.68rem">${j}</span></td>
-      <td style="padding:6px 4px;text-align:right;font-weight:700;color:#e8eaf2;white-space:nowrap">${fmtV(d.sum[k], j)}</td>
-      <td style="padding:6px 4px;text-align:right;color:#c9cede;white-space:nowrap">${fmtV(d.sum[k] / dni, j)}</td>
-      <td style="padding:6px 4px;text-align:right;color:#c9cede;white-space:nowrap">${d.na100[k] == null ? '–' : fmtV(d.na100[k], j)}<span style="display:inline-block;width:15px;text-align:right">${tecka(k)}</span></td></tr>`).join('');
+      <td style="padding:6px 4px;text-align:right;font-weight:700;color:#e8eaf2;white-space:nowrap">${fmtV(d.sum[k], j)}${kj(d.sum[k], k)}</td>
+      <td style="padding:6px 4px;text-align:right;color:#c9cede;white-space:nowrap">${fmtV(d.sum[k] / dni, j)}${kj(d.sum[k] / dni, k)}</td>
+      <td style="padding:6px 4px;text-align:right;color:#c9cede;white-space:nowrap">${d.na100[k] == null ? '–' : fmtV(d.na100[k], j) + kj(d.na100[k], k)}<span style="display:inline-block;width:15px;text-align:right">${tecka(k)}</span></td></tr>`).join('');
   const nutri = !d.nutri ? '' : `<div style="margin-top:12px">
       <div style="font-size:.74rem;color:#c9cede;margin-bottom:5px">Nutri-Score nákupu (podle útraty)</div>
       <div style="display:flex;height:16px;border-radius:8px;overflow:hidden">${['a', 'b', 'c', 'd', 'e'].filter(k => d.nutri[k] > 0).map(k => `<div title="${k.toUpperCase()}: ${d.nutri[k]} %" style="width:${d.nutri[k]}%;background:${DNA_NUTRI[k]}"></div>`).join('')}</div>
@@ -4531,7 +4556,7 @@ function dnaZivinyHTML(d, m, y, titulek) {
     ${(d.topCukry.length || d.topSul.length) ? `<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px">${topBlok(d.topCukry, 'Nejvíc cukru přinesly')}${topBlok(d.topSul, 'Nejvíc soli přinesly')}</div>` : ''}
     <div style="font-size:.7rem;color:#a8aec8;line-height:1.55;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
       Na den = za ${dni} ${dni === 1 ? 'den' : dni < 5 ? 'dny' : 'dní'} měsíce, za celou domácnost. Tečka u hodnoty na 100 g je britský semafor FSA (nízký / střední / vysoký obsah) – jen orientace, ne hodnocení.
-      Položky bez živin nebo bez gramáže se nepočítají (nejsou nula).${d.zNutri ? `<br>🥕 ${d.zNutri} ${d.zNutri === 1 ? 'položka bez čárového kódu má' : d.zNutri < 5 ? 'položky bez čárového kódu mají' : 'položek bez čárového kódu má'} orientační hodnoty z NutriDatabáze (na jedlý podíl). ${typeof nutriCitaceHTML === 'function' ? nutriCitaceHTML() : ''}` : ''}</div>
+      Položky bez živin nebo bez gramáže se nepočítají (nejsou nula).${d.obvykla && d.obvykla.length ? `<br>⚖️ Obvyklá váha kusu: ${d.obvykla.slice(0, 4).map(x => escHtml(x) + ' ' + OBVYKLA_VAHA[x] + ' g').join(', ')}${d.obvykla.length > 4 ? '…' : ''} – přesnou doplníš v 🗺️ Mapě položek → výrobek → Balení.` : ''}${d.zNutri ? `<br>🥕 ${d.zNutri} ${d.zNutri === 1 ? 'položka bez čárového kódu má' : d.zNutri < 5 ? 'položky bez čárového kódu mají' : 'položek bez čárového kódu má'} orientační hodnoty z NutriDatabáze (na jedlý podíl). ${typeof nutriCitaceHTML === 'function' ? nutriCitaceHTML() : ''}` : ''}</div>
     ${d.pokryti < 60 ? jak : ''}
   </div></div>`;
 }
@@ -6524,6 +6549,25 @@ function rpNakupHTML(r, D) {
 Object.assign(window, { rpItemNazev, rpItemNazevAI, rpSlevaOtevri, rpItemSleva, rpItemPanel, rpItemTagPridej, rpItemTagOdeber, rpItemPozn,
   rpVyberPrepni, rpVyberPolozku, rpVyberVse, rpVyberPouzij, rpNakupTag, rpNakupTagOdeber, rpNakupPozn, rpKamSkupiny, rpKamHTML, rpNakupHTML });
 
+//  v12.85 (Výživa fáze 3): ikona tlačítka kódu u položky. ✅ = kód přiřazen, 🥕 = nebalené zboží
+//  (pečivo, ovoce, zelenina, vážené z pultu) s živinami z NutriDatabáze, 📷 = vyfoť kód z obalu.
+//  Klepnutí vždy otevře focení kódu (i u 🥕 – kdyby to přece jen bylo balené).
+function rpKodIkona(it) {
+  if (it && it.ean) return { ikona: '✅', bg: '#34d39922', bd: '#34d39966', aria: 'Kód přiřazen',
+    title: 'Kód ' + it.ean + (it.eanNazev ? ' · ' + it.eanNazev : '') + ' – klepni pro změnu' };
+  let neb = false; try { neb = typeof nutriNebalene === 'function' && nutriNebalene(it); } catch (e) {}
+  if (neb) return { ikona: '🥕', bg: 'rgba(251,146,60,.12)', bd: 'rgba(251,146,60,.45)', aria: 'Nebalené – živiny z NutriDatabáze',
+    title: 'Nebalené zboží – živiny z NutriDatabáze (ÚZEI), kód není potřeba. Klepni, pokud má výrobek přece jen čárový kód.' };
+  return { ikona: '📷', bg: 'var(--surface2)', bd: 'var(--border)', aria: 'Vyfotit čárový kód', title: 'Vyfotit čárový kód z obalu' };
+}
+//  Po dotažení NutriDatabáze / taxonomie obnoví jen ikony (bez překreslení položek – kurzor nezmizí).
+function rpKodIkonyObnov() {
+  const r = typeof rpEditor === 'function' ? rpEditor() : window._editReceipt; if (!r || typeof document === 'undefined') return;
+  (r.items || []).forEach((it, i) => { const b = document.getElementById('rp_kod_' + i); if (!b) return; const k = rpKodIkona(it);
+    if (b.textContent === k.ikona) return;
+    b.textContent = k.ikona; b.title = k.title; b.setAttribute('aria-label', k.aria); b.style.background = k.bg; b.style.border = '1px solid ' + k.bd; });
+}
+
 function rpRender() {
   const el = document.getElementById('rp_items'); if(!el) return;
   // FIX: Nepřekreslovat pokud je fokusovaný input (způsobuje blikání a ztrátu hodnoty na mobilu)
@@ -6696,8 +6740,9 @@ function rpRender() {
             </label>
             <div class="rp-k-akce">
             ${/* S24 (TODO-308): čárový kód z obalu → co to doopravdy je + spojení mezi obchody */''}
-            <button onclick="eanSkenuj(${i})" title="${it.ean ? escHtml('Kód '+it.ean+(it.eanNazev?' · '+it.eanNazev:'')+' – klepni pro změnu') : 'Vyfotit čárový kód z obalu'}" aria-label="${it.ean ? 'Kód přiřazen' : 'Vyfotit čárový kód'}"
-              style="background:${it.ean?'#34d39922':'var(--surface2)'};border:1px solid ${it.ean?'#34d39966':'var(--border)'};border-radius:8px;cursor:pointer;font-size:.86rem;width:34px;height:36px;flex-shrink:0;color:var(--text)">${it.ean?'✅':'📷'}</button>
+            ${(()=>{ const k = rpKodIkona(it);   /* v12.85: 🥕 u nebalených s hodnotami z NutriDatabáze */
+              return `<button id="rp_kod_${i}" onclick="eanSkenuj(${i})" title="${escHtml(k.title)}" aria-label="${escHtml(k.aria)}"
+              style="background:${k.bg};border:1px solid ${k.bd};border-radius:8px;cursor:pointer;font-size:.86rem;width:34px;height:36px;flex-shrink:0;color:var(--text)">${k.ikona}</button>`; })()}
             ${typeof rpTemaTlacitko === 'function' ? rpTemaTlacitko(it, i) : ''}${/* S28 (v12.20): ⭐ sledované téma */''}
             <button onclick="rpItemPanel(${i})" title="Modrý tag a poznámka k položce" aria-label="Modrý tag a poznámka k položce"
               style="background:${maPanel?'rgba(96,165,250,.18)':'var(--surface2)'};border:1px solid ${maPanel?'#60a5fa':'var(--border)'};border-radius:8px;cursor:pointer;color:#93c5fd;font-weight:800;font-size:.95rem;width:34px;height:36px;flex-shrink:0">#</button>

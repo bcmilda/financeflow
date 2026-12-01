@@ -1,4 +1,4 @@
-// FinanceFlow · v12.81 · chytre.js · 2026-11-26
+// FinanceFlow · v12.85 · chytre.js · 2026-11-28
 // ══════════════════════════════════════════════════════════════════════
 //  CHYTRÉ POHLEDY (S29, Milan 17. 11.: „něco, co ostatní aplikace nemají“) – čtyři karty nad daty, která appka už má:
 //   🏷️ Skutečné slevy        · cesta: Analýzy → 🧮 Inflace → karta „Skutečné slevy“
@@ -255,7 +255,7 @@ function chytreTalirHTML(m, y) {
         ${srov('Cena za 1 kg', r => v(r, r => r.naKg, c1), r => v(r, r => r.naKg, c1), true)}
         ${srov('Cena za 1 000 kcal', r => v(r, r => r.naKcal, c1), r => v(r, r => r.naKcal, c1), true)}
         ${srov('Cena za 100 g bílkovin', r => v(r, r => r.naBilk, c1), r => v(r, r => r.naBilk, c1), true)}
-        ${srov('Energie / 100 g', r => v(r, r => r.na100.kcal, x => Math.round(x) + ' kcal'), r => v(r, r => r.na100.kcal, x => Math.round(x) + ' kcal'), false).replace(/color:var\(--income\);font-weight:700/g, '')}
+        ${srov('Energie / 100 g', r => v(r, r => r.na100.kcal, x => typeof ffEnergie === 'function' ? ffEnergie(x) : Math.round(x) + ' kcal'), r => v(r, r => r.na100.kcal, x => typeof ffEnergie === 'function' ? ffEnergie(x) : Math.round(x) + ' kcal'), false).replace(/color:var\(--income\);font-weight:700/g, '')}
         ${r100('bilk', false, 'Bílkoviny')}${r100('cukry', true, 'Cukry')}${r100('tuky', true, 'Tuky')}${r100('nasycene', true, 'Nasycené tuky')}${r100('sul', true, 'Sůl')}${r100('vlaknina', false, 'Vláknina')}
       </tbody></table>
       <div style="font-size:.68rem;color:#a8aec8;margin-top:4px">Zeleně je lepší hodnota (levnější, víc bílkovin a vlákniny, méně cukru, tuku a soli).</div>` : ''}

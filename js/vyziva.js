@@ -1,4 +1,4 @@
-// FinanceFlow · v12.84 · vyziva.js · 2026-11-28
+// FinanceFlow · v12.85 · vyziva.js · 2026-11-28
 // ══════════════════════════════════════════════════════════════════════
 //  🥗 VÝŽIVA – záložka Analýzy účtenek (S30, doc/PLAN-VYZIVA.md, fáze 1)
 //  cesta: 🧾 Analýza účtenek → 🥗 Výživa (řídí se měsícem v hlavičce)
@@ -212,7 +212,7 @@ function vyzivaUctenkaHTML(U, otevreno) {
   const hlava = `<summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:var(--text2)">
     <span>🥗 <b style="color:var(--text)">Co je v tomhle nákupu</b></span>
     <span style="white-space:nowrap;color:${znam ? 'var(--income)' : '#a8aec8'};font-weight:700">${souhrn} <span style="color:#a8aec8;font-weight:400">▾</span></span></summary>`;
-  const pokr = `<div style="font-size:.68rem;color:#a8aec8;line-height:1.5;margin-top:8px">Pokrytí <b style="color:#c9cede">${d.pokryti} %</b> útraty za jídlo a pití (${d.pokrytoPolozek} z ${d.jidloPolozek} položek). Drogerie, domácnost a další nejídlo se nepočítá. Co nemá živiny nebo množství, se nezapočítá (není to nula).</div>`;
+  const pokr = `<div style="font-size:.68rem;color:#a8aec8;line-height:1.5;margin-top:8px">Pokrytí <b style="color:#c9cede">${d.pokryti} %</b> útraty za jídlo a pití (${d.pokrytoPolozek} z ${d.jidloPolozek} položek). Drogerie, domácnost a další nejídlo se nepočítá. Co nemá živiny nebo množství, se nezapočítá (není to nula).${d.obvykla && d.obvykla.length ? ` ⚖️ Obvyklá váha kusu: ${d.obvykla.slice(0, 3).map(x => esc(x) + ' ' + (typeof OBVYKLA_VAHA !== 'undefined' ? OBVYKLA_VAHA[x] : '') + ' g').join(', ')}.` : ''}</div>`;
   if (!znam) return `<details id="rp_vyz_det"${otevreno ? ' open' : ''} style="margin:-2px 0 12px;padding:8px 10px;background:var(--surface2);border-radius:10px">${hlava}
     <div style="font-size:.72rem;color:#c2c7da;line-height:1.5;margin-top:8px">U položek s jídlem zatím neznám živiny nebo množství. Naskenuj kód 📷 (balené zboží) nebo doplň <b>balení</b> (g / ml) – nebalené pečivo, ovoce a zelenina se dopočítají z NutriDatabáze.</div>${pokr}</details>`;
   const radek = (nazev, hodnota) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">${nazev}</span><b style="white-space:nowrap">${hodnota}</b></div>`;
@@ -241,6 +241,7 @@ function vyzivaUctenkaObnov() {
   const otevreno = det ? det.open : !!window._vyzUctOtevreno;
   window._vyzUctOtevreno = otevreno;
   try { el.innerHTML = vyzivaUctenkaHTML(vyzivaUctenkaData(r, _vyzDep()), otevreno); } catch (e) { el.innerHTML = ''; }
+  if (typeof rpKodIkonyObnov === 'function') rpKodIkonyObnov();   // v12.85: 🥕 po dotažení NutriDatabáze
   const d2 = document.getElementById('rp_vyz_det');
   if (d2) d2.addEventListener('toggle', () => { window._vyzUctOtevreno = d2.open; });
   //  Karty výrobků, NutriDatabáze a taxonomii dotáhnout na pozadí – jednou na účtenku

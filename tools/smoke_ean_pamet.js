@@ -57,6 +57,7 @@ set({ uiCfg: {}, transactions: [], receipts: [{ store: 'PENNY MARKET', items: [{
 r = nova('PENNY MARKET', 'HOUBICKY NA NADOBI 10KS');
 ctx.eanDoplnSeznam(r.items, r.store, { [kl]: { ean: HOUB2 } }, {}, {}, null);
 t('tvoje spojení obchod + zkratka má přednost před historií', r.items[0].ean === HOUB2);
-t('editor má ✅ u položky s kódem a 📷 bez něj', /\$\{it\.ean\?'✅':'📷'\}/.test(rc));
+//  v12.85: ikona se skládá v rpKodIkona (✅ kód, 🥕 nebalené z NutriDatabáze, jinak 📷)
+t('editor má ✅ u položky s kódem a 📷 bez něj', /function rpKodIkona\(it\) \{\s*if \(it && it\.ean\) return \{ ikona: '✅'/.test(rc) && /return \{ ikona: '📷'/.test(rc) && /\$\{k\.ikona\}<\/button>/.test(rc));
 console.log(`\n${ok} ✓  ${bad} ✗`);
 process.exit(bad ? 1 : 0);
