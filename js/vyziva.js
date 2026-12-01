@@ -1,4 +1,4 @@
-// FinanceFlow · v12.85 · vyziva.js · 2026-11-28
+// FinanceFlow · v12.86 · vyziva.js · 2026-11-28
 // ══════════════════════════════════════════════════════════════════════
 //  🥗 VÝŽIVA – záložka Analýzy účtenek (S30, doc/PLAN-VYZIVA.md, fáze 1)
 //  cesta: 🧾 Analýza účtenek → 🥗 Výživa (řídí se měsícem v hlavičce)
@@ -41,8 +41,14 @@ function vyzivaNazevSkupiny(id) { const s = VYZ_SKUPINY.find(x => x[0] === id); 
 function vyzivaData(receipts, m, y, dep) {
   dep = dep || {};
   const skup = {}, nak = new Map();
+  //  v12.86 (fáze 4): míra zpracování – útrata za jídlo podle NOVA 1–4 (jen výrobky s kódem, kde ji
+  //  Open Food Facts zná) a výrobky s palmovým olejem (každý jednou)
+  const nova = { u: [0, 0, 0, 0, 0], znamo: 0, palma: new Set() };
   const nula = () => { const o = {}; VYZ_ZIVINY.forEach(([k]) => { o[k] = 0; }); return o; };
   const d = dnaZivinyData(receipts, m, y, dep.produkt, dep.kartaLok, dep.bezZivin, dep.nutri, (r, it, n, g, utrata) => {
+    const p = it.ean && typeof dep.produkt === 'function' ? dep.produkt(it.ean) : null;
+    if (p && [1, 2, 3, 4].includes(Number(p.nova)) && utrata > 0) { nova.u[Number(p.nova)] += utrata; nova.znamo += utrata; }
+    if (p && p.palma === 'ano') nova.palma.add(it.ean);
     let b = nak.get(r);
     if (!b) { b = { r, datum: String(r.date || '').slice(0, 10), obchod: r.store || '', utrata: 0, pokryta: 0, sum: nula() }; nak.set(r, b); }
     b.utrata += utrata;
@@ -60,13 +66,32 @@ function vyzivaData(receipts, m, y, dep) {
   const dni = (() => { const t = typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10);
     return (+t.slice(0, 4) === y && +t.slice(5, 7) - 1 === m) ? +t.slice(8, 10) : new Date(y, m + 1, 0).getDate(); })();
   return { d, skupiny: Object.values(skup), nakupy, dni,
-    naDen: d.sum.kcal / dni, dospelych: d.sum.kcal / dni / VYZ_KCAL_DOSPELY };
+    naDen: d.sum.kcal / dni, dospelych: d.sum.kcal / dni / VYZ_KCAL_DOSPELY,
+    nova: { u: nova.u, znamo: nova.znamo, palma: nova.palma.size,
+      ultra: nova.znamo > 0 ? Math.round(nova.u[4] / nova.znamo * 100) : null,
+      pokryti: d.jidloUtrata > 0 ? Math.round(nova.znamo / d.jidloUtrata * 100) : 0 } };
 }
 
 const _vyzE = s => (typeof escHtml === 'function') ? escHtml(s) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const _vyzN = (v, des) => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: des || 0, minimumFractionDigits: 0 }).format(v || 0);
 const _vyzHodnota = (v, j) => j === 'kcal' ? _vyzN(Math.round(v)) + ' kcal' : (v >= 1000 ? _vyzN(v / 1000, 1) + ' kg' : _vyzN(v, v < 10 ? 1 : 0) + ' g');
 const _vyzKarta = (titulek, telo, prava) => `<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">${titulek}</span>${prava ? `<span style="font-size:.68rem;color:#a8aec8">${prava}</span>` : ''}</div><div class="card-body">${telo}</div></div>`;
+
+//  v12.86 (fáze 4): jeden řádek „Ultrazpracované (NOVA 4) X % útraty“ + pruh NOVA 1–4 + palmový olej.
+//  Bez výrobků se známou NOVA se neukáže nic (karta nemá být přeplácaná).
+function vyzivaNovaHTML(N) {
+  if (!N || !(N.znamo > 0)) return '';
+  const B = typeof EAN_NOVA !== 'undefined' ? EAN_NOVA : [null, ['nezpracované', '#22c55e'], ['kulinářská surovina', '#a3e635'], ['zpracované', '#f59e0b'], ['ultrazpracované', '#ef4444']];
+  const dily = [1, 2, 3, 4].filter(i => N.u[i] > 0).map(i => { const pr = N.u[i] / N.znamo * 100;
+    return `<div title="NOVA ${i} · ${B[i][0]}: ${Math.round(pr)} %" style="width:${pr.toFixed(2)}%;background:${B[i][1]};height:100%"></div>`; }).join('');
+  const leg = [1, 2, 3, 4].filter(i => N.u[i] > 0).map(i => `<span style="white-space:nowrap"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${B[i][1]};margin-right:3px"></span>${i} ${Math.round(N.u[i] / N.znamo * 100)} %</span>`).join(' ');
+  const barva = N.ultra >= 50 ? '#ef4444' : N.ultra >= 30 ? '#f59e0b' : 'var(--income)';
+  return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+    <div style="display:flex;justify-content:space-between;gap:8px;font-size:.78rem"><span>Ultrazpracované (NOVA 4)</span><b style="color:${barva};white-space:nowrap">${N.ultra} % útraty</b></div>
+    <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:6px;background:var(--surface2)">${dily}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:.66rem;color:#a8aec8;margin-top:5px">${leg}</div>
+    <div style="font-size:.68rem;color:#a8aec8;line-height:1.5;margin-top:4px">Míra zpracování je známá u ${N.pokryti} % útraty za jídlo (výrobky s naskenovaným kódem).${N.palma ? ` 🌴 Palmový olej v ${N.palma} ${N.palma === 1 ? 'výrobku' : 'výrobcích'}.` : ''}</div></div>`;
+}
 
 function vyzivaSouhrnHTML(V, mes) {
   const d = V.d;
@@ -80,7 +105,7 @@ function vyzivaSouhrnHTML(V, mes) {
       ${dl('≈ ' + _vyzN(V.dospelych, 1), 'Vystačí dospělým', 'při ' + _vyzN(VYZ_KCAL_DOSPELY) + ' kcal denně')}
       ${dl(d.pokryti + ' %', 'Pokrytí útraty za jídlo', `${d.pokrytoPolozek} z ${d.jidloPolozek} položek`)}
     </div>
-    <div style="font-size:.72rem;color:#a8aec8;line-height:1.55;margin-top:8px">Co domácnost <b style="color:#c9cede">nakoupila</b> (ne snědla). Počítá se jen to, u čeho znám živiny i množství – ${d.pokryti} % útraty za jídlo a pití. Zbytek se nepočítá (není to nula), skutečný nákup je proto o něco vyšší.</div>`;
+    <div style="font-size:.72rem;color:#a8aec8;line-height:1.55;margin-top:8px">Co domácnost <b style="color:#c9cede">nakoupila</b> (ne snědla). Počítá se jen to, u čeho znám živiny i množství – ${d.pokryti} % útraty za jídlo a pití. Zbytek se nepočítá (není to nula), skutečný nákup je proto o něco vyšší.</div>${vyzivaNovaHTML(V.nova)}`;
   return _vyzKarta('🥗 Souhrn měsíce', tel, _vyzE(mes));
 }
 
@@ -262,4 +287,4 @@ async function _vyzUctenkaDotahni(r) {
   } catch (e) {}
 }
 
-Object.assign(window, { vyzivaUctenkaData, vyzivaUctenkaHTML, vyzivaUctenkaObnov, vyzivaUctenkaObnovPozdeji, vyzivaData, vyzivaHTML, vyzivaKresli, vyzivaNastav, vyzivaOtevriUctenku, vyzivaSkupinaTax });
+Object.assign(window, { vyzivaNovaHTML, vyzivaUctenkaData, vyzivaUctenkaHTML, vyzivaUctenkaObnov, vyzivaUctenkaObnovPozdeji, vyzivaData, vyzivaHTML, vyzivaKresli, vyzivaNastav, vyzivaOtevriUctenku, vyzivaSkupinaTax });

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.85 · receipts.js · 2026-11-28
+// FinanceFlow · v12.86 · receipts.js · 2026-11-28
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -3901,7 +3901,8 @@ function mapaUzivKartaHTML(i, produkt) {
   const NB = { a:'#038141', b:'#85bb2f', c:'#fecb02', d:'#ee8100', e:'#e63e11' };
   const znacky = p ? [
     //  v11.56: Nutri-Score jen jednou – v bloku Balení a složení
-    p.nova ? `<span title="NOVA: míra průmyslového zpracování (1 nezpracované … 4 ultra-zpracované)" style="border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:.72rem">NOVA ${p.nova} · ${['','nezpracované','kulinářská surovina','zpracované','ultra-zpracované'][p.nova]}</span>` : '',
+    //  v12.86: NOVA jako pruh pod štítky (eanNovaPruhHTML); tady palmový olej
+    typeof eanPalmaHTML === 'function' ? eanPalmaHTML(p, '3px 8px') : '',
     p.slozeni ? `<span title="Přídatné látky (éčka)" style="border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:.72rem">${(p.aditiva||[]).length} éček</span>` : '',
     ...(p.stitky||[]).map(s => `<span style="border:1px solid #34d39966;color:var(--income);border-radius:6px;padding:3px 8px;font-size:.72rem">${e(s)}</span>`),
   ].filter(Boolean).join('') : '';
@@ -4119,6 +4120,7 @@ function mapaUzivKartaHTML(i, produkt) {
       </div>
     </div>
     ${znacky ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">${znacky}</div>` : ''}
+    ${p && typeof eanNovaPruhHTML === 'function' ? eanNovaPruhHTML(p.nova) : ''}
     ${tit('Výrobek')}<div class="mk-box">${vyr}</div>${vyrPod}
     ${tit('Zařazení')}<div class="mk-box">${zar}${zarPanel}</div>
     ${aliasy ? tit('Názvy z účtenek') + `<div class="mk-box">${aliasy}</div>` : ''}

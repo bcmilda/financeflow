@@ -1,4 +1,4 @@
-// FinanceFlow · v12.85 · ean-sken.js · 2026-11-28
+// FinanceFlow · v12.86 · ean-sken.js · 2026-11-28
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -672,6 +672,27 @@ function eanZavri() {
 
 // ── výsledek ──
 const EAN_NUTRI_BARVA = { a: '#038141', b: '#85bb2f', c: '#fecb02', d: '#ee8100', e: '#e63e11' };
+//  v12.86 (Výživa fáze 4, Milan: „NOVA 1–4 jen na pruhovém baru s ukazatelem“): míra zpracování
+//  jako jeden řádek – 4 dílky od zelené po červenou, zvýrazněný ten, kam výrobek patří.
+const EAN_NOVA = [null, ['nezpracované', '#22c55e'], ['kulinářská surovina', '#a3e635'], ['zpracované', '#f59e0b'], ['ultrazpracované', '#ef4444']];
+function eanNovaPruhHTML(nova) {
+  const n = Number(nova); if (![1, 2, 3, 4].includes(n)) return '';
+  const [nazev, barva] = EAN_NOVA[n];
+  const dily = [1, 2, 3, 4].map(i => `<div style="flex:1;height:${i === n ? 10 : 6}px;border-radius:3px;background:${EAN_NOVA[i][1]};opacity:${i === n ? 1 : .28}${i === n ? ';box-shadow:0 0 0 2px var(--surface2),0 0 0 3px ' + barva : ''}"></div>`).join('');
+  return `<div class="ean-nova" title="NOVA: míra průmyslového zpracování – 1 nezpracované (ovoce, mouka), 2 kulinářská surovina (olej, cukr), 3 zpracované (sýr, chléb), 4 ultrazpracované (sladkosti, instantní jídla)" style="margin-top:8px">
+    <div style="display:flex;justify-content:space-between;gap:8px;font-size:.68rem;color:#a8aec8"><span>Míra zpracování (NOVA)</span><b style="color:${barva}">${n} · ${nazev}</b></div>
+    <div style="display:flex;gap:3px;align-items:center;margin-top:5px;height:12px">${dily}</div></div>`;
+}
+//  v12.86: palmový olej z analýzy složení Open Food Facts (p.palma: 'ano' | 'mozna' | 'ne').
+//  „ne“ se neukáže, když obal už nese štítek „bez palmového oleje“ (byl by dvakrát).
+function eanPalmaHTML(p, pad) {
+  if (!p || !p.palma) return '';
+  pad = pad || '2px 7px';
+  if (p.palma === 'ne') return (p.stitky || []).includes('bez palmového oleje') ? ''
+    : `<span title="Podle složení (Open Food Facts) neobsahuje palmový olej" style="border:1px solid #34d39966;color:var(--income);border-radius:6px;padding:${pad};font-size:.7rem">bez palmového oleje</span>`;
+  const ano = p.palma === 'ano';
+  return `<span title="${ano ? 'Ve složení je palmový olej / tuk' : 'Některá složka může obsahovat palmový olej'} (Open Food Facts)" style="border:1px solid ${ano ? '#f9731666' : '#fbbf2466'};color:${ano ? '#fb923c' : '#fbbf24'};border-radius:6px;padding:${pad};font-size:.7rem">🌴 ${ano ? 'palmový olej' : 'může obsahovat palmový olej'}</span>`;
+}
 
 function eanKartaHTML(p, ean) {
   //  S25 (v11.51): co bylo na účtence – bez toho se u neznámého kódu nedalo poznat, co to je
@@ -686,7 +707,7 @@ function eanKartaHTML(p, ean) {
   }
   const mn = p.mnozstvi ? `${p.mnozstvi.hodnota >= 1000 ? (p.mnozstvi.hodnota / 1000).toLocaleString('cs-CZ') + (p.mnozstvi.jednotka === 'g' ? ' kg' : ' l') : p.mnozstvi.hodnota + ' ' + p.mnozstvi.jednotka}` : '';
   const ns = p.nutriscore ? `<span title="Nutri-Score: celková nutriční kvalita (A nejlepší, E nejhorší)" style="background:${EAN_NUTRI_BARVA[p.nutriscore]};color:#fff;font-weight:800;border-radius:6px;padding:2px 7px;font-size:.72rem">Nutri-Score ${p.nutriscore.toUpperCase()}</span>` : '';
-  const nova = p.nova ? `<span title="NOVA: míra průmyslového zpracování (1 nezpracované … 4 ultra-zpracované)" style="border:1px solid var(--border);border-radius:6px;padding:2px 7px;font-size:.72rem">NOVA ${p.nova}</span>` : '';
+  const nova = eanPalmaHTML(p);   // v12.86: NOVA je pruh pod štítky (eanNovaPruhHTML), tady palmový olej
   const stitky = (p.stitky || []).map(s => `<span style="border:1px solid #34d39966;color:var(--income);border-radius:6px;padding:2px 7px;font-size:.7rem">${escHtml(s)}</span>`).join('');
   return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;gap:12px">
     ${p.foto ? `<img src="${escHtml(p.foto)}" alt="" style="width:76px;height:76px;object-fit:contain;background:#fff;border-radius:10px;flex-shrink:0">` : ''}
@@ -696,6 +717,7 @@ function eanKartaHTML(p, ean) {
       <div style="font-size:.74rem;color:#a8aec8;margin-top:2px">${[escHtml(p.znacka || ''), escHtml(mn), escHtml(ean)].filter(Boolean).join(' · ')}</div>${naUct}
       ${p.konkretni ? `<div style="font-size:.72rem;color:#a8aec8;margin-top:3px">🗺️ ${escHtml([p.obecny, p.konkretni].filter(Boolean).join(' → '))}</div>` : ''}
       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${ns}${nova}${stitky}</div>
+      ${eanNovaPruhHTML(p.nova)}
     </div>
   </div>${(p.nutriceObal || p.nutrice) ? `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px">
     <div style="font-size:.74rem;font-weight:700;margin-bottom:6px">Nutriční hodnoty na 100 ${(p.nutriceObal || p.nutrice || {}).na === 'ml' ? 'ml' : 'g'}${p.nutriceObal ? ' <span style="font-weight:500;color:#a8aec8">· ' + eanZivinyZdroj(p.nutriceObal) + '</span>' : ''}</div>${eanNutriceHTML(p.nutriceObal || p.nutrice)}</div>` : ''}${(p.slozeniObal || p.slozeni) ? `<details style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px">

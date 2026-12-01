@@ -1,5 +1,5 @@
 /**
- * FinanceFlow · Cloudflare Worker · v12.85 · 2026-11-28  (S30: 🥗 OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
+ * FinanceFlow · Cloudflare Worker · v12.86 · 2026-11-28  (S30: 🥗 palmový olej + normalizované složky z OFF, kv 3 · OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
  * Proxy pro Claude API – ověřuje Firebase token, rate limiting (ADR-041), volá Claude
  * Změny v6: Firebase Admin SDK (JWT/WebCrypto), per-type měsíční kvóty Free/Trial/Premium
  *
@@ -795,6 +795,8 @@ const EAN_POLE = [
   'labels_tags','countries_tags',
   //  v11.61: bez nich zůstávaly výrobce, původ a obal na kartě vždy prázdné (eanNormalizuj je čte)
   'brand_owner','manufacturing_places','origins','packaging_tags',
+  //  v12.86 (Výživa fáze 4): palmový olej / vegan (analýza složení) a normalizované složky
+  'ingredients_analysis_tags','ingredients_tags',
 ].join(',');
 
 function eanPlatny(kod) {
@@ -862,8 +864,17 @@ function eanNormalizuj(ean, p, zdroj) {
   if (nutrice.kcal === null && nutrice.kj !== null) nutrice.kcal = Math.round(nutrice.kj / 4.184 * 10) / 10;
   Object.keys(nutrice).forEach(k => { if (nutrice[k] === null) delete nutrice[k]; });
   const grade = (g) => /^[a-e]$/.test(String(g || '')) ? g : null;
+  //  v12.86 (Výživa fáze 4): palmový olej z analýzy složení OFF – 'ano' / 'mozna' / 'ne';
+  //  „bez palmového oleje“ na obalu (labels) = 'ne'. Neznámé → klíč chybí.
+  const an = p.ingredients_analysis_tags || [];
+  const palma = an.includes('en:palm-oil') ? 'ano' : an.includes('en:may-contain-palm-oil') ? 'mozna'
+    : (an.includes('en:palm-oil-free') || (p.labels_tags || []).includes('en:no-palm-oil')) ? 'ne' : null;
+  //  Normalizované složky („en:glucose-fructose-syrup“ → „glucose fructose syrup“) – podle nich se
+  //  budou hledat problematické složky spolehlivěji než v textu složení (fáze 5).
+  const slozky = [...new Set((p.ingredients_tags || []).filter(t => /^en:/.test(t)).map(eanTag))].slice(0, 40);
   const o = {
-    ean, stav: 'nalezeno', zdroj, kdy: Date.now(), kv: 2,
+    ean, stav: 'nalezeno', zdroj, kdy: Date.now(), kv: 3,
+    palma, slozky,
     nazev, nazevCesky: !!nazevCs,
     nazvyJine: [eanStr(p.product_name, 100), eanStr(p.product_name_en, 100), eanStr(p.generic_name, 100)].filter((x, i, a) => x && x !== nazev && a.indexOf(x) === i).slice(0, 3),
     znacka: eanStr(String(p.brands || '').split(',')[0], 60),
@@ -974,7 +985,8 @@ Odpověz POUZE JSON: {"nazev_cs":"...","obecny":"..."}`,
 //  Co upravil člověk, je zamčené (p.rucne[pole] = kdy); hodnotu z Open Food Facts si karta
 //  pamatuje vedle (p.offPuvodni[pole]), aby šla ukázat „Open Food Facts uvádí: …“.
 //  U karty založené lidmi (ručně / z fotky) se v p.zOff značí políčka doplněná z Open Food Facts.
-const EAN_OFF_AKTUALIZOVAT = ['nazev', 'nazevCesky', 'nazvyJine', 'nutriscore', 'ekoskore', 'nova', 'alergeny', 'aditiva', 'stitky', 'kategorie', 'foto', 'fotoVelka', 'jazyk'];
+//  v12.86: + palma, slozky (analýza složení z Open Food Facts – sami je neověřujeme)
+const EAN_OFF_AKTUALIZOVAT = ['nazev', 'nazevCesky', 'nazvyJine', 'nutriscore', 'ekoskore', 'nova', 'alergeny', 'aditiva', 'stitky', 'kategorie', 'foto', 'fotoVelka', 'jazyk', 'palma', 'slozky'];
 const EAN_OFF_DOPLNIT = ['znacka', 'mnozstvi', 'vyrobce', 'puvod', 'zeme', 'obal', 'nutrice', 'slozeni', 'slozeniCesky', 'obecny', 'konkretni', 'coicop'];
 const EAN_LIDSKY_ZDROJ = ['zadáno ručně', 'fotka obalu'];
 const eanPrazdne = v => v == null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
@@ -1280,7 +1292,8 @@ async function handleEan(request, env, cors) {
       const platnost = ulozeny.stav === 'nalezeno' ? EAN_PLATNOST_OK : EAN_PLATNOST_NIC;
       //  S25: výrobek uložený před rozšířením karty (bez kv ≥ 2) se jednou obnoví – doplní
       //  výrobce, původ, země, obal a jazyk. Karta se při tom sloučí, nic se nepřepíše (eanSlouc, ADR-207).
-      const stareSchema = ulozeny.stav === 'nalezeno' && !(ulozeny.kv >= 2);
+      //  v12.86: kv 3 = palmový olej + normalizované složky → starší karta se při příštím dotazu jednou obnoví
+      const stareSchema = ulozeny.stav === 'nalezeno' && !(ulozeny.kv >= 3);
       if (Date.now() - ulozeny.kdy < platnost && !stareSchema) produkt = ulozeny;
     }
   } catch (e) {}

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.85 · admin.js · 2026-11-28
+// FinanceFlow · v12.86 · admin.js · 2026-11-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.86', datum: '2026-11-28', zmeny: [
+    '✅ 🗺️ Mapa položek → výrobek a karta výrobku po skenu kódu: míra zpracování NOVA jako pruh se 4 dílky (nezpracované → ultrazpracované) místo štítku „NOVA x“; nový štítek 🌴 palmový olej / může obsahovat / bez palmového oleje',
+    '✅ 🧾 Analýza účtenek → 🥗 Výživa → Souhrn měsíce: řádek „Ultrazpracované (NOVA 4) X % útraty“ s pruhem NOVA 1–4 a počtem výrobků s palmovým olejem (jen výrobky s naskenovaným kódem; bez nich se řádek neukáže)',
+    '✅ Worker: z Open Food Facts stahuje i palmový olej (analýza složení) a normalizované složky (příprava na označení problematických složek); starší karty výrobků se při příštím dotazu jednou obnoví',
+  ] },
   { verze: 'v12.85', datum: '2026-11-28', zmeny: [
     '✅ Energie všude v kJ i kcal („1 470 kJ / 351 kcal“): 🗺️ Mapa položek → výrobek → Nutriční hodnoty, karta výrobku po skenu kódu, 🧾 Analýza účtenek → 🥗 Výživa → Živiny měsíce (kJ pod kcal), Cena talíře → srovnání dvou potravin; worker bere kJ přímo z obalu (Open Food Facts), jinak dopočet × 4,184',
     '✅ 🧾 Analýza účtenek → editor účtenky: nebalené zboží (pečivo, ovoce, zelenina, brambory, vážené z pultu) s živinami z NutriDatabáze má u položky 🥕 místo 📷 – kód není potřeba; klepnutím jde kód vyfotit i tak',
