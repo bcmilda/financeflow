@@ -1,4 +1,4 @@
-// FinanceFlow · v12.80 · kalkulacky.js · 2026-11-26
+// FinanceFlow · v12.89 · kalkulacky.js · 2026-12-01
 // ══════════════════════════════════════════════════════════════════════
 //  🧮 KALKULAČKY (TODO-356 + TODO-355, Session 27)
 //  cesta: menu → Nástroje → 🧮 Kalkulačky
@@ -365,12 +365,45 @@ function kalkDoVyplaty(v) {
 // ══════════════════════════════════════════════════════════════════════
 //  STAV (ruční hodnoty) – jen pohodlí v tomto prohlížeči
 // ══════════════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════════════
+//  v12.89 · 💥 NEČEKANÝ VÝDAJ (Milan: „kalkulačka neočekávaného výdaje – to zní dobře“)
+//  Kolik tě stojí stejný nečekaný výdaj (pračka, oprava auta, zubař), když ho zaplatíš
+//  a) z rezervy, b) kreditní kartou, c) na splátky. Čistá funkce, bez DOM.
+//  Měsíční sazba z ročního RPSN: (1 + RPSN)^(1/12) − 1 (RPSN je efektivní roční sazba).
+// ══════════════════════════════════════════════════════════════════════
+function kalkAnuita(jistina, rocniPct, mesicu) {
+  const n = Math.max(1, Math.round(mesicu || 1));
+  const r = Math.pow(1 + (rocniPct || 0) / 100, 1 / 12) - 1;
+  const splatka = r > 0 ? jistina * r / (1 - Math.pow(1 + r, -n)) : jistina / n;
+  return { splatka, celkem: splatka * n, urok: splatka * n - jistina, mesicu: n };
+}
+function kalkNecekany(v) {
+  const castka = Math.max(0, +v.castka || 0), uspory = +v.uspory || 0, prebytek = +v.prebytek || 0, vydaje = +v.vydaje || 0;
+  const mesicu = Math.max(1, Math.round(+v.mesicu || 1));
+  //  a) z rezervy – peníze nic nestojí, ale přijdeš o úrok, dokud rezervu z přebytku nedoplníš
+  const doplneni = prebytek > 0 ? castka / prebytek : null;
+  const rez = {
+    staci: castka <= uspory, chybi: Math.max(0, castka - uspory),
+    doplneniMes: doplneni,
+    naklad: doplneni != null ? castka * (+v.vynos || 0) / 100 * doplneni / 12 / 2 : null,   // ÷2 – rezerva se doplňuje postupně
+    mesicuPred: vydaje > 0 ? uspory / vydaje : null, mesicuPo: vydaje > 0 ? Math.max(0, uspory - castka) / vydaje : null,
+  };
+  //  b) kreditní karta – zaplatíš-li celé v bezúročném období, je zdarma; jinak úrok od nákupu
+  const bezur = (+v.kartaBezur || 0) >= mesicu * 30;
+  const karta = bezur ? { splatka: castka / mesicu, celkem: castka, urok: 0, mesicu, bezur: true } : Object.assign(kalkAnuita(castka, +v.kartaRpsn || 0, mesicu), { bezur: false });
+  //  c) na splátky – úvěr s RPSN + jednorázový poplatek
+  const spl = kalkAnuita(castka, +v.splatkyRpsn || 0, mesicu);
+  spl.poplatek = +v.poplatek || 0; spl.celkem += spl.poplatek; spl.urok += spl.poplatek;
+  return { castka, mesicu, rez, karta, splatky: spl };
+}
+
 function _kalkStavVychozi() {
   return {
     otevrena: null,
     rezerva: { uspory: null, vydaje: null, omezeni: 0, prijem: 0 },
     zlozvyk: { vyber: null, slova: null, hodinovka: null, let: 10, vynos: 6, volatilita: 15 },
     vyplata: { volne: null, dni: null, denni: null },
+    necekany: { castka: null, uspory: null, prebytek: null, vynos: 4, mesicu: 6, kartaRpsn: 24, kartaBezur: 45, splatkyRpsn: 15, poplatek: 0 },
   };
 }
 function _kalkStavNacti() {
@@ -379,7 +412,7 @@ function _kalkStavNacti() {
     const s = JSON.parse(localStorage.getItem('ffKalkStav') || 'null');
     if (s && typeof s === 'object') {
       v.otevrena = s.otevrena || null;
-      ['rezerva', 'zlozvyk', 'vyplata'].forEach(k => { if (s[k] && typeof s[k] === 'object') Object.assign(v[k], s[k]); });
+      ['rezerva', 'zlozvyk', 'vyplata', 'necekany'].forEach(k => { if (s[k] && typeof s[k] === 'object') Object.assign(v[k], s[k]); });
     }
   } catch (e) {}
   return v;
@@ -503,6 +536,7 @@ const KALK_KARTY = [
   { id: 'rezerva', ikona: '🛟', nazev: 'Rezerva', popis: 'Na kolik měsíců vystačí úspory, kdyby přestal chodit příjem.' },
   { id: 'zlozvyk', ikona: '🚬', nazev: 'Cena zlozvyku', popis: 'Kolik stojí alkohol, cigarety, sázky nebo cokoli si vybereš – v korunách, hodinách práce a kdyby se peníze investovaly.' },
   { id: 'vyplata', ikona: '📅', nazev: 'Do výplaty s pravděpodobností', popis: 'S jakou pravděpodobností peníze vystačí do další výplaty a kolik by v horším případě chybělo.' },
+  { id: 'necekany', ikona: '💥', nazev: 'Nečekaný výdaj', popis: 'Kolik tě stojí nečekaná platba (pračka, oprava auta), když ji zaplatíš z rezervy, kartou, nebo na splátky.' },
 ];
 
 //  Vstupní políčko: prázdné = hodnota z dat (placeholder), ručně zadané má ↺ zpět na data.
@@ -706,11 +740,90 @@ function _kalkVyplataTelo(V) {
       Každý zbývající den vezme náhodně jeden z tvých skutečných dnů za posledních ${d.denni.length} dní – i dny bez útraty. Fixní výdaje (kategorie s charakterem „fixní“) se nepočítají, ty už jsou ve známých platbách.${d.minRez > 0 ? `<br>Nedotknutelná rezerva z Nastavení: ${_kalkKc(d.minRez)}.` : ''}</div></details>`;
 }
 
+// ── 💥 Nečekaný výdaj (v12.89) ─────────────────────────────────────────
+//  Přebytek = průměr (příjmy − výdaje) za posledních 6 uzavřených měsíců bez přesunů a vyrovnání.
+function kalkMesicniPrebytek(D, dnes, max) {
+  max = max || 6; dnes = dnes ? new Date(dnes) : new Date();
+  const p = {}, v = {};
+  (D.transactions || []).forEach(t => {
+    if (!_kalkStat(t) || (t.type !== 'income' && t.type !== 'expense')) return;
+    const d = new Date(t.date); if (isNaN(d)) return;
+    const k = d.getFullYear() * 12 + d.getMonth(), x = _kalkCZK(t, D);
+    if (t.type === 'income') p[k] = (p[k] || 0) + x; else v[k] = (v[k] || 0) + x;
+  });
+  const ted = dnes.getFullYear() * 12 + dnes.getMonth(), out = [];
+  for (let i = 1; i <= max; i++) { const k = ted - i; if (p[k] || v[k]) out.push((p[k] || 0) - (v[k] || 0)); }
+  return out.length ? out.reduce((a, x) => a + x, 0) / out.length : null;
+}
+function _kalkNecekanyVypocet(D) {
+  const s = window._kalk.necekany, us = kalkUspory(D), mv = kalkMesicniVydaje(D, new Date(), 12);
+  const histVydaje = mv.length ? mv.reduce((a, x) => a + x.v, 0) / mv.length : 0;
+  const histPreb = kalkMesicniPrebytek(D, new Date(), 6);
+  const castka = _kalkCislo(s.castka) != null ? +s.castka : 15000;
+  const uspory = _kalkCislo(s.uspory) != null ? +s.uspory : us.celkem;
+  const prebytek = _kalkCislo(s.prebytek) != null ? +s.prebytek : Math.max(0, Math.round(histPreb || 0));
+  const hod = kalkHodinovka(D);
+  //  prázdné políčko = výchozí hodnota (ne 0 %)
+  const c = (v, vych) => _kalkCislo(v) != null ? +v : vych;
+  const p = { vynos: c(s.vynos, 4), mesicu: c(s.mesicu, 6), kartaRpsn: c(s.kartaRpsn, 24), kartaBezur: c(s.kartaBezur, 45), splatkyRpsn: c(s.splatkyRpsn, 15), poplatek: c(s.poplatek, 0) };
+  const r = kalkNecekany(Object.assign({ castka, uspory, prebytek, vydaje: histVydaje }, p));
+  return { s, p, us, histVydaje, histPreb, castka, uspory, prebytek, hod, r };
+}
+function _kalkNecekanyTeaser(V) {
+  const r = V.r;
+  return { hlavni: `${_kalkKc(r.castka)}: kartou +${_kalkKc(r.karta.urok)}`, pod: `na splátky +${_kalkKc(r.splatky.urok)} · z rezervy ${r.rez.staci ? (r.rez.naklad != null ? '≈ ' + _kalkKc(r.rez.naklad) + ' ušlého úroku' : 'bez úroku') : 'nestačí'}` };
+}
+function _kalkNecekanyVysledek(V) {
+  const r = V.r, h = V.hod.kc;
+  const hod = kc => h > 0 && kc > 0 ? ` <span style="color:#a8aec8;font-weight:400">= ${_kalkDes(kc / h, kc / h < 10 ? 1 : 0)} h práce</span>` : '';
+  const radek = (ikona, nazev, naklad, barva, pod) => `<div style="padding:10px 12px;border-radius:12px;background:var(--surface2);border-left:3px solid ${barva}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="color:#e8eaf2">${ikona} ${nazev}</b><b style="color:${barva};white-space:nowrap">${naklad}</b></div>
+      <div style="font-size:.74rem;color:#c2c7da;line-height:1.5;margin-top:3px">${pod}</div></div>`;
+  const z = r.rez;
+  const rezTxt = !z.staci
+    ? `Rezerva nestačí – chybí ${_kalkKc(z.chybi)}. Zbytek bys musel dát kartou nebo na splátky.`
+    : `Nic nepřeplatíš, jen ${z.doplneniMes != null ? `rezervu doplníš z přebytku ${_kalkKc(V.prebytek)}/měs za ≈ ${_kalkMesicu(z.doplneniMes)} a mezitím přijdeš o úrok ze spořicího účtu (${_kalkDes(V.p.vynos, 1)} % ročně)` : 'nemáš měsíční přebytek, ze kterého by se rezerva doplnila'}.${z.mesicuPred != null ? ` Rezerva klesne z ${_kalkMesicu(z.mesicuPred)} na ${_kalkMesicu(z.mesicuPo)} výdajů.` : ''}`;
+  const k = r.karta, sp = r.splatky;
+  const kartaTxt = k.bezur
+    ? `Splatíš do ${V.p.kartaBezur} dní – v bezúročném období, tedy zdarma. Musíš ale mít ${_kalkKc(r.castka)} do splatnosti karty.`
+    : `${k.mesicu}× ${_kalkKc(k.splatka)}, celkem ${_kalkKc(k.celkem)} (RPSN ${_kalkDes(V.p.kartaRpsn, 1)} %). Bezúročné období platí jen při splacení celé částky – při splácení se úročí od nákupu.`;
+  const splTxt = `${sp.mesicu}× ${_kalkKc(sp.splatka)}, celkem ${_kalkKc(sp.celkem)} (RPSN ${_kalkDes(V.p.splatkyRpsn, 1)} %${sp.poplatek ? ', poplatek ' + _kalkKc(sp.poplatek) : ''}).`;
+  const nejlevnejsi = [['rezerva', z.staci ? (z.naklad || 0) : Infinity], ['karta', k.urok], ['splatky', sp.urok]].sort((a, b) => a[1] - b[1])[0][0];
+  const doporuceni = { rezerva: 'Nejlevněji vychází zaplatit z rezervy a pak ji doplnit – na to rezerva je.', karta: k.bezur ? 'Nejlevněji vychází karta, pokud ji opravdu splatíš v bezúročném období.' : 'Kartou to vychází nejlevněji – ale ohlídej splátky.', splatky: 'Splátky vycházejí nejlevněji – porovnej ale RPSN konkrétní nabídky.' }[nejlevnejsi];
+  return `<div style="display:flex;flex-direction:column;gap:8px">
+      ${radek('🛟', 'Z rezervy', z.staci ? (z.naklad != null ? '≈ ' + _kalkKc(z.naklad) : '0 Kč') + (z.naklad ? hod(z.naklad) : '') : 'nestačí', z.staci ? 'var(--income)' : 'var(--expense)', rezTxt)}
+      ${radek('💳', 'Kreditní kartou', '+' + _kalkKc(k.urok) + hod(k.urok), k.urok > 0 ? 'var(--debt)' : 'var(--income)', kartaTxt)}
+      ${radek('🧾', 'Na splátky', '+' + _kalkKc(sp.urok) + hod(sp.urok), sp.urok > 0 ? 'var(--expense)' : 'var(--income)', splTxt)}
+    </div>
+    <div style="font-size:.8rem;color:#e8eaf2;margin-top:10px;line-height:1.5">💡 ${doporuceni}</div>`;
+}
+function _kalkNecekanyTelo(V) {
+  const s = V.s;
+  return `<div class="frow">
+      ${_kalkPole('necekany', 'castka', 'Nečekaný výdaj', s.castka, 15000, 'Kč', 'např. pračka, oprava auta, zubař', true)}
+      ${_kalkVolba('necekany', 'mesicu', 'Splácet (kartou / na splátky)', s.mesicu || 6, [[1, '1 měsíc'], [3, '3 měsíce'], [6, '6 měsíců'], [12, '12 měsíců'], [24, '24 měsíců'], [36, '36 měsíců']])}
+    </div><div class="frow">
+      ${_kalkPole('necekany', 'uspory', 'Rezerva (úspory)', s.uspory, Math.round(V.us.celkem), 'Kč', 'jako v kalkulačce Rezerva')}
+      ${_kalkPole('necekany', 'prebytek', 'Měsíční přebytek', s.prebytek, Math.max(0, Math.round(V.histPreb || 0)), 'Kč/měs', V.histPreb != null ? 'příjmy − výdaje, průměr 6 měsíců' : 'zatím žádný uzavřený měsíc')}
+    </div><div class="frow">
+      ${_kalkPole('necekany', 'kartaRpsn', 'RPSN kreditní karty', s.kartaRpsn === 24 ? null : s.kartaRpsn, 24, '%', 'typicky 20–30 %', true)}
+      ${_kalkPole('necekany', 'kartaBezur', 'Bezúročné období', s.kartaBezur === 45 ? null : s.kartaBezur, 45, 'dní', 'typicky 45–55', true)}
+    </div><div class="frow">
+      ${_kalkPole('necekany', 'splatkyRpsn', 'RPSN splátek / půjčky', s.splatkyRpsn === 15 ? null : s.splatkyRpsn, 15, '%', 'najdeš ve smlouvě', true)}
+      ${_kalkPole('necekany', 'vynos', 'Úrok spořicího účtu', s.vynos === 4 ? null : s.vynos, 4, '% ročně', 'o ten přijdeš při čerpání rezervy', true)}
+    </div>
+    <div id="kalkVysl_necekany">${_kalkNecekanyVysledek(V)}</div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-size:.78rem;color:#c2c7da">ℹ️ Jak to počítám</summary>
+      <div style="font-size:.76rem;color:#a8aec8;line-height:1.6;margin-top:6px">
+      Splátky kartou i úvěrem = anuita (stejná měsíční splátka), měsíční sazba z RPSN: (1 + RPSN)^(1/12) − 1. Karta je zdarma jen při splacení celé částky v bezúročném období.<br>
+      Z rezervy: ušlý úrok = částka × úrok spořicího účtu × doba doplnění ÷ 2 (rezerva se doplňuje postupně z měsíčního přebytku).${V.hod.kc > 0 ? `<br>Hodiny práce: přeplatek ÷ čistá hodinovka ${_kalkKc(V.hod.kc)}/h (${V.hod.zdroj === 'vyplatnice' ? 'z výplatnic' : 'odhad z příjmu'}).` : ''}</div></details>`;
+}
+
 // ── karty a stránka ────────────────────────────────────────────────────
-const KALK_VYPOCET = { rezerva: _kalkRezervaVypocet, zlozvyk: _kalkZlozvykVypocet, vyplata: _kalkVyplataVypocet };
-const KALK_TEASER = { rezerva: _kalkRezervaTeaser, zlozvyk: _kalkZlozvykTeaser, vyplata: _kalkVyplataTeaser };
-const KALK_TELO = { rezerva: _kalkRezervaTelo, zlozvyk: _kalkZlozvykTelo, vyplata: _kalkVyplataTelo };
-const KALK_VYSLEDEK = { rezerva: _kalkRezervaVysledek, zlozvyk: _kalkZlozvykVysledek, vyplata: _kalkVyplataVysledek };
+const KALK_VYPOCET = { rezerva: _kalkRezervaVypocet, zlozvyk: _kalkZlozvykVypocet, vyplata: _kalkVyplataVypocet, necekany: _kalkNecekanyVypocet };
+const KALK_TEASER = { rezerva: _kalkRezervaTeaser, zlozvyk: _kalkZlozvykTeaser, vyplata: _kalkVyplataTeaser, necekany: _kalkNecekanyTeaser };
+const KALK_TELO = { rezerva: _kalkRezervaTelo, zlozvyk: _kalkZlozvykTelo, vyplata: _kalkVyplataTelo, necekany: _kalkNecekanyTelo };
+const KALK_VYSLEDEK = { rezerva: _kalkRezervaVysledek, zlozvyk: _kalkZlozvykVysledek, vyplata: _kalkVyplataVysledek, necekany: _kalkNecekanyVysledek };
 
 function _kalkTeaserHTML(t) {
   return `<div style="font-size:1.35rem;font-weight:800;color:#e8eaf2;font-family:Syne,sans-serif;line-height:1.2">${t.hlavni}</div>
@@ -866,6 +979,6 @@ function kalkZlozvykAuto() { window._kalk.zlozvyk.vyber = null; _kalkStavUloz();
 window.renderKalkulacky = renderKalkulacky;
 window.kalkOtevri = kalkOtevri; window.kalkZavri = kalkZavri; window.kalkVstup = kalkVstup; window.kalkVstupZpet = kalkVstupZpet; window.kalkPrepocti = kalkPrepocti;
 window.kalkZlozvykPridej = kalkZlozvykPridej; window.kalkZlozvykSlova = kalkZlozvykSlova; window.kalkZlozvykSlovaZpet = kalkZlozvykSlovaZpet; window.kalkZlozvykOdeber = kalkZlozvykOdeber; window.kalkZlozvykAuto = kalkZlozvykAuto;
-window.mcSimuluj = mcSimuluj; window.mcPercentil = mcPercentil;
+window.mcSimuluj = mcSimuluj; window.mcPercentil = mcPercentil; window.kalkNecekany = kalkNecekany; window.kalkAnuita = kalkAnuita;
 //  název stránky v hlavičce (PAGE_TITLES je v app.js – doplnit odsud, ať se app.js nemusí měnit)
 try { if (typeof PAGE_TITLES !== 'undefined' && !PAGE_TITLES.kalkulacky) PAGE_TITLES.kalkulacky = '🧮 Kalkulačky'; } catch (e) {}

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.73 · premium.js · 2026-11-25
+// FinanceFlow · v12.89 · premium.js · 2026-12-01
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -2104,8 +2104,23 @@ let _networthShowDebt = true;
 // FIX-287: zobrazovat finanční aktiva v Čistém majetku (výchozí ANO – patří do majetku).
 let _networthShowAssets = (()=>{ try { return localStorage.getItem('ff_nw_assets') !== '0'; } catch(e){ return true; } })();
 
+//  v12.89 (Milan: „skryju Dluhy a Finanční aktiva, ale při dalším přihlášení je to zase vidět“):
+//  volba se ukládá do S.uiCfg.nwSkryt { dluhy, aktiva } (1 = skryto, 0 = vidět) → synchronizuje se
+//  s účtem a platí i na jiném zařízení. Dřív dluhy jen v paměti, aktiva v localStorage zařízení.
+function nwSkryto(k) {
+  const u = (typeof S !== 'undefined' && S.uiCfg && S.uiCfg.nwSkryt) || null;
+  if (u && u[k] != null) return !!u[k];
+  if (k === 'aktiva') { try { return localStorage.getItem('ff_nw_assets') === '0'; } catch (e) {} }
+  return false;
+}
+function _nwSkrytUloz(k, skryt) {
+  if (typeof S === 'undefined') return;
+  S.uiCfg = S.uiCfg || {}; S.uiCfg.nwSkryt = Object.assign({}, S.uiCfg.nwSkryt || {}, { [k]: skryt ? 1 : 0 });
+  if (typeof save === 'function') save();
+}
 function toggleNetworthDebt() {
   _networthShowDebt = !_networthShowDebt;
+  _nwSkrytUloz('dluhy', !_networthShowDebt);
   renderNetWorth();
 }
 
@@ -2594,12 +2609,15 @@ function renderFinancialScore(D) {
 function toggleNetworthAssets() {   // FIX-287
   _networthShowAssets = !_networthShowAssets;
   try { localStorage.setItem('ff_nw_assets', _networthShowAssets ? '1' : '0'); } catch(e){}
+  _nwSkrytUloz('aktiva', !_networthShowAssets);   // v12.89
   renderNetWorth();
 }
 window.toggleNetworthAssets = toggleNetworthAssets;
+window.nwSkryto = nwSkryto;
 
 function renderNetWorth() {
   const el = document.getElementById('networthCard'); if(!el) return;
+  _networthShowDebt = !nwSkryto('dluhy'); _networthShowAssets = !nwSkryto('aktiva');   // v12.89: volba z účtu
   const D = getData();
   //  v11.98: stav ke konci vybraného měsíce (aktuální a budoucí měsíc = dnes)
   const _p = n => String(n).padStart(2, '0'), _m = (typeof S !== 'undefined' && S.curMonth != null) ? S.curMonth : new Date().getMonth(), _y = (typeof S !== 'undefined' && S.curYear) || new Date().getFullYear();

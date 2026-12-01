@@ -1,4 +1,4 @@
-// FinanceFlow · v12.88 · admin.js · 2026-11-28
+// FinanceFlow · v12.89 · admin.js · 2026-12-01
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.89', datum: '2026-12-01', zmeny: [
+    '✅ 🏠 Dashboard → 💰 Čistý majetek: skrytí Dluhů a Finančních aktiv se pamatuje v účtu – platí i po novém přihlášení a na jiném zařízení',
+    '✅ 🧮 Kalkulačky → 💥 Nečekaný výdaj (nová): kolik tě stojí nečekaná platba z rezervy (ušlý úrok, doba doplnění, o kolik měsíců rezerva klesne), kreditní kartou (bezúročné období / úrok) a na splátky (RPSN, poplatek) – i v hodinách práce, s doporučením nejlevnější cesty',
+  ] },
   { verze: 'v12.88', datum: '2026-11-28', zmeny: [
     '🐛 🎯 Finanční radar → Do výplaty (mobil): třetí karta se roztahovala přes celou šířku – úprava stylu z v12.67 („5 stejných karet“) se do styles.css nikdy nedostala; teď je doplněná',
     '🧪 Testy: nový spouštěč tools/spust_testy.sh (celá sada v ploché složce); 37 „padajících“ sad padalo jen kvůli špatnému spuštění, 3 byly zastaralé (Kalkulačky, ikona kódu, radar) – všech 263 sad prochází',
