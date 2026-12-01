@@ -71,8 +71,9 @@ console.log('── editor nové účtenky ──');
   await new Promise(z=>setTimeout(z,30));
   t('komunitní spojení dočteno na pozadí → ✅ a editor překreslen',r.items[1].ean===EAN_JOG&&kresli===1);
   t('neznámá položka dál 📷',!r.items[2].ean);
-  const html=rc.slice(rc.indexOf("${it.ean?'✅':'📷'}")-5, rc.indexOf("${it.ean?'✅':'📷'}")+25);
-  t('tlačítko v editoru je jen ✅ (bez poznámky – Milan)',/it\.ean\?'✅':'📷'/.test(html));
+  const html=rc;   // v12.85: tlačítko skládá rpKodIkona
+  //  v12.85: ikona přes rpKodIkona (✅ kód, 🥕 nebalené, 📷)
+  t('tlačítko v editoru je jen ✅ (bez poznámky – Milan)',/if \(it && it\.ean\) return \{ ikona: '✅'/.test(html)&&/\$\{k\.ikona\}<\/button>/.test(html));
 
   console.log('── doplnění starších dat ──');
   db={'users/U1/eanAliasy':{[kM]:{ean:EAN_MLEKO,kdy:1}},['community/eanPodleNazvu/'+kJ]:{[EAN_JOG]:1},

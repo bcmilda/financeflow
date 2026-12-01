@@ -2,6 +2,7 @@
 //  Milan: „proč mi megagraf při skládaných sloupcích a řazení od největšího neseřadí celé sloupce?“
 //         „doplňkový graf, který zachová pořadí měsíců z prvního megagrafu (přesčasy, So+Ne, noční)“
 const vm=require('vm'),fs=require('fs'),path=require('path');
+{const _r=fs.readFileSync;fs.readFileSync=(p,...a)=>{try{return _r(p,...a);}catch(e){const b=path.join(__dirname,path.basename(String(p)));if(e.code==='ENOENT'&&b!==String(p))return _r(b,...a);throw e;}};}   // plochá složka (tools/spust_testy.sh)
 const src=fs.readFileSync(path.join(__dirname,'../js/vyplatnice.js'),'utf8');
 let ok=0,bad=0;const t=(n,c,i)=>{if(c){ok++;console.log('  ✅',n)}else{bad++;console.log('  ❌',n,i===undefined?'':JSON.stringify(i).slice(0,300))}};
 const CZ_M=['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];

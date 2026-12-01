@@ -1,6 +1,7 @@
 // FinanceFlow · smoke test · v12.80 · opravy z S30 (Druh, podkategorie, Mysli≠myš, záruka do data, obchodník
 //  z notifikace, srovnání potravin, kalkulačky v okně)
 const vm=require('vm'),fs=require('fs'),path=require('path');
+{const _r=fs.readFileSync;fs.readFileSync=(p,...a)=>{try{return _r(p,...a);}catch(e){const b=path.join(__dirname,path.basename(String(p)));if(e.code==='ENOENT'&&b!==String(p))return _r(b,...a);throw e;}};}   // plochá složka (tools/spust_testy.sh)
 const R=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 let ok=0,bad=0;const t=(n,c,i)=>{if(c){ok++;console.log('  ✅',n)}else{bad++;console.log('  ❌',n,i===undefined?'':JSON.stringify(i).slice(0,300))}};
 const rc=R('js/receipts.js');

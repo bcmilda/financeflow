@@ -1,4 +1,4 @@
-/* FinanceFlow · v12.70 · styles.css · 2026-11-24 */
+/* FinanceFlow · v12.88 · styles.css · 2026-11-28 */
 :root{
   --bg:#0f1117;--bg2:#151820;--surface:#1a1d27;--surface2:#1f2330;--surface3:#252a38;
   --border:#2e3347;--border2:#3a4158;
@@ -418,6 +418,8 @@ html:has(.overlay.open),html:has(.overlay.open) body{overflow:hidden}
 @media(max-width:640px){
   .radar-stat-grid{grid-template-columns:1fr 1fr!important}
   .radar-stat-grid .stat-card:nth-child(3){grid-column:1 / -1}
+  /* v12.88: Do výplaty – 5 stejných karet i na mobilu (pravidlo z v12.67 se do styles.css nedostalo) */
+  .radar-pay-grid .stat-card:nth-child(3){grid-column:auto}
   .radar-stat-grid .stat-value{font-size:1.05rem;white-space:normal}
 }
 .community-stat-grid .stat-value{font-size:1.15rem;white-space:normal;overflow:visible;text-overflow:clip}

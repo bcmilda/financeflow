@@ -3,6 +3,7 @@
 //          obchodu spároval s čárovým kódem, i když se název špatně přenese (Kaufland vs Kaufland Česká republika v.o.s.)“
 //         „našeptávač je strašně pomalý a dlouho naskakuje, první písmeno ok, po přidání dalšího zamrzává“
 const vm = require('vm'), fs = require('fs'), path = require('path');
+{const _r=fs.readFileSync;fs.readFileSync=(p,...a)=>{try{return _r(p,...a);}catch(e){const b=path.join(__dirname,path.basename(String(p)));if(e.code==='ENOENT'&&b!==String(p))return _r(b,...a);throw e;}};}   // plochá složka (tools/spust_testy.sh)
 const R = f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
 const el = () => ({ style: {}, innerHTML: '', remove() {}, appendChild() {} });
 const ctx = { console, document: { getElementById: () => el(), createElement: () => el(), body: { appendChild() {} }, head: { appendChild() {} }, querySelectorAll: () => [] },

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.87 · admin.js · 2026-11-28
+// FinanceFlow · v12.88 · admin.js · 2026-11-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.88', datum: '2026-11-28', zmeny: [
+    '🐛 🎯 Finanční radar → Do výplaty (mobil): třetí karta se roztahovala přes celou šířku – úprava stylu z v12.67 („5 stejných karet“) se do styles.css nikdy nedostala; teď je doplněná',
+    '🧪 Testy: nový spouštěč tools/spust_testy.sh (celá sada v ploché složce); 37 „padajících“ sad padalo jen kvůli špatnému spuštění, 3 byly zastaralé (Kalkulačky, ikona kódu, radar) – všech 263 sad prochází',
+  ] },
   { verze: 'v12.87', datum: '2026-11-28', zmeny: [
     '✅ 🥗 Výživa, blok „Co je v tomhle nákupu“ a 🗺️ Mapa položek → výrobek: naskenovaný výrobek, který tabulku živin na obalu nemá (čerstvá vejce, maso, mouka…), dostane obecné hodnoty z 🥕 NutriDatabáze – tabulka z obalu, Open Food Facts i ruční zadání mají přednost',
     '✅ Vejce: váha balení z počtu kusů v názvu a velikostní třídy (S 48 g, M 58 g, L 68 g, XL 78 g; „VEJCE M 10KS“ = 580 g), skořápku odečte jedlý podíl',

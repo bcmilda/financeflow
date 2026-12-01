@@ -3,6 +3,7 @@
 //          předchozí měsíce roku? Podobně zálohy za energie, předplatné YouTube a tarify.“
 //  Negativní kontrola: stejná data na v12.75 (git HEAD~1 nebo vložený starý kód) dají nafouknutá čísla.
 const fs=require('fs'),path=require('path'),vm=require('vm'),cp=require('child_process');
+{const _r=fs.readFileSync;fs.readFileSync=(p,...a)=>{try{return _r(p,...a);}catch(e){const b=path.join(__dirname,path.basename(String(p)));if(e.code==='ENOENT'&&b!==String(p))return _r(b,...a);throw e;}};}   // plochá složka (tools/spust_testy.sh)
 let ok=0,bad=0;const t=(n,c,i)=>{if(c){ok++;console.log('  ✅',n)}else{bad++;console.log('  ❌',n,i===undefined?'':JSON.stringify(i))}};
 const vyber=(src,n)=>{const i=src.indexOf('function '+n+'(');if(i<0)return '';let d=0,k=src.indexOf('{',i);for(;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)break;}}return src.slice(i,k+1);};
 const H=fs.readFileSync(path.join(__dirname,'../js/helpers.js'),'utf8');
