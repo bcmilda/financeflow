@@ -1,4 +1,4 @@
-// FinanceFlow · v12.60 · app.js · 2026-11-17
+// FinanceFlow · v12.91 · app.js · 2026-12-01
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -1015,8 +1015,33 @@ async function backupRestore(key) {
     const snap = await _get(_ref(_db, `users/${user.uid}/backups/${key}`));
     if (!snap || !snap.exists()) return { ok: false, err: 'Záloha nenalezena.' };
     const rec = snap.val();
+    return await _backupObnovZJson(rec.json);
+  } catch (e) {
+    return { ok: false, err: 'Obnova selhala: ' + (e && e.message ? e.message : e) };
+  }
+}
+
+//  v12.91 (Milan – review účet pro Google Play): obnova ze SOUBORU (.json staženého přes
+//  „📥 Stáhnout jako soubor" nebo připravených ukázkových dat). Stejná cesta jako obnova
+//  z cloudu: pojistka „před obnovou", přepsání všech dat, plný zápis.
+async function backupRestoreSoubor(file) {
+  const user = window._currentUser;
+  if (!user || !user.uid || _isLocalMode) return { ok: false, err: 'Obnova funguje jen u přihlášeného účtu.' };
+  if (typeof viewingUid !== 'undefined' && viewingUid) return { ok: false, err: 'Nelze obnovovat cizí data.' };
+  if (!file) return { ok: false, err: 'Nevybral jsi soubor.' };
+  try {
+    const text = await (file.text ? file.text() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsText(file); }));
+    return await _backupObnovZJson(text);
+  } catch (e) {
+    return { ok: false, err: 'Soubor se nepodařilo přečíst: ' + (e && e.message ? e.message : e) };
+  }
+}
+
+async function _backupObnovZJson(json) {
+  const user = window._currentUser;
+  try {
     let parsed;
-    try { parsed = JSON.parse(rec.json); } catch (e) { return { ok: false, err: 'Záloha je poškozená, nelze ji přečíst.' }; }
+    try { parsed = JSON.parse(json); } catch (e) { return { ok: false, err: 'Záloha je poškozená, nelze ji přečíst.' }; }
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.transactions)) {
       return { ok: false, err: 'Záloha nemá očekávaný tvar (chybí transakce).' };
     }
@@ -1027,9 +1052,13 @@ async function backupRestore(key) {
         { 'pred-obnovou': { at: Date.now(), bytes: cur.length * 2, ver: 'auto', json: cur } });
     } catch (e) { /* pojistka selhala, obnovu ale neblokuj */ }
 
+    const _mes = S.curMonth, _rok = S.curYear;
     S = Object.assign({ transactions: [], debts: [], categories: [], bank: { startBalance: 0 },
                         birthdays: [], wishes: [], wallets: [], payTypes: [], sablony: [],
                         projects: [], nakupList: [], assets: [] }, parsed);
+    //  v12.91: soubor bez zvoleného měsíce (ukázková data) → zůstane měsíc, který máš otevřený
+    if (typeof S.curMonth !== 'number') S.curMonth = (typeof _mes === 'number') ? _mes : new Date().getMonth();
+    if (typeof S.curYear !== 'number') S.curYear = (typeof _rok === 'number') ? _rok : new Date().getFullYear();
     if (typeof sanitizeUserData === 'function') sanitizeUserData(S);
     // ⚠️ NESTAČÍ vynulovat podpisy diff-write: transakce, které v záloze NEJSOU,
     //    by v databázi zůstaly (mazání se odvozuje z předchozích podpisů) a při

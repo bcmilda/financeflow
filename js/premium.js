@@ -1,4 +1,4 @@
-// FinanceFlow · v12.90 · premium.js · 2026-12-01
+// FinanceFlow · v12.91 · premium.js · 2026-12-01
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -1556,7 +1556,7 @@ function saveSettingsBtn() {
   if(bar) bar.style.display = 'none';
   // Toast zpráva
   if(typeof showToast === 'function') {
-    showToast(_settings.lang==='en'?'✅ Settings saved!':_settings.lang==='sk'?'✅ Nastavenia uložené!':'✅ Nastavení uloženo!');
+    showToast(_settings.lang==='en'?'✅ Settings saved!':'✅ Nastavení uloženo!');
   }
   // v8.60 (TODO-150): změna základní měny se projeví hned (překreslit aktuální stránku)
   if(typeof renderPage === 'function') { try { renderPage(); } catch(_){} }
@@ -1586,19 +1586,8 @@ const TRANSLATIONS = {
     addTx:'Add Transaction', save:'Save', cancel:'Cancel',
     overview:'Overview', planning:'Planning', management:'Management',
     noTransactions:'No transactions', currency:'CZK'
-  },
-  sk: {
-    dashboard:'Dashboard', expenses:'Prehľad výdavkov', transactions:'Transakcie', bank:'Banka',
-    prediction:'Predikcia', loans:'Pôžičky', charts:'Grafy', birthdays:'Narodeniny a priania',
-    stats:'Štatistiky', categories:'Kategórie', ai:'AI Radca', family:'Rodinný prehľad',
-    sharing:'Zdieľanie & partneri', wallets:'Peňaženky', payTypes:'Typy platieb',
-    templates:'Opakované šablóny', settings:'Nastavenia', about:'O aplikácii',
-    projects:'Projekty', report:'Mesačný report',
-    income:'Príjmy', outcome:'Výdavky', balance:'Zostatok', savings:'Úspory',
-    addTx:'Pridať transakciu', save:'Uložiť', cancel:'Zrušiť',
-    overview:'Prehľad', planning:'Plánovanie', management:'Správa',
-    noTransactions:'Žiadne transakcie', currency:'Kč'
   }
+  //  v12.91 (Milan): slovenština odstraněna – překlad byl jen menu, appka zůstávala česky.
 };
 
 function t(key) {
@@ -1607,6 +1596,8 @@ function t(key) {
 }
 
 function applyLanguage() {
+  //  v12.91: jazyk 'sk' už neexistuje (a cokoli neznámého) → čeština
+  if (_settings.lang && !TRANSLATIONS[_settings.lang]) _settings.lang = 'cs';
   const lang = _settings.lang || 'cs';
   // Update nav labels
   const navMap = {
@@ -1636,6 +1627,8 @@ function applyLanguage() {
   if(fab) fab.title = t('addTx');
   // Update html lang attribute
   document.documentElement.lang = lang;
+  //  v12.91: anglická kostra celé obrazovky (i18n.js) – menu výše řeší jen navigaci
+  if (typeof i18nPrepni === 'function') i18nPrepni(lang);
 }
 
 function saveSettings() {

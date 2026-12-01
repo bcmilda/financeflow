@@ -29,7 +29,7 @@ sb.window={_currentUser:{uid:'u1'}}; sb.self=sb;
 vm.createContext(sb);
 vm.runInContext(['const BACKUP_KEEP = 5;','const BACKUP_MAX_BYTES = 6*1024*1024;',
   pick('_backupDayKey'),pick('_backupPayload'),pickA('backupRun'),pickA('backupRotate'),
-  pickA('backupList'),pickA('backupRestore'),pick('backupMaybeDaily')].join('\n'),sb);
+  pickA('backupList'),pickA('backupRestore'),pickA('_backupObnovZJson'),pick('backupMaybeDaily')].join('\n'),sb);
 
 let fails=0;
 const check=async(n,f)=>{try{await f();console.log('  ✅',n)}catch(e){fails++;console.log('  ❌',n,'→',e.message)}};

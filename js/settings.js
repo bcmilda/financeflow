@@ -1,4 +1,4 @@
-// FinanceFlow · v12.72 · settings.js · 2026-11-24
+// FinanceFlow · v12.91 · settings.js · 2026-12-01
 // ══════════════════════════════════════════════════════
 //  NASTAVENÍ – FinanceFlow v6.47
 //  Wallet-style sekce, PIN, Dark/Light mode,
@@ -501,9 +501,10 @@ function renderSettingsPage() {
         <select class="fs" id="settingLang" style="margin-left:38px;width:calc(100% - 38px);box-sizing:border-box"
           onchange="settingChanged()">
           <option value="cs" ${(_settings?.lang||'cs')==='cs'?'selected':''}>🇨🇿 Čeština</option>
-          <option value="sk" ${_settings?.lang==='sk'?'selected':''}>🇸🇰 Slovenčina</option>
           <option value="en" ${_settings?.lang==='en'?'selected':''}>🇬🇧 English</option>
         </select>
+        <div style="margin-left:38px;font-size:.72rem;color:var(--text3);line-height:1.5">English přeloží menu, nadpisy, tlačítka a hlavní obrazovky. Podrobné texty zůstávají česky.</div>
+        <button class="btn btn-ghost btn-sm" style="margin-left:38px;align-self:flex-start" onclick="openOnboardingModal()">👋 Otevřít úvodní nastavení</button>
       </div>
 
       <div class="settings-item" style="flex-direction:column;align-items:stretch;gap:6px">
@@ -1060,6 +1061,7 @@ async function renderBackupBody() {
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
       <button class="btn btn-primary btn-sm" onclick="doBackupNow()">☁️ Zálohovat teď</button>
       <button class="btn btn-ghost btn-sm" onclick="exportData()">📥 Stáhnout jako soubor</button>
+      <label class="btn btn-ghost btn-sm" style="cursor:pointer;margin:0">📂 Obnovit ze souboru<input type="file" accept=".json,application/json" style="display:none" onchange="doBackupRestoreSoubor(this.files[0]);this.value=''"></label>
     </div>
     ${list.length ? `<div style="font-size:.74rem;color:#a8aec8;text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-bottom:4px">Dostupné zálohy</div>${rows}`
       : `<div style="padding:14px;background:var(--surface2);border-radius:10px;font-size:.82rem;color:#a8aec8;line-height:1.65">
@@ -1101,8 +1103,22 @@ async function doBackupRestore(key) {
   } else if (typeof showToast === 'function') showToast('⚠️ ' + ((r && r.err) || 'Obnova selhala'));
 }
 
+//  v12.91: obnova ze souboru .json (stažená záloha nebo ukázková data pro review účet)
+async function doBackupRestoreSoubor(file) {
+  if (!file || typeof backupRestoreSoubor !== 'function') return;
+  if (!confirm(`Obnovit data ze souboru „${file.name}"?\n\nVšechna současná data budou přepsána. Snímek toho, co máš teď, se uloží zvlášť, aby šlo obnovu vrátit.`)) return;
+  if (typeof showToast === 'function') showToast('↩ Obnovuji...');
+  const r = await backupRestoreSoubor(file);
+  if (r && r.ok) {
+    if (typeof showToast === 'function') showToast(`✅ Obnoveno (${r.n} transakcí)`);
+    closeModal('modalBackup');
+    if (typeof renderPage === 'function') renderPage();
+  } else if (typeof showToast === 'function') showToast('⚠️ ' + ((r && r.err) || 'Obnova selhala'));
+}
+
 window.doBackupNow = doBackupNow;            // FIX-293
 window.doBackupRestore = doBackupRestore;    // FIX-293
+window.doBackupRestoreSoubor = doBackupRestoreSoubor;
 
 // Export dat jako JSON
 function exportUserData() {

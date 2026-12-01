@@ -1,4 +1,4 @@
-// FinanceFlow · v12.90 · admin.js · 2026-12-01
+// FinanceFlow · v12.91 · admin.js · 2026-12-01
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,13 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.91', datum: '2026-12-01', zmeny: [
+    '✅ ⚙️ Nastavení → Lokalizace → Jazyk → English: přeloží se menu, nadpisy stránek a karet, tlačítka, formuláře, úvodní nastavení, Nastavení, Dashboard, Transakce, Půjčky, Finanční aktiva, výchozí kategorie, měsíce a dny (≈ 1 150 textů); podrobné vysvětlivky zůstávají česky. Přepnutí zpět na češtinu vrátí původní texty bez obnovení stránky',
+    '✅ Slovenština odstraněna (překládala jen menu); kdo ji měl, má češtinu',
+    '✅ 👋 Úvodní nastavení: tlačítka „Hotovo“ a „Nechat na později“ – odložené se ukáže znovu při dalším spuštění appky, dokud nedáš Hotovo; jazyk se přepne hned při výběru; znovu ho otevřeš v ⚙️ Nastavení → Lokalizace → 👋 Otevřít úvodní nastavení',
+    '✅ ⚙️ Nastavení → ☁️ Automatické zálohy → 📂 Obnovit ze souboru: obnova ze staženého .json (stejně jako obnova z cloudu – před přepsáním se uloží snímek „před obnovou“)',
+    '🧪 tools/demo_data.js: ukázková data pro review účet Google Play (3 měsíce transakcí, půjčka, aktivum, 4 účtenky, šablony, projekt, narozeniny, cíl) – jen vymyšlená data',
+  ] },
   { verze: 'v12.90', datum: '2026-12-01', zmeny: [
     '✅ 🧾 Analýza účtenek → 💹 Zdražování: zdražení se počítá z BĚŽNÉ ceny – akce z regálu (cena aspoň o 15 % nižší, která se pak vrátí) ho neoklame, ani když byl v akci první nebo poslední nákup; na kartě rozpětí „nejníž · běžně · nejvýš“ a 🏷️ akce v historii (stejně i cena za kg/l)',
     '✅ 📈 Inflace: první a poslední BĚŽNÁ cena místo první a poslední; přepínač „Bez akcí“ vynechá i akce z regálu, u přepínače je vidět jejich počet',

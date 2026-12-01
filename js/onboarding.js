@@ -1,4 +1,4 @@
-// FinanceFlow · v10.31 · onboarding.js · 2026-09-02
+// FinanceFlow · v12.91 · onboarding.js · 2026-12-01
 //  TODO-234: ONBOARDING KROK 1
 // ══════════════════════════════════════════════════════
 // Jediná stránka pro nového uživatele: jazyk, výchozí měna, typ peněženky
@@ -16,10 +16,21 @@
 // otevře modal. Existující uživatelé bez příznaku dostanou příznak potichu
 // doplněný na pozadí, bez vyskočení dialogu.
 
+//  v12.91 (Milan): „Nechat na později" = tabulka se ukáže znovu při dalším
+//  spuštění appky (příznak onboardingLater), dokud uživatel nedá Hotovo.
+//  Jen jednou za načtení stránky – onUserSignedIn může běžet víckrát.
+let _onbUkazanoTedka = false;
+
 function maybeShowOnboarding(isNewSignup) {
   if (viewingUid) return;                    // nikdy při prohlížení dat partnera
   if (typeof _settings === 'undefined' || !_settings) return;
-  if (_settings.onboardingDone) return;       // už řešeno (dokončeno i přeskočeno)
+  if (_settings.onboardingLater === true) {   // v12.91: odloženo → znovu při dalším spuštění
+    if (_onbUkazanoTedka) return;
+    _onbUkazanoTedka = true;
+    openOnboardingModal();
+    return;
+  }
+  if (_settings.onboardingDone) return;       // už řešeno (dokončeno)
   if (!isNewSignup) {
     // Existující uživatel, u kterého příznak jen ještě nikdy nevznikl (appka
     // ho zavedla až teď) – NENÍ to nový uživatel, modal se neukazuje.
@@ -31,6 +42,7 @@ function maybeShowOnboarding(isNewSignup) {
 }
 
 function openOnboardingModal() {
+  _onbUkazanoTedka = true;   // v12.91: odložená tabulka se v tomtéž načtení stránky znovu sama neotevře
   renderOnboardingModal();
   const m = document.getElementById('modalOnboarding');
   if (m) m.classList.add('open');
@@ -41,18 +53,15 @@ function renderOnboardingModal() {
   const w = (Array.isArray(S.wallets) && S.wallets.length) ? S.wallets[0] : null;
 
   el.innerHTML = `
-    <div style="font-size:.84rem;color:var(--text2);line-height:1.55;margin-bottom:16px">
-      Pár rychlých otázek, ať se appka od začátku chová podle tebe. Cokoliv
-      přeskočíš, doladíš kdykoli později v <strong>Nastavení</strong>.
-    </div>
+    <div style="font-size:.84rem;color:var(--text2);line-height:1.55;margin-bottom:16px">Pár rychlých otázek, ať se appka od začátku chová podle tebe. Všechno můžeš kdykoli změnit v Nastavení.</div>
 
     <div class="frow">
       <div class="fg"><label>🌍 Jazyk</label>
-        <select class="fs" id="onbLang">
+        <select class="fs" id="onbLang" onchange="onbJazykNahled(this.value)">
           <option value="cs" ${(_settings?.lang||'cs')==='cs'?'selected':''}>🇨🇿 Čeština</option>
-          <option value="sk" ${_settings?.lang==='sk'?'selected':''}>🇸🇰 Slovenčina</option>
           <option value="en" ${_settings?.lang==='en'?'selected':''}>🇬🇧 English</option>
         </select>
+        <div style="font-size:.7rem;color:var(--text3);margin-top:4px;line-height:1.4">Jazyk se přepne hned. Ostatní volby uloží až Hotovo.</div>
       </div>
       <div class="fg"><label>💱 Výchozí měna</label>
         <select class="fs" id="onbCurrency">
@@ -134,6 +143,15 @@ function renderOnboardingModal() {
   onbSetHasDebts(document.getElementById('onbHasDebts').value);
 }
 
+//  v12.91: výběr jazyka se projeví hned (i v téhle tabulce), ať uživatel vidí,
+//  co volí. Uloží se i při „Nechat na později" – jazyk je jediná volba, kterou
+//  člověk vidí okamžitě, a vracet ho zpátky by mátlo.
+function onbJazykNahled(lang) {
+  if (!_settings) return;
+  _settings.lang = (lang === 'en') ? 'en' : 'cs';
+  if (typeof applyLanguage === 'function') applyLanguage();
+}
+
 function onbSetHasDebts(val) {
   const hid = document.getElementById('onbHasDebts');
   if (hid) hid.value = val;
@@ -170,25 +188,27 @@ function onboardingSave() {
 
   _settings.onboardingDone = true;
   _settings.onboardingSkipped = false;      // TODO-236: vyplněno → z checklistu zmizí
+  _settings.onboardingLater = false;        // v12.91: Hotovo → už se sama neukáže
   _persistOnboardingSettings();
   if (typeof save === 'function') save();   // uloží změněnou peněženku (Firebase/local)
   if (typeof applyLanguage === 'function') applyLanguage();
   closeModal('modalOnboarding');
-  if (typeof showToast === 'function') showToast('✅ Nastaveno – kdykoli to změníš v Nastavení');
+  if (typeof showToast === 'function') showToast(_settings.lang === 'en' ? '✅ Done – you can change it anytime in Settings' : '✅ Nastaveno – kdykoli to změníš v Nastavení');
   if (typeof renderPage === 'function') renderPage();
 }
 
 function onboardingSkip() {
   // TODO-236 (S21, Milan): přeskočené nastavení nesmí zmizet beze stopy.
-  //   `onboardingDone` brání tomu, aby modal znovu vyskočil sám (to by bylo
-  //   otravné), `onboardingSkipped` ho drží v checklistu na Přehledu, odkud
-  //   si ho uživatel otevře, až bude chtít. Dvě různé otázky, dva příznaky:
-  //   „už jsem se ptal" a „uživatel odpověděl".
-  _settings.onboardingDone = true;
+  //   `onboardingSkipped` ho drží v checklistu na Přehledu.
+  // v12.91 (Milan): „Nechat na později" → tabulka se ukáže znovu při dalším
+  //   spuštění appky (onboardingLater), dokud uživatel nedá Hotovo.
+  //   Volby se neukládají – kromě jazyka, který se přepnul hned (onbJazykNahled).
+  _settings.onboardingDone = false;
   _settings.onboardingSkipped = true;
+  _settings.onboardingLater = true;
   _persistOnboardingSettings();
   closeModal('modalOnboarding');
-  if (typeof showToast === 'function') showToast('Přeskočeno – najdeš to v „Dokonči nastavení" na Přehledu');
+  if (typeof showToast === 'function') showToast(_settings.lang === 'en' ? 'Shows again next time you open the app' : 'Ukáže se znovu při dalším spuštění appky');
   if (typeof renderPage === 'function') renderPage();   // ať se krok v checklistu objeví hned
 }
 
