@@ -1,4 +1,4 @@
-// FinanceFlow · v12.81 · vyziva.js · 2026-11-26
+// FinanceFlow · v12.84 · vyziva.js · 2026-11-28
 // ══════════════════════════════════════════════════════════════════════
 //  🥗 VÝŽIVA – záložka Analýzy účtenek (S30, doc/PLAN-VYZIVA.md, fáze 1)
 //  cesta: 🧾 Analýza účtenek → 🥗 Výživa (řídí se měsícem v hlavičce)
@@ -168,4 +168,97 @@ function vyzivaOtevriUctenku(i, klic) {
   if (typeof switchUctenkyTab === 'function') switchUctenkyTab('history', document.getElementById('utab-history'));
   setTimeout(() => { if (typeof editReceiptFromHistory === 'function') editReceiptFromHistory(i, klic); }, 30);
 }
-Object.assign(window, { vyzivaData, vyzivaHTML, vyzivaKresli, vyzivaNastav, vyzivaOtevriUctenku, vyzivaSkupinaTax });
+// ══════════════════════════════════════════════════════════════════════
+//  v12.84 · FÁZE 2 – „🥗 Co je v tomhle nákupu“ v editoru účtenky (doc/PLAN-VYZIVA.md)
+//  cesta: 🧾 Analýza účtenek → 🗂 Historie → ✎ účtenka (i nová po skenu), hned pod Celkem, sbalené.
+//  Stejný výpočet jako měsíc (dnaZivinyData nad jednou účtenkou) → součty sedí s Výživou.
+//  Do útraty za jídlo patří jen jídlo a pití (COICOP 01 + 02.1) – drogerie, ubrousky, nářadí ne.
+// ══════════════════════════════════════════════════════════════════════
+const VYZ_REF = { cukry: 90, sul: 6 };      // referenční denní příjem EU (nařízení 1169/2011)
+
+function vyzivaUctenkaData(r, dep) {
+  dep = dep || {};
+  if (!r) return null;
+  const iso = /^\d{4}-\d{2}-\d{2}/.test(String(r.date || '')) ? String(r.date).slice(0, 10)
+    : (typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10));
+  const dt = new Date(iso + 'T12:00:00');
+  const top = { cukry: null, sul: null, tuky: null };
+  const d = dnaZivinyData([Object.assign({}, r, { date: iso })], dt.getMonth(), dt.getFullYear(),
+    dep.produkt, dep.kartaLok, dep.bezZivin, dep.nutri, (rr, it, n, g) => {
+      if (!n || !g) return;
+      Object.keys(top).forEach(k => { const v = parseFloat(n[k]); if (!(v > 0)) return; const x = v * g / 100;
+        const nazev = it.eanNazev || it.name;
+        if (!top[k] || x > top[k].g) top[k] = { nazev, g: x }; });
+    });
+  return { d, top,
+    dni: d.sum.kcal > 0 ? d.sum.kcal / VYZ_KCAL_DOSPELY : 0,
+    cukrDni: d.sum.cukry > 0 ? d.sum.cukry / VYZ_REF.cukry : 0,
+    sulDni: d.sum.sul > 0 ? d.sum.sul / VYZ_REF.sul : 0 };
+}
+
+function _vyzCislo(v, des) { const k = Math.pow(10, des || 0); return (Math.round(v * k) / k).toLocaleString('cs-CZ'); }
+function _vyzG(v) { return v >= 100 ? _vyzCislo(v) : _vyzCislo(v, 1); }
+function _vyzDni(v) { return v >= 10 ? _vyzCislo(v) : _vyzCislo(v, 1); }
+function _vyzDniSlovo(v) { const r = v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
+  if (r !== Math.floor(r)) return 'dne'; return r === 1 ? 'den' : (r >= 2 && r <= 4) ? 'dny' : 'dní'; }
+
+//  Vrací '' když v účtence není jídlo (jen drogerie apod.) – blok se pak vůbec neukáže.
+function vyzivaUctenkaHTML(U, otevreno) {
+  if (!U || !U.d || !U.d.jidloPolozek) return '';
+  const d = U.d, esc = typeof escHtml === 'function' ? escHtml : (x => String(x));
+  const znam = d.pokrytoPolozek > 0 && d.sum.kcal > 0;
+  const kcal = Math.round(d.sum.kcal), kj = Math.round(d.sum.kcal * VYZ_KJ);
+  const souhrn = znam ? `${_vyzCislo(kcal)} kcal · ≈ ${_vyzDni(U.dni)} ${_vyzDniSlovo(U.dni)}` : 'živiny zatím neznám';
+  const hlava = `<summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:var(--text2)">
+    <span>🥗 <b style="color:var(--text)">Co je v tomhle nákupu</b></span>
+    <span style="white-space:nowrap;color:${znam ? 'var(--income)' : '#a8aec8'};font-weight:700">${souhrn} <span style="color:#a8aec8;font-weight:400">▾</span></span></summary>`;
+  const pokr = `<div style="font-size:.68rem;color:#a8aec8;line-height:1.5;margin-top:8px">Pokrytí <b style="color:#c9cede">${d.pokryti} %</b> útraty za jídlo a pití (${d.pokrytoPolozek} z ${d.jidloPolozek} položek). Drogerie, domácnost a další nejídlo se nepočítá. Co nemá živiny nebo množství, se nezapočítá (není to nula).</div>`;
+  if (!znam) return `<details id="rp_vyz_det"${otevreno ? ' open' : ''} style="margin:-2px 0 12px;padding:8px 10px;background:var(--surface2);border-radius:10px">${hlava}
+    <div style="font-size:.72rem;color:#c2c7da;line-height:1.5;margin-top:8px">U položek s jídlem zatím neznám živiny nebo množství. Naskenuj kód 📷 (balené zboží) nebo doplň <b>balení</b> (g / ml) – nebalené pečivo, ovoce a zelenina se dopočítají z NutriDatabáze.</div>${pokr}</details>`;
+  const radek = (nazev, hodnota) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">${nazev}</span><b style="white-space:nowrap">${hodnota}</b></div>`;
+  const ziv = VYZ_ZIVINY.filter(([k]) => k !== 'kcal').map(([k, n, j]) => radek(n, `${_vyzG(d.sum[k] || 0)} ${j}`)).join('');
+  const ref = [
+    `≈ <b>${_vyzDni(U.dni)} ${_vyzDniSlovo(U.dni)}</b> jídla pro 1 dospělého (${_vyzCislo(VYZ_KCAL_DOSPELY)} kcal denně)`,
+    U.cukrDni > 0 ? `cukr = <b>${_vyzDni(U.cukrDni)} ${_vyzDniSlovo(U.cukrDni)}</b> doporučené dávky (${VYZ_REF.cukry} g)` : '',
+    U.sulDni > 0 ? `sůl = <b>${_vyzDni(U.sulDni)} ${_vyzDniSlovo(U.sulDni)}</b> doporučené dávky (${VYZ_REF.sul} g)` : '',
+  ].filter(Boolean).map(x => `<div>${x}</div>`).join('');
+  const topy = [['cukry', 'cukru'], ['sul', 'soli'], ['tuky', 'tuku']].filter(([k]) => U.top[k])
+    .map(([k, sl]) => `<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#a8aec8;white-space:nowrap">nejvíc ${sl}</span><span style="text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(U.top[k].nazev)} · <b>${_vyzG(U.top[k].g)} g</b></span></div>`).join('');
+  return `<details id="rp_vyz_det"${otevreno ? ' open' : ''} style="margin:-2px 0 12px;padding:8px 10px;background:var(--surface2);border-radius:10px">${hlava}
+    <div style="font-size:.76rem;margin-top:8px">
+      ${radek('Energie', `${_vyzCislo(kj)} kJ / ${_vyzCislo(kcal)} kcal`)}${ziv}
+      <div style="font-size:.72rem;color:#c2c7da;line-height:1.6;margin-top:8px">${ref}</div>
+      ${topy ? `<div style="font-size:.72rem;line-height:1.6;margin-top:8px;display:flex;flex-direction:column;gap:2px">${topy}</div>` : ''}
+    </div>${pokr}</details>`;
+}
+
+//  Překreslí blok v editoru (#rp_vyz); zachová rozbalení. Volá rpRender / rpUpdateTotal.
+function vyzivaUctenkaObnov() {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('rp_vyz'); if (!el) return;
+  const r = typeof rpEditor === 'function' ? rpEditor() : window._editReceipt; if (!r) { el.innerHTML = ''; return; }
+  const det = document.getElementById('rp_vyz_det');
+  const otevreno = det ? det.open : !!window._vyzUctOtevreno;
+  window._vyzUctOtevreno = otevreno;
+  try { el.innerHTML = vyzivaUctenkaHTML(vyzivaUctenkaData(r, _vyzDep()), otevreno); } catch (e) { el.innerHTML = ''; }
+  const d2 = document.getElementById('rp_vyz_det');
+  if (d2) d2.addEventListener('toggle', () => { window._vyzUctOtevreno = d2.open; });
+  //  Karty výrobků, NutriDatabáze a taxonomii dotáhnout na pozadí – jednou na účtenku
+  if (window._vyzUctNacteno !== r) { window._vyzUctNacteno = r; _vyzUctenkaDotahni(r); }
+}
+//  Při psaní ceny / počtu se volá z rpUpdateTotal na každý znak → přepočet až po chvilce klidu.
+function vyzivaUctenkaObnovPozdeji() {
+  clearTimeout(window._vyzUctTik);
+  window._vyzUctTik = setTimeout(vyzivaUctenkaObnov, 250);
+}
+async function _vyzUctenkaDotahni(r) {
+  const znovu = () => { if ((typeof rpEditor === 'function' ? rpEditor() : window._editReceipt) === r) vyzivaUctenkaObnov(); };
+  try {
+    if (typeof nutriNactiAKresli === 'function') nutriNactiAKresli(znovu);
+    if (typeof loadTaxonomie === 'function') { await loadTaxonomie(); znovu(); }
+    const eany = (r.items || []).filter(it => it && it.ean).map(it => it.ean);
+    if (eany.length && typeof eanNactiVse === 'function' && await eanNactiVse(eany)) znovu();
+  } catch (e) {}
+}
+
+Object.assign(window, { vyzivaUctenkaData, vyzivaUctenkaHTML, vyzivaUctenkaObnov, vyzivaUctenkaObnovPozdeji, vyzivaData, vyzivaHTML, vyzivaKresli, vyzivaNastav, vyzivaOtevriUctenku, vyzivaSkupinaTax });

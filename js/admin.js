@@ -1,4 +1,4 @@
-// FinanceFlow · v12.83 · admin.js · 2026-11-28
+// FinanceFlow · v12.84 · admin.js · 2026-11-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.84', datum: '2026-11-28', zmeny: [
+    '✅ 🧾 Analýza účtenek → 🗂 Historie → ✎ účtenka (i nová po skenu): pod Celkem nový sbalený blok „🥗 Co je v tomhle nákupu“ – v hlavičce kcal a kolik dní jídla to je pro 1 dospělého; po rozkliknutí energie v kJ i kcal, tuky, nasycené, cukry, sůl, bílkoviny, vláknina, cukr a sůl proti doporučené denní dávce, položka s nejvíc cukru / soli / tuku a pokrytí účtenky',
+    '✅ 🧾 Analýza účtenek → 🥗 Výživa (a blok u účtenky): do útraty za jídlo se počítá jen jídlo a pití (potraviny, nealko, alkohol); tabák už pokrytí nesnižuje – drogerie, ubrousky ani nářadí se nepočítaly ani dřív',
+  ] },
   { verze: 'v12.83', datum: '2026-11-28', zmeny: [
     '✅ 📊 Měsíční report → 5 · Souhrn výdajů: při posunu tabulky do strany zůstává první sloupec (kategorie, ↳ podkategorie i CELKEM) pevně na místě – čísla už „neujíždějí“ pod názvy',
     '✅ 📊 Měsíční report → 5 · Souhrn výdajů: u malé predikce/minulého měsíce (pod 100 Kč) nebo změny přes 300 % se místo nesmyslných procent (+30 805 %) ukáže rozdíl v Kč (+308 Kč)',

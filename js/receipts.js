@@ -1,4 +1,4 @@
-// FinanceFlow · v12.82 · receipts.js · 2026-11-27
+// FinanceFlow · v12.84 · receipts.js · 2026-11-28
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -4432,7 +4432,10 @@ function dnaMnozstvi(it) {
 function dnaJeJidlo(it, maZiviny) {
   if (maZiviny) return true;
   const kod = (typeof cenyKodPolozky === 'function') ? cenyKodPolozky(it.name || '') : '';
-  return /^0?[12](\.|$)/.test(String(kod));
+  //  v12.84 (Milan: „drogerie, ubrousky, nářadí… nemohou být součástí“): pokrytí počítá jen JÍDLO
+  //  A PITÍ – COICOP 01 (potraviny, nealko) a 02.1 (alkohol). Tabák (02.2/02.3), drogerie, domácnost
+  //  apod. se do útraty za jídlo nezapočítávají vůbec (dřív by cigarety pokrytí snižovaly).
+  return /^0?1(\.|$)|^0?2\.1(\.|$)/.test(String(kod));
 }
 
 //  Čistý výpočet (testuje tools/smoke_dna_ziviny.js).
@@ -5577,6 +5580,8 @@ function buildReceiptPreviewHTML(receipt, n) {
             ? `<div style="font-size:.66rem;color:var(--text3);margin-top:2px">součet ${fmtP(r.subtotal)} · zaokrouhlení ${(r.total||0)-r.subtotal>0?'+':'−'}${fmtP(Math.abs((r.total||0)-r.subtotal))}</div>` : ''; })()}
       </div>
     </div>
+    ${/* v12.84 · Výživa fáze 2: „🥗 Co je v tomhle nákupu“ – sbalené pod Celkem (vyziva.js) */''}
+    <div id="rp_vyz">${(()=>{ try { return typeof vyzivaUctenkaHTML==='function' && typeof _vyzDep==='function' ? vyzivaUctenkaHTML(vyzivaUctenkaData(r, _vyzDep()), !!window._vyzUctOtevreno) : ''; } catch(e){ return ''; } })()}</div>
     <div style="margin-bottom:12px">
       <div>
         <input id="rp_store" class="fi" value="${(r.store||'').replace(/"/g,'&quot;')}" placeholder="Název obchodu"
@@ -6965,6 +6970,7 @@ function rpUpdateTotal() {
     const pc = document.getElementById('rp_pct_' + i); if (pc) { const p = rpSlevaPct(a, d); pc.textContent = '−' + p + '\u00a0%'; pc.style.display = p > 0 ? '' : 'none'; } });
   const us = document.getElementById('rp_usetreno'); if (us) { const sl = receiptSavings(r); us.style.display = sl > 0 ? '' : 'none'; us.textContent = '🏷️ ušetřeno na slevách ' + fmtP(sl) + ' Kč'; }
   const kam = document.getElementById('rp_kam'); if (kam && typeof rpKamHTML === 'function') kam.innerHTML = rpKamHTML(r);
+  if(typeof vyzivaUctenkaObnovPozdeji==='function') vyzivaUctenkaObnovPozdeji();   // v12.84: 🥗 Co je v tomhle nákupu
   if(typeof rpRenderCheck==='function') rpRenderCheck();
 }
 
