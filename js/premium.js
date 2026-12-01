@@ -1,4 +1,4 @@
-// FinanceFlow · v12.89 · premium.js · 2026-12-01
+// FinanceFlow · v12.90 · premium.js · 2026-12-01
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -734,7 +734,7 @@ function findCatIdByName(name){
 // ── Měnový přepočet do CZK (sdílí kurzy s debts.js _FX_RATES) ──
 function toCZK(amount, currency){
   if(!currency || currency==='CZK') return amount;
-  const rates = (typeof _FX_RATES!=='undefined') ? _FX_RATES : {EUR:25.3,USD:23.1,PLN:5.7,GBP:29.5,CHF:26.8,HUF:0.062,SKK:1.0};
+  const rates = (typeof _FX_RATES!=='undefined') ? _FX_RATES : {EUR:25.3,USD:23.1,PLN:5.7,GBP:29.5,CHF:26.8,HUF:0.062};
   const r = rates[currency] || 1;
   return amount * r;
 }

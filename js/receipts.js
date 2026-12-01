@@ -1,4 +1,4 @@
-// FinanceFlow · v12.87 · receipts.js · 2026-11-28
+// FinanceFlow · v12.90 · receipts.js · 2026-12-01
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -352,13 +352,19 @@ function renderUctenky() {
     .filter(([,v]) => v.length >= 2)
     .map(([name, prices]) => {
       const sorted = [...prices].sort((a,b) => a.date.localeCompare(b.date));
+      //  v12.90: skrytá akce z regálu (cenaRozpeti v helpers.js) – zdražení se počítá z BĚŽNÉ ceny,
+      //  takže první ani poslední nákup v akci z něj neudělá zdražení / zlevnění
+      const rozp = typeof cenaRozpeti === 'function'
+        ? cenaRozpeti(sorted.map((h, i) => ({ ts: Date.parse((h.date || '') + 'T12:00:00'), cena: h.price, qty: h.qty, _i: i }))) : null;
+      if (rozp) rozp.body.forEach(x => { if (x.akce) sorted[x._i].akce = x.akce; });
       const deduped = sorted.filter((h, i) => {
         if(i === 0) return true;
-        return h.price !== sorted[i-1].price;
+        return h.price !== sorted[i-1].price || !!h.akce !== !!sorted[i-1].akce;
       });
       if(deduped.length < 2) return null;
-      const first = deduped[0].price;
-      const last = deduped[deduped.length-1].price;
+      const _rozpOk = rozp && rozp.zmena != null;
+      const first = _rozpOk ? rozp.prvniBezna : deduped[0].price;
+      const last = _rozpOk ? rozp.bezna : deduped[deduped.length-1].price;
       const change = first > 0 ? Math.round((last-first)/first*100) : 0;
       const displayName = sorted[sorted.length-1].originalName || name;
 
@@ -371,8 +377,10 @@ function renderUctenky() {
           return Math.abs(h.pricePerUnit - withUnit[i-1].pricePerUnit) > 0.5;
         });
         if(dedupedUnit.length >= 2) {
-          const firstU = dedupedUnit[0].pricePerUnit;
-          const lastU = dedupedUnit[dedupedUnit.length-1].pricePerUnit;
+          //  v12.90: i cena za kg / l z běžných cen (akce z regálu ji neoklame)
+          const rU = typeof cenaRozpeti === 'function' ? cenaRozpeti(withUnit.map(h => ({ ts: Date.parse((h.date || '') + 'T12:00:00'), cena: h.pricePerUnit }))) : null;
+          const firstU = rU && rU.zmena != null ? rU.prvniBezna : dedupedUnit[0].pricePerUnit;
+          const lastU = rU && rU.zmena != null ? rU.bezna : dedupedUnit[dedupedUnit.length-1].pricePerUnit;
           const changeU = firstU > 0 ? Math.round((lastU-firstU)/firstU*100) : 0;
           perUnitData = {history:dedupedUnit, first:firstU, last:lastU, change:changeU, unit:withUnit[0].unitLabel||'Kč/kg'};
         }
@@ -391,7 +399,8 @@ function renderUctenky() {
       })();
 
       return {name, displayName, first, last, change, count:deduped.length, nakupu:sorted.length,   // v12.05: počet nákupů vedle počtu různých cen
-              history:deduped, allHistory:sorted, perUnitData, shrinkflation};
+              history:deduped, allHistory:sorted, perUnitData, shrinkflation,
+              rozp: rozp ? { min: rozp.min, max: rozp.max, bezna: rozp.bezna, akciRegal: rozp.akciRegal, bezne: _rozpOk } : null};
     })
     .filter(p => p && (Math.abs(p.change) > 3 || p.perUnitData || p.shrinkflation))
     .sort((a,b) => {
@@ -1375,6 +1384,55 @@ function buildTrendTab(coicopMonthly, coicopGroups, last6Months) {
 //  místo: souhrn měsíc / rok / celkem, rozpad podle obchodů a seznam položek,
 //  na kterých se ušetřilo nejvíc.
 // ══════════════════════════════════════════════════════
+//  v12.90 (Milan: „obchodní řetězce mi ničí statistiku slev“): AKCE Z REGÁLU – cena na účtence bez
+//  slevového řádku, ale aspoň o 15 % pod běžnou cenou téže položky (cenaAkce v helpers.js).
+//  Položky se seskupí jako ve Zdražování (normName + velikost balení). Vrací body akcí s odhadem úspory.
+function rcptAkceRegal(receipts) {
+  if (typeof cenaAkce !== 'function') return [];
+  const sk = {};
+  (receipts || []).forEach(r => {
+    if (!r || !r.date) return;
+    const ts = Date.parse(String(r.date).slice(0, 10) + 'T12:00:00'); if (!isFinite(ts)) return;
+    (r.items || []).forEach(it => {
+      if (!it || !(parseFloat(it.price) > 0) || (typeof rpIsGenericName === 'function' && rpIsGenericName(it.name)) || (typeof rpJeZaloha === 'function' && rpJeZaloha(it.name))) return;
+      const k0 = typeof normName === 'function' ? normName(it.name) : String(it.name || '').toLowerCase();
+      if (!k0 || k0.length < 3) return;
+      const g = typeof gramazNaKgL === 'function' ? gramazNaKgL(it) : null;
+      const k = k0 + '|' + (it.unit === 'kg' || it.unit === 'l' ? it.unit : (g && g.value ? Math.round(g.value * 1000) : ''));
+      (sk[k] = sk[k] || []).push({ ts, cena: parseFloat(it.price), qty: parseFloat(it.qty) || 1, sleva: (parseFloat(it.discount) || 0) > 0,
+        store: r.store || '', date: String(r.date).slice(0, 10), nazev: it.nazev || it.name || '' });
+    });
+  });
+  const out = [];
+  Object.values(sk).forEach(l => cenaAkce(l).forEach(x => { if (x.akce === 'regal') out.push(Object.assign(x, { usetreno: Math.round((x.bezna - x.cena) * x.qty * 100) / 100 })); }));
+  return out;
+}
+//  Karta v 💸 Slevy: odhad zvlášť od slev na účtence (ty jsou jisté).
+function rcptAkceRegalHTML(receipts, now) {
+  const A = rcptAkceRegal(receipts);
+  const nm = now.getMonth(), ny = now.getFullYear();
+  let mes = 0, rok = 0, vse = 0; const po = {};
+  A.forEach(x => {
+    const d = new Date(x.ts); vse += x.usetreno;
+    if (d.getFullYear() === ny && d.getMonth() <= nm) { rok += x.usetreno; if (d.getMonth() === nm) mes += x.usetreno; }
+    const st = typeof normalizeStoreName === 'function' ? normalizeStoreName(x.store) : x.store;
+    (po[st] = po[st] || { store: st || 'Neznámý', sv: 0, n: 0 }); po[st].sv += x.usetreno; po[st].n++;
+  });
+  const kc = v => (typeof fmtB === 'function' ? fmtB(Math.round(v)) : Math.round(v) + ' Kč');
+  const top = A.slice().sort((a, b) => b.usetreno - a.usetreno).slice(0, 5);
+  const tel = !A.length
+    ? `<div style="font-size:.78rem;color:#c9cede;line-height:1.6">Zatím žádná. Akci z regálu appka pozná, když stejnou položku koupíš aspoň třikrát a jednou je o 15 % levnější a pak se cena vrátí.</div>`
+    : `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px">
+        ${[['tento měsíc', mes], ['letos', rok], ['celkem', vse]].map(([l, v]) => `<div style="background:var(--surface2);border-radius:10px;padding:10px;text-align:center;border:1px solid var(--border);min-width:0"><div style="font-weight:800;color:#fbbf24">≈ ${kc(v)}</div><div style="font-size:.66rem;color:#a8aec8">${l}</div></div>`).join('')}
+      </div>
+      <div style="font-size:.72rem;font-weight:700;color:#c9cede;margin-bottom:4px">Největší akce</div>
+      ${top.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:.74rem;padding:4px 0;border-top:1px solid var(--border)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(x.nazev)} <span style="color:#a8aec8">· ${escHtml(x.store)} ${x.date.split('-').reverse().slice(0, 2).join('. ')}.</span></span><span style="white-space:nowrap"><b>${fmtP(x.cena)}</b> <span style="color:#a8aec8">místo ${fmtP(x.bezna)} Kč</span></span></div>`).join('')}
+      <div style="font-size:.72rem;color:#c9cede;margin-top:8px">${Object.values(po).sort((a, b) => b.sv - a.sv).slice(0, 4).map(o => `${escHtml(o.store)} ≈ ${kc(o.sv)} (${o.n}×)`).join(' · ')}</div>`;
+  return `<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">🏷️ Akce z regálu <span style="font-size:.7rem;color:#a8aec8;font-weight:500">odhad</span></span></div><div class="card-body">
+    ${tel}
+    <div style="font-size:.66rem;color:#8b93ad;margin-top:8px;line-height:1.5">Akční cena z regálu se na účtence často tiskne jako běžná, bez řádku „sleva“. Appka ji pozná podle ceny aspoň o 15 % pod běžnou cenou téže položky, která se pak vrátí. Úspora = (běžná − zaplacená cena) × počet. Je to odhad, proto zvlášť od slev na účtence nahoře.</div>
+  </div></div>`;
+}
 function buildDiscountsTab(receipts){
   receipts = receipts || [];
   let html = '<div id="utab-discounts-content" style="display:none">';
@@ -1454,6 +1512,7 @@ function buildDiscountsTab(receipts){
         + '</div></div>';
     }
   
+  try { html += rcptAkceRegalHTML(receipts, (typeof S !== 'undefined' && S.curYear != null) ? new Date(S.curYear, S.curMonth, 15) : new Date()); } catch (e) { console.error('[akce z regálu]', e); }   // v12.90
   //  Položky se slevou – kde to bylo znát nejvíc.
   const pol = [];
   receipts.forEach(rr => (rr.items||[]).forEach(it => {
@@ -2086,9 +2145,21 @@ function buildPricesTab(priceChanges, allItems) {
           </div>
           <div style="min-width:54px;text-align:right;font-weight:700;font-size:.82rem;color:${priceColor}">${fmtP(h.price)} Kč</div>
           <div style="min-width:60px;font-size:.7rem">${diffStr}</div>
+          ${h.akce?`<span title="Cena aspoň o 15 % pod běžnou a hned se vrátila – akce z regálu (na účtence sleva nebyla)" style="font-size:.64rem;color:#fbbf24;border:1px solid rgba(251,191,36,.4);border-radius:6px;padding:0 5px;white-space:nowrap">🏷️ akce</span>`:''}
           ${h.store?`<div style="font-size:.68rem;color:var(--text3);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h.store}</div>`:''}
         </div>`;
       }).join('');
+      //  v12.90: cenové rozpětí – nejnižší · běžná · nejvyšší, tečka = běžná cena
+      const rz = p.rozp;
+      const rozpeti = rz && rz.max > rz.min ? (() => {
+        const pos = v => Math.round((v - rz.min) / (rz.max - rz.min) * 100);
+        return `<div style="padding:8px 14px;border-bottom:1px solid var(--border)">
+          <div style="display:flex;justify-content:space-between;font-size:.7rem;color:#a8aec8"><span>nejníž ${fmtP(rz.min)} Kč</span>${rz.bezna != null ? `<span style="color:#e8eaf2;font-weight:700">běžně ${fmtP(rz.bezna)} Kč</span>` : ''}<span>nejvýš ${fmtP(rz.max)} Kč</span></div>
+          <div style="position:relative;height:8px;margin-top:5px;border-radius:4px;background:linear-gradient(90deg,rgba(74,222,128,.35),rgba(248,113,113,.35))">
+            ${rz.bezna != null ? `<div style="position:absolute;top:-3px;left:calc(${pos(rz.bezna)}% - 7px);width:14px;height:14px;border-radius:50%;background:#e8eaf2;border:2px solid var(--surface)"></div>` : ''}
+          </div>
+          ${rz.akciRegal ? `<div style="font-size:.68rem;color:#fbbf24;margin-top:5px">🏷️ ${rz.akciRegal}× akce z regálu – do zdražení se nepočítá</div>` : ''}
+        </div>`; })() : '';
 
       // Cena/kg nebo cena/l timeline
       let unitTimeline = '';
@@ -2133,10 +2204,11 @@ function buildPricesTab(priceChanges, allItems) {
             </div>
             <div style="text-align:right">
               <div style="font-family:Syne,sans-serif;font-size:1.25rem;font-weight:800;color:${color}">${arrow} ${Math.abs(p.change)}%</div>
-              <div style="font-size:.7rem;color:var(--text2)">${fmtP(p.first)} → ${fmtP(p.last)} Kč/ks</div>
+              <div style="font-size:.7rem;color:var(--text2)">${p.rozp && p.rozp.bezne ? 'běžná ' : ''}${fmtP(p.first)} → ${fmtP(p.last)} Kč/ks</div>
             </div>
           </div>
         </div>
+        ${rozpeti}
         ${shrinkBadge}
         ${unitTimeline}
         <div style="padding:6px 14px">${timeline}</div>

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.85 · helpers.js · 2026-11-28
+// FinanceFlow · v12.90 · helpers.js · 2026-12-01
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -213,6 +213,50 @@ function ffEnergie(kcal, kj) {
   return `${f(ffKj(c, kj))} kJ / ${f(c)} kcal`;
 }
 window.ffKj = ffKj; window.ffEnergie = ffEnergie;
+// ══════════════════════════════════════════════════════════════════════
+//  v12.90 · CENOVÉ ROZPĚTÍ A SKRYTÁ AKCE Z REGÁLU (Milan: „akční cena z regálu na účtence vidět
+//  není; když pak koupím za plnou cenu, vypadá to na zdražení, přitom se cena vrátila na původní“)
+//  Akce = krátký PROPAD ceny: aspoň o 15 % pod sousedním nákupem (předchozím nebo dalším) a NE trvalá
+//  nová úroveň. Trvalá úroveň = jiný nákup za podobnou cenu (±5 %) aspoň 30 dní od tohoto a mezi
+//  nimi nic dražšího (zlevnění / zdražení, které vydrželo). Sleva na účtence je akce vždy.
+//  Potřebuje aspoň 3 nákupy bez slevy na účtence – ze 2 cen akci od zdražení poznat nejde.
+//  Zdražení = změna BĚŽNÉ ceny (první → poslední nákup mimo akci), takže ho neoklame ani první,
+//  ani poslední nákup v akci.
+// ══════════════════════════════════════════════════════════════════════
+const CENA_AKCE_PRAH = 0.85, CENA_AKCE_PODOBNA = 0.05, CENA_AKCE_TRVA_DNI = 30, CENA_AKCE_MIN = 3;
+//  body: [{ ts, cena, sleva?, qty?, ... }] v libovolném pořadí → nové pole seřazené podle času,
+//  každý bod navíc { akce: 'uctenka' | 'regal' | null, bezna: běžná cena, se kterou se srovnal }
+function cenaAkce(body) {
+  const b = (body || []).filter(x => x && x.cena > 0 && isFinite(x.ts)).map(x => Object.assign({}, x)).sort((a, c) => a.ts - c.ts);
+  b.forEach(x => { x.akce = x.sleva ? 'uctenka' : null; x.bezna = null; });
+  const R = b.filter(x => !x.akce);
+  if (R.length < CENA_AKCE_MIN) return b;
+  const den = 86400000;
+  R.forEach((x, i) => {
+    const ref = Math.max(R[i - 1] ? R[i - 1].cena : 0, R[i + 1] ? R[i + 1].cena : 0);
+    if (!(ref > 0) || x.cena > ref * CENA_AKCE_PRAH) return;
+    const trvala = R.some((y, j) => {
+      if (j === i || Math.abs(y.cena - x.cena) > x.cena * CENA_AKCE_PODOBNA || Math.abs(y.ts - x.ts) < CENA_AKCE_TRVA_DNI * den) return false;
+      const a = Math.min(i, j), c = Math.max(i, j);
+      for (let k = a + 1; k < c; k++) if (R[k].cena > x.cena * (1 + CENA_AKCE_PODOBNA)) return false;
+      return true;
+    });
+    if (!trvala) { x.akce = 'regal'; x.bezna = ref; }
+  });
+  return b;
+}
+//  Rozpětí: { body, min, max, bezna (poslední běžná), prvniBezna, zmena % běžné ceny | null,
+//  akci, akciRegal, usetrenoRegal (odhad: (běžná − zaplacená) × počet) }
+function cenaRozpeti(body) {
+  const b = cenaAkce(body); if (!b.length) return null;
+  const reg = b.filter(x => !x.akce), ceny = b.map(x => x.cena);
+  const p0 = reg[0] || null, p1 = reg[reg.length - 1] || null;
+  return { body: b, min: Math.min(...ceny), max: Math.max(...ceny), bezna: p1 ? p1.cena : null, prvniBezna: p0 ? p0.cena : null,
+    zmena: p0 && p1 && p0 !== p1 && p0.cena > 0 ? (p1.cena - p0.cena) / p0.cena * 100 : null,
+    akci: b.filter(x => x.akce).length, akciRegal: b.filter(x => x.akce === 'regal').length,
+    usetrenoRegal: b.filter(x => x.akce === 'regal').reduce((s, x) => s + (x.bezna - x.cena) * (x.qty || 1), 0) };
+}
+window.cenaAkce = cenaAkce; window.cenaRozpeti = cenaRozpeti;
 window.baseCur=baseCur;window.baseRate=baseRate;window.czkToBase=czkToBase;window.curSym=curSym;window.fmtB=fmtB;window.fmtBP=fmtBP;
 // v8.58 (TODO-144/146): součty v základní měně (CZK) přes txCZK – cizí peněženky se už nesčítají 1:1 jako Kč.
 const incSum=(txs,data)=>txs.filter(t=>t.type==='income'&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t)).reduce((a,t)=>a+txCZK(t,data),0);

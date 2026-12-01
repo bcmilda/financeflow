@@ -1,4 +1,4 @@
-// FinanceFlow · v12.82 · projects.js · 2026-11-27
+// FinanceFlow · v12.90 · projects.js · 2026-12-01
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -2640,6 +2640,8 @@ function renderRadar() {
       </div>
     </div>
 
+    ${typeof radarDrobneHTML === 'function' ? radarDrobneHTML(D, S.curMonth, S.curYear) : ''}
+
     <!-- KVARTÁLNÍ PŘEHLED -->
     <div class="card">
       <div class="card-header"><span class="card-title">📅 Kvartální přehled – ${S.curYear}</span></div>
@@ -2669,6 +2671,78 @@ function renderRadar() {
   // Session 10: vykresli denní graf vždy (i minulé měsíce), robustně
   requestAnimationFrame(()=>setTimeout(()=>renderRadarDailyChart(txs, totalInc, avgInc, avgExp, D, PR), 50));
 }
+
+// ══════════════════════════════════════════════════════════════════════
+//  v12.90 · 🛍️ DROBNÉ NÁKUPY A PLACENÍ KARTOU (Milan: „Action a Pepco lákají na levné věci za pár
+//  korun, ale celkově zaplatíš víc; a kartou člověk utratí víc než v hotovosti“)
+//  Okno 90 dní končící vybraným měsícem (u aktuálního dneškem), trend proti 90 dnům před ním.
+//  Obchod s drobnými nákupy se pozná z TVÝCH účtenek, ne ze seznamu značek: aspoň 3 návštěvy,
+//  průměrná položka do 60 Kč a útrata přes 500 Kč.
+// ══════════════════════════════════════════════════════════════════════
+const RADAR_DROBNE = { dni: 90, navstev: 3, polozkaMax: 60, utrataMin: 500 };
+function radarDrobneData(D, m, y, dnes) {
+  D = D || getData(); dnes = dnes ? new Date(dnes) : new Date();
+  const konecM = new Date(y, m + 1, 0, 23, 59, 59);
+  const konec = konecM < dnes ? konecM : dnes, den = 86400000;
+  const od = new Date(konec.getTime() - RADAR_DROBNE.dni * den), od0 = new Date(od.getTime() - RADAR_DROBNE.dni * den);
+  const v = d => { const x = new Date(String(d || '').slice(0, 10) + 'T12:00:00'); return isNaN(x) ? null : x; };
+  //  platby podle typu (Kč) – jen výdaje, bez přesunů, vyrovnání a rodičů rozdělení
+  const typy = {}; let bezTypu = 0, celkem = 0, pocetKarta = 0;
+  const _kart = id => id === 'card' || /kart|card/i.test(((typeof getPayTypes === 'function' ? getPayTypes(D) : []).find(t => t.id === id) || {}).name || '');
+  (D.transactions || []).forEach(t => {
+    if (t.type !== 'expense' || t.splitParent || t.isBalancing || (typeof isTransferTx === 'function' && isTransferTx(t))) return;
+    const d = v(t.date); if (!d || d < od || d > konec) return;
+    const x = txCZK(t, D);   // FIX-266: částka vždy přes txCZK (cizí měny)
+    celkem += x;
+    if (!t.payType) { bezTypu += x; return; }
+    const k = _kart(t.payType) ? 'karta' : t.payType === 'cash' ? 'hotove' : 'jine';
+    typy[k] = (typy[k] || 0) + x; if (k === 'karta') pocetKarta++;
+  });
+  const sTypem = celkem - bezTypu;
+  //  obchody z účtenek
+  const ob = {};
+  (D.receipts || (typeof S !== 'undefined' && S.receipts) || []).forEach(r => {
+    const d = v(r.date); if (!d || d < od0 || d > konec) return;
+    const st = typeof normalizeStoreName === 'function' ? normalizeStoreName(r.store || '') : (r.store || '');
+    if (!st) return;
+    const o = ob[st] = ob[st] || { obchod: st, navstev: 0, utrata: 0, polozek: 0, predtim: 0 };
+    const tot = parseFloat(r.total) || 0;
+    if (d < od) { o.predtim += tot; return; }
+    o.navstev++; o.utrata += tot;
+    o.polozek += (r.items || []).reduce((a, it) => a + (it && !(typeof rpJeZaloha === 'function' && rpJeZaloha(it.name)) ? Math.max(1, Math.round(parseFloat(it.qty) > 0 && it.unit !== 'kg' && it.unit !== 'l' ? parseFloat(it.qty) : 1)) : 0), 0);
+  });
+  const obchody = Object.values(ob).map(o => Object.assign(o, {
+    naNavstevu: o.navstev ? o.utrata / o.navstev : 0, cenaPolozky: o.polozek ? o.utrata / o.polozek : 0, polozekNaNavstevu: o.navstev ? o.polozek / o.navstev : 0,
+    trend: o.predtim > 0 ? (o.utrata - o.predtim) / o.predtim * 100 : null,
+  })).filter(o => o.navstev >= RADAR_DROBNE.navstev && o.polozek > 0 && o.cenaPolozky <= RADAR_DROBNE.polozkaMax && o.utrata >= RADAR_DROBNE.utrataMin)
+    .sort((a, b) => b.utrata - a.utrata);
+  return { od, konec, celkem, sTypem, bezTypu, karta: typy.karta || 0, hotove: typy.hotove || 0, jine: typy.jine || 0, pocetKarta,
+    podilKarta: sTypem > 0 ? (typy.karta || 0) / sTypem : null, obchody, drobneCelkem: obchody.reduce((a, o) => a + o.utrata, 0) };
+}
+function radarDrobneHTML(D, m, y, dnes) {
+  let R; try { R = radarDrobneData(D, m, y, dnes); } catch (e) { console.error('[radar drobné]', e); return ''; }
+  if (R.podilKarta == null && !R.obchody.length) return '';
+  const pct = x => Math.round(x * 100) + ' %', _d = d => d.getDate() + '. ' + (d.getMonth() + 1) + '.';
+  const karta = R.podilKarta == null ? '' : `<div style="margin-bottom:${R.obchody.length ? 12 : 0}px">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:.8rem"><span>💳 Kartou <b>${pct(R.podilKarta)}</b> útraty <span style="color:#a8aec8">(${R.pocetKarta} plateb)</span></span><span style="color:#a8aec8">💵 hotově ${pct(R.hotove / R.sTypem)}${R.jine > 0 ? ' · jinak ' + pct(R.jine / R.sTypem) : ''}</span></div>
+      <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:6px;background:var(--surface2)">
+        <div style="width:${(R.karta / R.sTypem * 100).toFixed(1)}%;background:#60a5fa"></div><div style="width:${(R.hotove / R.sTypem * 100).toFixed(1)}%;background:#4ade80"></div><div style="width:${(R.jine / R.sTypem * 100).toFixed(1)}%;background:#a78bfa"></div></div>
+      ${R.podilKarta >= 0.7 ? `<div style="font-size:.72rem;color:#c2c7da;line-height:1.5;margin-top:6px">Kartou se podle studií utrácí víc než v hotovosti – platba „nebolí“ a útrata se nepočítá v hlavě. Na drobné nákupy zkus hotovost nebo předem daný limit.</div>` : ''}
+      ${R.bezTypu > 0 && R.celkem > 0 ? `<div style="font-size:.68rem;color:#a8aec8;margin-top:4px">${pct(R.bezTypu / R.celkem)} výdajů nemá typ platby – do podílu se nepočítají.</div>` : ''}
+    </div>`;
+  const obchody = !R.obchody.length ? '' : `<div style="font-size:.74rem;font-weight:700;color:#c9cede;margin-bottom:4px">🛍️ Obchody s drobnými nákupy, kam se vracíš</div>
+    ${R.obchody.slice(0, 5).map(o => `<div style="padding:7px 0;border-top:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-size:.8rem"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(o.obchod)}</b><b style="white-space:nowrap;color:var(--expense)">${fmtB(Math.round(o.utrata))}</b></div>
+        <div style="font-size:.72rem;color:#a8aec8;margin-top:2px">${o.navstev}× · ø ${fmtB(Math.round(o.naNavstevu))} na návštěvu · ø ${Math.round(o.polozekNaNavstevu)} položek po ${fmtB(Math.round(o.cenaPolozky))}${o.trend != null && Math.abs(o.trend) >= 10 ? ` · <span style="color:${o.trend > 0 ? 'var(--expense)' : 'var(--income)'}">${o.trend > 0 ? '↑' : '↓'} ${Math.abs(Math.round(o.trend))} % proti předchozím 3 měsícům</span>` : ''}</div>
+      </div>`).join('')}
+    <div style="font-size:.74rem;color:#e8eaf2;margin-top:8px;line-height:1.5">Za 3 měsíce ${fmtB(Math.round(R.drobneCelkem))} za drobnosti ≈ <b>${fmtB(Math.round(R.drobneCelkem * 4))} ročně</b>. Levné kousky se sčítají – zkus si před vstupem říct částku, kterou utratíš.</div>`;
+  return `<div class="card" id="radarDrobne">
+    <div class="card-header"><span class="card-title">🛍️ Drobné nákupy a placení kartou</span><span style="font-size:.72rem;color:#a8aec8">${_d(R.od)}–${_d(R.konec)}</span></div>
+    <div class="card-body">${karta}${obchody}
+      <div style="font-size:.66rem;color:#8b93ad;margin-top:8px;line-height:1.5">Obchod s drobnými nákupy = podle tvých účtenek za posledních 90 dní aspoň ${RADAR_DROBNE.navstev} návštěvy, průměrná položka do ${RADAR_DROBNE.polozkaMax} Kč a útrata přes ${RADAR_DROBNE.utrataMin} Kč.</div>
+    </div></div>`;
+}
+window.radarDrobneData = radarDrobneData; window.radarDrobneHTML = radarDrobneHTML;
 
 // Denní cashflow graf aktuálního měsíce
 function renderRadarDailyChart(txs, monthInc, avgInc, avgExp, D, PR){

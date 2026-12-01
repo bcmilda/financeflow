@@ -1,4 +1,4 @@
-// FinanceFlow · v12.89 · admin.js · 2026-12-01
+// FinanceFlow · v12.90 · admin.js · 2026-12-01
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,13 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.90', datum: '2026-12-01', zmeny: [
+    '✅ 🧾 Analýza účtenek → 💹 Zdražování: zdražení se počítá z BĚŽNÉ ceny – akce z regálu (cena aspoň o 15 % nižší, která se pak vrátí) ho neoklame, ani když byl v akci první nebo poslední nákup; na kartě rozpětí „nejníž · běžně · nejvýš“ a 🏷️ akce v historii (stejně i cena za kg/l)',
+    '✅ 📈 Inflace: první a poslední BĚŽNÁ cena místo první a poslední; přepínač „Bez akcí“ vynechá i akce z regálu, u přepínače je vidět jejich počet',
+    '✅ 🧾 Analýza účtenek → 💸 Slevy: nová karta „🏷️ Akce z regálu (odhad)“ – kolik jsi ušetřil na akcích, které na účtence vidět nejsou (měsíc / letos / celkem, největší akce, podle obchodů), zvlášť od slev na účtence',
+    '✅ 🎯 Finanční radar → Měsíc: nová karta „🛍️ Drobné nákupy a placení kartou“ – podíl plateb kartou / hotově za 90 dní a obchody, kam se vracíš pro levné drobnosti (návštěvy, útrata, položky, trend, odhad za rok)',
+    '🐛 💳 Transakce → nová transakce → převodník měn: odstraněna slovenská koruna (SKK, od 2009 euro) s nesmyslným kurzem 1:1; převodník nabízí všechny měny z kurzovního lístku ČNB',
+  ] },
   { verze: 'v12.89', datum: '2026-12-01', zmeny: [
     '✅ 🏠 Dashboard → 💰 Čistý majetek: skrytí Dluhů a Finančních aktiv se pamatuje v účtu – platí i po novém přihlášení a na jiném zařízení',
     '✅ 🧮 Kalkulačky → 💥 Nečekaný výdaj (nová): kolik tě stojí nečekaná platba z rezervy (ušlý úrok, doba doplnění, o kolik měsíců rezerva klesne), kreditní kartou (bezúročné období / úrok) a na splátky (RPSN, poplatek) – i v hodinách práce, s doporučením nejlevnější cesty',

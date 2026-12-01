@@ -1,4 +1,4 @@
-// FinanceFlow · v12.72 · debts.js · 2026-11-24
+// FinanceFlow · v12.90 · debts.js · 2026-12-01
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
@@ -335,7 +335,10 @@ function _entryAmtCZK(walletId, amt){
 // kurzem ČNB (přes CZK), ale volně editovatelné (kurz banky). Kurz se ZAFIXUJE uložením.
 let _transferConvTouched=false;
 function _walletCur(id){ const w=(S.wallets||[]).find(x=>x.id===id); return (w&&w.currency)?w.currency:'CZK'; }
-function _fxToCzk(cur){ return cur==='CZK'?1:(_FX_RATES[cur]||1); }
+function _fxToCzk(cur){
+  if (cur==='SKK') return (_FX_RATES.EUR||25.3)/30.126;   // v12.90: starý záznam v SKK – pevný přepočet 30,126 SKK = 1 €
+  return cur==='CZK'?1:(_FX_RATES[cur]||1);
+}
 function updateTransferConv(){
   const row=document.getElementById('txTransferConvRow'); if(!row) return;
   const isWalletTransfer=(typeof curTxType!=='undefined'&&curTxType==='transfer'&&typeof _transferMode!=='undefined'&&_transferMode==='wallets');
@@ -358,7 +361,8 @@ function updateTransferConv(){
 }
 
 // Orientační kurzy CZK (aktualizovat ručně nebo z API)
-const _FX_RATES = {EUR:25.3, USD:23.1, PLN:5.7, GBP:29.5, CHF:26.8, HUF:0.062, SKK:1.0};
+//  v12.90 (Milan): SKK (slovenská koruna, od 2009 euro) odstraněna – ČNB ji nevede a kurz 1,0 byl nesmysl.
+const _FX_RATES = {EUR:25.3, USD:23.1, PLN:5.7, GBP:29.5, CHF:26.8, HUF:0.062};
 
 // v8.73: měny převodníku 1:1 s Kurzy měn – options se generují z _FX_RATES
 // (po startu přepsáno živými ČNB kurzy včetně všech ~33 měn), CZK vždy první.

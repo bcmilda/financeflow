@@ -1,4 +1,4 @@
-// FinanceFlow · v12.59 · inflace.js · 2026-11-17
+// FinanceFlow · v12.90 · inflace.js · 2026-12-01
 // S19 (TODO-219, Milan): částky se přepočítávají do základní měny, ale symbol
 //   se NEOPAKUJE v každé buňce – je jednou v popisku karty. Výjimka: sloupec
 //   „Za kg/l" symbol nese, protože je to JINÁ JEDNOTKA (cena za kilo, ne za kus)
@@ -184,6 +184,16 @@ function _inflCollect() {
   });
   const podezrele = _inflOznacPodezrele(obs);
   const cisto = podezrele.length ? obs.filter(o => !o.podezrela) : obs;
+  //  v12.90 (Milan: akce z regálu na účtence vidět není): skrytá akce = krátký propad ≥ 15 % pod běžnou
+  //  cenu (cenaAkce v helpers.js). Označí se o.akceRegal – „Bez akcí“ ji vynechá a zdražení ji obejde.
+  if (typeof cenaAkce === 'function') {
+    const sk = {}; cisto.forEach(o => { (sk[o.key] = sk[o.key] || []).push(o); });
+    Object.values(sk).forEach(l => {
+      const vseKg = l.every(o => o.perKgRaw != null);
+      cenaAkce(l.map(o => ({ ts: o.ts, cena: vseKg ? o.perKgRaw : o.unitPrice, sleva: o.discounted, o })))
+        .forEach(x => { if (x.akce === 'regal') x.o.akceRegal = true; });
+    });
+  }
   const stores = [...new Set(obs.map(o => o.store).filter(Boolean))].sort();
   const items = [...new Set(obs.map(o => o.key))].sort();  // klíč obsahuje |jednotku
   return { obs: cisto, stores, items, obecne, podezrele };
@@ -210,9 +220,12 @@ function _inflCompute(obs, nowTs) {
     // se ukázalo „Žádné položky" bez vysvětlení. Nově se zobrazí označené jako „jen 1 cena"
     // (do indexu nevstupují, protože nemají s čím porovnávat).
     const spend = list.reduce((a, o) => a + o.spend, 0);
-    const firstP = list[0].unitPrice, lastP = list[list.length - 1].unitPrice;
+    //  v12.90: první a poslední BĚŽNÁ cena (mimo slevu na účtence i akci z regálu) – nákup v akci
+    //  na začátku nebo na konci z položky neudělá zdražení / zlevnění. Bez 2 běžných cen jako dřív.
+    const _reg = list.filter(o => !o.discounted && !o.akceRegal), fl = _reg.length >= 2 ? _reg : list;
+    const firstP = fl[0].unitPrice, lastP = fl[fl.length - 1].unitPrice;
     const pctFL = firstP > 0 ? (lastP - firstP) / firstP * 100 : null;
-    const _cf = _inflC(list[0]), _cl = _inflC(list[list.length - 1]);
+    const _cf = _inflC(fl[0]), _cl = _inflC(fl[fl.length - 1]);
     const pctFLi = _cf > 0 ? (_cl - _cf) / _cf * 100 : null;      // v12.49 (I6): do indexu jde změna srovnávací ceny
     // YoY: medián posledních 12 měs vs. medián předchozích 12 měs
     const newer = list.filter(o => now - o.ts <= Y).map(_inflC);
@@ -232,7 +245,8 @@ function _inflCompute(obs, nowTs) {
       perKgUnit: (list.find(o=>o.perKgUnit)||{}).perKgUnit || null,
       firstDate: list[0].date, lastDate: list[list.length - 1].date,
       stores: [...new Set(list.map(o => o.store))],
-      anyDisc: list.some(o => o.discounted),
+      anyDisc: list.some(o => o.discounted || o.akceRegal),
+      akciRegal: list.filter(o => o.akceRegal).length,
     });
   });
 
@@ -564,12 +578,12 @@ function inflPotvrdCenu(enc) {
   S.uiCfg.inflOk = a.slice(-200); if (typeof save === 'function') save(); renderInflace();
 }
 //  Přepínač akčních cen – nahoře, platí pro celou stránku.
-function _inflPrepinacAkci(pocet) {
+function _inflPrepinacAkci(pocet, regal) {
   const b = (on, lbl, v) => `<button type="button" role="radio" aria-checked="${on}" onclick="inflToggleDiscount(${v})" style="font:inherit;font-size:.78rem;font-weight:${on ? 700 : 500};min-height:36px;padding:0 14px;border-radius:9px;border:none;cursor:pointer;background:${on ? 'var(--border)' : 'transparent'};color:${on ? '#fff' : '#a8aec8'}">${lbl}</button>`;
   return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 12px">
     <span style="font-size:.8rem;font-weight:700">🏷️ Akční ceny</span>
     <div role="radiogroup" aria-label="Akční ceny" style="display:flex;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:3px">${b(_inflInclDiscount, 'Započítat', 'true')}${b(!_inflInclDiscount, 'Bez akcí', 'false')}</div>
-    <span style="font-size:.7rem;color:#a8aec8;flex:1;min-width:150px">${pocet} cen se slevou · platí pro celou stránku</span></div>`;
+    <span style="font-size:.7rem;color:#a8aec8;flex:1;min-width:150px">${pocet} cen se slevou na účtence${regal ? ` · ${regal} akcí z regálu (cena ≥ 15 % pod běžnou a hned se vrátila)` : ''} · platí pro celou stránku. Zdražení se vždy počítá z běžných cen.</span></div>`;
 }
 
 // ══ RENDER ══
@@ -590,14 +604,14 @@ function renderInflace() {
 
   // aplikace filtrů
   //  v12.49: přepínač akčních cen platí pro VŠECHNY karty (zaklad), filtry obchodů a položek jen pro 🧮 a tabulky
-  const zaklad = _inflInclDiscount ? all.obs : all.obs.filter(o => !o.discounted);
+  const zaklad = _inflInclDiscount ? all.obs : all.obs.filter(o => !o.discounted && !o.akceRegal);   // v12.90: i akce z regálu
   let obs = zaklad;
   if (_inflStores.length) obs = obs.filter(o => _inflStores.includes(o.store));
   if (_inflItems.length) obs = obs.filter(o => _inflItems.includes(o.key));
 
   const comp = _inflCompute(obs);
   const byStore = _inflByStore(obs);
-  const discCount = all.obs.filter(o => o.discounted).length;
+  const discCount = all.obs.filter(o => o.discounted).length, regalCount = all.obs.filter(o => o.akceRegal).length;
 
   const pct = v => v == null ? '–' : (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('cs-CZ') + ' %';
   const col = v => v == null ? 'var(--text3)' : v > 0.5 ? 'var(--expense)' : v < -0.5 ? 'var(--income)' : 'var(--debt)';
@@ -605,7 +619,7 @@ function renderInflace() {
   // ── hlavní čísla ──
   //  S23: nahoře srovnání s oficiální inflací ČSÚ (počítá se ze VŠECH účtenek,
   //  filtry níže se ho netýkají – oficiální číslo je taky za celý koš).
-  let h = _inflPrepinacAkci(discCount) + _inflMesicniCard(zaklad) + _inflPodezreleCard(all.podezrele) + _inflOficialniCard(zaklad) + _inflPodkategorieCard(zaklad) + `<div class="card" style="margin-bottom:14px">
+  let h = _inflPrepinacAkci(discCount, regalCount) + _inflMesicniCard(zaklad) + _inflPodezreleCard(all.podezrele) + _inflOficialniCard(zaklad) + _inflPodkategorieCard(zaklad) + `<div class="card" style="margin-bottom:14px">
     <div class="card-header">
       <span class="card-title">🧮 Tvoje inflace</span>
       <span style="font-size:.7rem;color:#a8aec8">z ${obs.length} cen · ${comp.rows.length} položek</span>
