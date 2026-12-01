@@ -44,8 +44,8 @@ posl.focusout({target:{closest:()=>null}}); tik(); t('fokus mimo editor bez ček
 
 console.log('── pole tagu ──');
 //  v12.42 (nový editor): pole „Druh“ (dřív zelený tag) přes celou šířku karty, písmo .86rem
-const tag=rc.slice(rc.indexOf('<input id="rp_tag_${i}"'),rc.indexOf('list="rp_tag_suggestions"',rc.indexOf('<input id="rp_tag_${i}"')));
-t('pole Druh přes šířku karty (flex:1), písmo .86rem',/flex:1;min-width:0;width:100%/.test(rc.slice(rc.indexOf('<input id="rp_tag_${i}"'),rc.indexOf('<input id="rp_tag_${i}"')+400))&&/font-size:\.86rem/.test(rc.slice(rc.indexOf('<input id="rp_tag_${i}"'),rc.indexOf('<input id="rp_tag_${i}"')+500)));
+const tag=rc.slice(rc.indexOf('<input id="rp_tag_${i}"'),rc.indexOf('ffNasInput(this,\'druhy\')',rc.indexOf('<input id="rp_tag_${i}"')));
+t('pole Druh přes šířku karty (flex:1), písmo .86rem',/flex:1;min-width:0;width:100%/.test(rc.slice(rc.indexOf('<input id="rp_tag_${i}"'),rc.indexOf('<input id="rp_tag_${i}"')+600))&&/font-size:\.86rem/.test(rc.slice(rc.indexOf('<input id="rp_tag_${i}"'),rc.indexOf('<input id="rp_tag_${i}"')+700)));
 t('tag escapovaný',/value="\$\{escHtml\(it\.tag\|\|''\)\}"/.test(tag));
 t('editor bez posouvání do stran (karta položky)',!/min-width:726px/.test(rc));
 console.log(`\n${ok} ✅  ${bad} ❌`); process.exit(bad?1:0);

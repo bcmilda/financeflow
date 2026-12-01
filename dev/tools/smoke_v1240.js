@@ -60,7 +60,7 @@ t('29. 9.: kurz ČNB toho dne 24,42 a datum lístku pro nápovědu',c2._txKurz('
 t('prázdné pole Kč → uloží se 20 × 24,42 = 488,40',c2._readTxCzk('w',20)===488.4);
 D2.txDate.value='2026-11-08'; await c2._txNactiKurzDne();
 t('dnešní datum → zase dnešní kurz (lístek se nestahuje)',c2._txKurz('EUR').rate===25.3&&c2.kd()===null);
-t('změna data ve formuláři načte kurz toho dne',/id="txDate" type="date" onchange="if\(typeof _txNactiKurzDne==='function'\)_txNactiKurzDne\(\)"/.test(html));
+t('změna data ve formuláři načte kurz toho dne',/id="txDate" type="date" onchange="if\(typeof _txNactiKurzDne==='function'\)_txNactiKurzDne\(\);?[^"]*"/.test(html));
 t('úprava transakce načte kurz ke dni (pro ↻ Přepočítat), nové okno ho vynuluje',/setTimeout\(_txNactiKurzDne, 0\)/.test(pick(ui,'editTx'))&&/_txKurzDne = null;/.test(pick(deb,'openAddTx')));
 const st=pick(deb,'saveTx');
 t('saveTx: nová transakce / změněná částka bez ručně přepsaných Kč → po stažení lístku přepočet Kč',/let _kcPrepocet = false;/.test(st)&&/if\(!_prev && !_czkUserTyped\) _kcPrepocet = true;/.test(st)&&/if\(\(_zmena \|\| _fxRestamp\) && !_czkUserTyped\) _kcPrepocet = true;/.test(st)&&/_fxRefBackfill\(_savedId, txObj\.currency, txObj\.date, _kcPrepocet\)/.test(st));

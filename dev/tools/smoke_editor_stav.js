@@ -48,5 +48,5 @@ console.log('── napojení ──');
 t('výsledek nového skenu ukazuje na živou kopii (obnovení editoru s úpravami)',/_lastReceiptResult\.historyIndex === undefined && _lastReceiptResult\.receipt === receipt\)\s*_lastReceiptResult\.receipt = window\._editReceipt;/.test(rc));
 t('ochrana editoru z Historie s visícím příznakem nemaže novou účtenku',/if \(!_rpNovaUctenkaOtevrena\(\)\) window\._editReceipt = null;\n    \/\/  S26 \(v11\.65, FIX-451/.test(rc));
 t('rpRender, ➕ Přidat, ✕, Použít na všechny a Uložit čtou přes rpEditor()',/const r = rpEditor\(\);   \/\/ v11\.95 \(FIX-486\): rozpracovaná/.test(rc)&&/function rpAddItem\(\) \{\n  if\(!rpEditor\(\)\)/.test(rc)&&/if\(!rpEditor\(\)\) return;   \/\/ v11\.95\n  window\._editReceipt\.items\.splice/.test(rc)&&/function rpHromadnePouzij\(\) \{\n  const r = rpEditor\(\);/.test(rc)&&/function rpSave\(\) \{\n  const r = rpEditor\(\);/.test(rc));
-t('hlavička bez window._editReceipt.store/date v oninput',!/oninput="window\._editReceipt\.(store|date)=/.test(rc)&&/oninput="rpHlavicka\('store',this\.value\)"/.test(rc));
+t('hlavička bez window._editReceipt.store/date v oninput',!/oninput="window\._editReceipt\.(store|date)=/.test(rc)&&/oninput="rpHlavicka\('store',this\.value\)(;ffNasInput\(this,'obchody'\))?"/.test(rc));
 console.log(`\n${ok} ✅  ${bad} ❌`); process.exit(bad?1:0);

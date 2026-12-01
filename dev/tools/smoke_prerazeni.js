@@ -30,7 +30,8 @@ console.log('── návrh ──');
 const zm=ctx.mapaPrerazeniNavrh(S), u=zm.filter(z=>z.kde==='uctenka');
 const p=n=>u.find(z=>z.nazev===n)||{};
 t('restaurace se nepřeřazuje (Kečup, Švestka 0,5 zůstanou v Restauraci)',p('Kečup').vynech==='restaurace'||!u.some(z=>z.nazev==='Kečup'),u.map(z=>[z.nazev,z.vynech]));
-t('změna jen podkategorie (Rohlík › Obchůdek) se vynechá',p('Rohlík 43g').vynech==='podkategorie');
+//  v12.80: u výrobku se pamatuje jen kategorie → zapamatovaná podkategorie (Obchůdek) už není změna vůbec
+t('změna jen podkategorie (Rohlík › Obchůdek) se nenabízí',p('Rohlík 43g').vynech==='podkategorie'||!u.some(z=>z.nazev==='Rohlík 43g'));
 t('„Nektarinky koš“ už není koš → Domácí potřeby (past)',!u.some(z=>z.nazev==='Nektarinky koš(ks)'&&z.na==='cat17'));
 t('„Papírová taška“ už nejde do Zábavy',!u.some(z=>z.nazev==='Papírová taška velká'&&z.na==='cat5'));
 t('tvoje volba = jisté (moje), odhad podle názvu = nejisté se slovem',p('Jar 450ml').zdroj==='moje'&&p('Jar 450ml').jiste&&p('Koš na prádlo').zdroj==='nazev'&&!p('Koš na prádlo').jiste&&p('Koš na prádlo').slovo==='koš na prádlo',[p('Koš na prádlo').zdroj,p('Koš na prádlo').slovo]);

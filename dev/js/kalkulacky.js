@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · kalkulacky.js · 2026-11-23
+// FinanceFlow · v12.80 · kalkulacky.js · 2026-11-26
 // ══════════════════════════════════════════════════════════════════════
 //  🧮 KALKULAČKY (TODO-356 + TODO-355, Session 27)
 //  cesta: menu → Nástroje → 🧮 Kalkulačky
@@ -726,16 +726,27 @@ const KALK_EXTRA = {
   mzda: { ikona: '⏱️', nazev: 'Skutečná hodinová mzda', popis: 'Kolik si za hodinu opravdu odneseš, když započítáš cestu do práce.',
     teaser: D => typeof chytreMzdaTeaser === 'function' ? chytreMzdaTeaser(D) : { hlavni: '–', pod: '' },
     telo: D => typeof chytreMzdaTelo === 'function' ? chytreMzdaTelo(D) : '' },
+  //  v12.72 (Milan: „Simulace života → celou kartu přemísti do Kalkulačky, název Simulace života“):
+  //  formulář a výpočet beze změny (projects.js simulaceFormHTML / runSimulace / simCompute), jen bydlí tady.
+  simulace: { ikona: '🧭', nazev: 'Simulace života', popis: 'Tvoje finanční budoucnost až do důchodu ve třech scénářích: nechat na účtu, investovat, nebo splatit dluh dřív.',
+    teaser: D => typeof simulaceTeaser === 'function' ? simulaceTeaser(D) : { hlavni: '–', pod: '' },
+    telo: D => typeof simulaceFormHTML === 'function' ? simulaceFormHTML(D) : '',
+    po: () => { if (typeof runSimulace === 'function') runSimulace(); } },   // výsledek a graf až po vložení do stránky
 };
+//  Po vložení otevřené dlaždice do stránky (kalkulačka, která kreslí do hotového DOM).
+function _kalkPo(id) {
+  const X = KALK_EXTRA[id];
+  if (X && X.po && window._kalk.otevrena === id) { try { X.po(); } catch (e) { console.error('[kalkulacky]', id, e); } }
+}
 function _kalkDlazdice(id, ikona, nazev, popis, t, teloFn) {
   const otevrena = window._kalk.otevrena === id;
   let telo = '';
   if (otevrena) { try { telo = teloFn(); } catch (e) { console.error('[kalkulacky]', id, e); telo = '<div style="font-size:.8rem;color:#a8aec8">Výpočet selhal.</div>'; } }
   return `<div class="card kalk-dl${otevrena ? ' otevrena' : ''}" id="kalkK_${id}">
-    <button type="button" class="kalk-dl-hl" aria-expanded="${otevrena}" aria-controls="kalkTelo_${id}" onclick="kalkOtevri('${id}')">
+    <button type="button" class="kalk-dl-hl" aria-expanded="${otevrena}" aria-controls="kalkTelo_${id}" onclick="kalkOtevri('${id}')"${otevrena ? ' aria-label="Zavřít kalkulačku"' : ''}>
       <span class="kalk-dl-ik" aria-hidden="true">${ikona}</span>
       <span class="kalk-dl-tx"><b>${nazev}</b><span>${popis}</span></span>
-      <span class="kalk-dl-sip" aria-hidden="true">${otevrena ? '▴' : '▾'}</span>
+      <span class="kalk-dl-sip" aria-hidden="true">${otevrena ? '✕' : '▾'}</span>
     </button>
     <div id="kalkTeaser_${id}" class="kalk-dl-vysl">${_kalkTeaserHTML(t)}</div>
     ${otevrena ? `<div id="kalkTelo_${id}" class="kalk-dl-telo">${telo}</div>` : ''}
@@ -764,6 +775,13 @@ const KALK_CSS = `<style id="kalkCss">
 .kalk-dl-vysl>div:first-child{font-size:1.1rem!important}
 .kalk-dl-telo{padding:12px 14px 16px;border-top:1px solid var(--border)}
 .kalk-dl-hl:focus-visible{outline:2px solid #60a5fa;outline-offset:-2px}
+/* v12.80 (Milan: „Kalkulačky otevírat v samostatném okně“): otevřená kalkulačka = okno nad stránkou */
+.kalk-zavoj{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);z-index:440}
+.kalk-zavoj[hidden]{display:none}
+.kalk-dl.otevrena{position:fixed;z-index:450;top:24px;left:0;right:0;margin:0 auto!important;width:min(780px,calc(100vw - 24px));max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 24px 80px rgba(0,0,0,.6);grid-column:auto}
+.kalk-dl.otevrena .kalk-dl-hl{position:sticky;top:0;z-index:2;background:var(--surface);padding-bottom:10px;border-bottom:1px solid var(--border)}
+.kalk-dl.otevrena .kalk-dl-sip{font-size:1.1rem;width:36px;height:36px;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;flex:none}
+@media(max-width:640px){.kalk-dl.otevrena{top:0;width:100vw;height:100dvh;max-height:100dvh;border-radius:0!important}}
 </style>`;
 
 function renderKalkulacky() {
@@ -777,10 +795,11 @@ function renderKalkulacky() {
   if (ae && el.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { if (window._kalk.otevrena) kalkPrepocti(window._kalk.otevrena); return; }
   el.innerHTML = (typeof tabIntro === 'function' ? tabIntro('kalkulacky', '🧮', 'Kalkulačky',
       'Každá kalkulačka se předvyplní z tvých dat a hodnoty jde ručně změnit. Výsledek není jedno číslo, ale pásmo: appka si 2 000× „přehraje“ budoucnost tak, jak se tvoje výdaje skutečně měnily (metoda Monte Carlo). Počítá se k dnešku. Další kalkulačky budou přibývat.') : '')
-    + KALK_CSS + '<div class="kalk-grid">'
+    + KALK_CSS + `<div id="kalkZavoj" class="kalk-zavoj" onclick="kalkZavri()"${window._kalk.otevrena ? '' : ' hidden'}></div>` + '<div class="kalk-grid">'
     + KALK_KARTY.concat(Object.keys(KALK_EXTRA).map(id => ({ id }))).map(k => _kalkKartaHTML(k, D)).join('')   // v12.59/v12.58: 📈 Co kdyby zdražilo, ⏱️ Skutečná hodinová mzda
     + '</div>'
     + `<div style="font-size:.74rem;color:#a8aec8;text-align:center;margin:4px 0 18px">Chystá se: 🏖️ finanční nezávislost · 🏠 hypotéka vs. nájem · 🚗 auto vlastní vs. leasing · 👵 penzijko a DIP · 📉 inflace úspor</div>`;
+  if (window._kalk.otevrena) _kalkPo(window._kalk.otevrena);   // v12.72
 }
 
 //  Přepočítá jen výsledek a souhrn karty – políčka zůstanou (kurzor, klávesnice).
@@ -798,6 +817,7 @@ function _kalkKartaZnovu(id) {
   if (!k || !el) { renderKalkulacky(); return; }
   const tmp = document.createElement('div'); tmp.innerHTML = _kalkKartaHTML(k, getData());
   el.replaceWith(tmp.firstElementChild);
+  _kalkPo(id);   // v12.72
 }
 function kalkOtevri(id) {
   const predtim = window._kalk.otevrena;
@@ -805,8 +825,16 @@ function kalkOtevri(id) {
   _kalkStavUloz();
   if (predtim && predtim !== id) _kalkKartaZnovu(predtim);
   _kalkKartaZnovu(id);
-  if (window._kalk.otevrena) { const el = document.getElementById('kalkK_' + id); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  //  v12.80: okno – závoj pod ním, začít nahoře, fokus na záhlaví (✕ / Esc zavře)
+  const z = document.getElementById('kalkZavoj'); if (z) z.hidden = !window._kalk.otevrena;
+  if (window._kalk.otevrena) { const el = document.getElementById('kalkK_' + id); if (el) { el.scrollTop = 0; const b = el.querySelector('.kalk-dl-hl'); if (b && b.focus) b.focus({ preventScroll: true }); } }
 }
+function kalkZavri() { if (window._kalk && window._kalk.otevrena) kalkOtevri(window._kalk.otevrena); }
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !window._kalk || !window._kalk.otevrena) return;
+  const pg = document.getElementById('page-kalkulacky'); if (pg && !pg.classList.contains('active')) return;
+  kalkZavri();
+});
 function kalkVstup(karta, klic, el) {
   const st = window._kalk[karta]; if (!st) return;
   const raw = String(el.value || '').replace(',', '.').trim();
@@ -836,7 +864,7 @@ function kalkZlozvykOdeber(klic) {
 function kalkZlozvykAuto() { window._kalk.zlozvyk.vyber = null; _kalkStavUloz(); _kalkKartaZnovu('zlozvyk'); }
 
 window.renderKalkulacky = renderKalkulacky;
-window.kalkOtevri = kalkOtevri; window.kalkVstup = kalkVstup; window.kalkVstupZpet = kalkVstupZpet; window.kalkPrepocti = kalkPrepocti;
+window.kalkOtevri = kalkOtevri; window.kalkZavri = kalkZavri; window.kalkVstup = kalkVstup; window.kalkVstupZpet = kalkVstupZpet; window.kalkPrepocti = kalkPrepocti;
 window.kalkZlozvykPridej = kalkZlozvykPridej; window.kalkZlozvykSlova = kalkZlozvykSlova; window.kalkZlozvykSlovaZpet = kalkZlozvykSlovaZpet; window.kalkZlozvykOdeber = kalkZlozvykOdeber; window.kalkZlozvykAuto = kalkZlozvykAuto;
 window.mcSimuluj = mcSimuluj; window.mcPercentil = mcPercentil;
 //  název stránky v hlavičce (PAGE_TITLES je v app.js – doplnit odsud, ať se app.js nemusí měnit)

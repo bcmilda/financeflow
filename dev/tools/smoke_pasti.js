@@ -38,5 +38,5 @@ t('drůbeží hamburger → rozpočet potravin (cat1), COICOP drůbeží maso',c
 console.log('── napojení ──');
 const rc=R('receipts.js','../js/receipts.js');
 t('odhad podle názvu bere i past (rpMapaNavrh)',/n\.jistota === 'tvar' \|\| n\.jistota === 'past'/.test(rc));
-t('nové verze dat se stáhnou (cache)',/taxonomie\.json\?v=1\.3-/.test(R('taxonomie.js','../js/taxonomie.js'))&&/product-groups\.json\?v=20261023/.test(R('product-db.js','../js/product-db.js')));
+t('nové verze dat se stáhnou (cache)',/taxonomie\.json\?v=1\.[345]-/.test(R('taxonomie.js','../js/taxonomie.js'))&&/product-groups\.json\?v=2026(1023|1124)/.test(R('product-db.js','../js/product-db.js')));
 console.log(`\n${ok} ✅  ${bad} ❌`); process.exit(bad?1:0);

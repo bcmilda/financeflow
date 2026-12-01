@@ -27,7 +27,7 @@ t('24 sloupců: písmo .58rem a mezera 1 px', /font-size:\.58rem/.test(h24) && /
 const h3 = c.ffGrafSloupce([{ popis: 'Po', a: 1 }, { popis: 'Út', a: 2 }], {});
 t('jiný popisek (bez měsíce) zůstává beze změny', /Po/.test(h3) && /Út/.test(h3) && !/’/.test(h3));
 t('Energie a voda (karta i detail) posílají měsíc, ne „MM/RR“', (MER.match(/mesic: k, a, b/g) || []).length === 2 && !/popis: k\.slice\(5\)/.test(MER));
-t('Vozidla posílají měsíc, ne „MM/RR“', /mesic: m\.mesic, a: m\.kc/.test(VOZ) && !/popis: m\.mesic\.slice\(5\)/.test(VOZ));
+t('Vozidla posílají měsíc, ne „MM/RR“', (/mesic: m\.mesic, a: m\.kc/.test(VOZ) || /mesic: x\.mesic, a: x\[rada\]/.test(VOZ)) && !/popis: m\.mesic\.slice\(5\)/.test(VOZ));
 
 console.log(`\n${ok} ✓  ${bad} ✗`);
 process.exit(bad ? 1 : 0);

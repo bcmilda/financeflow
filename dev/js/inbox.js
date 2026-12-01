@@ -1,4 +1,4 @@
-// FinanceFlow · v12.40 · inbox.js · 2026-11-08
+// FinanceFlow · v12.80 · inbox.js · 2026-11-26
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -32,7 +32,9 @@ function _inboxStahnoutHTML(zar) {
       <li>Do 📥 Doručených přijde „1,00 Kč TESTOVACI PLATBA“ – tu zahoď a počkej na skutečnou platbu kartou.</li></ol>`;
   return `<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--border2)">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <a class="btn btn-sm btn-primary" href="${INBOX_APK_URL}" target="_blank" rel="noopener" download style="text-decoration:none">⬇️ Stáhnout appku pro Android</a>
+        <a class="btn btn-sm btn-primary" href="${INBOX_APK_URL}" target="_blank" rel="noopener" download style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">
+          <img src="icons/icon-192.png" alt="" width="24" height="24" style="border-radius:6px;flex-shrink:0" onerror="this.remove()">
+          <span>⬇️ Stáhnout <b>FinanceFlow Inbox</b> pro Android</span></a>
         <span style="font-size:.7rem;color:#a8aec8">jen Android · APK mimo Google Play</span></div>
       <details${zar ? '' : ' open'} style="margin-top:6px"><summary style="cursor:pointer;font-size:.76rem;color:#c2c7da">📋 Jak nainstalovat a propojit</summary>${kroky}</details>
     </div>`;
@@ -160,7 +162,7 @@ function inboxNavrh(x, p) {
   const out = { wallet, catId: p.catId || '', nazev: '', pay: inboxTypPlatby(x, p), ident, proti, duvod: [] };
   if (wallet) out.duvod.push({ druh: 'penezenka', klic: ident, kam: wallet });
   if (proti && pam[proti] && pam[proti] !== wallet) { out.catId = 'presun:' + pam[proti]; out.duvod.push({ druh: 'vlastni', klic: proti, kam: pam[proti] }); }
-  else if (proti && pro[proti]) { out.catId = pro[proti].catId || out.catId; out.nazev = pro[proti].nazev || ''; out.duvod.push({ druh: 'protiucet', klic: proti, kam: pro[proti] }); }
+  else if (proti && pro[proti]) { out.catId = pro[proti].catId || out.catId; out.nazev = pro[proti].nazev || ''; out.subcat = pro[proti].subcat || ''; out.duvod.push({ druh: 'protiucet', klic: proti, kam: pro[proti] }); }
   if (p.vyber) {   // výběr z bankomatu → přesun do první peněženky typu Hotovost
     const hot = ((typeof getWallets === 'function' ? getWallets() : (getData().wallets || [])) || []).find(w => w && !w.archived && w.type === 'cash' && w.id !== wallet);
     if (hot) { out.catId = 'presun:' + hot.id; out.duvod.push({ druh: 'vyber', kam: hot.id }); }
@@ -197,6 +199,81 @@ function inboxMoznaZapsano(p, D) {
   return ((D || getData()).transactions || []).find(t => t && t.type === p.type && !t.splitParent && !t.zNotifikace && t.date === p.date
     && Math.abs((parseFloat(t.amount || t.amt) || 0) - p.amount) <= 1 && !(typeof dupUctenkaPro === 'function' && dupUctenkaPro(t))) || null;
 }
+//  v12.73 (Milan: „opakované platby – někdy zaplatím po termínu; ano, kontrola ±7 dní → 🔁 Je to platba šablony X“):
+//  platba z notifikace se stejnou částkou (± 1 Kč) jako opakovaná šablona do 7 dní od splatnosti:
+//   • 'zapsana' – šablona ji v den splatnosti už zapsala (zaplaceno PO splatnosti) → spojením dostane skutečné
+//     datum platby (a peněženku / typ platby z notifikace), nová transakce nevznikne;
+//   • 'ceka'    – splatnost teprve přijde (zaplaceno PŘEDEM) → zapíše se jako platba šablony se skutečným datem
+//     a v den splatnosti se už nezapíše.
+const INBOX_SABLONA_DNI = 7;
+function _ibDny(a, b) { return Math.abs((Date.parse(a + 'T12:00:00Z') - Date.parse(b + 'T12:00:00Z')) / 864e5); }
+function _ibPosun(iso, d) { return new Date(Date.parse(iso + 'T12:00:00Z') + d * 864e5).toISOString().slice(0, 10); }
+function inboxSablonaShoda(p, D, dnesIso) {
+  if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) || !(p.amount > 0)) return null;
+  D = D || getData();
+  dnesIso = dnesIso || (typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10));
+  const kc = t => parseFloat(t.amount || t.amt) || 0, typ = t => t === 'debt' ? 'expense' : t;
+  const tx = (D.transactions || []).filter(t => t && /^Auto-šablona:/.test(String(t.note || '')) && !t.zNotifikace && !t.transferId
+      && t.type === p.type && Math.abs(kc(t) - p.amount) <= 1 && t.date && _ibDny(t.date, p.date) <= INBOX_SABLONA_DNI)
+    .sort((a, b) => _ibDny(a.date, p.date) - _ibDny(b.date, p.date))[0];
+  if (tx) return { druh: 'zapsana', tx, s: (D.sablony || []).find(x => x && x.name === tx.name) || null, nazev: tx.name, splatnost: tx.date };
+  const hranice = _ibPosun(p.date, INBOX_SABLONA_DNI), p2 = n => String(n).padStart(2, '0');
+  let nej = null;
+  (D.sablony || []).filter(s => s && s.auto && !s.done && s.type !== 'transfer' && typ(s.type) === p.type).forEach(s => {
+    const f = s.freq || 'monthly'; let dny = [];
+    if (f === 'once') dny = s.onceDate ? [s.onceDate] : [];
+    else if (f === 'monthly') {
+      const y = +p.date.slice(0, 4), m = +p.date.slice(5, 7) - 1;
+      [[y, m], m === 11 ? [y + 1, 0] : [y, m + 1]].forEach(([yy, mm]) => {
+        const ym = yy + '-' + p2(mm + 1); if (s.posledniZapis === ym) return;
+        dny.push(ym + '-' + p2(Math.min(Math.max(1, s.den || 1), new Date(yy, mm + 1, 0).getDate())));
+      });
+    } else if (s.prvni && typeof ffKotvaVyskyty === 'function') dny = ffKotvaVyskyty(f, s.prvni, s.zapsanoDo && s.zapsanoDo > dnesIso ? s.zapsanoDo : dnesIso, hranice);
+    dny.filter(d => d > dnesIso && d <= hranice && !(s.endDate && s.endDate < d)).forEach(d => {
+      const c = typeof sablonaCastka === 'function' ? sablonaCastka(s, d) : s.amount;
+      if (Math.abs((parseFloat(c) || 0) - p.amount) > 1) return;
+      if (!nej || _ibDny(d, p.date) < _ibDny(nej.splatnost, p.date)) nej = { druh: 'ceka', s, nazev: s.name, splatnost: d };
+    });
+  });
+  return nej;
+}
+function _ibDatum(iso) { return iso ? +iso.slice(8, 10) + '. ' + +iso.slice(5, 7) + '.' : ''; }
+async function inboxSablonaSpojit(id) {
+  if (typeof viewingUid !== 'undefined' && viewingUid) return;
+  const x = (_inbox || {})[id]; const p = x && inboxRozpoznej(x); if (!p) return;
+  const sh = inboxSablonaShoda(p, S); if (!sh) { if (typeof showToast === 'function') showToast('Šablona se nenašla – přidej platbu normálně'); return; }
+  const wallet = document.getElementById('ib_wal_' + id)?.value || '';
+  const _payEl = document.getElementById('ib_pay_' + id);
+  const payType = _payEl ? (_payEl.value || '') : inboxTypPlatby(x, p);
+  //  v12.80: obchodník z notifikace se uloží zvlášť – 🏪 Obchody v měsíci ho ukážou, i když transakci přejmenuješ
+  const zN = { id, bank: p.bank, postedAt: x.postedAt || 0 };
+  if (p.merchant) zN.obchodnik = String(p.merchant).slice(0, 80);
+  let t;
+  if (sh.druh === 'zapsana') t = sh.tx;
+  else {
+    const s = sh.s, pred = (S.transactions || []).length;
+    if (typeof sablonaZapisTx !== 'function') return;
+    sablonaZapisTx(s, p.date);
+    t = S.transactions[S.transactions.length - 1];
+    if (!t || S.transactions.length === pred) return;
+    //  splatnost už je vyřízená – šablona ji v den splatnosti nezapíše podruhé
+    const f = s.freq || 'monthly';
+    if (f === 'once') s.done = true;
+    else if (f === 'monthly') s.posledniZapis = sh.splatnost.slice(0, 7);
+    else s.zapsanoDo = s.zapsanoDo && s.zapsanoDo > sh.splatnost ? s.zapsanoDo : sh.splatnost;
+  }
+  t.date = p.date;
+  if (wallet) t.wallet = wallet;
+  if (payType) t.payType = payType;
+  t.zNotifikace = zN;
+  if (typeof save === 'function') save();
+  await _inboxStav(id, { stav: 'sparovano', txId: t.id });
+  await _inboxDupyVyrid(id);
+  if (typeof showToast === 'function') showToast(`🔁 ${sh.nazev}: platba ${_ibDatum(p.date)} ${sh.druh === 'zapsana' ? 'spojena se zapsanou šablonou' : 'zapsána – v den splatnosti se už nezapíše'}`);
+  inboxRender(); if (typeof renderPage === 'function') renderPage();
+}
+window.inboxSablonaShoda = inboxSablonaShoda; window.inboxSablonaSpojit = inboxSablonaSpojit;
+
 //  Účtenka přibyla až PO transakci z notifikace → účtenka ji převezme (transakce z notifikace se smaže,
 //  peněženka a typ platby se přenesou na transakci účtenky, pokud je nemá).
 function inboxPrevzetiUctenkou(D) {
@@ -213,6 +290,20 @@ function _inboxPrevezmi(n, u) {
   S.transactions = (S.transactions || []).filter(t => t !== n && t.id != n.id);
 }
 
+//  v12.72: podkategorie vybrané kategorie (přesun a investice podkategorie nemají)
+function inboxPodkatOpt(D, catId, vyb) {
+  const esc = s => (typeof escHtml === 'function') ? escHtml(s) : String(s == null ? '' : s);
+  const c = !catId || String(catId).startsWith('presun:') ? null : ((D || getData()).categories || []).find(k => k && k.id === catId);
+  const subs = (c && Array.isArray(c.subs)) ? c.subs.filter(Boolean) : [];
+  if (!subs.length) return `<option value="">${c ? '— bez podkategorií —' : '🗂️ Podkategorie…'}</option>`;
+  return `<option value="">🗂️ Podkategorie…</option>` + subs.map(x => `<option value="${esc(x)}"${x === vyb ? ' selected' : ''}>${esc(x)}</option>`).join('');
+}
+function inboxPodkat(id) {
+  const c = document.getElementById('ib_cat_' + id), sel = document.getElementById('ib_sub_' + id);
+  if (c && sel) sel.innerHTML = inboxPodkatOpt(getData(), c.value, '');
+}
+window.inboxPodkatOpt = inboxPodkatOpt; window.inboxPodkat = inboxPodkat;
+
 // ── akce ──
 async function _inboxStav(id, zmena) {
   const uid = window._currentUser?.uid; if (!uid) return;
@@ -225,6 +316,7 @@ async function inboxPrijmout(id) {
   if (typeof viewingUid !== 'undefined' && viewingUid) return;
   const x = (_inbox || {})[id]; const p = x && inboxRozpoznej(x); if (!p) return;
   const catId = document.getElementById('ib_cat_' + id)?.value || p.catId || '';
+  const subcat = catId.startsWith('presun:') ? '' : (document.getElementById('ib_sub_' + id)?.value || '');   // v12.72
   const name = (document.getElementById('ib_name_' + id)?.value || '').trim() || p.merchant || 'Platba';
   const wallet = document.getElementById('ib_wal_' + id)?.value || '';
   const _payEl = document.getElementById('ib_pay_' + id);   // S28 (v12.15): typ platby
@@ -243,7 +335,9 @@ async function inboxPrijmout(id) {
     if (r) { amtCZK = Math.round(amt * r * 100) / 100; if (zListku) { fxRef = zListku; fxRefDate = h.date || null; } }
   }
   const novyId = () => (typeof genTxId === 'function') ? genTxId() : (typeof uid === 'function' ? uid() : String(Date.now() * 16 + Math.floor(Math.random() * 16)));
+  //  v12.80: obchodník z notifikace se uloží zvlášť – 🏪 Obchody v měsíci ho ukážou, i když transakci přejmenuješ
   const zN = { id, bank: p.bank, postedAt: x.postedAt || 0 };
+  if (p.merchant) zN.obchodnik = String(p.merchant).slice(0, 80);
   const note = `📲 z notifikace ${p.bank}${p.currency !== 'CZK' ? ` (${p.amount} ${p.currency})` : ''}`;
   S.transactions = S.transactions || [];
   let txId;
@@ -266,6 +360,7 @@ async function inboxPrijmout(id) {
     if (cur) { tx.currency = cur; if (amtCZK != null) tx.amtCZK = amtCZK; if (fxRef) { tx.fxRef = fxRef; tx.fxRefDate = fxRefDate; } }
     if (wallet) tx.wallet = wallet;
     if (payType) tx.payType = payType;
+    if (subcat) tx.subcat = subcat;   // v12.72
     S.transactions.push(tx); txId = tx.id;
   }
   //  zapamatovat kartu / vlastní účet → peněženka
@@ -282,6 +377,7 @@ async function inboxPrijmout(id) {
     } else if (catId) {
       const v = { catId };
       if (name && name !== p.merchant) v.nazev = name.slice(0, 80);
+      if (subcat) v.subcat = subcat;   // v12.72: i podkategorie
       S.uiCfg.inboxProtiucty = Object.assign({}, S.uiCfg.inboxProtiucty, { [proti]: v });
     }
   }
@@ -377,7 +473,8 @@ function inboxRender() {
         <div style="font-size:.72rem;color:#a8aec8">${esc(x.app || 'Notifikace')} · ${esc(kdy)} · nerozpoznáno</div>
         <div style="font-size:.8rem;color:var(--text);margin:4px 0 8px;font-family:monospace;white-space:pre-wrap">${esc(inboxText(x))}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm" onclick="inboxRucne('${esc(id)}')">✎ Zapsat ručně</button><button class="btn btn-ghost btn-sm" onclick="inboxZahodit('${esc(id)}')">✕ Zahodit</button></div></div>`;
-    const u = inboxUctenkaK(p, D), m = !u && inboxMoznaZapsano(p, D);
+    const u = inboxUctenkaK(p, D), sh = !u && inboxSablonaShoda(p, D);   // v12.73: platba opakované šablony
+    const m = !u && inboxMoznaZapsano(p, D), mUkaz = m && !(sh && sh.tx === m);
     const cats = (D.categories || []).filter(c => c.type === p.type || c.type === 'both');
     //  v12.06: investice / spoření (kategorie typu přesun) a přesun do jiné vlastní peněženky
     const invest = (D.categories || []).filter(c => c.type === 'transfer' && c.name !== 'Virtuální přesun');
@@ -394,17 +491,23 @@ function inboxRender() {
       ${u ? `<div style="font-size:.76rem;color:#93c5fd;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.3);border-radius:8px;padding:6px 8px;margin:6px 0">🧾 K téhle platbě máš naskenovanou účtenku <b>${esc(u.name || '')}</b> ${esc(kc(u.amount || u.amt))} (${esc(u.date)}) – je podrobnější, spoj je a nová transakce nevznikne.</div>` : ''}
       ${nDup ? `<div style="font-size:.7rem;color:#8b93ad;margin:2px 0">📎 Banka poslala tutéž platbu ${nDup + 1}× – ukazuji jednou (ostatní se označí jako duplikát).</div>` : ''}
       ${nav.duvod.map(_duvodHTML).join('')}
-      ${m ? `<div style="font-size:.74rem;color:#fbbf24;margin:6px 0">⚠️ Možná už zapsáno: ${esc(m.name || '')} ${esc(kc(m.amount || m.amt))} (${esc(m.date)})</div>` : ''}
+      ${sh ? `<div style="font-size:.76rem;color:#e9d5ff;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.35);border-radius:8px;padding:6px 8px;margin:6px 0">🔁 Vypadá to na platbu opakované šablony <b>${esc(sh.nazev)}</b> ${esc(kc(p.amount))} se splatností ${esc(_ibDatum(sh.splatnost))}.
+        ${sh.druh === 'zapsana' ? `Šablona ji už zapsala k ${esc(_ibDatum(sh.tx.date))} – spojením dostane skutečné datum ${esc(_ibDatum(p.date))} a nová transakce nevznikne.`
+          : `Zaplaceno předem – zapíše se jako platba šablony k ${esc(_ibDatum(p.date))} a v den splatnosti se už nezapíše.`}</div>` : ''}
+      ${mUkaz ? `<div style="font-size:.74rem;color:#fbbf24;margin:6px 0">⚠️ Možná už zapsáno: ${esc(m.name || '')} ${esc(kc(m.amount || m.amt))} (${esc(m.date)})</div>` : ''}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
-        <select class="fi" id="ib_cat_${esc(id)}" style="font-size:.78rem"><option value="">📂 Kategorie…</option>${cats.map(c => `<option value="${esc(c.id)}"${c.id === catVyb ? ' selected' : ''}>${esc((c.icon || '') + ' ' + c.name)}</option>`).join('')}
+        <select class="fi" id="ib_cat_${esc(id)}" style="font-size:.78rem" onchange="inboxPodkat('${esc(id)}')"><option value="">📂 Kategorie…</option>${cats.map(c => `<option value="${esc(c.id)}"${c.id === catVyb ? ' selected' : ''}>${esc((c.icon || '') + ' ' + c.name)}</option>`).join('')}
           ${invest.length ? `<optgroup label="📈 Investice a spoření">${invest.map(c => `<option value="${esc(c.id)}"${c.id === catVyb ? ' selected' : ''}>${esc((c.icon || '') + ' ' + c.name)}</option>`).join('')}</optgroup>` : ''}
           ${_wal.length > 1 ? `<optgroup label="${p.type === 'income' ? '↔️ Přesun z vlastní peněženky' : '↔️ Přesun do vlastní peněženky'}">${_wal.map(w => `<option value="presun:${esc(w.id)}"${'presun:' + w.id === presunVyb ? ' selected' : ''}>↔️ ${esc(w.name)}</option>`).join('')}</optgroup>` : ''}</select>
+        ${/* v12.72 (Milan: „u notifikací si nemohu zařadit podkategorii“) */''}
+        <select class="fi" id="ib_sub_${esc(id)}" style="font-size:.78rem" aria-label="Podkategorie">${inboxPodkatOpt(D, catVyb, nav.subcat)}</select>
         <select class="fi" id="ib_wal_${esc(id)}" style="font-size:.78rem"><option value="">👛 Peněženka…</option>${walOpt(walVyb)}</select>
         <input class="fi" id="ib_name_${esc(id)}" value="${esc(nav.nazev || p.merchant)}" style="font-size:.78rem" placeholder="Název">
         <select class="fi" id="ib_pay_${esc(id)}" style="font-size:.78rem" title="Typ platby"><option value="">💳 Typ platby…</option>${_pays.map(t => `<option value="${esc(t.id)}"${t.id === nav.pay ? ' selected' : ''}>${esc((t.icon ? t.icon + ' ' : '') + t.name)}</option>`).join('')}</select>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         ${u ? `<button class="btn btn-sm btn-primary" onclick="inboxSpojitSUctenkou('${esc(id)}','${esc(u.id)}')">🧾 Spojit s účtenkou</button><button class="btn btn-sm" onclick="inboxPrijmout('${esc(id)}')">➕ Přesto nová transakce</button>`
+          : sh ? `<button class="btn btn-sm btn-primary" onclick="inboxSablonaSpojit('${esc(id)}')">🔁 Je to platba šablony ${esc(sh.nazev)}</button><button class="btn btn-sm" onclick="inboxPrijmout('${esc(id)}')">➕ Přesto nová transakce</button>`
           : `<button class="btn btn-sm btn-primary" onclick="inboxPrijmout('${esc(id)}')">✅ Přidat do Transakcí</button>`}
         <button class="btn btn-ghost btn-sm" onclick="inboxZahodit('${esc(id)}')">✕ Zahodit</button></div>
     </div>`;

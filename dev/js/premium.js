@@ -1,4 +1,4 @@
-// FinanceFlow · v12.54 · premium.js · 2026-11-16
+// FinanceFlow · v12.73 · premium.js · 2026-11-25
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -1459,7 +1459,8 @@ function processAutoSablony() {
       const dnes=iso(today), dny=sablonaKotvaKZapisu(s, dnes, S.transactions);
       dny.forEach(d=>{ sablonaZapisTx(s, d); added++; });
       if(!s.zapsanoDo) added++;   // první spuštění – uložit, odkud se počítá (jinak by se po měsíci bez otevření appky platba ztratila)
-      s.zapsanoDo=dnes;
+      //  v12.73: platba zaplacená PŘEDEM (spojená z Doručených) posune zapsanoDo na splatnost – nepřepsat zpět na dnešek
+      if(!(s.zapsanoDo && s.zapsanoDo>dnes)) s.zapsanoDo=dnes;
       return;
     }
     if(freq!=='monthly') return;

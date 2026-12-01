@@ -1,4 +1,4 @@
-// FinanceFlow · v12.59 · import.js · 2026-11-17
+// FinanceFlow · v12.74 · import.js · 2026-11-25
 //  IMPORT DAT
 // ══════════════════════════════════════════════════════
 function renderImport() {
@@ -54,7 +54,7 @@ function renderImport() {
         <div class="card-body" style="display:flex;align-items:center;justify-content:space-between">
           <div>
             <div style="font-weight:600;font-size:.88rem">📋 Šablona pro import</div>
-            <div style="font-size:.74rem;color:var(--text2);margin-top:2px">Prázdná šablona s popisem sloupců</div>
+            <div style="font-size:.74rem;color:var(--text2);margin-top:2px">CSV pro Excel: Datum, Typ, Částka, Kategorie, Podkategorie, Název, Peněženka, Typ platby, Poznámka, Tagy. Desetinná čárka i tečka, uložit jde jako CSV i .xlsx.</div>
           </div>
           <button class="btn btn-ghost btn-sm" onclick="downloadImportTemplate()">⬇️ Stáhnout</button>
         </div>
@@ -206,22 +206,79 @@ function parseCSV(file) {
 }
 
 // ── Excel parser (bez externích knihoven) ──
+//  v12.74 (Milan: šablona pro import z Excelu): XLSX je ZIP a jeho XML je ZKOMPRIMOVANÉ (deflate). Starý
+//  parseXLSXBasic hledal XML regulárním výrazem v nerozbaleném souboru → u každého skutečného souboru z Excelu
+//  vrátil prázdno („Soubor je prázdný nebo nelze přečíst“). Teď se ZIP opravdu rozbalí (DecompressionStream,
+//  vestavěný v prohlížeči) a buňky se řadí podle adresy (A1, C2…) – prázdná buňka neposune sloupce.
+//  Starý .xls (Excel 97–2003) není ZIP – na ten je hláška, ať ho uloží jako .xlsx nebo CSV.
 function parseExcel(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = e => {
-      try {
-        // Základní XLSX parsing – přečteme shared strings a sheet
-        const data = e.target.result;
-        const rows = parseXLSXBasic(data);
-        resolve(rows);
-      } catch(err) {
-        reject(new Error('Nelze přečíst Excel soubor: ' + err.message));
-      }
+    reader.onload = async e => {
+      try { resolve(await parseXLSX(e.target.result)); }
+      catch(err) { reject(new Error('Nelze přečíst Excel soubor: ' + err.message)); }
     };
     reader.onerror = () => reject(new Error('Nelze přečíst soubor'));
     reader.readAsArrayBuffer(file);
   });
+}
+//  Soubory ze ZIPu podle centrálního adresáře: { 'xl/worksheets/sheet1.xml': Uint8Array, … } (jen požadované).
+async function xlsxZipSoubory(buffer, chci) {
+  const b = new Uint8Array(buffer), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (b.length < 22 || dv.getUint32(0, true) !== 0x04034b50) throw new Error(b[0] === 0xD0 && b[1] === 0xCF ? 'starý formát .xls – v Excelu ho ulož jako .xlsx nebo CSV' : 'není to soubor .xlsx');
+  let eocd = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('poškozený ZIP');
+  const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+  const td = new TextDecoder('utf-8'), out = {};
+  for (let k = 0; k < n && dv.getUint32(p, true) === 0x02014b50; k++) {
+    const metoda = dv.getUint16(p + 10, true), velC = dv.getUint32(p + 20, true);
+    const lJm = dv.getUint16(p + 28, true), lEx = dv.getUint16(p + 30, true), lKo = dv.getUint16(p + 32, true), lok = dv.getUint32(p + 42, true);
+    const jmeno = td.decode(b.subarray(p + 46, p + 46 + lJm));
+    p += 46 + lJm + lEx + lKo;
+    if (!chci(jmeno)) continue;
+    const start = lok + 30 + dv.getUint16(lok + 26, true) + dv.getUint16(lok + 28, true);
+    const data = b.subarray(start, start + velC);
+    if (metoda === 0) out[jmeno] = data;
+    else if (metoda === 8) {
+      if (typeof DecompressionStream !== 'function') throw new Error('prohlížeč neumí rozbalit Excel – ulož soubor jako CSV');
+      out[jmeno] = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    } else throw new Error('nepodporovaná komprese');
+  }
+  return out;
+}
+function _xlsxText(x) { return String(x || '').replace(/<[^>]+>/g, '').replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d)).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'); }
+function _xlsxSloupec(ref) { let c = 0; for (const ch of String(ref || '').replace(/[0-9]/g, '').toUpperCase()) c = c * 26 + (ch.charCodeAt(0) - 64); return c - 1; }
+//  Řádky prvního listu jako pole textů (čísla jako text s tečkou, data jako pořadové číslo Excelu).
+function xlsxRadky(sheetXml, sstXml) {
+  const sst = [];
+  if (sstXml) for (const m of String(sstXml).matchAll(/<si>([\s\S]*?)<\/si>/g)) sst.push(_xlsxText((m[1].match(/<t[^>]*>[\s\S]*?<\/t>/g) || []).join('')));
+  const rows = [];
+  for (const rm of String(sheetXml || '').matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+    const cells = [];
+    for (const cm of rm[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      const at = cm[1], obsah = cm[2] || '';
+      const ref = (at.match(/\br="([A-Z]+\d+)"/) || [])[1];
+      const t = (at.match(/\bt="(\w+)"/) || [])[1] || '';
+      const v = (obsah.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+      let val = '';
+      if (t === 's') val = sst[parseInt(v, 10)] || '';
+      else if (t === 'inlineStr') val = _xlsxText((obsah.match(/<is>([\s\S]*?)<\/is>/) || [])[1]);
+      else val = v != null ? _xlsxText(v) : '';
+      const i = ref ? _xlsxSloupec(ref) : cells.length;
+      cells[i] = val;
+    }
+    for (let i = 0; i < cells.length; i++) if (cells[i] == null) cells[i] = '';
+    if (cells.some(c => String(c).trim())) rows.push(cells);
+  }
+  return rows;
+}
+async function parseXLSX(buffer) {
+  const z = await xlsxZipSoubory(buffer, j => j === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(j));
+  const td = new TextDecoder('utf-8');
+  const listy = Object.keys(z).filter(j => j.startsWith('xl/worksheets/')).sort((a, b) => (parseInt(a.match(/\d+/)) || 0) - (parseInt(b.match(/\d+/)) || 0));
+  if (!listy.length) throw new Error('v souboru není žádný list');
+  return xlsxRadky(td.decode(z[listy[0]]), z['xl/sharedStrings.xml'] ? td.decode(z['xl/sharedStrings.xml']) : '');
 }
 
 function parseXLSXBasic(buffer) {
@@ -293,7 +350,7 @@ function mapImportRows(rows, bank) {
     csob: {date:'datum zaúčtování', amount:'částka v měně účtu', name:'popis', note:''},
     kb: {date:'datum provedeni', amount:'castka', name:'nazev protiuctu', note:'popis pro me'},
     rb: {date:'datum', amount:'částka', name:'název protistrany', note:''},
-    template: {date:'datum', amount:'částka', name:'název', note:'poznámka', cat:'kategorie', subcat:'podkategorie', tags:'tagy', typ:'typ'},
+    template: {date:'datum', amount:'částka', name:'název', note:'poznámka', cat:'kategorie', subcat:'podkategorie', tags:'tagy', typ:'typ', wallet:'peněženka', pay:'typ platby'},   // v12.74: + Peněženka, Typ platby
   };
   const colMap = maps[format] || maps.template;
 
@@ -301,7 +358,9 @@ function mapImportRows(rows, bank) {
   const idx = {};
   Object.entries(colMap).forEach(([field, colName]) => {
     if(!colName) return;
-    const i = header.findIndex(h => h.includes(colName.toLowerCase()));
+    //  v12.74: nejdřív přesná shoda názvu sloupce („Typ“ ≠ „Typ platby“, „Kategorie“ ≠ „Podkategorie“), pak „obsahuje“
+    let i = header.findIndex(h => h === colName.toLowerCase());
+    if(i < 0) i = header.findIndex(h => h.includes(colName.toLowerCase()) && !Object.values(colMap).some(o => o && o !== colName && o.length > colName.length && h.includes(o)));
     if(i >= 0) idx[field] = i;
   });
 
@@ -317,6 +376,8 @@ function mapImportRows(rows, bank) {
     const catName = row[idx.cat||-1]||'';
     const subcat  = row[idx.subcat||-1]||'';
     const tags    = row[idx.tags||-1]||'';
+    const walletNm = idx.wallet !== undefined ? String(row[idx.wallet]||'').trim() : '';   // v12.74
+    const payNm    = idx.pay !== undefined ? String(row[idx.pay]||'').trim() : '';
 
     // Parsuj datum
     const date = parseImportDate(rawDate);
@@ -324,8 +385,9 @@ function mapImportRows(rows, bank) {
 
     // Parsuj částku
     //  S26: i typografické minus „−“ (Word/Excel) – dřív se zahodilo a výdaj byl příjem.
-    const amtStr = rawAmt.toString().replace(/\s/g,'').replace(/[\u2212\u2013]/g,'-').replace(',','.').replace(/[^0-9.\-]/g,'');
-    let amt = parseFloat(amtStr);
+    //  v12.74 (Milan: „desetinná místa odděluji čárkou, může být obojí?“): ano – importCislo bere čárku i tečku
+    //  a tisíce s mezerou, tečkou i čárkou (1 250,50 · 1.250,50 · 1,250.50 · -1250.5).
+    let amt = importCislo(rawAmt);
     if(isNaN(amt) || amt === 0) return null;
     //  S26: v naší šabloně má přednost sloupec Typ (výdaj/příjem) – staré vyplněné šablony
     //  měly výdaj kladně. U bankovních formátů rozhoduje dál jen znaménko.
@@ -340,8 +402,12 @@ function mapImportRows(rows, bank) {
       catName && (c.name.toLowerCase().includes(catName.toLowerCase()) || catName.toLowerCase().includes(c.name.toLowerCase()))
     );
 
+    const wal = walletNm ? importNajdiPenezenku(D, walletNm) : null;
+    const pay = payNm ? importNajdiTypPlatby(D, payNm) : null;
     return {
       date,
+      ...(wal ? { wallet: wal.id } : {}), ...(walletNm && !wal ? { _walletNeznama: walletNm } : {}),
+      ...(pay ? { payType: pay.id } : {}), ...(payNm && !pay ? { _payNeznamy: payNm } : {}),
       amount: Math.abs(amt),
       type: amt < 0 ? 'expense' : 'income',
       name: name || (amt < 0 ? 'Výdaj' : 'Příjem'),
@@ -355,10 +421,37 @@ function mapImportRows(rows, bank) {
   }).filter(Boolean);
 }
 
+//  v12.74: číslo s čárkou i tečkou. Poslední oddělovač, za kterým jsou 1–2 číslice, je desetinný; ostatní jsou tisíce.
+//  Jen „1.250“ / „1,250“ (3 číslice za jediným oddělovačem) = 1 250 (tisíce), protože v korunách se tak píšou.
+function importCislo(v) {
+  if (typeof v === 'number') return v;
+  let s = String(v == null ? '' : v).replace(/[\s\u00a0\u202f']/g, '').replace(/[\u2212\u2013]/g, '-').replace(/[^0-9.,\-]/g, '');
+  const neg = /^-|-$/.test(s); s = s.replace(/-/g, '');
+  const posl = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+  if (posl >= 0) {
+    const za = s.slice(posl + 1), pred = s.slice(0, posl).replace(/[.,]/g, '');
+    const jedinyOdd = (s.match(/[.,]/g) || []).length === 1;
+    s = (za.length === 3 && jedinyOdd && pred.length) ? pred + za : pred + '.' + za;
+  }
+  const n = parseFloat(s);
+  return isNaN(n) ? NaN : (neg ? -n : n);
+}
+//  Peněženka a typ platby podle názvu (bez ohledu na velikost písmen a diakritiku).
+function _importNorm(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+function importNajdiPenezenku(D, nazev) {
+  const n = _importNorm(nazev), ws = (typeof getWallets === 'function' ? getWallets(D) : (D.wallets || [])) || [];
+  return ws.find(w => _importNorm(w.name) === n) || ws.find(w => n.length >= 3 && _importNorm(w.name).includes(n)) || null;
+}
+function importNajdiTypPlatby(D, nazev) {
+  const n = _importNorm(nazev), ps = (typeof getPayTypes === 'function' ? getPayTypes(D) : []) || [];
+  return ps.find(p => _importNorm(p.name) === n || _importNorm(p.id) === n) || ps.find(p => n.length >= 3 && _importNorm(p.name).includes(n)) || null;
+}
 function parseImportDate(str) {
-  str = str.trim();
-  // DD.MM.YYYY
-  let m = str.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  str = String(str == null ? '' : str).trim();
+  //  v12.74: datum z Excelu (.xlsx) je pořadové číslo dne od 30. 12. 1899 (např. 46102 = 21. 3. 2026)
+  if (/^\d{5}(\.\d+)?$/.test(str)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(parseFloat(str)) * 864e5); return d.toISOString().slice(0, 10); }
+  // DD.MM.YYYY (i s mezerami „21. 3. 2026“)
+  let m = str.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
   if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
   // YYYY-MM-DD
   m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -383,7 +476,7 @@ function importVychoziPenezenky(D, wallets) {
 }
 // Převede řádek výpisu na transakce (1 výdaj/příjem, nebo 2 = přesun z bankomatu).
 function importNaTransakce(r, base, D, idFn) {
-  const wFrom = _importWallet || '';
+  const wFrom = r.wallet || _importWallet || '';   // v12.74: sloupec Peněženka v šabloně má přednost
   const tx = { ...base, id: idFn() };
   if (wFrom) { tx.wallet = wFrom; tx.src = 'import'; }
   const wTo = _importAtmTo || '';
@@ -480,6 +573,9 @@ async function _showImportPreviewImpl(rows, filename) {
   const _wOpt = (sel, prazdna) => `<option value="">${prazdna}</option>` + _wallets.map(w => `<option value="${w.id}" ${w.id === sel ? 'selected' : ''}>${w.name} (${w.currency || 'CZK'})</option>`).join('');
   const walletBlock = `
       <div style="background:var(--surface3);border-radius:8px;padding:12px;margin-bottom:12px">
+        ${rows.some(r => r.wallet) ? `<div style="font-size:.76rem;color:#c9cede;margin-bottom:8px">📋 ${rows.filter(r => r.wallet).length} řádků má peněženku ze sloupce Peněženka – ta má přednost. Výběr níž platí pro ostatní.</div>` : ''}
+        ${(() => { const nz = [...new Set(rows.filter(r => r._walletNeznama).map(r => r._walletNeznama))], np = [...new Set(rows.filter(r => r._payNeznamy).map(r => r._payNeznamy))];
+          return (nz.length || np.length) ? `<div style="font-size:.74rem;color:var(--debt);margin-bottom:8px">⚠️ ${nz.length ? `Peněženku <b>${nz.map(x => escHtml(x)).join(', ')}</b> nemáš – ty řádky půjdou do vybrané níž. ` : ''}${np.length ? `Typ platby <b>${np.map(x => escHtml(x)).join(', ')}</b> neznám – zůstane prázdný.` : ''}</div>` : ''; })()}
         <div style="font-size:.8rem;font-weight:700;margin-bottom:6px">💼 Do které peněženky výpis patří?</div>
         <select class="fi" style="font-size:.82rem" onchange="_importWallet=this.value;var n=document.getElementById('impNoWallet');if(n)n.style.display=this.value?'none':'block'">${_wOpt(_importWallet, '– žádná (zůstatek peněženek se nezmění) –')}</select>
         <div id="impNoWallet" style="display:${_importWallet ? 'none' : 'block'};font-size:.72rem;color:var(--debt);margin-top:6px">Bez peněženky se transakce nepromítnou do zůstatku ani do historie zůstatku.</div>
@@ -705,6 +801,7 @@ function confirmImportInner(filename, openEditor) {
       note: r.note||'',
       tags: r.tags||[],
       isBalancing: r.isBalancing || false, // FIX-069: vyrovnávací transakce se nezapočítávají
+      ...(r.payType ? { payType: r.payType } : {}),   // v12.74: sloupec Typ platby
     }, D, genTxId).forEach(tx => S.transactions.push(tx));   // S25 (v11.30): peněženka + bankomat = přesun
     imported++;
   });
@@ -985,12 +1082,27 @@ async function handlePdfFile(file) {
 }
 
 // ── Šablona pro stažení ──
+//  v12.74 (Milan: „šablona je zastaralá – chybí typ platby a peněženka, desetinná místa mám s čárkou“):
+//  ukázka v českém zápisu (21.03.2026, -1250,50) se sloupci Peněženka a Typ platby. Názvy kategorií, peněženky
+//  a typu platby v ukázce jsou TVOJE (z appky), ať jde rovnou přepsat. Import bere čárku i tečku.
+function importSablonaCSV(D) {
+  D = D || getData();
+  const cats = D.categories || [], ws = (typeof getWallets === 'function' ? getWallets(D) : (D.wallets || [])) || [];
+  const ps = (typeof getPayTypes === 'function' ? getPayTypes(D) : []) || [];
+  const kv = cats.find(c => c.type === 'expense' && (c.subs || []).length) || cats.find(c => c.type === 'expense') || { name: 'Jídlo', subs: ['Supermarket'] };
+  const kp = cats.find(c => c.type === 'income' && (c.subs || []).length) || cats.find(c => c.type === 'income') || { name: 'Příjem', subs: ['Mzda'] };
+  const w = ws.find(x => x.type === 'account') || ws[0] || { name: 'Běžný účet' };
+  const karta = ps.find(p => p.id === 'card') || ps[0] || { name: 'Platební karta' };
+  const prevod = ps.find(p => /p[řr]evod/i.test(p.name || '')) || ps.find(p => p !== karta) || { name: 'Převod' };
+  const b = x => String(x == null ? '' : x).replace(/[;\r\n]/g, ' ');
+  return 'Datum;Typ;Částka;Kategorie;Podkategorie;Název;Peněženka;Typ platby;Poznámka;Tagy\n' +
+    `21.03.2026;výdaj;-1250,50;${b(kv.name)};${b((kv.subs || [])[0] || '')};Albert;${b(w.name)};${b(karta.name)};velký nákup;#rodina\n` +
+    `22.03.2026;příjem;45000;${b(kp.name)};${b((kp.subs || [])[0] || '')};Výplata;${b(w.name)};${b(prevod.name)};;`;
+}
 function downloadImportTemplate() {
   //  S26 (v11.69, Milan: „uprav + a −, ať sedí"): výdaj = záporná částka, příjem = kladná.
   //  Dřív byl výdaj v ukázce kladně a import ho bral jako příjem (o typu rozhoduje znaménko).
-  const csv = 'Datum;Typ;Částka;Kategorie;Podkategorie;Název;Poznámka;Tagy\n' +
-    '2026-03-21;výdaj;-1250.50;Jídlo & Nákupy;Supermarket;Albert;velký nákup;#rodina\n' +
-    '2026-03-22;příjem;45000;Příjem;Mzda;Výplata;;';
+  const csv = importSablonaCSV();
   const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

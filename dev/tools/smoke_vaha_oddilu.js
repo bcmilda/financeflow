@@ -25,7 +25,7 @@ const c = { console, S, getData: () => S, Math, JSON, Object, Array, String, Num
 c.window = c; vm.createContext(c);
 const fn = ['mapaVahaPodtridy', 'mapaVahaOddilu', 'mapaObdobiOd', 'mapaVyberObdobi', 'mapaVahaRoky', 'mapaVahaObdobiNazev', 'mapaVsechnyVydaje',
   'mapaPrvniMesicUctenek', 'mapaTxObdobi', 'mapaJeTxUctenky', 'mapaOddilZTransakci',
-  'mapaKoicopPanelHTML', 'mapaKartaKlic', 'mapaKartaLok', 'mapaKartaLokUloz', 'mapaBezZivin', 'dnaZivinyData', 'dnaKartaPolozky', 'dnaMnozstvi', 'dnaJeJidlo'];
+  'mapaKoicopPanelHTML', 'mapaKartaKlic', 'mapaKartaLok', 'mapaKartaLokUloz', 'mapaBezZivin', 'mapaBezZivinAuto', 'dnaZivinyData', 'dnaKartaPolozky', 'dnaMnozstvi', 'dnaJeJidlo'];
 vm.runInContext(vyber(PD, 'coicopNorm') + '\nvar DEFAULT_CATEGORIES = [{ id: "cat17", coicop: 5 }, { id: "cat1", coicop: 1 }];\n' + vyber(HL, 'computeCoicopAggregates') + '\nvar _mapaVahaObdobi = "vse", _mapaVahaZaklad = "potraviny", MAPA_ZAKLAD_ODDIL_KC = 500;\nvar mapaUzivDetail = function () {}, _mapaKartaI = -1;\nvar DNA_ZIVINY = [["kcal","Energie","kcal"]];\n'
   + fn.map(n => vyber(RC, n)).join('\n') + '\n' + ['eanMaZiviny', 'eanBezZivin', 'eanMojeStav'].map(n => vyber(E, n)).join('\n'), c);
 console.log('── váha oddílu v koši ČSÚ ──');

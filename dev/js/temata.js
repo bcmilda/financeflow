@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · temata.js · 2026-11-23
+// FinanceFlow · v12.82 · temata.js · 2026-11-27
 // ══════════════════════════════════════════════════════════════════════
 //  S28 (v12.20, Milan): ⭐ SLEDOVANÁ TÉMATA – káva, pivo, Mac, kebab…
 //  „Hlavní je označit položku a přiřadit ji k tématu“ · „AI paměť by se hodila“ ·
@@ -164,6 +164,12 @@ function temaChipyHTML(aktivni, onclick) {
 function temaTxRender(txId) {
   const box = document.getElementById('txTemataBox'); if (!box) return;
   const t = (getData().transactions || []).find(x => x.id == txId);
+  //  v12.82: ručně rozdělená platba – téma patří jednotlivým částem (nastaví se v ✂️ Upravit rozdělení)
+  if (t && t.splitParent && !t.rcptSplit && t.type === 'expense' && !(typeof viewingUid !== 'undefined' && viewingUid)) {
+    box.innerHTML = `<div style="font-size:.7rem;color:#a8aec8;font-weight:700;letter-spacing:.04em;margin-bottom:4px">⭐ SLEDOVANÉ TÉMA</div>
+      <div style="font-size:.74rem;color:#c2c7da">Platba je rozdělená – téma nastavíš u jednotlivých částí v <b>✂️ Upravit rozdělení</b>.</div>`;
+    box.style.display = 'block'; return;
+  }
   if (!t || !_temaPlatna(t) || (typeof viewingUid !== 'undefined' && viewingUid)) { box.style.display = 'none'; box.innerHTML = ''; return; }
   const idS = String(t.id).replace(/'/g, '');
   const pol = (t.receiptItems || []).map((it, i) => ({ it, i })).filter(x => x.it && x.it.name);
@@ -187,6 +193,37 @@ function rpTemaPodRadkem(it, i) {
   if (_rpTemaOtev !== i) return '';
   return `<div style="width:calc(100vw - 84px);max-width:370px;box-sizing:border-box;padding:4px 2px 8px;border-bottom:1px solid var(--border);display:flex;gap:4px;flex-wrap:wrap;align-items:center">
     <span style="font-size:.68rem;color:#a8aec8">⭐ téma:</span>${temaChipyHTML(temataPolozky(it), id => `temaPrepniVEditoru(${i},'${id}')`)}</div>`;
+}
+
+// ── v12.82 (Milan: „u ručně rozdělených transakcí nemohu zadat sledovaná témata“) ──
+//  Modal ✂️ Rozdělit / Upravit rozdělení: u každé části chipy témat. Stav řádku drží
+//  data-temata (id oddělená čárkou). Část dostane temata ručně; paměť podle názvu platby
+//  se NEMĚNÍ (části nesou název celé platby – zapamatování by označilo všechny jeho platby)
+//  a témata z paměti, která uživatel u části vypnul, jdou do temataNe.
+function temaSplitRadekHTML(i, akt) {
+  if (!temataSeznam().length) return '';
+  const a = _temaArr(akt);
+  return `<div id="split-tema-${i}" data-temata="${_temaEsc(a.join(','))}" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px">
+    <span style="font-size:.68rem;color:#a8aec8">⭐ téma:</span>${temaChipyHTML(a, id => `temaSplitPrepni(${i},'${id}')`)}</div>`;
+}
+function temaSplitCti(i) {
+  const el = (typeof document !== 'undefined') ? document.getElementById('split-tema-' + i) : null;
+  return el ? String(el.getAttribute('data-temata') || '').split(',').filter(Boolean) : [];
+}
+function temaSplitPrepni(i, id) {
+  const el = document.getElementById('split-tema-' + i); if (!el) return;
+  const a = temaSplitCti(i), n = a.includes(id) ? a.filter(x => x !== id) : [...a, id];
+  el.outerHTML = temaSplitRadekHTML(i, n);
+}
+//  Zapíše témata na část (nová transakce z rozdělení). D kvůli testům.
+function temaSplitNaCast(cast, akt, D) {
+  const cfg = (D && D.uiCfg) || _temaCfg(), ex = new Set(temataSeznam(D).map(x => x.id));
+  const a = [...new Set(_temaArr(akt))].filter(id => ex.has(id));
+  const pam = _temaArr((cfg.temataPametTx || {})[temaKlic(cast && cast.name)]);
+  const ne = pam.filter(id => !a.includes(id));
+  if (a.length) cast.temata = a; else delete cast.temata;
+  if (ne.length) cast.temataNe = ne; else delete cast.temataNe;
+  return cast;
 }
 
 // ── UI: Statistiky → ⭐ Sledovaná témata ──

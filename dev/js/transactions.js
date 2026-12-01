@@ -1,4 +1,4 @@
-// FinanceFlow · v12.39 · transactions.js · 2026-11-07
+// FinanceFlow · v12.76 · transactions.js · 2026-11-25
 //  BANK
 // ══════════════════════════════════════════════════════
 function renderBank(){
@@ -116,7 +116,9 @@ function renderPredTable(year,D){
     <span style="color:var(--text)">■ tučné</span> = skutečně utraceno ·
     <span style="color:var(--bank)">■ modré</span> = predikce aplikace (kolik podle historie utratíš) ·
     <span style="color:#4ade80">■ zelené</span> / <span style="color:var(--expense)">■ červené</span> = u minulých měsíců rozdíl skutečnost vs. predikce ${jeP?'(zelená = přišlo víc, než appka čekala) ·':'(zelená = utratil'} jsi míň, červená = víc) ·
-    <span style="color:var(--debt)">„+12% sez."</span> = sezónní přirážka pro daný měsíc (např. prosinec bývá dražší)
+    <span style="color:var(--debt)">„+12% sez."</span> = sezónní přirážka pro daný měsíc (např. prosinec bývá dražší) – jen u proměnlivých výdajů<br>
+    Pevné platby (nájem, zálohy, předplatné, tarif – každý měsíc zhruba stejně) appka odhaduje poslední částkou a bez sezónnosti.
+    Občasný výdaj (kominík, lékař, jednorázový nákup) rozpočítá na měsíce, které sleduješ (nejvýš 12) – jako rezervu.
   </div>`;
   html+=`<div style="overflow-x:auto"><table class="pred-tbl"><thead><tr>
     <th style="position:sticky;left:0;background:var(--surface2);z-index:2;text-align:left">Kategorie</th>
@@ -142,7 +144,8 @@ function renderPredTable(year,D){
         return`<td${klik}${actual?' style="cursor:pointer"':''}><div class="cell-real">${actual?fmtB(actual):'–'}</div>${predEl}${diffEl}</td>`;
       }
       const globalS=SEASON[m]?.mult||1;
-      const isSeas=globalS>1.08||globalS<0.93;
+      //  v12.76: přirážku ukaž jen tam, kde ji predikce opravdu obsahuje (ne u pevných plateb a jednorázovek)
+      const isSeas=(globalS>1.08||globalS<0.93)&&!!pred&&pred!==predictCat(cat.id,null,m,y,D,_predMode,{_bezSezony:true});
       const seasPct=Math.round((globalS-1)*100);
       return`<td>${pred?`<div class="cell-pred">${fmtB(pred)}</div>`:'<div style="color:var(--text3)">–</div>'}${isSeas?`<div style="font-size:.64rem;color:var(--debt)">${seasPct>0?'+':''}${seasPct}% sez.</div>`:''}</td>`;
     });

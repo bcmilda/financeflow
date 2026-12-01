@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · admin.js · 2026-11-23
+// FinanceFlow · v12.88 · admin.js · 2026-11-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,114 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.88', datum: '2026-11-28', zmeny: [
+    '🐛 🎯 Finanční radar → Do výplaty (mobil): třetí karta se roztahovala přes celou šířku – úprava stylu z v12.67 („5 stejných karet“) se do styles.css nikdy nedostala; teď je doplněná',
+    '🧪 Testy: nový spouštěč tools/spust_testy.sh (celá sada v ploché složce); 37 „padajících“ sad padalo jen kvůli špatnému spuštění, 3 byly zastaralé (Kalkulačky, ikona kódu, radar) – všech 263 sad prochází',
+  ] },
+  { verze: 'v12.87', datum: '2026-11-28', zmeny: [
+    '✅ 🥗 Výživa, blok „Co je v tomhle nákupu“ a 🗺️ Mapa položek → výrobek: naskenovaný výrobek, který tabulku živin na obalu nemá (čerstvá vejce, maso, mouka…), dostane obecné hodnoty z 🥕 NutriDatabáze – tabulka z obalu, Open Food Facts i ruční zadání mají přednost',
+    '✅ Vejce: váha balení z počtu kusů v názvu a velikostní třídy (S 48 g, M 58 g, L 68 g, XL 78 g; „VEJCE M 10KS“ = 580 g), skořápku odečte jedlý podíl',
+    '✅ Káva a čaj se do živin nepočítají automaticky (🚫 bez živin – tabulku mít nemusí, nápoj má skoro nulovou energii); zrušíš v 🗺️ Mapě položek → výrobek → Nutriční hodnoty → ↺ Zrušit',
+    '✅ Karta výrobku ze starší verze workeru (bez palmového oleje a složek) se obnoví už při otevření karty, ne až při dalším skenu (jednou, na pozadí; ruční úpravy zůstanou)',
+  ] },
+  { verze: 'v12.86', datum: '2026-11-28', zmeny: [
+    '✅ 🗺️ Mapa položek → výrobek a karta výrobku po skenu kódu: míra zpracování NOVA jako pruh se 4 dílky (nezpracované → ultrazpracované) místo štítku „NOVA x“; nový štítek 🌴 palmový olej / může obsahovat / bez palmového oleje',
+    '✅ 🧾 Analýza účtenek → 🥗 Výživa → Souhrn měsíce: řádek „Ultrazpracované (NOVA 4) X % útraty“ s pruhem NOVA 1–4 a počtem výrobků s palmovým olejem (jen výrobky s naskenovaným kódem; bez nich se řádek neukáže)',
+    '✅ Worker: z Open Food Facts stahuje i palmový olej (analýza složení) a normalizované složky (příprava na označení problematických složek); starší karty výrobků se při příštím dotazu jednou obnoví',
+  ] },
+  { verze: 'v12.85', datum: '2026-11-28', zmeny: [
+    '✅ Energie všude v kJ i kcal („1 470 kJ / 351 kcal“): 🗺️ Mapa položek → výrobek → Nutriční hodnoty, karta výrobku po skenu kódu, 🧾 Analýza účtenek → 🥗 Výživa → Živiny měsíce (kJ pod kcal), Cena talíře → srovnání dvou potravin; worker bere kJ přímo z obalu (Open Food Facts), jinak dopočet × 4,184',
+    '✅ 🧾 Analýza účtenek → editor účtenky: nebalené zboží (pečivo, ovoce, zelenina, brambory, vážené z pultu) s živinami z NutriDatabáze má u položky 🥕 místo 📷 – kód není potřeba; klepnutím jde kód vyfotit i tak',
+    '✅ 🥗 Výživa a blok „Co je v tomhle nákupu“: kus bez známé gramáže dostane obvyklou váhu (rohlík 43 g, houska 60 g, banán 180 g…) a započítá se; u výsledku je vidět „⚖️ Obvyklá váha kusu“. Přesnou váhu doplníš v 🗺️ Mapě položek → výrobek → Balení (má přednost)',
+    '✅ Všechny stránky – šipky ‹ › měsíce: stránka zůstane na stejném místě (drží kartu, na kterou se díváš, i když se karty nad ní dokreslují později); posuneš-li sám, přestane',
+  ] },
+  { verze: 'v12.84', datum: '2026-11-28', zmeny: [
+    '✅ 🧾 Analýza účtenek → 🗂 Historie → ✎ účtenka (i nová po skenu): pod Celkem nový sbalený blok „🥗 Co je v tomhle nákupu“ – v hlavičce kcal a kolik dní jídla to je pro 1 dospělého; po rozkliknutí energie v kJ i kcal, tuky, nasycené, cukry, sůl, bílkoviny, vláknina, cukr a sůl proti doporučené denní dávce, položka s nejvíc cukru / soli / tuku a pokrytí účtenky',
+    '✅ 🧾 Analýza účtenek → 🥗 Výživa (a blok u účtenky): do útraty za jídlo se počítá jen jídlo a pití (potraviny, nealko, alkohol); tabák už pokrytí nesnižuje – drogerie, ubrousky ani nářadí se nepočítaly ani dřív',
+  ] },
+  { verze: 'v12.83', datum: '2026-11-28', zmeny: [
+    '✅ 📊 Měsíční report → 5 · Souhrn výdajů: při posunu tabulky do strany zůstává první sloupec (kategorie, ↳ podkategorie i CELKEM) pevně na místě – čísla už „neujíždějí“ pod názvy',
+    '✅ 📊 Měsíční report → 5 · Souhrn výdajů: u malé predikce/minulého měsíce (pod 100 Kč) nebo změny přes 300 % se místo nesmyslných procent (+30 805 %) ukáže rozdíl v Kč (+308 Kč)',
+  ] },
+  { verze: 'v12.82', datum: '2026-11-27', zmeny: [
+    '✅ 📊 Měsíční report → Rozpočtové zdraví: bar kategorie se vyplní podle čerpání limitu (290 / 1 000 Kč = 29 %), barva dál podle skóre; popisek „% základu“ přejmenován na „% příjmu“',
+    '✅ 💳 Transakce → ✂️ Rozdělit / Upravit rozdělení: u každé části jde zvolit ⭐ sledované téma (pivo, káva…); v úpravě rozdělené platby odkaz, kde téma nastavit',
+    '✅ 🧾 Analýza účtenek → editor účtenky → ✓ Použít na všechny položky: položky s 🧠 ve stejné kategorii dostanou i podkategorii (dřív zůstaly bez ní)',
+    '✅ 🧾 Analýza účtenek → editor účtenky → Kam se účtenka zapíše: po ruční změně podkategorie položky se hned přepočítá',
+    '✅ 💎 Finanční aktiva: aktivum „🔄 z přesunů“, ke kterému už nepatří žádná transakce, se vynuluje, dostane štítek „bez transakcí“ a ✕ pro smazání',
+  ] },
+  { verze: 'v12.81', datum: '2026-11-26', zmeny: [
+    '✅ 🧾 Analýza účtenek → 🥗 Výživa (nová záložka, nový modul vyziva.js): Souhrn měsíce (nakoupeno kcal i kJ, na den, vystačí dospělým, pokrytí útraty), Živiny měsíce, Podle skupin potravin (přepínač Energie / Tuky / Nasycené / Cukry / Sůl / Bílkoviny / Vláknina), Nákupy měsíce (kcal, cukr, sůl, Kč za 1 000 kcal, klepnutím otevře účtenku) a Cena talíře. Vše jen za měsíc zvolený nahoře, bez odhadu celku',
+    '✅ 🧾 Analýza účtenek → 🥗 Výživa → 🍽️ Cena talíře: počítá se za zvolený měsíc (dřív 90 dní)',
+    '✅ 🧾 Analýza účtenek → 🧠 Učení: Živiny v nákupu a Cena talíře se přestěhovaly do Výživy (v Učení zůstal odkaz); Průvodce aplikací vede do Výživy',
+  ] },
+  { verze: 'v12.80', datum: '2026-11-26', zmeny: [
+    '🐛 🧾 Analýza účtenek → editor účtenky: pole Druh mělo od v12.78 bílý rámeček a bílé písmo (rozbitý styl) – zase zelené jako dřív',
+    '✅ 🧾 Analýza účtenek → editor účtenky: appka si u výrobku pamatuje jen KATEGORII, ne podkategorii (Supermarket / Obchůdek bývá podle obchodu – rohlík pokaždé jinde)',
+    '🐛 🧾 Analýza účtenek → 🧠 Učení → Kontrola přiřazení (Odhad podle názvu): „Mysli“ (müsli) se odhadovalo jako „myš“ = Elektronika. Krátké slovo (do 3 písmen) smí mít jen 1písmennou koncovku (sýr → sýry ano, myš → mysli ne); „mysli“ přidáno k cereáliím (taxonomie 1.5)',
+    '✅ 🧾 Analýza účtenek → 🧾 Doklady → 🛡️ Záruka: kromě počtu měsíců jde zadat i konkrétní datum konce záruky (31.1.2027)',
+    '✅ 🧾 Analýza účtenek → 🏪 Obchody v měsíci: u plateb z notifikací se ukazuje obchodník z banky, ne název, který dáš transakci (od teď; starší platby dál podle názvu)',
+    '✅ 🧾 Analýza účtenek → 🍽️ Cena talíře → Srovnání potravin: tabulka se záhlavím (jména obou potravin) a čarami mezi řádky',
+    '✅ 🧮 Kalkulačky: kalkulačka se otevírá v samostatném okně nad stránkou (na telefonu přes celou obrazovku); zavře ✕, klepnutí vedle nebo Esc',
+  ] },
+  { verze: 'v12.79', datum: '2026-11-26', zmeny: [
+    '🐛 🧾 Analýza účtenek → editor účtenky: výběr druhu „🔀 Který druh?“ (jedna zkratka → víc výrobků, např. jogurt jahoda / mango / smetana) se u obchodu sloučeného v 🔀 Sjednocení názvů ukáže i pod jinou variantou názvu obchodu; výběr i ✕ Odebrat ze zkratky pracují se správnou zkratkou',
+  ] },
+  { verze: 'v12.78', datum: '2026-11-26', zmeny: [
+    '✅ 🧾 Analýza účtenek → čárové kódy: u obchodů sloučených v 🏪 Obchody → 🔀 Sjednocení názvů se kód doplní i z účtenek a spojení pod jinou variantou názvu (např. „Nakupní Centrum Řeznictví Groh Lubomír“ ↔ „Řeznictví Groh Lubomír“). Řetězce (Kaufland × „Kaufland Česká republika v.o.s.“, Penny, Albert, Lidl, Tesco, Billa, Globus, CBA) sjednocují pevná pravidla odjakživa',
+    '⚡ 🧾 Analýza účtenek → editor účtenky: vlastní rychlý našeptávač pro Obchod, Název položky (ruční účtenka) a Druh místo <datalist>, který po druhém písmenu zamrzal – bez diakritiky, nejdřív co tak začíná, max 8 návrhů, ↑ ↓ Enter Esc',
+    '⚡ 💳 Transakce → ➕ / úprava: našeptávač Názvu a Poznámky už nepočítá seznam z celé historie při každém písmenu',
+  ] },
+  { verze: 'v12.77', datum: '2026-11-26', zmeny: [
+    '✅ 🧾 Analýza účtenek → 🏪 Obchody: „🔀 Sjednocení názvů obchodů“ – návrhy podobných názvů (např. „Nakupní Centrum Řeznictví Groh Lubomír“ + „Řeznictví Groh Lubomír“), sloučení pod jeden název, ruční sloučení a seznam sloučených s ✕ pro vrácení. Platí ve všech statistikách, trendech, inflaci i reportu; účtenky se nepřepisují, nově naskenované se zařadí samy',
+    '✅ 🧾 Analýza účtenek → 🗂 Historie: filtr obchodu podle sjednoceného názvu; našeptávač obchodu u ruční účtenky nabízí jednotný název',
+    '🐛 🧾 Analýza účtenek → 🗂 Historie → ✎: matoucí hláška „Rozdělaná účtenka ze skenu není uložená“ – teď řekne, že jde o NOVOU neuloženou účtenku v záložce Skenovat (obchod, datum, částka), a „Zrušit“ tě tam přepne, ať ji můžeš uložit',
+  ] },
+  { verze: 'v12.76', datum: '2026-11-25', zmeny: [
+    '🐛 📊 Predikce (i Příští měsíc, Finanční obraz, Radar, Deník, Report): občasný výdaj poprvé v historii (kominík 1× ročně) se dělil jen měsíci od svého prvního výskytu → další měsíc celá částka + sezónnost. Teď se rozpočítá na měsíce, které v appce sleduješ (nejvýš 12): 1 500 Kč / 10 = 150 Kč',
+    '🐛 📊 Predikce: pevné platby (nájem, zálohy na energie, předplatné, tarif – každý měsíc zhruba stejná částka) dostávaly sezónní přirážku (prosinec +35 %). Teď bez přirážky a poslední částkou, takže zdražení předplatného se projeví hned',
+    '✅ 📊 Predikce: kategorie = součet podkategorií – nájem v Bydlení nezdraží jen proto, že je v kategorii i proměnlivý výdaj; štítek „+% sez.“ jen tam, kde přirážka v odhadu opravdu je; vysvětlivka v „Jak číst tabulku“',
+    '⚡ 📊 Predikce: výpočet odhadů je mnohonásobně rychlejší (příprava dat jednou za vykreslení, ne při každém z tisíců výpočtů) – tabulka Predikce, Příští měsíc a Finanční obraz se načtou rychleji',
+  ] },
+  { verze: 'v12.75', datum: '2026-11-25', zmeny: [
+    '🐛 📅 Kalendář → 🧾 Výplatnice → 🔭 Megagraf: skládané sloupce + „↓ Od největší“ se řadily jen podle spodní řady (např. hodiny o víkendu), ne podle celého sloupce. Nová volba řazení „Σ Celý sloupec“ (součet řad na hlavní ose), u skládaných sloupců výchozí',
+    '✅ 📅 Kalendář → 🧾 Výplatnice → 🔭 Megagraf: „➕ Doplňkový graf pod megagrafem“ – až 4 další řady (výchozí přesčas, víkend, noční) se stejnými měsíci ve stejném pořadí jako megagraf (i seřazené, kumulativně, za stejné období). Sloupce lícují pod sebou, klepnutí na měsíc ho vybere v obou grafech',
+  ] },
+  { verze: 'v12.74', datum: '2026-11-25', zmeny: [
+    '✅ 📥 Import dat → 📊 CSV / Excel → 📋 Šablona pro import: nové sloupce Peněženka a Typ platby, ukázka v českém zápisu (21.03.2026, -1250,50) s tvými názvy kategorií, peněženky a typu platby',
+    '✅ 📥 Import dat → 📊 CSV / Excel: částka s desetinnou čárkou i tečkou a tisíce s mezerou, tečkou i čárkou (1 250,50 · 1.250,50 · -1250.5); datum i „21. 3. 2026“; peněženka a typ platby podle názvu (bez ohledu na diakritiku), neznámé se ukážou v náhledu',
+    '🐛 📥 Import dat → 📊 CSV / Excel → soubor .xlsx z Excelu: nešel načíst vůbec („Soubor je prázdný“) – ZIP se nerozbaloval. Teď se rozbalí, prázdná buňka neposune sloupce, datum z Excelu se převede; starý .xls má srozumitelnou hlášku',
+  ] },
+  { verze: 'v12.73', datum: '2026-11-25', zmeny: [
+    '✅ Import z banky → 📥 Doručené: platba se stejnou částkou (± 1 Kč) jako opakovaná šablona do ±7 dní od splatnosti → „🔁 Je to platba šablony X“. Zaplaceno po splatnosti: zapsaná platba dostane skutečné datum, nová nevznikne. Zaplaceno předem: zapíše se jako platba šablony a v den splatnosti se už nezapíše',
+    '✅ Transakce → ⚠️ Podezřelé: nový typ „🔁 Platba šablony“ – automaticky zapsaná platba šablony a jiná platba se stejnou částkou do ±7 dní (i s jinou kategorií a názvem), s pravděpodobností 90–62 % podle rozdílu dnů; filtr 🔁 Šablona',
+    '🗂️ firebase.json: složky doc/ a docs/ se nenasazují na web; nové doc/design/ (návrhy vzhledu) a doc/materialy/ (podklady ze sessions) s README',
+  ] },
+  { verze: 'v12.72', datum: '2026-11-24', zmeny: [
+    '✅ Transakce → úprava → 🔗 Propojit s jinou transakcí: hledá i v poznámce, #tazích, položkách účtenky, kategorii, podkategorii a datu (19. 11.); výsledků až 30, u každého poznámka a tagy',
+    '✅ Transakce → + / úprava → 🔁 Opakovaná platba: pod frekvencí „📅 Splatnost: každý rok 21. listopadu · další platba 21. 11. 2027“',
+    '✅ Import z banky → 📥 Doručené: výběr podkategorie (zapamatuje se u protiúčtu spolu s kategorií)',
+    '✅ Import z banky → 📲 Notifikace z telefonu: tlačítko „⬇️ Stáhnout FinanceFlow Inbox pro Android“ s ikonou',
+    '🐛 Nastavení → Novinky a nabídky e-mailem: popis stál vedle nadpisu a lámal ho po slovech – teď je pod ním',
+    '✅ Kalkulačky → 🧭 Simulace života: celá karta Finanční simulace života přesunuta do Kalkulaček (výpočet beze změny); položka menu Simulace života zrušena, staré odkazy otevřou Kalkulačky',
+    '✅ Analýza účtenek → 🗺️ Mapa položek → 🔗 Moje spojení kódů: seznam spojení obchod + text z účtenky → čárový kód s hledáním (dosud nebyla nikde vidět)',
+  ] },
+  { verze: 'v12.71', datum: '2026-11-24', zmeny: [
+    '✅ Analýza účtenek → 📋 Historie: modrý řádek „U N účtenek chybí typ platby“ – jedním klepnutím nastaví 💳 Platební kartu (nebo jiný typ) všem starším účtenkám bez typu, i jejich částem po kategoriích; ručně nastavené se nemění',
+    '✅ Editor účtenky → Druh: sójové kostky, sójové maso, plátky → Luštěniny (ČSÚ 01.176); Druh nabízí všechny štítky ČSÚ (Luštěniny, Sladkosti, Pečivo…)',
+    '🗂️ data/taxonomie.json 1.4 (sójové kostky, maso, plátky v Luštěninách) · data/product-groups.json (klíčová slova sójových výrobků)',
+  ] },
+  { verze: 'v12.70', datum: '2026-11-24', zmeny: [
+    '✅ Analýza účtenek → editor účtenky: bez data se účtenka neuloží (červené pole „Datum se z účtenky nepřečetlo“) – dřív se tiše vzalo dnešní datum',
+    '✅ Analýza účtenek → editor účtenky: Typ platby pod peněženkou (💳 karta, 💵 hotovost…) – nová účtenka dostane naposledy použitý, propíše se do transakce',
+    '✅ Analýza účtenek → editor účtenky: rozdíl pod 1 Kč mezi zaplacenou částkou a položkami = nabídka „➕ Přidat Zaokrouhlení +0,50 Kč“ do Poplatky › Zaokrouhlení (i dolů s mínusem)',
+    '🐛 Analýza účtenek → editor účtenky: mezisoučet kategorie (např. Nákupy potravin 288,40 vs Celkem 218,40) se po opravě ceny nepřepočítal; počet položek se po ➕/✕ neobnovoval',
+    '✅ Analýza účtenek → ✍️ Zapsat účtenku ručně: našeptávač obchodů a názvů položek z tvých účtenek; napsaný název = text z účtenky (kategorie z paměti)',
+    '🐛 Editor účtenky → pole Druh: bílý rámeček s černou šipkou při psaní na telefonu (tmavý vzhled)',
+    '✅ Transakce → ⚠️ Podezřelé: účtenka se slevou × ručně zapsaná cena před slevou (MOL 998 z účtenky × Auto · Palivo 1 022) se hlásí jako možný duplikát',
+    '✅ Majetek → 🚗 Vozidla → 📊 Detail: Po měsících – Najeto km, Natankováno, Zaplaceno (přepínač, graf s průměrem, klepnutí na měsíc, tabulka) místo grafu Útrata za palivo',
+    '✅ Majetek → 🚗 Vozidla → 📊 Detail → 🤝 Příspěvky na cestu: klepnutím upravíš datum, částku a od koho, nebo příspěvek smažeš',
+  ] },
   { verze: 'v12.69', datum: '2026-11-23', zmeny: [
     '✅ Účtenky → 📐 Statistika položek: sloupec „Ks“ byl počet nákupů, ne kusů – teď zvlášť Nákupů a Ks (součet kusů, u váženého kg) + KPI Kusů',
     '✅ Účtenky → 🧬 DNA nákupu → Živiny → 🍽️ Cena talíře: Kč za 1 kg jídla, odkud je energie (bílkoviny/tuky/sacharidy), cukry, tuky, sůl a vláknina na 1 000 kcal, Odkud to v košíku je, Srovnání dvou potravin; bílkoviny jen u potravin s ≥ 5 g / 100 g, bez zdvojených názvů',
@@ -10798,11 +10906,12 @@ function openSplitModal(txId) {
   if (_btn) _btn.textContent = _deti.length ? '✂️ Uložit rozdělení' : '✂️ Rozdělit';
   if (_deti.length >= 2) {
     document.getElementById('splitItemsList').innerHTML = _deti.map((ch, i) =>
-      buildSplitRow(i, ch.catId || ch.category || '', Math.round((ch.amount || ch.amt || 0) * 100) / 100, catOptions, i >= 2, ch.subcat || '')).join('');
+      buildSplitRow(i, ch.catId || ch.category || '', Math.round((ch.amount || ch.amt || 0) * 100) / 100, catOptions, i >= 2, ch.subcat || '',
+        typeof temataTx === 'function' ? temataTx(ch, D) : [])).join('');   // v12.82: ⭐ témata části
   } else
   document.getElementById('splitItemsList').innerHTML = `
-    ${buildSplitRow(0, tx.catId||tx.category||'', half, catOptions, false, tx.subcat||'')}
-    ${buildSplitRow(1, tx.catId||tx.category||'', rest, catOptions, false, '')}`;
+    ${buildSplitRow(0, tx.catId||tx.category||'', half, catOptions, false, tx.subcat||'', typeof temataTx === 'function' ? temataTx(tx, D) : [])}
+    ${buildSplitRow(1, tx.catId||tx.category||'', rest, catOptions, false, '', [])}`;
 
   splitAttachListeners();
   splitUpdateSum();
@@ -10823,7 +10932,7 @@ function splitCatChange(i) {
   if (sub) sub.innerHTML = splitSubOptions(c, '');
 }
 window.splitCatChange = splitCatChange;
-function buildSplitRow(i, catId, amt, catOptionsHtml, removable, subcat) {
+function buildSplitRow(i, catId, amt, catOptionsHtml, removable, subcat, temata) {
   const isMain = i === 0;
   const border = isMain ? '2px solid #f59e0b' : '1px solid var(--border)';
   const label = isMain
@@ -10847,6 +10956,7 @@ function buildSplitRow(i, catId, amt, catOptionsHtml, removable, subcat) {
       ${removable ? `<button onclick="splitRemoveRow(${i})" style="background:none;border:none;color:var(--expense);cursor:pointer;font-size:1rem;padding:0 2px;flex-shrink:0">✕</button>` : '<div style="width:22px"></div>'}
     </div>
     <select id="split-sub-${i}" class="fi" style="margin-top:6px;font-size:.78rem;width:100%">${splitSubOptions(catId, subcat || '')}</select>
+    ${typeof temaSplitRadekHTML === 'function' ? temaSplitRadekHTML(i, temata || []) : ''}
   </div>`;
 }
 
@@ -10944,7 +11054,8 @@ function saveSplit() {
     const amt = parseFloat(document.getElementById('split-amt-'+idx)?.value)||0;
     const catId = document.getElementById('split-cat-'+idx)?.value||'';
     const subcat = document.getElementById('split-sub-'+idx)?.value||'';   // v12.34
-    if(amt > 0) items.push({amt, catId, subcat});
+    const temata = typeof temaSplitCti === 'function' ? temaSplitCti(idx) : [];   // v12.82
+    if(amt > 0) items.push({amt, catId, subcat, temata});
   });
 
   if(items.length < 2) { alert('Přidejte alespoň 2 části.'); return; }
@@ -10964,7 +11075,7 @@ function saveSplit() {
     const catObj = (D.categories||[]).find(c=>c.id===it.catId) || getCat(tx.catId||tx.category, D.categories);
     //  v12.34: část nese podkategorii a název rozdělované platby (dřív název kategorie a prázdnou podkategorii),
     //  peněženku dál drží jen rodič (zůstatek se nepočítá dvakrát)
-    S.transactions.push({
+    const _cast = {
       id: genTxId(),
       name: tx.name || catObj.name || ('Část ' + (i+1)),
       amount: it.amt, amt: it.amt,
@@ -10976,7 +11087,9 @@ function saveSplit() {
       note: '',
       ...(tx.payType ? { payType: tx.payType } : {}),
       splitId, splitParent: false,
-    });
+    };
+    if (typeof temaSplitNaCast === 'function') temaSplitNaCast(_cast, it.temata);   // v12.82: ⭐ témata části
+    S.transactions.push(_cast);
     if (it.subcat && typeof ensureSubcat === 'function') ensureSubcat(it.catId || tx.catId, it.subcat);
   });
 

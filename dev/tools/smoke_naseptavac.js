@@ -13,7 +13,7 @@ const sb={console,
   document:{getElementById:id=>mkEl(id)}};
 sb.window=sb; vm.createContext(sb);
 vm.runInContext([
-  pick('_txFieldFreqList'), pick('txShowNameSuggest'), pick('txHideNameSuggest'), pick('txSelectNameSuggest'),
+  'var _txFreqCache={};', pick('_txFieldFreqList('), pick('_txFieldFreqListSpocti'), pick('txShowNameSuggest'), pick('txHideNameSuggest'), pick('txSelectNameSuggest'),
   pick('txShowNoteSuggest'), pick('txHideNoteSuggest'), pick('txSelectNoteSuggest')
 ].join('\n'), sb);
 

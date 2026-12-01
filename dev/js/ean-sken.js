@@ -1,4 +1,4 @@
-// FinanceFlow · v12.63 · ean-sken.js · 2026-11-20
+// FinanceFlow · v12.87 · ean-sken.js · 2026-11-28
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -40,7 +40,8 @@ function eanJeObchodni(kod) { const s = String(kod || ''); return (s.length === 
 function eanAliasKlic(obchod, raw) {
   const nn = (typeof normName === 'function') ? normName : (t => String(t || '').toLowerCase());
   const nk = (typeof normKey === 'function') ? normKey : nn;
-  const o = nn((typeof normalizeStoreName === 'function') ? normalizeStoreName(obchod || '') : (obchod || '')) || 'obchod';
+  //  v12.77: bez vlastního sjednocení názvů (true) – klíč sdílí komunita, sloučení obchodů ho nesmí změnit
+  const o = nn((typeof normalizeStoreName === 'function') ? normalizeStoreName(obchod || '', true) : (obchod || '')) || 'obchod';
   const k = nk(raw || '');
   if (!k) return '';
   return (o + '__' + k).replace(/ /g, '_').replace(/\./g, ',').replace(/[^a-z0-9_,-]/g, '').slice(0, 150);
@@ -80,10 +81,16 @@ async function eanNactiProdukt(ean) {
   //  S26 (v11.82, Milan: „za jak dlouho se spárují nová data z Open Food Facts?“): karta se čte přímo
   //  z databáze a worker ji obnovuje jen při skenu po 90 dnech. Starší karta se teď obnoví i při
   //  otevření (na pozadí, worker sloučí – ruční úpravy zůstanou).
-  if (p && p.kdy && Date.now() - p.kdy > 90 * 86400000) {
+  //  v12.87 (Milan: „jak se karty obnoví?“): karta ze starší verze workeru (kv < 3 – bez palmového oleje
+  //  a složek) se obnoví i při otevření, ne až při skenu. Jednou za běh appky na kód.
+  //  (když se níž karta stejně posílá přes worker kvůli AI, druhý dotaz není potřeba – worker obnoví obojí)
+  const _ai = p && p.stav === 'nalezeno' && !p.aiKdy && !p.nazevCesky;
+  const _stara = p && p.stav === 'nalezeno' && !(p.kv >= 3) && !_ai && !(window._eanKvObnoveno || (window._eanKvObnoveno = {}))[ean];
+  if (_stara) window._eanKvObnoveno[ean] = 1;
+  if (p && ((p.kdy && Date.now() - p.kdy > 90 * 86400000) || _stara)) {
     eanDotaz({ ean }).then(d => { if (d && d.produkt) _eanProdukty[ean] = d.produkt; }).catch(() => {});
   }
-  if (p && p.stav === 'nalezeno' && !p.aiKdy && !p.nazevCesky) {
+  if (_ai) {
     try { const d = await eanDotaz({ ean }); if (d && d.produkt) _eanProdukty[ean] = d.produkt; } catch (e) {}
   }
   return _eanProdukty[ean];
@@ -119,10 +126,36 @@ function eanNazevVyrobku(p, ean) {
 Object.assign(window, { eanProduktZCache, eanNactiVse, eanNazevVyrobku });
 
 function eanAliasPro(obchod, raw) {
-  const k = eanAliasKlic(obchod, raw);
-  if (k && typeof eanJeViceDruhu === 'function' && eanJeViceDruhu(k)) return '';   // v11.94: víc druhů = nevíme který
-  return (k && _eanAliasy && _eanAliasy[k] && _eanAliasy[k].ean) || '';
+  const zkus = o => { const k = eanAliasKlic(o, raw);
+    if (k && typeof eanJeViceDruhu === 'function' && eanJeViceDruhu(k)) return '';   // v11.94: víc druhů = nevíme který
+    return (k && _eanAliasy && _eanAliasy[k] && _eanAliasy[k].ean) || ''; };
+  //  v12.78: když u tohohle názvu obchodu spojení není, zkusí sloučené varianty (🔀 Sjednocení názvů obchodů)
+  return zkus(obchod) || eanObchodySestry(obchod).reduce((a, o) => a || zkus(o), '');
 }
+//  v12.78 (Milan: „sloučíš názvy obchodů, ale paměť čárových kódů bude dál patřit špatně zapsanému názvu?
+//  Potřebuji, aby se i název obchodu spároval s čárovým kódem, i když se název přenese špatně“).
+//  Klíč spojení (obchod + zkratka) zůstává podle názvu z účtenky – sdílí ho komunita. Při hledání kódu se ale
+//  vyzkouší i všechny ostatní názvy, které máš sloučené pod stejný obchod. Řetězce (Kaufland × „Kaufland Česká
+//  republika v.o.s.“, Penny, Albert, Lidl, Tesco, Billa, Globus, CBA) sjednocují pevná pravidla už v klíči.
+let _eanSestry = null, _eanSestryPodpis = '';
+function eanObchodySestry(obchod) {
+  if (typeof S === 'undefined' || !S || typeof normalizeStoreName !== 'function') return [];
+  const A = S.uiCfg && S.uiCfg.obchodAliasy; if (!A || typeof A !== 'object' || !Object.keys(A).length) return [];
+  const rc = Array.isArray(S.receipts) ? S.receipts : [], tx = Array.isArray(S.transactions) ? S.transactions : [];
+  const podpis = rc.length + ':' + tx.length + ':' + JSON.stringify(A);
+  if (!_eanSestry || podpis !== _eanSestryPodpis) {
+    const m = new Map();
+    const pridej = o => { if (!o) return; const z = normalizeStoreName(o, true), k = normalizeStoreName(o); if (z === k && !m.has(k)) return;
+      (m.get(k) || m.set(k, new Set()).get(k)).add(z); };
+    rc.forEach(r => pridej(r && r.store));
+    tx.forEach(t => pridej(t && (t.receiptStore || t.storeName)));
+    m.forEach((v, k) => { if (rc.some(r => r && normalizeStoreName(r.store, true) === k)) v.add(k); });   // jednotný název může být i název z účtenek
+    _eanSestry = m; _eanSestryPodpis = podpis;
+  }
+  const z = normalizeStoreName(obchod || '', true), g = _eanSestry.get(normalizeStoreName(obchod || ''));
+  return g ? [...g].filter(x => x !== z) : [];
+}
+window.eanObchodySestry = eanObchodySestry;
 
 //  Semafor nutričních hodnot na 100 g podle britského systému „traffic light"
 //  (Food Standards Agency): zelená = nízký obsah, oranžová = střední, červená = vysoký.
@@ -158,7 +191,7 @@ function eanNutriceHTML(n) {
     .map(([k, l, j, ref]) => { const pct = Math.round(n[k] / ref * 100);
       return `<div style="margin:5px 0">
       <div style="display:flex;justify-content:space-between;font-size:.74rem"><span style="color:#a8aec8">${l}</span>
-        <span style="color:var(--text)">${fmt(n[k])}${j} <span style="color:#93c5fd;font-size:.66rem">· ${pct} % denní dávky</span></span></div>
+        <span style="color:var(--text)">${k === 'kcal' && typeof ffEnergie === 'function' ? ffEnergie(n.kcal, n.kj) : fmt(n[k]) + j} <span style="color:#93c5fd;font-size:.66rem">· ${pct} % denní dávky</span></span></div>
       <div style="height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:3px">
         <div style="width:${Math.max(3, Math.min(100, pct))}%;height:100%;background:#60a5fa"></div></div>
     </div>`; }).join('');
@@ -645,6 +678,27 @@ function eanZavri() {
 
 // ── výsledek ──
 const EAN_NUTRI_BARVA = { a: '#038141', b: '#85bb2f', c: '#fecb02', d: '#ee8100', e: '#e63e11' };
+//  v12.86 (Výživa fáze 4, Milan: „NOVA 1–4 jen na pruhovém baru s ukazatelem“): míra zpracování
+//  jako jeden řádek – 4 dílky od zelené po červenou, zvýrazněný ten, kam výrobek patří.
+const EAN_NOVA = [null, ['nezpracované', '#22c55e'], ['kulinářská surovina', '#a3e635'], ['zpracované', '#f59e0b'], ['ultrazpracované', '#ef4444']];
+function eanNovaPruhHTML(nova) {
+  const n = Number(nova); if (![1, 2, 3, 4].includes(n)) return '';
+  const [nazev, barva] = EAN_NOVA[n];
+  const dily = [1, 2, 3, 4].map(i => `<div style="flex:1;height:${i === n ? 10 : 6}px;border-radius:3px;background:${EAN_NOVA[i][1]};opacity:${i === n ? 1 : .28}${i === n ? ';box-shadow:0 0 0 2px var(--surface2),0 0 0 3px ' + barva : ''}"></div>`).join('');
+  return `<div class="ean-nova" title="NOVA: míra průmyslového zpracování – 1 nezpracované (ovoce, mouka), 2 kulinářská surovina (olej, cukr), 3 zpracované (sýr, chléb), 4 ultrazpracované (sladkosti, instantní jídla)" style="margin-top:8px">
+    <div style="display:flex;justify-content:space-between;gap:8px;font-size:.68rem;color:#a8aec8"><span>Míra zpracování (NOVA)</span><b style="color:${barva}">${n} · ${nazev}</b></div>
+    <div style="display:flex;gap:3px;align-items:center;margin-top:5px;height:12px">${dily}</div></div>`;
+}
+//  v12.86: palmový olej z analýzy složení Open Food Facts (p.palma: 'ano' | 'mozna' | 'ne').
+//  „ne“ se neukáže, když obal už nese štítek „bez palmového oleje“ (byl by dvakrát).
+function eanPalmaHTML(p, pad) {
+  if (!p || !p.palma) return '';
+  pad = pad || '2px 7px';
+  if (p.palma === 'ne') return (p.stitky || []).includes('bez palmového oleje') ? ''
+    : `<span title="Podle složení (Open Food Facts) neobsahuje palmový olej" style="border:1px solid #34d39966;color:var(--income);border-radius:6px;padding:${pad};font-size:.7rem">bez palmového oleje</span>`;
+  const ano = p.palma === 'ano';
+  return `<span title="${ano ? 'Ve složení je palmový olej / tuk' : 'Některá složka může obsahovat palmový olej'} (Open Food Facts)" style="border:1px solid ${ano ? '#f9731666' : '#fbbf2466'};color:${ano ? '#fb923c' : '#fbbf24'};border-radius:6px;padding:${pad};font-size:.7rem">🌴 ${ano ? 'palmový olej' : 'může obsahovat palmový olej'}</span>`;
+}
 
 function eanKartaHTML(p, ean) {
   //  S25 (v11.51): co bylo na účtence – bez toho se u neznámého kódu nedalo poznat, co to je
@@ -659,7 +713,7 @@ function eanKartaHTML(p, ean) {
   }
   const mn = p.mnozstvi ? `${p.mnozstvi.hodnota >= 1000 ? (p.mnozstvi.hodnota / 1000).toLocaleString('cs-CZ') + (p.mnozstvi.jednotka === 'g' ? ' kg' : ' l') : p.mnozstvi.hodnota + ' ' + p.mnozstvi.jednotka}` : '';
   const ns = p.nutriscore ? `<span title="Nutri-Score: celková nutriční kvalita (A nejlepší, E nejhorší)" style="background:${EAN_NUTRI_BARVA[p.nutriscore]};color:#fff;font-weight:800;border-radius:6px;padding:2px 7px;font-size:.72rem">Nutri-Score ${p.nutriscore.toUpperCase()}</span>` : '';
-  const nova = p.nova ? `<span title="NOVA: míra průmyslového zpracování (1 nezpracované … 4 ultra-zpracované)" style="border:1px solid var(--border);border-radius:6px;padding:2px 7px;font-size:.72rem">NOVA ${p.nova}</span>` : '';
+  const nova = eanPalmaHTML(p);   // v12.86: NOVA je pruh pod štítky (eanNovaPruhHTML), tady palmový olej
   const stitky = (p.stitky || []).map(s => `<span style="border:1px solid #34d39966;color:var(--income);border-radius:6px;padding:2px 7px;font-size:.7rem">${escHtml(s)}</span>`).join('');
   return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;gap:12px">
     ${p.foto ? `<img src="${escHtml(p.foto)}" alt="" style="width:76px;height:76px;object-fit:contain;background:#fff;border-radius:10px;flex-shrink:0">` : ''}
@@ -669,6 +723,7 @@ function eanKartaHTML(p, ean) {
       <div style="font-size:.74rem;color:#a8aec8;margin-top:2px">${[escHtml(p.znacka || ''), escHtml(mn), escHtml(ean)].filter(Boolean).join(' · ')}</div>${naUct}
       ${p.konkretni ? `<div style="font-size:.72rem;color:#a8aec8;margin-top:3px">🗺️ ${escHtml([p.obecny, p.konkretni].filter(Boolean).join(' → '))}</div>` : ''}
       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${ns}${nova}${stitky}</div>
+      ${eanNovaPruhHTML(p.nova)}
     </div>
   </div>${(p.nutriceObal || p.nutrice) ? `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px">
     <div style="font-size:.74rem;font-weight:700;margin-bottom:6px">Nutriční hodnoty na 100 ${(p.nutriceObal || p.nutrice || {}).na === 'ml' ? 'ml' : 'g'}${p.nutriceObal ? ' <span style="font-weight:500;color:#a8aec8">· ' + eanZivinyZdroj(p.nutriceObal) + '</span>' : ''}</div>${eanNutriceHTML(p.nutriceObal || p.nutrice)}</div>` : ''}${(p.slozeniObal || p.slozeni) ? `<details style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px">
@@ -1905,11 +1960,15 @@ window.eanKodPodobny = eanKodPodobny;
 //  Vrací počet doplněných. nazev(ean) volitelně vrátí název výrobku pro eanNazev.
 function eanDoplnSeznam(items, obchod, moje, komunita, odmitnute, nazev) {
   let n = 0;
+  const zkus = (o, nm) => eanKodProKlic(_eanKlic(o, nm), moje, komunita, odmitnute)
+      || (typeof eanKodZPameti === 'function' ? eanKodZPameti(o, nm, odmitnute) : null)   // v12.28
+      || (typeof eanKodPodobny === 'function' ? eanKodPodobny(o, nm, moje, odmitnute) : null);   // v12.32: zkratka ↔ rozepsaný název
+  const sestry = typeof eanObchodySestry === 'function' ? eanObchodySestry(obchod) : [];
   (items || []).forEach(it => {
     if (!it || !it.name || it.ean) return;
-    const v = eanKodProKlic(_eanKlic(obchod, it.name), moje, komunita, odmitnute)
-      || (typeof eanKodZPameti === 'function' ? eanKodZPameti(obchod, it.name, odmitnute) : null)   // v12.28
-      || (typeof eanKodPodobny === 'function' ? eanKodPodobny(obchod, it.name, moje, odmitnute) : null);   // v12.32: zkratka ↔ rozepsaný název
+    //  v12.78: nejdřív název obchodu z účtenky, pak sloučené varianty stejného obchodu
+    let v = zkus(obchod, it.name);
+    for (let i = 0; !v && i < sestry.length; i++) v = zkus(sestry[i], it.name);
     if (!v) return;
     it.ean = v.ean;
     const nz = typeof nazev === 'function' ? nazev(v.ean) : '';
@@ -1965,7 +2024,9 @@ function _eanNazevZCache(ean) {
 //  Klíče položek bez kódu – z účtenek i z transakcí (položky jen v transakci).
 function _eanKliceBezKodu(D) {
   const k = new Set();
-  ((D || {}).receipts || []).forEach(r => (r && r.items || []).forEach(it => { if (it && it.name && !it.ean) { const x = _eanKlic(r.store, it.name); if (x) k.add(x); } }));
+  ((D || {}).receipts || []).forEach(r => { const ss = (typeof eanObchodySestry === 'function' && r) ? eanObchodySestry(r.store) : [];
+    (r && r.items || []).forEach(it => { if (it && it.name && !it.ean) { const x = _eanKlic(r.store, it.name); if (x) k.add(x);
+      ss.forEach(o => { const y = _eanKlic(o, it.name); if (y) k.add(y); }); } }); });   // v12.78: i klíče sloučených obchodů
   ((D || {}).transactions || []).forEach(t => (t && Array.isArray(t.receiptItems) ? t.receiptItems : []).forEach(it => {
     if (it && it.name && !it.ean) { const x = _eanKlic(t.receiptStore || t.storeName || '', it.name); if (x) k.add(x); }
   }));
@@ -2055,3 +2116,56 @@ function eanZrusOdmitnuti(klic, ean) {
   S.uiCfg.eanOdmitnute = n;
 }
 Object.assign(window, { eanNactiZamky, eanGramazZKarty, eanKodProKlic, eanDoplnSeznam, eanNactiKomunitu, eanAutoEditor, eanAutoDoplnVse, eanZapamatujOdmitnuti, eanZrusOdmitnuti });
+
+
+// ══════════════════════════════════════════════════════
+//  v12.72 (Milan: „schválně se podívej na položky z aliasů z Kauflandu, jestli je neobjevíš“)
+//  cesta: Analýza účtenek → 🗺️ Mapa položek → 🔗 Moje spojení kódů (dole)
+//  Spojení „obchod + text z účtenky → čárový kód“ (users/{uid}/eanAliasy) leží mimo účtenky, takže
+//  smazání účtenky ho nesmaže. Dosud nebylo nikde vidět (SKILL 95) – tady je seznam s hledáním.
+//  Klíč spojení je zkrácený: bez diakritiky, mezery = _, tečky = čárky (eanAliasKlic). Nový sken
+//  kód doplní jen tehdy, když AI přečte text z účtenky STEJNĚ (po stejné úpravě) – jiná zkratka = jiný klíč.
+// ══════════════════════════════════════════════════════
+function eanSpojeniSeznam(aliasy, hledat) {
+  const q = String(hledat || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return Object.entries(aliasy || {}).filter(([k, v]) => k && v && v.ean).map(([klic, v]) => {
+    const i = klic.indexOf('__');
+    const obchod = (i >= 0 ? klic.slice(0, i) : '').replace(/_/g, ' ');
+    const zkratka = (i >= 0 ? klic.slice(i + 2) : klic).replace(/_/g, ' ').replace(/,/g, '.');
+    return { klic, obchod, zkratka, ean: String(v.ean), kdy: v.kdy || 0 };
+  }).filter(x => !q || (x.obchod + ' ' + x.zkratka + ' ' + x.ean).includes(q))
+    .sort((a, b) => a.obchod.localeCompare(b.obchod, 'cs') || a.zkratka.localeCompare(b.zkratka, 'cs'));
+}
+let _eanSpojeniQ = '';
+function eanSpojeniHTML() {
+  return `<details class="card" id="eanSpojeniBox" style="margin-top:14px" ontoggle="if(this.open)eanSpojeniNacti()">
+    <summary style="cursor:pointer;font-weight:700;font-size:.88rem;color:var(--text)">🔗 Moje spojení kódů <span id="eanSpojeniPocet" style="font-weight:400;color:#a8aec8"></span></summary>
+    <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin:6px 0 8px">Obchod + text z účtenky → čárový kód. Podle nich appka na nové účtence doplní kód sama (✅ místo 📷).
+      Doplní ho jen tehdy, když AI přečte text z účtenky stejně jako poprvé. Spojení se ukládá zvlášť – smazáním účtenky nezmizí.</div>
+    <input type="search" class="fi" placeholder="🔍 Obchod, text z účtenky nebo kód (např. kaufland)" value="${typeof escHtml === 'function' ? escHtml(_eanSpojeniQ) : ''}"
+      oninput="eanSpojeniHledej(this.value)" autocomplete="off" style="font-size:.82rem;margin-bottom:8px">
+    <div id="eanSpojeniSeznam" style="font-size:.78rem;color:#a8aec8">Klepni pro načtení…</div></details>`;
+}
+async function eanSpojeniNacti() {
+  const el = document.getElementById('eanSpojeniSeznam'); if (!el) return;
+  el.textContent = 'Načítám…';
+  try { await eanNactiAliasy(true); } catch (e) {}
+  eanSpojeniVykresli();
+}
+function eanSpojeniHledej(v) { _eanSpojeniQ = String(v || ''); eanSpojeniVykresli(); }
+function eanSpojeniVykresli() {
+  const el = document.getElementById('eanSpojeniSeznam'); if (!el) return;
+  const esc = s => (typeof escHtml === 'function') ? escHtml(s) : String(s == null ? '' : s);
+  const vse = eanSpojeniSeznam(_eanAliasy || {}, ''), l = _eanSpojeniQ ? eanSpojeniSeznam(_eanAliasy || {}, _eanSpojeniQ) : vse;
+  const pc = document.getElementById('eanSpojeniPocet'); if (pc) pc.textContent = '(' + vse.length + ')';
+  if (!vse.length) { el.innerHTML = 'Zatím žádné spojení – vznikne, když u položky účtenky vyfotíš čárový kód (📷).'; return; }
+  if (!l.length) { el.innerHTML = 'Nic nenalezeno.'; return; }
+  const max = 300;
+  el.innerHTML = l.slice(0, max).map(x => {
+    const n = typeof _eanNazevZCache === 'function' ? _eanNazevZCache(x.ean) : '';
+    return `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--border)">
+      <span style="min-width:0;color:var(--text)">🏬 ${esc(x.obchod || '?')} · <b style="font-family:monospace">${esc(x.zkratka.toUpperCase())}</b>${n ? `<br><span style="color:#a8aec8;font-size:.72rem">${esc(n)}</span>` : ''}</span>
+      <span style="flex-shrink:0;text-align:right;cursor:pointer;color:#60a5fa" onclick="if(typeof mapaKartaEan==='function')mapaKartaEan('${esc(x.ean)}')" title="Otevřít kartu výrobku">${esc(x.ean)}${x.kdy ? `<br><span style="color:#8b93ad;font-size:.68rem">${new Date(x.kdy).toLocaleDateString('cs-CZ')}</span>` : ''}</span></div>`;
+  }).join('') + (l.length > max ? `<div style="padding-top:6px">… a dalších ${l.length - max} – upřesni hledání.</div>` : '');
+}
+Object.assign(window, { eanSpojeniSeznam, eanSpojeniHTML, eanSpojeniNacti, eanSpojeniHledej, eanSpojeniVykresli });

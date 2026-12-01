@@ -1,4 +1,4 @@
-// FinanceFlow · v12.67 · ui.js · 2026-11-22
+// FinanceFlow · v12.83 · ui.js · 2026-11-28
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -1168,6 +1168,9 @@ function _pctCell(pct, cur, prev){
   }
   const cls = pct <= -5 ? 'pct-dn' : pct < 5 ? 'pct-neu' : 'pct-up';
   const col = pct <= -5 ? 'var(--income)' : pct < 5 ? '#60a5fa' : pct < 30 ? 'var(--debt)' : 'var(--expense)';
+  //  v12.83: z malé základny (< 100 Kč) nebo při obří změně (≥ 300 %) ukázat rozdíl v Kč
+  if(prev>0 && (prev<100 || Math.abs(pct)>=300) && cur!==undefined)
+    return `<span class="pct-pill ${cls}" style="color:${col};white-space:nowrap" title="${pct>0?'+':''}${pct} %">${cur>=prev?'+':'−'}${fmtB(Math.abs(Math.round(cur-prev)))}</span>`;
   return `<span class="pct-pill ${cls}" style="color:${col}">${pct>0?'+':''}${pct}%</span>`;
 }
 
@@ -1210,15 +1213,23 @@ function renderSouhrn(tableOnly){
     if(!p2) return '<td style="color:#5a6078">–</td>';
     const d2 = cur>0 ? Math.round((cur-p2)/p2*100) : null;
     const col = d2===null?'#a8aec8':d2>10?'var(--expense)':d2<-10?'var(--income)':'#a8aec8';
-    return `<td style="color:#a8aec8" title="Očekávaný výdaj dle historie">${fmt(p2)}${d2!==null?`<br><span style="font-size:.68rem;font-weight:700;color:${col}">${d2>0?'+':''}${d2} %</span>`:''}</td>`;
+    //  v12.83 (Milan: „+30805 % za 300 Kč“): u malé predikce (< 100 Kč) nebo obří odchylky
+    //  (≥ 300 %) procenta nic neříkají → ukáže se rozdíl v Kč.
+    const _vKc = d2!==null && (p2<100 || Math.abs(d2)>=300);
+    const _txt = d2===null ? '' : _vKc ? `${cur>=p2?'+':'−'}${fmtB(Math.abs(Math.round(cur-p2)))}` : `${d2>0?'+':''}${d2} %`;
+    return `<td style="color:#a8aec8" title="Očekávaný výdaj dle historie">${fmt(p2)}${d2!==null?`<br><span style="font-size:.68rem;font-weight:700;color:${col};white-space:nowrap">${_txt}</span>`:''}</td>`;
   };
   let totalPred=0;
   //  v9.68: na mobilu se šest sloupců nevejde a tabulka se rozlítá. Obalíme ji
   //  vodorovným posuvníkem a prvnímu sloupci dáme pevnou šířku + sticky, aby
   //  bylo při posouvání pořád vidět, o kterou kategorii jde.
+  //  v12.83 (Milan – posun tabulky): pevný (sticky) byl jen řádek kategorie, podkategorie a
+  //  CELKEM ujížděly pod ním → čísla vypadala posunutá do jiných sloupců. Teď je první
+  //  sloupec pevný ve VŠECH řádcích, s vlastním pozadím a stínem na hraně.
+  const _stk = bg => `position:sticky;left:0;background:${bg};z-index:1;box-shadow:2px 0 4px rgba(0,0,0,.25);`;
   let html=`<div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
     <table class="stat-table souhrn-table" style="min-width:640px;width:100%">
-    <thead><tr><th style="position:sticky;left:0;background:var(--surface2);z-index:2;min-width:132px">Kategorie</th><th>Minulý měsíc</th><th>Tento měsíc</th><th>🔮 Predikce</th><th>Změna</th><th>Podíl</th></tr></thead><tbody>`;  // S16.14 (Milan): minulý PRVNÍ (čtení zleva doprava v čase)
+    <thead><tr><th style="${_stk('var(--surface2)')}z-index:2;min-width:132px">Kategorie</th><th>Minulý měsíc</th><th>Tento měsíc</th><th>🔮 Predikce</th><th>Změna</th><th>Podíl</th></tr></thead><tbody>`;  // S16.14 (Milan): minulý PRVNÍ (čtení zleva doprava v čase)
   //  v9.67 (report): seřadit od největší letošní útraty. V BETA záložce zůstává
   //  původní pořadí podle číselníku kategorií.
   const _list = _rep
@@ -1245,17 +1256,17 @@ function renderSouhrn(tableOnly){
       if(share<0.03 && !moved && _shown>=6){ _hidden++; return; }
       _shown++;
     }
-    html+=`<tr style="${_bg}"><td style="position:sticky;left:0;background:${_bg?'var(--surface2)':'var(--surface)'};z-index:1;white-space:nowrap"><span style="margin-right:5px">${cat.icon}</span>${cat.name}</td><td style="color:#a8aec8">${prev?fmt(prev):'–'}</td><td>${cur?fmt(cur):'–'}</td>${predCell(pc,cur)}<td>${_pctCell(pct,cur,prev)}</td><td>${pctCelku}%</td></tr>`;
+    html+=`<tr style="${_bg}"><td style="${_stk(_bg?'var(--surface2)':'var(--surface)')}white-space:nowrap"><span style="margin-right:5px">${cat.icon}</span>${cat.name}</td><td style="color:#a8aec8">${prev?fmt(prev):'–'}</td><td>${cur?fmt(cur):'–'}</td>${predCell(pc,cur)}<td>${_pctCell(pct,cur,prev)}</td><td>${pctCelku}%</td></tr>`;
     (cat.subs||[]).forEach(sub=>{
       const sc=getActual(cat.id,sub,S.curMonth,S.curYear,D);const sp=getActual(cat.id,sub,pm,py,D);
       if(!sc&&!sp)return;
       const spct=sp>0?Math.round((sc-sp)/sp*100):null;
       const sPc=pred(cat.id,sub);
-      html+=`<tr style="font-size:.78rem;color:var(--text2)"><td style="padding-left:20px">↳ ${sub}</td><td style="color:#a8aec8">${sp?fmt(sp):'–'}</td><td>${sc?fmt(sc):'–'}</td>${predCell(sPc,sc)}<td>${_pctCell(spct,sc,sp)}</td><td></td></tr>`;
+      html+=`<tr style="font-size:.78rem;color:var(--text2)"><td style="${_stk('var(--surface)')}padding-left:20px;white-space:nowrap">↳ ${sub}</td><td style="color:#a8aec8">${sp?fmt(sp):'–'}</td><td>${sc?fmt(sc):'–'}</td>${predCell(sPc,sc)}<td>${_pctCell(spct,sc,sp)}</td><td></td></tr>`;
     });
   });
   const totPredDiff = totalPred>0 ? Math.round((totalCur-totalPred)/totalPred*100) : null;
-  html+=`<tr style="font-weight:700;border-top:2px solid var(--border2)"><td>💰 CELKEM VÝDAJE</td><td style="color:#a8aec8">${fmt(totalPrev)}</td><td style="color:var(--expense)">${fmt(totalCur)}</td><td style="color:#a8aec8">${totalPred?fmt(totalPred):'–'}${totPredDiff!==null?`<br><span style="font-size:.68rem;color:${totPredDiff>10?'var(--expense)':totPredDiff<-10?'var(--income)':'#a8aec8'}">${totPredDiff>0?'+':''}${totPredDiff} %</span>`:''}</td><td>${totalPrev>0?`<span class="pct-pill ${totalCur>totalPrev?'pct-up':'pct-dn'}">${totalCur>=totalPrev?'+':''}${Math.round((totalCur-totalPrev)/totalPrev*100)}%</span>`:'–'}</td><td>100%</td></tr>`;
+  html+=`<tr style="font-weight:700;border-top:2px solid var(--border2)"><td style="${_stk('var(--surface)')}white-space:nowrap">💰 CELKEM VÝDAJE</td><td style="color:#a8aec8">${fmt(totalPrev)}</td><td style="color:var(--expense)">${fmt(totalCur)}</td><td style="color:#a8aec8">${totalPred?fmt(totalPred):'–'}${totPredDiff!==null?`<br><span style="font-size:.68rem;color:${totPredDiff>10?'var(--expense)':totPredDiff<-10?'var(--income)':'#a8aec8'}">${totPredDiff>0?'+':''}${totPredDiff} %</span>`:''}</td><td>${totalPrev>0?`<span class="pct-pill ${totalCur>totalPrev?'pct-up':'pct-dn'}">${totalCur>=totalPrev?'+':''}${Math.round((totalCur-totalPrev)/totalPrev*100)}%</span>`:'–'}</td><td>100%</td></tr>`;
   html+=`</tbody></table></div>`;
   //  v9.67 (report): tlačítko pro rozbalení schovaných drobností
   if(_rep && (_hidden>0 || _souhrnExpanded)){
@@ -2363,10 +2374,19 @@ function txPropojKandidati(t, D, q) {
   return ((D || getData()).transactions || []).filter(x => x && x.type === typ && _txPropId(x.id) !== _txPropId(t.id) && !uz.includes(_txPropId(x.id))
       && !x.splitParent && !x.isBalancing && !(typeof isTransferTx === 'function' && isTransferTx(x))
       && Math.abs((Date.parse((x.date || '') + 'T12:00:00') || 0) - d0) <= 730 * 864e5)
-    .filter(x => !qq || (x.name || '').toLowerCase().includes(qq) || (x.note || '').toLowerCase().includes(qq)
+    .filter(x => !qq || txPropojText(x, D).includes(qq)
       || (isFinite(qn) && Math.abs((parseFloat(x.amount || x.amt) || 0) - qn) < 0.5))
     .map(x => ({ x, stejna: Math.abs((parseFloat(x.amount || x.amt) || 0) - castka) < 0.5 ? 0 : 1, dni: Math.abs((Date.parse((x.date || '') + 'T12:00:00') || 0) - d0) }))
-    .sort((a, b) => a.stejna - b.stejna || a.dni - b.dni).slice(0, 8).map(o => o.x);
+    .sort((a, b) => a.stejna - b.stejna || a.dni - b.dni).slice(0, qq ? 30 : 12).map(o => o.x);   // v12.72: víc výsledků (dřív 8)
+}
+//  v12.72 (Milan: „je tam malý počet transakcí… uměl by filtr prohledávat i poznámky a tagy?“):
+//  hledá v názvu, poznámce, tazích (i z položek účtenky), položkách účtenky, kategorii, podkategorii a datu (21. 11.).
+function txPropojText(x, D) {
+  const c = ((D || getData()).categories || []).find(k => k && k.id === (x.catId || x.category));
+  const d = String(x.date || ''), den = d ? `${+d.slice(8, 10)}. ${+d.slice(5, 7)}.` : '';
+  const tagy = typeof txVsechnyTagy === 'function' ? txVsechnyTagy(x) : (Array.isArray(x.tags) ? x.tags : []);
+  return [typeof txHledanyText === 'function' ? txHledanyText(x) : [x.name, x.note].join(' '), tagy.join(' '), tagy.map(g => '#' + g).join(' '),
+    c ? c.name : '', x.subcat || '', den, d].join(' \n ').toLowerCase();
 }
 //  v12.43 (S29, TODO-385, Milan: „Propojit s transakcí u Cashbacku se objeví až po uložení“):
 //  propojit jde už při ZÁPISU nové transakce. Nová transakce ještě nemá id → vybrané protistrany se drží
@@ -2417,6 +2437,9 @@ function txPropojRender(id, q) {
   if (!t || viewingUid) { box.style.display = 'none'; box.innerHTML = ''; return; }
   const esc = s => (typeof escHtml === 'function') ? escHtml(s) : String(s == null ? '' : s);
   const pop = x => `${esc(x.name || x.note || '–')} · ${x.type === 'income' ? '+' : '−'}${fmtP(x.amount || x.amt || 0)} Kč · ${esc(new Date((x.date || '') + 'T12:00:00').toLocaleDateString('cs-CZ'))}`;
+  //  v12.72: ve výběru i poznámka a tagy – ať je vidět, proč se transakce našla
+  const popDet = x => { const tg = typeof txVsechnyTagy === 'function' ? txVsechnyTagy(x) : []; const n = String(x.note || '').trim();
+    return pop(x) + ((n || tg.length) ? `<div style="font-size:.68rem;color:#8b93ad;margin-top:1px">${n ? '📝 ' + esc(n.slice(0, 60)) : ''}${n && tg.length ? ' · ' : ''}${tg.length ? tg.slice(0, 4).map(g => '🏷️ ' + esc(g)).join(' ') : ''}</div>` : ''); };
   const sp = txPropojene(t, D);
   const idS = esc(_txPropId(t.id)).replace(/'/g, '');
   let h = sp.map(x => `<div style="display:flex;align-items:center;gap:6px;font-size:.76rem;padding:6px 9px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;margin-bottom:4px">
@@ -2428,21 +2451,30 @@ function txPropojRender(id, q) {
     const k = txPropojKandidati(t, D, q);
     h += `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:8px 9px">
       <div style="font-size:.7rem;color:#a8aec8;margin-bottom:5px;line-height:1.45">${t.type === 'income' ? 'K jakému výdaji patří? (např. vrácené peníze za reklamaci)' : 'Ke kterému příjmu patří? (např. vrácení peněz)'} Jen odkaz – statistiky ani report se nemění.</div>
-      <input class="fi" id="txPropojQ" placeholder="Hledat název nebo částku" value="${esc(q || '')}" oninput="txPropojRender('${idS}', this.value)" style="font-size:.8rem;margin-bottom:5px" autocomplete="off">
-      ${k.length ? k.map(x => `<div style="font-size:.76rem;padding:6px 4px;border-top:1px solid var(--border);cursor:pointer" onclick="_txPropOtevreno=false;txPropoj('${idS}','${esc(_txPropId(x.id)).replace(/'/g, '')}')">${pop(x)}</div>`).join('') : '<div style="font-size:.72rem;color:#8b93ad">Nic nenalezeno.</div>'}
+      <input class="fi" id="txPropojQ" placeholder="Hledat název, poznámku, #tag, kategorii, částku nebo datum" value="${esc(q || '')}" oninput="txPropojRender('${idS}', this.value)" style="font-size:.8rem;margin-bottom:5px" autocomplete="off">
+      ${k.length ? k.map(x => `<div style="font-size:.76rem;padding:6px 4px;border-top:1px solid var(--border);cursor:pointer" onclick="_txPropOtevreno=false;txPropoj('${idS}','${esc(_txPropId(x.id)).replace(/'/g, '')}')">${popDet(x)}</div>`).join('') : '<div style="font-size:.72rem;color:#8b93ad">Nic nenalezeno.</div>'}
       <button type="button" class="btn btn-ghost btn-sm" style="font-size:.7rem;margin-top:4px" onclick="_txPropOtevreno=false;txPropojRender('${idS}')">Zavřít</button></div>`;
   }
   box.innerHTML = h; box.style.display = 'block';
   if (q != null) { const i = document.getElementById('txPropojQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
 }
-Object.assign(window, { txPropojene, txPropojKandidati, txPropoj, txOdpoj, txPropojRender, txPropojKoncept, txPropojNovaReset, txPropojUloz });
+Object.assign(window, { txPropojene, txPropojKandidati, txPropoj, txOdpoj, txPropojRender, txPropojKoncept, txPropojNovaReset, txPropojUloz , txPropojText });
 
 // ══════════════════════════════════════════════════════
 //  TODO-231: NAŠEPTÁVAČ NÁZEV / POZNÁMKA (vzor: nakupShowCatalogSuggest, tagsInputHandler)
 //  Zdroj: vlastní historie transakcí uživatele, ne katalog – řazeno podle četnosti použití.
 // ══════════════════════════════════════════════════════
+//  v12.78 (Milan: „našeptávač je pomalý, po dalším písmenu zamrzává“): seznam se počítal z CELÉ historie
+//  transakcí při každém písmenu. Teď se spočítá jednou a drží se, dokud se nezmění počet transakcí (max 60 s).
+let _txFreqCache={};
 function _txFieldFreqList(field){
-  const D=getData();
+  const D=getData(), txs=D.transactions||[], c=_txFreqCache[field];
+  if(c && c.txs===txs && c.n===txs.length && Date.now()-c.kdy<60000) return c.v;
+  const v=_txFieldFreqListSpocti(field,D);
+  _txFreqCache[field]={txs,n:txs.length,kdy:Date.now(),v:v.map(o=>Object.assign(o,{k:o.val.toLowerCase()}))};
+  return _txFreqCache[field].v;
+}
+function _txFieldFreqListSpocti(field,D){
   const map={};
   (D.transactions||[]).forEach(t=>{
     const v=(t[field]||'').trim();
@@ -2457,7 +2489,7 @@ function txShowNameSuggest(val){
   const el=document.getElementById('txNameSuggest'); if(!el) return;
   const q=(val||'').toLowerCase().trim();
   if(q.length<2){ el.style.display='none'; return; }
-  const matches=_txFieldFreqList('name').filter(c=>c.val.toLowerCase().includes(q)).slice(0,8);
+  const matches=[];for(const c of _txFieldFreqList('name')){ if(c.k.includes(q)){ matches.push(c); if(matches.length>=8) break; } }
   if(!matches.length){ el.style.display='none'; return; }
   el.style.display='block';
   el.innerHTML=matches.map(c=>`
@@ -2479,7 +2511,7 @@ function txShowNoteSuggest(val){
   const el=document.getElementById('txNoteSuggest'); if(!el) return;
   const q=(val||'').toLowerCase().trim();
   if(q.length<2){ el.style.display='none'; return; }
-  const matches=_txFieldFreqList('note').filter(c=>c.val.toLowerCase().includes(q)).slice(0,8);
+  const matches=[];for(const c of _txFieldFreqList('note')){ if(c.k.includes(q)){ matches.push(c); if(matches.length>=8) break; } }
   if(!matches.length){ el.style.display='none'; return; }
   el.style.display='block';
   el.innerHTML=matches.map(c=>`

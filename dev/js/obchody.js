@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · obchody.js · 2026-11-23
+// FinanceFlow · v12.80 · obchody.js · 2026-11-26
 // ══════════════════════════════════════════════════════
 //  S27 (v12.07, Milan 23. 10.): 🏪 TREND NÁKUPŮ PO OBCHODECH – jeden zdroj pro celou appku
 //  „U trendu útrat se bude hodit i trend za 12 měsíců, za kalendářní rok. Barva v tabulce = barva osy
@@ -39,7 +39,8 @@ function obchodNakupy(D) {
     if (t.catId && typeof window !== 'undefined' && window._transferCatIds && window._transferCatIds.has(t.catId)) return;   // investice, spoření
     if (typeof dupUctenkaPro === 'function' && dupUctenkaPro(t)) return;                                                      // spojená s účtenkou → přes účtenku
     if (/^p[rř]evod\b/i.test(String(t.name || ''))) return;                                                                   // převod na účet není obchod
-    out.push({ obchod: _obchNazev(t.name), datum: String(t.date).slice(0, 10), kc: (typeof txCZK === 'function') ? txCZK(t, D) : (parseFloat(t.amount || t.amt) || 0), zdroj: 'notifikace' });
+    //  v12.80: obchodník z notifikace (text banky), ne tvůj pozdější název transakce
+    out.push({ obchod: _obchNazev((t.zNotifikace && t.zNotifikace.obchodnik) || t.name), datum: String(t.date).slice(0, 10), kc: (typeof txCZK === 'function') ? txCZK(t, D) : (parseFloat(t.amount || t.amt) || 0), zdroj: 'notifikace' });
   });
   return out;
 }

@@ -1,4 +1,4 @@
-/* FinanceFlow · v12.62 · styles.css · 2026-11-19 */
+/* FinanceFlow · v12.88 · styles.css · 2026-11-28 */
 :root{
   --bg:#0f1117;--bg2:#151820;--surface:#1a1d27;--surface2:#1f2330;--surface3:#252a38;
   --border:#2e3347;--border2:#3a4158;
@@ -418,6 +418,8 @@ html:has(.overlay.open),html:has(.overlay.open) body{overflow:hidden}
 @media(max-width:640px){
   .radar-stat-grid{grid-template-columns:1fr 1fr!important}
   .radar-stat-grid .stat-card:nth-child(3){grid-column:1 / -1}
+  /* v12.88: Do výplaty – 5 stejných karet i na mobilu (pravidlo z v12.67 se do styles.css nedostalo) */
+  .radar-pay-grid .stat-card:nth-child(3){grid-column:auto}
   .radar-stat-grid .stat-value{font-size:1.05rem;white-space:normal}
 }
 .community-stat-grid .stat-value{font-size:1.15rem;white-space:normal;overflow:visible;text-overflow:clip}
@@ -780,6 +782,13 @@ img, svg, canvas { max-width: 100%; }
 .rp-k-nazvy,.rp-k-kat,.rp-k-mnoz,.rp-k-sleva,.rp-k-dolni,.rp-k-panel{grid-column:1/-1;min-width:0}
 .rp-k-dolni{display:flex;gap:5px;align-items:center}
 .rp-k-druh{flex:1;min-width:0}
+/* v12.70 (Milan, screen „anomální rámeček u Druhu“): pole s našeptávačem (datalist) kreslil Chrome na Androidu
+   po klepnutí ve světlém vzhledu – bílý obdélník s černou šipkou přes zelený rámeček. Tmavý vzhled, bez
+   vlastního pozadí a šipky; rámeček se při psaní jen zvýrazní. Platí i pro obchod a názvy položek. */
+.rp-k-druh input,.rp-naseptavac{color-scheme:dark}
+.rp-k-druh input{-webkit-appearance:none;appearance:none;background:transparent !important;outline:none;box-shadow:none}
+.rp-k-druh input::-webkit-calendar-picker-indicator,.rp-naseptavac::-webkit-calendar-picker-indicator{display:none !important;opacity:0}
+.rp-k-druh:focus-within{border-color:var(--income) !important;box-shadow:0 0 0 2px rgba(74,222,128,.22)}
 .rp-k-akce{display:flex;gap:5px;align-items:center;flex-shrink:0}
 /* šipky u čísel pryč – mezi číslem a šipkami byla mezera a na 3 desetinná místa nezbylo místo */
 .rp-karta input[type=number]{-moz-appearance:textfield;appearance:textfield}

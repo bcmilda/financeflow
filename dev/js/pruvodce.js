@@ -1,4 +1,4 @@
-// FinanceFlow · v12.49 · pruvodce.js · 2026-11-13
+// FinanceFlow · v12.81 · pruvodce.js · 2026-11-26
 //  v12.46: oddíly 5–8 (Auto a domácnost, Přehledy, Rodina, Nástroje) – celkem 8 oddílů, 32 kapitol
 // ══════════════════════════════════════════════════════
 //  S29 (v12.45, Milan): 🧭 PRŮVODCE APLIKACÍ
@@ -336,13 +336,13 @@ const PRUVODCE = [
       otevrit: [{ label: 'Otevřít Inflaci', page: 'inflace', premium: true }],
       chyby: ['Málo účtenek – index potřebuje stejné výrobky koupené vícekrát s odstupem.'],
       navazuje: ['uctenka', 'dna', 'detektor'] },
-    { id: 'dna', nazev: 'Nákupní DNA a živiny', cesta: 'AI Asistent → Analýza účtenek → 🧠 Učení → 🧬 Nákupní DNA',
-      co: 'Z účtenek: co kupuješ nejčastěji, za co utrácíš podle skupin zboží a <b>🥗 Živiny v nákupu</b> – kolik energie, tuků, cukru a soli domácnost za měsíc nakoupila.',
+    { id: 'dna', nazev: 'Nákupní DNA a výživa', cesta: 'AI Asistent → Analýza účtenek → 🥗 Výživa (živiny) · 🧠 Učení → 🧬 Nákupní DNA',
+      co: 'Z účtenek: co kupuješ nejčastěji a za co utrácíš podle skupin zboží (🧬 Nákupní DNA v Učení). V záložce <b>🥗 Výživa</b> kolik energie, tuků, cukru a soli domácnost za měsíc nakoupila – po skupinách potravin, po jednotlivých nákupech a 🍽️ Cena talíře.',
       proc: 'Uvidíš skladbu nákupů, ne jen útratu. Živiny se berou z karet výrobků (čárový kód, Open Food Facts) – nic se neodhaduje.',
       priklad: { text: 'Jogurt 200 g se 12 g cukru na 100 g, koupený 2×.',
         radky: [['Nakoupeno', '400 g'], ['Cukr (400 × 12 ÷ 100)', '48 g'], ['Položka bez gramáže', 'v seznamu „chybí“']] },
-      kroky: ['U balených položek klepni v editoru účtenky na 📷 a vyfoť čárový kód.', 'Otevři <b>Analýza účtenek → 🧠 Učení</b> a sjeď na 🧬 Nákupní DNA.', 'Pod ní je 🥗 Živiny v nákupu za zvolený měsíc.'],
-      otevrit: [{ label: 'Otevřít Analýzu účtenek', page: 'uctenky', premium: true }],
+      kroky: ['U balených položek klepni v editoru účtenky na 📷 a vyfoť čárový kód.', 'Otevři <b>Analýza účtenek → 🥗 Výživa</b> – vše za měsíc zvolený nahoře.', 'Klepnutím na nákup v „Nákupy měsíce“ otevřeš účtenku.'],
+      otevrit: [{ label: 'Otevřít Výživu', page: 'uctenky', premium: true, akce: () => { if (typeof switchUctenkyTab === 'function') switchUctenkyTab('vyziva', document.getElementById('utab-vyziva')); } }],   // v12.81
       chyby: ['Položky bez kódu a bez gramáže se do živin nezapočítají – appka nic nedopočítává.'],
       navazuje: ['uctenka', 'inflace', 'tagy'] },
   ] },
@@ -376,13 +376,13 @@ const PRUVODCE = [
       otevrit: [{ label: 'Otevřít Kalkulačky', page: 'kalkulacky' }],
       chyby: ['Kalkulačky počítají k dnešku, ne ke zvolenému měsíci.'],
       navazuje: ['vyplata', 'simulace', 'tagy'] },
-    { id: 'simulace', nazev: 'Simulace života', cesta: 'Nástroje → 🧭 Simulace života',
+    { id: 'simulace', nazev: 'Simulace života', cesta: 'Nástroje → 🧮 Kalkulačky → 🧭 Simulace života',
       co: 'Dlouhodobé porovnání tří cest: <b>A</b> neinvestuji, <b>B</b> investuji, <b>C</b> splatím dluh dřív (bez dluhu: odejdu dřív do důchodu).',
       proc: 'Ukáže, kam vede stejná koruna podle toho, kam ji pošleš – na tvých příjmech, výdajích a dluzích.',
       priklad: { text: 'Přebytek <b>5 000 Kč</b> měsíčně, spotřebák s úrokem 8,9 %.',
         radky: [['A: nechám na účtu', 'úspory rostou jen o vklady'], ['B: investuji', 'roste i výnos'], ['C: splatím dluh dřív', 'dluh zmizí dřív, ušetříš úroky']] },
-      kroky: ['Otevři <b>Nástroje → 🧭 Simulace života</b>.', 'Uprav předpoklady: výnos investic, inflaci a věk odchodu do důchodu.', 'Porovnej křivky A, B a C v grafu.'],
-      otevrit: [{ label: 'Otevřít Simulaci', page: 'simulace' }],
+      kroky: ['Otevři <b>Nástroje → 🧮 Kalkulačky</b> a klepni na dlaždici <b>🧭 Simulace života</b>.', 'Uprav předpoklady: výnos investic, inflaci a věk odchodu do důchodu.', 'Porovnej křivky A, B a C v grafu.'],
+      otevrit: [{ label: 'Otevřít Simulaci', page: 'kalkulacky', akce: () => { if (window._kalk && window._kalk.otevrena !== 'simulace' && typeof kalkOtevri === 'function') kalkOtevri('simulace'); } }],   // v12.72: dlaždice v Kalkulačkách
       chyby: ['Půjčka bez úroku – scénář C pak nemá co porovnat.'],
       navazuje: ['obraz', 'pujcky', 'investice'] },
     { id: 'kurzy', nazev: 'Kurzy měn', cesta: 'Nástroje → 💱 Kurzy měn',

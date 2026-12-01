@@ -17,15 +17,15 @@ const D={categories:[{id:'e1',name:'Jídlo',type:'expense'},{id:'i1',name:'Výpl
     {date:'2026-07-10',type:'income', catId:'i1',amount:30000},
     {date:'2026-08-10',type:'income', catId:'i1',amount:36000},
     {date:'2026-06-15',type:'expense',catId:'e1',amount:5000},
-    {date:'2026-07-15',type:'expense',catId:'e1',amount:5000},
-    {date:'2026-08-15',type:'expense',catId:'e1',amount:5000},   // v12.36: průměr dělí všemi sledovanými měsíci
+    {date:'2026-07-15',type:'expense',catId:'e1',amount:4000},   // v12.75: proměnlivý výdaj (pevná platba sezónnost nemá)
+    {date:'2026-08-15',type:'expense',catId:'e1',amount:6000},   // v12.36: průměr dělí všemi sledovanými měsíci
   ]};
 global.getData=()=>D;
 eval(cut(H,'getActual','const ').replace('const getActual','global.getActual'));
 eval(cut(H,'getHistAvg').replace('function getHistAvg','global.getHistAvg=function')); eval(cut(H,'predictCat').replace('function predictCat','global.predictCat=function'));
 global.isPast=(m,y)=>y<2026||(y===2026&&m<8); global.isCur=(m,y)=>y===2026&&m===8;
 eval(cut(H,'computeYearForecast').replace('function computeYearForecast','global.computeYearForecast=function'));
-T('getActual bez typu = výdaje (zpětná kompatibilita)', getActual('e1',null,6,2026,D)===5000);
+T('getActual bez typu = výdaje (zpětná kompatibilita)', getActual('e1',null,7,2026,D)===6000);
 T('getActual s typem income čte příjmy', getActual('i1',null,6,2026,D,'income')===30000);
 T('getActual income nevrací výdaje', getActual('e1',null,6,2026,D,'income')===0);
 T('predictCat umí příjem (Ø 30/30/36 = 32000)', predictCat('i1',null,9,2026,D,'income')===32000);

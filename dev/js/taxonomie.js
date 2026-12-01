@@ -1,4 +1,4 @@
-// FinanceFlow · v12.09 · taxonomie.js · 2026-10-23
+// FinanceFlow · v12.80 · taxonomie.js · 2026-11-26
 // ══════════════════════════════════════════════════════
 //  S24 (T2, PLAN-mapa-produktu): TAXONOMIE VÝROBKŮ
 //  Zdroj: data/taxonomie.json (13 oblastí · 139 podkategorií · ~900 obecných názvů).
@@ -13,7 +13,7 @@
 //  Když se nenačte, všechny funkce vrací null / [] a appka se chová jako dřív.
 // ══════════════════════════════════════════════════════
 
-const TAX_URL = 'data/taxonomie.json?v=1.3-20261023';   // S27 v12.09: pasti (smet krem, nektarinky koš), makový hřeben, smetanový krém, drůbeží hamburger, poplatky bez Zábavy
+const TAX_URL = 'data/taxonomie.json?v=1.5-20261126';   // v12.80: müsli psané „Mysli“ → cereálie   // v12.71: sójové kostky, maso, plátky → Luštěniny   // S27 v12.09: pasti (smet krem, nektarinky koš), makový hřeben, smetanový krém, drůbeží hamburger, poplatky bez Zábavy
 let _tax = null, _taxIndex = null, _taxNacitani = null, _taxSlova = null, _taxPasti = null;
 
 function _taxNorm(t) {
@@ -94,7 +94,9 @@ function taxNavrh(text) {
   //  Shoda, když token = slovo + max. 2 znaky koncovky, nebo mají stejný kmen
   //  (bez koncových samohlásek, jen u slov delších než 4 znaky).
   const kmen = w => w.length > 4 ? w.replace(/[aeiouy]+$/, '') : w;
-  const tvar = (s, t) => (t.startsWith(s) && t.length - s.length <= 2) || (s.length > 4 && t.length > 4 && kmen(s) === kmen(t));
+  //  v12.80 (Milan: „odhad cereálií Mysli jako myš (elektronika) není v pořádku“): krátké slovo (do 3 písmen, „myš“ →
+  //  „mys“) smí mít jen 1písmennou koncovku („sýr“ → „sýry“, „čaj“ → „čaje“), jinak „mys“ + „li“ = „mysli“.
+  const tvar = (s, t) => (t.startsWith(s) && t.length - s.length <= (s.length >= 4 ? 2 : 1)) || (s.length > 4 && t.length > 4 && kmen(s) === kmen(t));
   for (const { z, slova } of _taxSlova) {
     if (slova.every(s => tokeny.some(t => tvar(s, t)))) return { info: z, jistota: 'tvar' };
   }
