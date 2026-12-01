@@ -1,4 +1,4 @@
-// FinanceFlow · v12.76 · projects.js · 2026-11-25
+// FinanceFlow · v12.82 · projects.js · 2026-11-27
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -1275,7 +1275,9 @@ function renderReport() {
     const noLimit = (score === null);
     const sc = noLimit ? null : score;
     _hlShown++;
-    const barW = noLimit ? 100 : Math.min(100, sc);
+    // v12.82 (Milan – „proč je 290/1000 celý zelený?"): šířka baru = ČERPÁNÍ limitu
+    //   (útrata / plán), barva dál podle skóre. Dřív šířka = skóre → 100 = plný bar.
+    const barW = noLimit ? 100 : ((_eff>0 && _eff!==Infinity) ? Math.max(0, Math.min(100, spent/_eff*100)) : Math.min(100, sc));
     const scColor = noLimit ? '#565c74' : healthColor(sc);
     const scPill  = noLimit ? '–' : sc;
     const trend = (() => {
@@ -1304,7 +1306,7 @@ function renderReport() {
         <div class="cat-tile-txt">${fmtB(spent)}${noLimit?'':' / '+planAmt}</div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:.66rem;color:#a8aec8;gap:6px">
-        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pctOfInc} % základu${noLimit?' · bez limitu':''}</span>
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pctOfInc} % příjmu${noLimit?' · bez limitu':''}</span>
         ${trend}
       </div>
     </div>`;

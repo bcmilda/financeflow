@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.52 · assets.js · 2026-11-15
+//  FinanceFlow · v12.82 · assets.js · 2026-11-27
 // ══════════════════════════════════════════════════════
 //  FINANČNÍ AKTIVA – FinanceFlow v6.50
 //  Správa majetku: nemovitosti, investice, vozidla, vlastní
@@ -132,6 +132,14 @@ function syncInvestmentAssets(){
       }
     }
     if (asset && asset.noAutoSync) return; // uživatel aktivum odpojil
+    //  v12.82: osiřelé aktivum dostalo zase transakce → zpět do normálu (ruční baseline se vrátí)
+    if (asset && asset.osirele){
+      const p = asset.predOsirenim || {};
+      asset.valueBaseline = (p.valueBaseline != null) ? p.valueBaseline : null;
+      asset.investedAtBaseline = (p.investedAtBaseline != null) ? p.investedAtBaseline : null;
+      if (p.valueManual) asset.valueManual = true;
+      delete asset.osirele; delete asset.predOsirenim;
+    }
     if (!asset){
       if (inv === 0) return; // nic k vytvoření
       const nm = g.name.toLowerCase();
@@ -152,7 +160,27 @@ function syncInvestmentAssets(){
     }
     asset.updatedAt = Date.now();
   });
+
+  //  v12.82 (Milan – „proč tu máme 2× DIP?“): napojené aktivum, ke kterému už nepatří ŽÁDNÁ
+  //  transakce (přeřazeny jinam / smazány), dřív zůstalo na staré hodnotě a nešlo smazat.
+  //  Teď se vynuluje a dostane ✕. Původní ruční baseline se schová (predOsirenim) – kdyby
+  //  transakce přibyly, vrátí se. Pojistka: bez jediné přesunové transakce (např. data se
+  //  teprve načítají) se nic nenuluje.
+  if (Object.keys(groups).length){
+    S.assets.forEach(a => {
+      if (!a || !a.linkedKey || a.noAutoSync || groups[a.linkedKey]) return;
+      if (a.osirele && !a.invested && !a.value) return;   // už vynulované – beze změny
+      if (!a.osirele) a.predOsirenim = { valueBaseline: a.valueBaseline != null ? a.valueBaseline : null,
+        investedAtBaseline: a.investedAtBaseline != null ? a.investedAtBaseline : null, valueManual: !!a.valueManual };
+      a.osirele = true; a.invested = 0; a.value = 0;
+      a.valueBaseline = null; a.investedAtBaseline = null; a.valueManual = false;
+      a.updatedAt = Date.now();
+    });
+  }
 }
+//  v12.82: smazat jde ruční aktivum a napojené aktivum bez transakcí (osiřelé)
+function assetSmazatelne(a){ return !!a && (!a.linkedKey || !!a.osirele); }
+window.assetSmazatelne = assetSmazatelne;
 
 window.syncInvestmentAssets = syncInvestmentAssets;
 
@@ -675,7 +703,7 @@ function assetBuildCard(asset, type) {
       </div>
       <!-- Info -->
       <div style="flex:1;min-width:0">
-        <div style="font-weight:700;font-size:.9rem;margin-bottom:2px">${asset.name}${(asset.linkedCatId||asset.auto)?` <span style="font-size:.62rem;font-weight:600;color:#a8aec8;background:rgba(129,140,248,.18);padding:1px 6px;border-radius:6px;vertical-align:middle;white-space:nowrap">🔄 z přesunů</span>`:''}</div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:2px">${asset.name}${(asset.linkedCatId||asset.auto)?` <span style="font-size:.62rem;font-weight:600;color:#a8aec8;background:rgba(129,140,248,.18);padding:1px 6px;border-radius:6px;vertical-align:middle;white-space:nowrap">🔄 z přesunů</span>`:''}${asset.osirele?` <span style="font-size:.62rem;font-weight:600;color:#fbbf24;background:rgba(251,191,36,.14);padding:1px 6px;border-radius:6px;vertical-align:middle;white-space:nowrap" title="Žádná transakce už do aktiva nepatří (přeřazeny nebo smazány) – můžeš ho smazat ✕">bez transakcí</span>`:''}</div>
         ${asset.note ? `<div style="font-size:.74rem;color:var(--text3);margin-bottom:4px">${asset.note}</div>` : ''}
         <div style="font-size:1.1rem;font-weight:800;font-family:Syne,sans-serif;color:${type.color}">${fmtBP(asset.value || 0)}</div>
         ${(()=>{ // S12.1k: zisk/ztráta vs vloženo (track record)
@@ -689,7 +717,7 @@ function assetBuildCard(asset, type) {
       ${!ro ? `<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">
         <button class="btn btn-edit btn-icon btn-sm" onclick="openAssetModal('${asset.id}')">✎</button>
         ${type.liq==='invest' ? `<button class="btn btn-ghost btn-icon btn-sm" onclick="openAssetValModal('${asset.id}')" title="Zapsat aktuální hodnotu">📈</button>` : ''}
-        ${asset.linkedKey?'':`<button class="btn btn-danger btn-icon btn-sm" onclick="assetDelete('${asset.id}')">✕</button>`}
+        ${assetSmazatelne(asset)?`<button class="btn btn-danger btn-icon btn-sm" onclick="assetDelete('${asset.id}')" title="${asset.osirele?'Žádné transakce – aktivum můžeš smazat':'Smazat'}">✕</button>`:''}
       </div>` : ''}
     </div>`;
 }
@@ -810,7 +838,7 @@ function assetDelete(id) {
   if (viewingUid) return;
   if (!confirm('Smazat toto aktivum?')) return;
   const _a = (S.assets || []).find(x => x.id === id);
-  if (_a && _a.linkedKey) { alert('Toto aktivum je napojené na transakce (Přesuny) a nelze ho smazat – spravuje se automaticky. Smaž příslušné transakce, pokud ho chceš odstranit.'); return; } // v8.71 (FIX-184)
+  if (_a && _a.linkedKey && !_a.osirele) { alert('Toto aktivum je napojené na transakce (Přesuny) a nelze ho smazat – spravuje se automaticky. Smaž příslušné transakce, pokud ho chceš odstranit.'); return; } // v8.71 (FIX-184)
   S.assets = (S.assets || []).filter(a => a.id !== id);
   save();
   renderAssets();

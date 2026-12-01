@@ -1,4 +1,4 @@
-// FinanceFlow · v12.81 · admin.js · 2026-11-26
+// FinanceFlow · v12.82 · admin.js · 2026-11-27
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,13 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.82', datum: '2026-11-27', zmeny: [
+    '✅ 📊 Měsíční report → Rozpočtové zdraví: bar kategorie se vyplní podle čerpání limitu (290 / 1 000 Kč = 29 %), barva dál podle skóre; popisek „% základu“ přejmenován na „% příjmu“',
+    '✅ 💳 Transakce → ✂️ Rozdělit / Upravit rozdělení: u každé části jde zvolit ⭐ sledované téma (pivo, káva…); v úpravě rozdělené platby odkaz, kde téma nastavit',
+    '✅ 🧾 Analýza účtenek → editor účtenky → ✓ Použít na všechny položky: položky s 🧠 ve stejné kategorii dostanou i podkategorii (dřív zůstaly bez ní)',
+    '✅ 🧾 Analýza účtenek → editor účtenky → Kam se účtenka zapíše: po ruční změně podkategorie položky se hned přepočítá',
+    '✅ 💎 Finanční aktiva: aktivum „🔄 z přesunů“, ke kterému už nepatří žádná transakce, se vynuluje, dostane štítek „bez transakcí“ a ✕ pro smazání',
+  ] },
   { verze: 'v12.81', datum: '2026-11-26', zmeny: [
     '✅ 🧾 Analýza účtenek → 🥗 Výživa (nová záložka, nový modul vyziva.js): Souhrn měsíce (nakoupeno kcal i kJ, na den, vystačí dospělým, pokrytí útraty), Živiny měsíce, Podle skupin potravin (přepínač Energie / Tuky / Nasycené / Cukry / Sůl / Bílkoviny / Vláknina), Nákupy měsíce (kcal, cukr, sůl, Kč za 1 000 kcal, klepnutím otevře účtenku) a Cena talíře. Vše jen za měsíc zvolený nahoře, bez odhadu celku',
     '✅ 🧾 Analýza účtenek → 🥗 Výživa → 🍽️ Cena talíře: počítá se za zvolený měsíc (dřív 90 dní)',
@@ -10870,11 +10877,12 @@ function openSplitModal(txId) {
   if (_btn) _btn.textContent = _deti.length ? '✂️ Uložit rozdělení' : '✂️ Rozdělit';
   if (_deti.length >= 2) {
     document.getElementById('splitItemsList').innerHTML = _deti.map((ch, i) =>
-      buildSplitRow(i, ch.catId || ch.category || '', Math.round((ch.amount || ch.amt || 0) * 100) / 100, catOptions, i >= 2, ch.subcat || '')).join('');
+      buildSplitRow(i, ch.catId || ch.category || '', Math.round((ch.amount || ch.amt || 0) * 100) / 100, catOptions, i >= 2, ch.subcat || '',
+        typeof temataTx === 'function' ? temataTx(ch, D) : [])).join('');   // v12.82: ⭐ témata části
   } else
   document.getElementById('splitItemsList').innerHTML = `
-    ${buildSplitRow(0, tx.catId||tx.category||'', half, catOptions, false, tx.subcat||'')}
-    ${buildSplitRow(1, tx.catId||tx.category||'', rest, catOptions, false, '')}`;
+    ${buildSplitRow(0, tx.catId||tx.category||'', half, catOptions, false, tx.subcat||'', typeof temataTx === 'function' ? temataTx(tx, D) : [])}
+    ${buildSplitRow(1, tx.catId||tx.category||'', rest, catOptions, false, '', [])}`;
 
   splitAttachListeners();
   splitUpdateSum();
@@ -10895,7 +10903,7 @@ function splitCatChange(i) {
   if (sub) sub.innerHTML = splitSubOptions(c, '');
 }
 window.splitCatChange = splitCatChange;
-function buildSplitRow(i, catId, amt, catOptionsHtml, removable, subcat) {
+function buildSplitRow(i, catId, amt, catOptionsHtml, removable, subcat, temata) {
   const isMain = i === 0;
   const border = isMain ? '2px solid #f59e0b' : '1px solid var(--border)';
   const label = isMain
@@ -10919,6 +10927,7 @@ function buildSplitRow(i, catId, amt, catOptionsHtml, removable, subcat) {
       ${removable ? `<button onclick="splitRemoveRow(${i})" style="background:none;border:none;color:var(--expense);cursor:pointer;font-size:1rem;padding:0 2px;flex-shrink:0">✕</button>` : '<div style="width:22px"></div>'}
     </div>
     <select id="split-sub-${i}" class="fi" style="margin-top:6px;font-size:.78rem;width:100%">${splitSubOptions(catId, subcat || '')}</select>
+    ${typeof temaSplitRadekHTML === 'function' ? temaSplitRadekHTML(i, temata || []) : ''}
   </div>`;
 }
 
@@ -11016,7 +11025,8 @@ function saveSplit() {
     const amt = parseFloat(document.getElementById('split-amt-'+idx)?.value)||0;
     const catId = document.getElementById('split-cat-'+idx)?.value||'';
     const subcat = document.getElementById('split-sub-'+idx)?.value||'';   // v12.34
-    if(amt > 0) items.push({amt, catId, subcat});
+    const temata = typeof temaSplitCti === 'function' ? temaSplitCti(idx) : [];   // v12.82
+    if(amt > 0) items.push({amt, catId, subcat, temata});
   });
 
   if(items.length < 2) { alert('Přidejte alespoň 2 části.'); return; }
@@ -11036,7 +11046,7 @@ function saveSplit() {
     const catObj = (D.categories||[]).find(c=>c.id===it.catId) || getCat(tx.catId||tx.category, D.categories);
     //  v12.34: část nese podkategorii a název rozdělované platby (dřív název kategorie a prázdnou podkategorii),
     //  peněženku dál drží jen rodič (zůstatek se nepočítá dvakrát)
-    S.transactions.push({
+    const _cast = {
       id: genTxId(),
       name: tx.name || catObj.name || ('Část ' + (i+1)),
       amount: it.amt, amt: it.amt,
@@ -11048,7 +11058,9 @@ function saveSplit() {
       note: '',
       ...(tx.payType ? { payType: tx.payType } : {}),
       splitId, splitParent: false,
-    });
+    };
+    if (typeof temaSplitNaCast === 'function') temaSplitNaCast(_cast, it.temata);   // v12.82: ⭐ témata části
+    S.transactions.push(_cast);
     if (it.subcat && typeof ensureSubcat === 'function') ensureSubcat(it.catId || tx.catId, it.subcat);
   });
 

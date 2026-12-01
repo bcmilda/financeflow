@@ -1,4 +1,4 @@
-// FinanceFlow · v12.81 · receipts.js · 2026-11-26
+// FinanceFlow · v12.82 · receipts.js · 2026-11-27
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -6779,6 +6779,8 @@ function rpRender() {
         //  v12.80: podkategorie platí jen pro tuto účtenku – appka si u výrobku pamatuje jen kategorii
         //  (podkategorie bývá podle obchodu: Supermarket / Obchůdek). Dřív (S24) se pamatovala i podkategorie.
         r.items[i]._rucne = true; r.items[i]._fromMap = false;
+        //  v12.82 (Milan): „Kam se účtenka zapíše“ se po změně podkategorie hned přepočítá
+        const kam = document.getElementById('rp_kam'); if (kam && typeof rpKamHTML === 'function') kam.innerHTML = rpKamHTML(r);
       });
     }
     //  S25: vážené zboží – částka za položku (z účtenky) zůstává, cena za kg se dopočítá
@@ -6876,7 +6878,13 @@ function rpHromadnePouzij() {
   const cat = (getData().categories || []).find(c => c.id === catId); if(!cat) return;
   let n = 0, nechano = 0;
   r.items.forEach(it => {
-    if(it._fromMemory) { nechano++; return; }
+    //  v12.82 (Milan: rohlík s 🧠 nedostal podkategorii): paměť drží jen KATEGORII (v12.80), takže
+    //  položka s 🧠 ve stejné kategorii podkategorii dostane; jiná kategorie z paměti zůstává.
+    if(it._fromMemory) {
+      if(it.itemCatId === cat.id) { if(sub && !it.itemSubcat) { it.itemSubcat = sub; n++; } }
+      else nechano++;
+      return;
+    }
     it.itemCatId = cat.id; it.itemCat = cat.name; it.itemSubcat = sub;
     it._fromMap = false; it._rucne = false; it._hromadne = true; n++;
   });
