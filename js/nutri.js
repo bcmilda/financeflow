@@ -1,4 +1,4 @@
-// FinanceFlow · v12.85 · nutri.js · 2026-11-28
+// FinanceFlow · v12.87 · nutri.js · 2026-11-28
 // ══════════════════════════════════════════════════════
 //  S29 (v12.47, Milan): 🥕 NUTRIDATABÁZE (ÚZEI) – živiny nebalených potravin
 //  „Zkusíš teď napojit Nutridatabase s párovací tabulkou a pak s kartou Moje výrobky a Mapa položek?“
@@ -64,9 +64,29 @@ function nutriTaxPolozky(it, D) {
   return m && m.tax ? m.tax.id : null;
 }
 function nutriProPolozku(it, D) {
-  if (!it || !nutriBezKodu(it.ean)) return null;
-  return nutriProTax(nutriTaxPolozky(it, D), it.name || '');
+  if (!it) return null;
+  if (nutriBezKodu(it.ean)) return nutriProTax(nutriTaxPolozky(it, D), it.name || '');
+  //  v12.87: s kódem jen čerstvé jednodruhové zboží, jehož karta tabulku nemá (nutriKodBezTabulky)
+  const m = typeof rpMapaNavrh === 'function' ? rpMapaNavrh(it.name || '', D, it.ean) : null;
+  if (!m || !m.tax || !nutriKodBezTabulky(it.ean, m.tax)) return null;
+  return nutriProTax(m.tax.id, it.name || '');
 }
+//  v12.87 (Milan: „čerstvá vejce balená nemají kalorickou tabulku na obalu“): výrobek S KÓDEM, jehož
+//  karta je načtená a živiny nemá, dostane obecnou hodnotu z NutriDatabáze – ale JEN čerstvé
+//  jednodruhové zboží, které tabulku mít nemusí (EU 1169/2011 příl. V): vejce, ovoce, zelenina,
+//  brambory, čerstvé maso a ryby. Zpracované výrobky (chipsy, sušenky…) obecnou hodnotu nedostanou –
+//  „banánové chipsy“ by jinak měly živiny čerstvého banánu. Obal / Open Food Facts / ruční má přednost.
+const NUTRI_KOD_BEZ_TABULKY = ['vejce', 'ovoce', 'zelenina', 'brambory', 'drubez', 'veprove', 'hovezi-ostatni', 'mlete-maso', 'ryby'];
+function nutriKodBezTabulky(ean, tax) {
+  if (nutriBezKodu(ean)) return false;
+  if (tax && !NUTRI_KOD_BEZ_TABULKY.includes(tax.podId)) return false;
+  const p = typeof eanProduktZCache === 'function' ? eanProduktZCache(String(ean)) : null;
+  return !!p && !(p.nutriceObal || p.nutrice);   // karta ještě nenačtená = nevíme → nic
+}
+//  v12.87: káva a čaj tabulku živin mít nemusí a nápoj má skoro nulovou energii (espresso ~2 kcal) –
+//  kupovaná zrnka / sáčky by živiny jen zkreslily → automaticky 🚫 bez živin (jde zrušit v kartě).
+const NUTRI_BEZ_ZIVIN_POD = ['kava', 'caj'];
+function nutriBezZivinAuto(tax) { return !!(tax && NUTRI_BEZ_ZIVIN_POD.includes(tax.podId)); }
 //  v12.85 (Výživa fáze 3): NEBALENÉ zboží – pečivo, ovoce, zelenina, brambory a vážené (maso, sýr,
 //  lahůdky z pultu). Nemá čárový kód, živiny bere z NutriDatabáze → v editoru účtenky 🥕 místo 📷.
 //  Balené (toustový chléb, jogurt) kód má → 📷 zůstává, i když NutriDatabáze obecnou hodnotu zná.
@@ -264,5 +284,5 @@ async function nutriAdminNahraj(soubor) {
   } catch (e) { zprava('⚠️ ' + e.message); }
 }
 
-Object.assign(window, { NUTRI_CITACE, nutriNebalene, nutriBezKodu, nutriKodPro, nutriProTax, nutriTaxPolozky, nutriProPolozku, nutriNacti, nutriNactiAKresli,
+Object.assign(window, { NUTRI_CITACE, nutriNebalene, nutriKodBezTabulky, nutriBezZivinAuto, nutriBezKodu, nutriKodPro, nutriProTax, nutriTaxPolozky, nutriProPolozku, nutriNacti, nutriNactiAKresli,
   nutriCitaceHTML, nutriZdrojHTML, nutriZapomenMapu, nutriParseCSV, renderAdminNutri, nutriAdminKresli, nutriAdminUloz, nutriAdminNahraj });

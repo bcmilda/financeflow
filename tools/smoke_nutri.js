@@ -79,6 +79,7 @@ c.rpMapaNavrh = name => ({ tax: { id: /ban/i.test(name) ? 'banan' : /rohl/i.test
 t('bez čárového kódu nebo s kódem obchodu (2…) ano, s čárovým kódem výrobku nikdy', c.nutriBezKodu('') && c.nutriBezKodu('2001234000000') && !c.nutriBezKodu('8594001234567'));
 t('Banány bez kódu → hodnoty, zdroj nutri, jedlý podíl 0,64', (() => { const n = c.nutriProPolozku({ name: 'Banány' }); return n && n.kcal === 95 && n.zdroj === 'nutri' && n.jedle === 0.64; })());
 t('balený výrobek s čárovým kódem NutriDatabázi nedostane (žádné odhady)', c.nutriProPolozku({ name: 'Banány chips', ean: '8594001234567' }) === null);
+//  v12.87: výjimka jen pro čerstvé jednodruhové zboží s načtenou kartou bez tabulky (vejce) – tools/smoke_v1287.js
 t('rohlík: pár je, hodnota chybí → poznamená se k dotažení', c.nutriProPolozku({ name: 'Rohlík' }) === null && vm.runInContext("_nutriChybi.has('0400')", c));
 const d = { console, Math, Set, Date, Object, String, parseFloat, isFinite, normName: x => x, lineAmt: it => it.lineTotal, rpVazene: it => it.unit === 'kg', gramazPolozky: () => null, cenyKodPolozky: () => '01.1' };
 vm.createContext(d);
@@ -95,7 +96,7 @@ t('citace podle licence čl. 6', /Na základě dat z NutriDatabaze\.cz, verze 11
 
 console.log('── karta výrobku (Mapa položek, Moje výrobky) a admin ──');
 const karta = vyber(RC, 'mapaUzivKartaHTML');
-t('karta: NutriDatabáze až za fotkou, ručním zápisem a Open Food Facts, jen bez kódu / s kódem obchodu', /const zivNutri = !\(\(p && \(p\.nutriceObal \|\| p\.nutrice\)\) \|\| lok\.nutrice\) && !lok\.bezZivin && z\.tax && typeof nutriBezKodu === 'function' && nutriBezKodu\(z\.ean\)/.test(karta) && /const zivN = \(p && \(p\.nutriceObal \|\| p\.nutrice\)\) \|\| lok\.nutrice \|\| zivNutri \|\| null;/.test(karta));
+t('karta: NutriDatabáze až za fotkou, ručním zápisem a Open Food Facts, jen bez kódu / s kódem obchodu', /const zivNutri = !\(\(p && \(p\.nutriceObal \|\| p\.nutrice\)\) \|\| lok\.nutrice\) && !_bzK && z\.tax && typeof nutriBezKodu === 'function'\s*&& \(nutriBezKodu\(z\.ean\) \|\| \(typeof nutriKodBezTabulky === 'function' && nutriKodBezTabulky\(z\.ean, z\.tax\)\)\)/.test(karta) && /const zivN = \(p && \(p\.nutriceObal \|\| p\.nutrice\)\) \|\| lok\.nutrice \|\| zivNutri \|\| null;/.test(karta));
 t('karta: zdroj „🥕 NutriDatabáze · orientační hodnoty na 100 g jedlého podílu“ s názvem a citací', /zivNutri && typeof nutriZdrojHTML === 'function' \? nutriZdrojHTML\(zivNutri\)/.test(karta) && /🥕 NutriDatabáze · orientační hodnoty na 100 g jedlého podílu/.test(c.nutriZdrojHTML({ nazev: 'Banány', jedle: 0.64 })) && /jedlý podíl 64 %/.test(c.nutriZdrojHTML({ nazev: 'Banány', jedle: 0.64 })));
 t('karta: hodnoty se dotáhnou na pozadí a karta se překreslí', /nutriNactiAKresli\(\(\) => \{ if\(_mapaKartaI === i/.test(vyber(RC, 'mapaUzivDetail')));
 t('Admin → 🥕 NutriDatabáze: záložka, obsah a načtení', /id="atab-nutri"/.test(A) && /id="adminNutriBody"/.test(A) && /'uloziste','nutri'\]\.forEach/.test(A) && /tab==='nutri' && typeof renderAdminNutri==='function'/.test(A));

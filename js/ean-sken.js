@@ -1,4 +1,4 @@
-// FinanceFlow · v12.86 · ean-sken.js · 2026-11-28
+// FinanceFlow · v12.87 · ean-sken.js · 2026-11-28
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -81,10 +81,16 @@ async function eanNactiProdukt(ean) {
   //  S26 (v11.82, Milan: „za jak dlouho se spárují nová data z Open Food Facts?“): karta se čte přímo
   //  z databáze a worker ji obnovuje jen při skenu po 90 dnech. Starší karta se teď obnoví i při
   //  otevření (na pozadí, worker sloučí – ruční úpravy zůstanou).
-  if (p && p.kdy && Date.now() - p.kdy > 90 * 86400000) {
+  //  v12.87 (Milan: „jak se karty obnoví?“): karta ze starší verze workeru (kv < 3 – bez palmového oleje
+  //  a složek) se obnoví i při otevření, ne až při skenu. Jednou za běh appky na kód.
+  //  (když se níž karta stejně posílá přes worker kvůli AI, druhý dotaz není potřeba – worker obnoví obojí)
+  const _ai = p && p.stav === 'nalezeno' && !p.aiKdy && !p.nazevCesky;
+  const _stara = p && p.stav === 'nalezeno' && !(p.kv >= 3) && !_ai && !(window._eanKvObnoveno || (window._eanKvObnoveno = {}))[ean];
+  if (_stara) window._eanKvObnoveno[ean] = 1;
+  if (p && ((p.kdy && Date.now() - p.kdy > 90 * 86400000) || _stara)) {
     eanDotaz({ ean }).then(d => { if (d && d.produkt) _eanProdukty[ean] = d.produkt; }).catch(() => {});
   }
-  if (p && p.stav === 'nalezeno' && !p.aiKdy && !p.nazevCesky) {
+  if (_ai) {
     try { const d = await eanDotaz({ ean }); if (d && d.produkt) _eanProdukty[ean] = d.produkt; } catch (e) {}
   }
   return _eanProdukty[ean];

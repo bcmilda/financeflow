@@ -1,4 +1,4 @@
-// FinanceFlow · v12.86 · receipts.js · 2026-11-28
+// FinanceFlow · v12.87 · receipts.js · 2026-11-28
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -4051,7 +4051,10 @@ function mapaUzivKartaHTML(i, produkt) {
     bal += pRadek('alergeny', h); }
   //  v12.47 (S29): 3. zdroj 🥕 NutriDatabáze – výrobek bez čárového kódu nebo s kódem obchodu (2…), jehož
   //  obecný název má potvrzený pár. Ruční zápis / fotka / Open Food Facts mají přednost.
-  const zivNutri = !((p && (p.nutriceObal || p.nutrice)) || lok.nutrice) && !lok.bezZivin && z.tax && typeof nutriBezKodu === 'function' && nutriBezKodu(z.ean)
+  //  v12.87: i výrobek s kódem, který tabulku živin nemá (čerstvá vejce, maso, mouka – nutriKodBezTabulky)
+  const _bzK = mapaBezZivin(z);
+  const zivNutri = !((p && (p.nutriceObal || p.nutrice)) || lok.nutrice) && !_bzK && z.tax && typeof nutriBezKodu === 'function'
+      && (nutriBezKodu(z.ean) || (typeof nutriKodBezTabulky === 'function' && nutriKodBezTabulky(z.ean, z.tax)))
     ? nutriProTax(z.tax.id) : null;
   const zivN = (p && (p.nutriceObal || p.nutrice)) || lok.nutrice || zivNutri || null;
   const zivKlic = z.ean || mapaKartaKlic(z);   // bez kódu = osobní karta (eanZivinyForm to pozná podle „n…“)
@@ -4060,10 +4063,13 @@ function mapaUzivKartaHTML(i, produkt) {
     : lok.nutrice ? '✍️ zadáno ručně – jen pro tebe' + (lok.nutrice.kdy ? ' (' + new Date(lok.nutrice.kdy).toLocaleDateString('cs-CZ') + ')' : '')
     : zivNutri && typeof nutriZdrojHTML === 'function' ? nutriZdrojHTML(zivNutri) : '';
   //  S28 (v12.22, Milan: „u piva a drogerie živiny nejsou, karta nebude kompletní – hodilo by se tlačítko bez živin“)
-  const netyka = !zivN && !!lok.bezZivin;
+  //  v12.87: káva a čaj automaticky ('auto') – i když Open Food Facts hodnoty zná (zrnka se nejí)
+  const netyka = !!_bzK && (!zivN || _bzK === 'auto');
   const ziv = netyka
     ? `<div class="mk-box mk-pozn" style="margin-top:8px;color:#a8aec8"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>Nutriční hodnoty</span><span style="font-size:.72rem;color:#c9cede">🚫 netýká se</span></div>
-        <div style="font-size:.7rem;margin-top:3px">Označeno, že výrobek živiny nemá (drogerie, pivo…). Karta je kompletní a do živin za měsíc se nepočítá.
+        <div style="font-size:.7rem;margin-top:3px">${_bzK === 'auto'
+          ? 'Káva a čaj se do živin nepočítají automaticky – tabulku mít nemusí a nápoj má skoro nulovou energii. Kupuješ-li třeba kávu s mlékem a cukrem, zruš to.'
+          : 'Označeno, že výrobek živiny nemá (drogerie, pivo…).'} Karta je kompletní a do živin za měsíc se nepočítá.
         <button class="mk-btn-link" onclick="mapaBezZivinPrepni(${i})">↺ Zrušit</button></div></div>`
     : zivN
     ? `<div class="mk-box" style="margin-top:8px;padding:10px 12px"><div style="font-size:.74rem;font-weight:700;margin-bottom:6px">Nutriční hodnoty na 100 ${zivN.na === 'ml' ? 'ml' : 'g'}</div>${typeof eanNutriceHTML === 'function' ? eanNutriceHTML(zivN) : ''}
@@ -4163,12 +4169,26 @@ async function mapaUzivDetail(i) {
 function mapaUzivFotoHotovo() { mapaUzivKresli(); if(_mapaKartaI >= 0) mapaUzivDetail(_mapaKartaI); }
 window.mapaUzivFotoHotovo = mapaUzivFotoHotovo;
 //  S28 (v12.22): 🚫 Bez živin – značka v osobní kartě (S.uiCfg.karty[klíč].bezZivin), u kódu i bez kódu.
-function mapaBezZivin(z) { return !!(z && typeof mapaKartaLok === 'function' && mapaKartaLok(z).bezZivin); }
+//  v12.87: vrací true (označil uživatel), 'auto' (káva a čaj – nutriBezZivinAuto) nebo false.
+//  bezZivin: 0 = uživatel automatiku zrušil (např. kávový nápoj s mlékem a cukrem).
+function mapaBezZivin(z) {
+  if (!z || typeof mapaKartaLok !== 'function') return false;
+  const v = mapaKartaLok(z).bezZivin;
+  if (v === 0) return false;
+  if (v) return true;
+  return mapaBezZivinAuto(z) ? 'auto' : false;
+}
+function mapaBezZivinAuto(z) {
+  if (!z || typeof nutriBezZivinAuto !== 'function') return false;
+  let tax = z.tax || null;
+  if (!tax && z.nazev && typeof rpMapaNavrh === 'function') { try { const m = rpMapaNavrh(z.nazev, null, z.ean); tax = m && m.tax; } catch (e) {} }
+  return nutriBezZivinAuto(tax);
+}
 function mapaBezZivinPrepni(i) {
   const z = _mapaZ(i); if (!z) return;
   const nove = !mapaBezZivin(z);
-  mapaKartaLokUloz(z, { bezZivin: nove ? 1 : null });
-  if (typeof showToast === 'function') showToast(nove ? '🚫 Bez živin – karta je kompletní' : '↺ Živiny zase chybí');
+  mapaKartaLokUloz(z, { bezZivin: nove ? 1 : (mapaBezZivinAuto(z) ? 0 : null) });
+  if (typeof showToast === 'function') showToast(nove ? '🚫 Bez živin – karta je kompletní' : '↺ Živiny se zase počítají');
   mapaUzivFotoHotovo();
 }
 Object.assign(window, { mapaBezZivin, mapaBezZivinPrepni });
@@ -4450,7 +4470,21 @@ function obvyklaVaha(it) {
   if (!it || !it.name) return null;
   const m = typeof rpMapaNavrh === 'function' ? rpMapaNavrh(it.name, null, it.ean) : null;
   const id = m && m.tax && String(m.tax.nazev || '').toLowerCase();   // obecný název s diakritikou (id je bez ní)
+  if (m && m.tax && m.tax.podId === 'vejce') return obvyklaVahaVejce(it);
   return id && OBVYKLA_VAHA[id] ? { g: OBVYKLA_VAHA[id], nazev: id } : null;
+}
+//  v12.87 (Milan: vejce nemají tabulku): balení vajec = počet kusů z názvu × váha podle velikostní
+//  třídy EU (S < 53 g, M 53–63, L 63–73, XL ≥ 73 → střed 48 / 58 / 68 / 78 g; bez třídy M).
+//  Počet bez údaje v názvu: dražší položka (≥ 15 Kč za kus účtenky) = plato 10 ks, jinak 1 vejce.
+//  Skořápku odečte NutriDatabáze jedlým podílem. Vrací váhu JEDNOHO kusu účtenky (balení).
+const VEJCE_VAHA = { S: 48, M: 58, L: 68, XL: 78 };
+function obvyklaVahaVejce(it) {
+  const t = ' ' + String(it.name || '').toUpperCase().replace(/[^0-9A-ZÁ-Ž]+/g, ' ') + ' ';
+  const tr = (t.match(/ (XL|L|M|S) /) || [])[1] || 'M';
+  const ks = parseInt((t.match(/ (\d{1,2}) ?(?:KS|X) /) || t.match(/ X ?(\d{1,2}) /) || [])[1], 10);
+  const cena = (typeof lineAmt === 'function' ? lineAmt(it) : parseFloat(it.price) || 0) / (parseFloat(it.qty) > 1 ? Math.round(parseFloat(it.qty)) : 1);
+  const n = ks > 0 && ks <= 60 ? ks : (cena >= 15 ? 10 : 1);
+  return { g: n * VEJCE_VAHA[tr], nazev: `vejce ${n} × ${VEJCE_VAHA[tr]} g (${tr})` };
 }
 //  Je položka jídlo / pití? Podle CZ-COICOP 01 a 02 (koš ČSÚ nebo taxonomie), nebo má živiny.
 function dnaJeJidlo(it, maZiviny) {
@@ -4483,7 +4517,10 @@ function dnaZivinyData(receipts, m, y, produkt, kartaLok, bezZivin, nutri, kazda
       const utrata = (typeof lineAmt === 'function') ? lineAmt(it) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1);
       if (!(utrata > 0)) return;
       const { n, ns: znamka } = dnaKartaPolozky(it, produkt, kartaLok, nutri);
-      if (!n && typeof bezZivin === 'function' && bezZivin(it)) return;    // v12.22: 🚫 bez živin (pivo) nesnižuje pokrytí
+      //  v12.22: 🚫 bez živin (pivo) nesnižuje pokrytí. v12.87: obecná hodnota z NutriDatabáze značku
+      //  nepřebije a káva / čaj ('auto') se nepočítají, ani když hodnoty známe (zrnka se nejí).
+      const _bz = typeof bezZivin === 'function' ? bezZivin(it) : false;
+      if (_bz && (!n || n.zdroj === 'nutri' || _bz === 'auto')) return;
       if (!dnaJeJidlo(it, !!n)) return;
       jidloUtrata += utrata; jidloPolozek++;
       if (znamka) { ns[znamka] += utrata; nsUtrata += utrata; }
@@ -4558,7 +4595,7 @@ function dnaZivinyHTML(d, m, y, titulek) {
     ${(d.topCukry.length || d.topSul.length) ? `<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px">${topBlok(d.topCukry, 'Nejvíc cukru přinesly')}${topBlok(d.topSul, 'Nejvíc soli přinesly')}</div>` : ''}
     <div style="font-size:.7rem;color:#a8aec8;line-height:1.55;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
       Na den = za ${dni} ${dni === 1 ? 'den' : dni < 5 ? 'dny' : 'dní'} měsíce, za celou domácnost. Tečka u hodnoty na 100 g je britský semafor FSA (nízký / střední / vysoký obsah) – jen orientace, ne hodnocení.
-      Položky bez živin nebo bez gramáže se nepočítají (nejsou nula).${d.obvykla && d.obvykla.length ? `<br>⚖️ Obvyklá váha kusu: ${d.obvykla.slice(0, 4).map(x => escHtml(x) + ' ' + OBVYKLA_VAHA[x] + ' g').join(', ')}${d.obvykla.length > 4 ? '…' : ''} – přesnou doplníš v 🗺️ Mapě položek → výrobek → Balení.` : ''}${d.zNutri ? `<br>🥕 ${d.zNutri} ${d.zNutri === 1 ? 'položka bez čárového kódu má' : d.zNutri < 5 ? 'položky bez čárového kódu mají' : 'položek bez čárového kódu má'} orientační hodnoty z NutriDatabáze (na jedlý podíl). ${typeof nutriCitaceHTML === 'function' ? nutriCitaceHTML() : ''}` : ''}</div>
+      Položky bez živin nebo bez gramáže se nepočítají (nejsou nula).${d.obvykla && d.obvykla.length ? `<br>⚖️ Obvyklá váha kusu: ${d.obvykla.slice(0, 4).map(x => escHtml(x) + (OBVYKLA_VAHA[x] ? ' ' + OBVYKLA_VAHA[x] + ' g' : '')).join(', ')}${d.obvykla.length > 4 ? '…' : ''} – přesnou doplníš v 🗺️ Mapě položek → výrobek → Balení.` : ''}${d.zNutri ? `<br>🥕 ${d.zNutri} ${d.zNutri === 1 ? 'položka bez čárového kódu má' : d.zNutri < 5 ? 'položky bez čárového kódu mají' : 'položek bez čárového kódu má'} orientační hodnoty z NutriDatabáze (na jedlý podíl). ${typeof nutriCitaceHTML === 'function' ? nutriCitaceHTML() : ''}` : ''}</div>
     ${d.pokryti < 60 ? jak : ''}
   </div></div>`;
 }
@@ -4569,7 +4606,7 @@ async function dnaZivinyKresli() {
   const m = S.curMonth, y = S.curYear;
   const produkt = e => (typeof eanProduktZCache === 'function') ? eanProduktZCache(e) : null;
   const kartaLok = it => (it.ean || typeof mapaKartaLok !== 'function' || typeof normName !== 'function') ? null : mapaKartaLok({ klic: normName(it.name || '') });
-  const bezZivin = it => typeof mapaBezZivin === 'function' && mapaBezZivin(it.ean ? { ean: it.ean } : { klic: typeof normName === 'function' ? normName(it.name || '') : it.name });
+  const bezZivin = it => typeof mapaBezZivin === 'function' && mapaBezZivin(it.ean ? { ean: it.ean, nazev: it.name } : { klic: typeof normName === 'function' ? normName(it.name || '') : it.name, nazev: it.name });
   const nutri = it => typeof nutriProPolozku === 'function' ? nutriProPolozku(it) : null;   // v12.47: 🥕 NutriDatabáze
   const kresli = () => { const e2 = document.getElementById('dnaZiviny'); if (e2) e2.innerHTML = dnaZivinyHTML(dnaZivinyData(S.receipts || [], m, y, produkt, kartaLok, bezZivin, nutri), m, y) + (typeof chytreTalirHTML === 'function' ? chytreTalirHTML() : ''); };   // v12.58: 🍽️ Cena talíře
   kresli();

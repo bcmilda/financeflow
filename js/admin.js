@@ -1,4 +1,4 @@
-// FinanceFlow · v12.86 · admin.js · 2026-11-28
+// FinanceFlow · v12.87 · admin.js · 2026-11-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,12 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.87', datum: '2026-11-28', zmeny: [
+    '✅ 🥗 Výživa, blok „Co je v tomhle nákupu“ a 🗺️ Mapa položek → výrobek: naskenovaný výrobek, který tabulku živin na obalu nemá (čerstvá vejce, maso, mouka…), dostane obecné hodnoty z 🥕 NutriDatabáze – tabulka z obalu, Open Food Facts i ruční zadání mají přednost',
+    '✅ Vejce: váha balení z počtu kusů v názvu a velikostní třídy (S 48 g, M 58 g, L 68 g, XL 78 g; „VEJCE M 10KS“ = 580 g), skořápku odečte jedlý podíl',
+    '✅ Káva a čaj se do živin nepočítají automaticky (🚫 bez živin – tabulku mít nemusí, nápoj má skoro nulovou energii); zrušíš v 🗺️ Mapě položek → výrobek → Nutriční hodnoty → ↺ Zrušit',
+    '✅ Karta výrobku ze starší verze workeru (bez palmového oleje a složek) se obnoví už při otevření karty, ne až při dalším skenu (jednou, na pozadí; ruční úpravy zůstanou)',
+  ] },
   { verze: 'v12.86', datum: '2026-11-28', zmeny: [
     '✅ 🗺️ Mapa položek → výrobek a karta výrobku po skenu kódu: míra zpracování NOVA jako pruh se 4 dílky (nezpracované → ultrazpracované) místo štítku „NOVA x“; nový štítek 🌴 palmový olej / může obsahovat / bez palmového oleje',
     '✅ 🧾 Analýza účtenek → 🥗 Výživa → Souhrn měsíce: řádek „Ultrazpracované (NOVA 4) X % útraty“ s pruhem NOVA 1–4 a počtem výrobků s palmovým olejem (jen výrobky s naskenovaným kódem; bez nich se řádek neukáže)',
