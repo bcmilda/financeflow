@@ -20,7 +20,7 @@ vm.createContext(w); vm.runInContext(wsrc,w);
  t('worker: obecný název z taxonomie (ne Mandle)',o.obecnyId==='mlecna cokolada'&&o.obecny==='mléčná čokoláda',o);
  t('worker: prompt obsahuje taxonomii a pravidlo „ne podle přísady"',aiPrompt.includes('Čokoláda a sladkosti')&&aiPrompt.includes('ne podle přísady'));
  t('worker: český název z databáze se nepřepisuje',!(await w.eanObohat({ANTHROPIC_API_KEY:'k'},Object.assign({},prod,{nazevCesky:true,nazev:'Čokoláda'}))).nazevCs);
- t('worker: obohacení při prvním dotazu i u starších záznamů',/produkt = await eanObohat\(env, produkt\)/.test(wsrc)&&/!produkt\.aiKdy/.test(wsrc));
+ t('worker: obohacení při prvním dotazu i u starších záznamů',/produkt = await eanObohat\(env, produkt(, uid)?\)/.test(wsrc)&&/!produkt\.aiKdy/.test(wsrc));
  // ── klient ──
  const app=R('app.js','../js/app.js'); const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);return app.slice(i,j);};
  const S={categories:[{id:'cat1',name:'Jídlo',type:'expense'}],receipts:[]};

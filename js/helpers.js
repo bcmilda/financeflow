@@ -1,4 +1,4 @@
-// FinanceFlow · v12.90 · helpers.js · 2026-12-01
+// FinanceFlow · v12.99 · helpers.js · 2026-12-08
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -987,7 +987,9 @@ function showPageByName(name){
 //  S27 (v11.86): přepnutí měsíce = chci vidět ten měsíc → vypne i „Hledat ve všech měsících“ v Transakcích.
 function changeMonth(d){if(typeof _txDateFilter!=='undefined'&&_txDateFilter.active){_txDateFilter.active=false;}{const _am=typeof document!=='undefined'&&document.getElementById('txSearchAllMonths');if(_am)_am.checked=false;}S.curMonth+=d;if(S.curMonth<0){S.curMonth=11;S.curYear--;}if(S.curMonth>11){S.curMonth=0;S.curYear++;}updateMLabel();
   //  v12.85 (Milan: „při změně měsíce ať stránka zůstane na stejném místě, aktuálně se posune dolů“)
-  const _k=ffKotvaZapamatuj(); _rp_force(); ffKotvaDrz(_k);}
+  const _k=ffKotvaZapamatuj(); _rp_force(); ffKotvaDrz(_k);
+  //  v12.99 (Milan: karta „Komunitní aktivita & spotřeba AI“ nereagovala na změnu měsíce) – je-li admin karta vidět, přepočítat
+  try{const _ai=document.getElementById('adminCommunityActivity');if(_ai&&_ai.offsetParent&&typeof loadCommunityActivity==='function')loadCommunityActivity();}catch(e){}}
 
 // ══════════════════════════════════════════════════════════════════════
 //  v12.85 · KOTVA PŘI ZMĚNĚ MĚSÍCE (všechny stránky). Před překreslením si zapamatuje první kartu,
