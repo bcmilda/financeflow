@@ -1,4 +1,4 @@
-// FinanceFlow · v12.61 · nakup.js · 2026-11-17
+// FinanceFlow · v12.97 · nakup.js · 2026-12-07
 // ══════════════════════════════════════════════════════
 //  NÁKUPNÍ SEZNAM + HLÍDAČ CEN + PLÁNY A CÍLE – FinanceFlow v6.49
 // ══════════════════════════════════════════════════════
@@ -90,6 +90,90 @@ function _nakupPrepojSeznam() {
   return n;
 }
 window.nakupKatalogSkupiny = nakupKatalogSkupiny; window.nakupKanonKlic = nakupKanonKlic;
+
+// ══════════════════════════════════════════════════════
+//  v12.97 · JEDEN VÝROBEK = VŠECHNY JEHO NÁZVY (Milan: „Kofila oplatka byla nedávno zakoupena za 7,90 Kč,
+//  ale sleva ji nezachytila kvůli názvu, který se neshodoval. Koukni na propojení.“)
+//  cesta: Nákupy → 🛒 Nákupní seznam (cena, 🎉 Sleva, 📊 Historie cen, upozornění na slevu)
+//  Katalog cen má klíč podle NÁZVU z účtenky a tentýž výrobek se v každém obchodě jmenuje jinak
+//  („Orion Kofila Oplatka 42g“, „Oplatka Kofila 42g Orion C“, „12 ORION KOFILA OPLATKA 42G“).
+//  🗺️ Mapa položek je už spojuje do jedné karty – podle čárového kódu nebo ručního 🔗 Spojit.
+//  Hlídání a historie cen teď berou všechny názvy téže karty. Pravidlo karty je stejné jako
+//  v mapaUzivData (receipts.js): kód → 'ean:kód', jinak ruční spojení, jinak sjednocený název.
+// ══════════════════════════════════════════════════════
+function nakupSkupinyNazvu(receipts, spojeniKam) {
+  const karty = new Map(), kde = new Map();
+  const pridej = (m, k, v) => { let s = m.get(k); if (!s) m.set(k, s = new Set()); s.add(v); };
+  (receipts || []).forEach(r => ((r && r.items) || []).forEach(it => {
+    const kn = nakupNormKey(String((it && it.name) || '').trim());
+    if (!kn || kn.length < 2) return;
+    const kod = String((it && it.ean) || '').replace(/\D/g, '');
+    const karta = kod ? 'ean:' + kod : ((spojeniKam && spojeniKam(kn)) || kn);
+    pridej(karty, karta, kn); pridej(kde, kn, karta);
+  }));
+  return { karty, kde };
+}
+let _nakupSkup = null, _nakupSkupSig = '';
+function _nakupSkupiny() {
+  const D = typeof getData === 'function' ? getData() : null;
+  const rc = (D && D.receipts) || [];
+  const sp = (typeof S !== 'undefined' && S.uiCfg && S.uiCfg.spojeni) || {};
+  const sig = rc.length + '|' + rc.reduce((a, r) => a + (((r && r.items) || []).length), 0) + '|' + Object.keys(sp).length + '|' + (typeof viewingUid !== 'undefined' ? viewingUid : '');
+  if (!_nakupSkup || sig !== _nakupSkupSig) {
+    _nakupSkup = nakupSkupinyNazvu(rc, typeof mapaSpojeniKam === 'function' ? mapaSpojeniKam : null);
+    _nakupSkupSig = sig;
+  }
+  return _nakupSkup;
+}
+//  Index katalogu: klíč → záznam, sjednocený název → záznamy (katalog komunity umí mít tisíce řádků).
+const _nakupKatIdx = new WeakMap();
+function _nakupKatalogIndex(katalog) {
+  let ix = _nakupKatIdx.get(katalog);
+  if (ix) return ix;
+  ix = { klic: new Map(), nazev: new Map() };
+  katalog.forEach(c => {
+    if (!c) return;
+    ix.klic.set(c.key, c);
+    const n = nakupNormKey(c.name || '');
+    if (n) { let a = ix.nazev.get(n); if (!a) ix.nazev.set(n, a = []); a.push(c); }
+  });
+  _nakupKatIdx.set(katalog, ix);
+  return ix;
+}
+//  Všechny klíče názvů téhož výrobku (Set sjednocených názvů + klíč položky).
+function nakupKliceVyrobku(item, katalog, skup) {
+  katalog = katalog || _nakupCatalog || [];
+  const s = new Set();
+  if (!item) return s;
+  if (item.catalogKey) s.add(item.catalogKey);
+  const n0 = nakupNormKey(item.name || ''); if (n0) s.add(n0);
+  const c = item.catalogKey ? _nakupKatalogIndex(katalog).klic.get(item.catalogKey) : null;
+  if (c) { const n = nakupNormKey(c.name || ''); if (n) s.add(n); }
+  skup = skup || _nakupSkupiny();
+  [...s].forEach(k => (skup.kde.get(k) || []).forEach(karta => (skup.karty.get(karta) || []).forEach(x => s.add(x))));
+  return s;
+}
+//  Záznamy katalogu všech názvů výrobku.
+function nakupKatalogZaznamy(item, katalog, skup) {
+  katalog = katalog || _nakupCatalog || [];
+  const ix = _nakupKatalogIndex(katalog), vys = new Map();
+  nakupKliceVyrobku(item, katalog, skup).forEach(k => {
+    const c = ix.klic.get(k); if (c) vys.set(c.key, c);
+    (ix.nazev.get(k) || []).forEach(x => vys.set(x.key, x));
+  });
+  return [...vys.values()];
+}
+//  Aktuální cena výrobku = nejnovější cena pod kterýmkoli jeho názvem (stejný den → nižší).
+function nakupKatalogPolozky(item, katalog, skup) {
+  katalog = katalog || _nakupCatalog || [];
+  if (!item) return null;
+  const prime = item.catalogKey ? (_nakupKatalogIndex(katalog).klic.get(item.catalogKey) || null) : null;
+  const kand = nakupKatalogZaznamy(item, katalog, skup).filter(c => c.latestPrice);
+  if (!kand.length) return prime;
+  kand.sort((a, b) => String(b.latestDate || '').localeCompare(String(a.latestDate || '')) || a.latestPrice - b.latestPrice);
+  return kand[0];
+}
+Object.assign(window, { nakupSkupinyNazvu, nakupKliceVyrobku, nakupKatalogZaznamy, nakupKatalogPolozky });
 
 async function nakupLoadPriceHistory(key) {
   if (_nakupCatalogCache[key]) return _nakupCatalogCache[key];
@@ -249,7 +333,7 @@ function nakupPriceState(catItem){
 
 function nakupIsTriggered(item) {
   if (!item.alertPct || !item.refPrice || !item.catalogKey) return false;
-  const catItem = _nakupCatalog.find(c => c.key === item.catalogKey);
+  const catItem = (typeof nakupKatalogPolozky === 'function' ? nakupKatalogPolozky(item) : _nakupCatalog.find(c => c.key === item.catalogKey));   // v12.97
   if (!catItem?.latestPrice) return false;
   // TODO-229: stará cena už není nález. Neznámé stáří (záznamy bez data) se
   //   chová jako dřív, aby se starší položky nepřestaly hlásit ze dne na den.
@@ -261,7 +345,7 @@ function nakupIsTriggered(item) {
 
 function nakupGetDrop(item) {
   if (!item.refPrice || !item.catalogKey) return null;
-  const catItem = _nakupCatalog.find(c => c.key === item.catalogKey);
+  const catItem = (typeof nakupKatalogPolozky === 'function' ? nakupKatalogPolozky(item) : _nakupCatalog.find(c => c.key === item.catalogKey));   // v12.97
   if (!catItem?.latestPrice) return null;
   return Math.round((item.refPrice - catItem.latestPrice) / item.refPrice * 100);
 }
@@ -298,7 +382,7 @@ function nakupBuildList() {
 
 // S16.11 (Milan): jednoduchý řádek – název, cena, zaškrtávátko. Bez ikon, slev, referencí, tlačítek.
 function nakupBuildSimpleRow(item) {
-  const cat = item.catalogKey ? _nakupCatalog.find(c => c.key === item.catalogKey) : null;
+  const cat = item.catalogKey ? (typeof nakupKatalogPolozky === 'function' ? nakupKatalogPolozky(item) : _nakupCatalog.find(c => c.key === item.catalogKey)) : null;   // v12.97: všechny názvy výrobku
   const price = (cat && cat.latestPrice) || item.refPrice || 0;
   const done = !!item.inCart;
   return `<div style="display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid var(--border);background:${done?'rgba(74,222,128,.05)':'transparent'}">
@@ -312,7 +396,7 @@ function nakupBuildSimpleRow(item) {
 }
 
 function nakupBuildRow(item) {
-  const catItem = _nakupCatalog.find(c => c.key === item.catalogKey);
+  const catItem = (typeof nakupKatalogPolozky === 'function' ? nakupKatalogPolozky(item) : _nakupCatalog.find(c => c.key === item.catalogKey));   // v12.97
   const latestPrice = catItem?.latestPrice;
   const drop = nakupGetDrop(item);
   const triggered = nakupIsTriggered(item);
@@ -1066,8 +1150,13 @@ async function openNakupPriceHistory(itemId) {
     '<div style="text-align:center;padding:20px;color:var(--text3)">⏳ Načítám historii...</div>';
   modal.classList.add('open');
 
+  //  v12.97: historie ze všech názvů výrobku (Kofila: Můj obchod 10,90 i Penny 7,90 pod jiným názvem)
   const key    = item.catalogKey || nakupNormKey(item.name);
-  const prices = await nakupLoadPriceHistory(key);
+  const klice  = typeof nakupKatalogZaznamy === 'function' ? [...new Set([key, ...nakupKatalogZaznamy(item).map(c => c.key)])] : [key];
+  const vsechny = (await Promise.all(klice.map(k => nakupLoadPriceHistory(k)))).flat();
+  const _vid = new Set();
+  const prices = vsechny.filter(p => { if (!p) return false; const id = [p.date, p.store, p.price, p.uid].join('|'); if (_vid.has(id)) return false; _vid.add(id); return true; })
+    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   const el     = document.getElementById('nakupHistoryContent'); if (!el) return;
 
   if (!prices.length) {
@@ -1087,7 +1176,7 @@ async function openNakupPriceHistory(itemId) {
         <div style="font-size:.7rem;color:var(--text3)">Minimum</div>
       </div>
       <div style="background:var(--surface2);border-radius:10px;padding:10px;text-align:center">
-        <div style="font-size:1.1rem;font-weight:700">${fmtBP(Math.round(avgP))}</div>
+        <div style="font-size:1.1rem;font-weight:700">${fmtBP(Math.round(avgP * 100) / 100)}</div>
         <div style="font-size:.7rem;color:var(--text3)">Průměr</div>
       </div>
       <div style="background:var(--surface2);border-radius:10px;padding:10px;text-align:center">
@@ -1336,7 +1425,7 @@ async function checkPriceAlerts() {
 
   const triggered = S.nakupList.filter(item => {
     if (!item.alertPct || !item.refPrice || !item.catalogKey) return false;
-    const catItem = _nakupCatalog.find(c => c.key === item.catalogKey);
+    const catItem = (typeof nakupKatalogPolozky === 'function' ? nakupKatalogPolozky(item) : _nakupCatalog.find(c => c.key === item.catalogKey));   // v12.97
     if (!catItem?.latestPrice) return false;
     const drop = (item.refPrice - catItem.latestPrice) / item.refPrice * 100;
     return drop >= item.alertPct;
@@ -1344,7 +1433,7 @@ async function checkPriceAlerts() {
 
   if (!triggered.length) return;
   triggered.forEach(item => {
-    const catItem = _nakupCatalog.find(c => c.key === item.catalogKey);
+    const catItem = (typeof nakupKatalogPolozky === 'function' ? nakupKatalogPolozky(item) : _nakupCatalog.find(c => c.key === item.catalogKey));   // v12.97
     const drop = Math.round((item.refPrice - catItem.latestPrice) / item.refPrice * 100);
     showNakupAlert(item, catItem.latestPrice, drop);
   });
@@ -1380,7 +1469,7 @@ async function callWorkerPriceAlert(items) {
     const token = await getAuthToken();
     if (!token) return;
     const catalogItems = items.map(item => {
-      const catItem = _nakupCatalog.find(c => c.key === item.catalogKey);
+      const catItem = (typeof nakupKatalogPolozky === 'function' ? nakupKatalogPolozky(item) : _nakupCatalog.find(c => c.key === item.catalogKey));   // v12.97
       return {
         name:         item.name,
         currentPrice: catItem?.latestPrice,

@@ -107,24 +107,33 @@ check('„Zatím nevím" (prázdná volba) NEVYMÝŠLÍ odpověď – hasDebts z
   assert(sb._settings.onboardingDone===true,'i bez odpovědi na dluh se onboarding má považovat za dokončený');
 });
 
-check('skip: nastaví JEN onboardingDone, nic jiného se nemění',()=>{
+//  v12.91 (Milan): „Přeskočit" → „Nechat na později" – tabulka se ukáže znovu při DALŠÍM spuštění
+//  appky (onboardingLater), dokud uživatel nedá Hotovo. Volby kromě jazyka se neukládají.
+check('Nechat na později: nic dalšího nevyplní, nastaví onboardingLater (Done = false)',()=>{
   const sb=mkSandbox();
   sb.maybeShowOnboarding(true);
   sb.onboardingSkip();
-  assert(sb._settings.onboardingDone===true);
+  assert(sb._settings.onboardingLater===true && sb._settings.onboardingDone===false);
   assert(!('hasDebts' in sb._settings),'skip nesmí vyplnit dluh');
   assert(!('defPayType' in sb._settings),'skip nesmí měnit typ platby');
   assert(sb.S.wallets[0].type==='account','skip nesmí sáhnout na peněženku');
   assert(sb._closedModal==='modalOnboarding');
 });
 
-check('opakované volání maybeShowOnboarding už modal znovu neotevře',()=>{
+check('v tomtéž načtení stránky se odložená tabulka znovu sama neotevře',()=>{
   const sb=mkSandbox();
   sb.maybeShowOnboarding(true);
   sb.onboardingSkip();
   sb.document.getElementById('modalOnboarding').classList.remove('open');
   sb.maybeShowOnboarding(true); // i kdyby appka omylem znovu poslala isNewSignup=true
   assert(!sb.document.getElementById('modalOnboarding').classList.contains('open'),'modal se otevřel podruhé');
+});
+
+check('při dalším spuštění (nové načtení) se odložená tabulka ukáže i existujícímu účtu',()=>{
+  const sb=mkSandbox();
+  sb._settings.onboardingLater=true; sb._settings.onboardingDone=false;
+  sb.maybeShowOnboarding(false);
+  assert(sb.document.getElementById('modalOnboarding').classList.contains('open'),'odložená tabulka se neukázala');
 });
 
 console.log(fails?`\n❌ SELHALO ${fails}`:'\n✅ ONBOARDING KROK 1 OVĚŘEN');

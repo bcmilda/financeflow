@@ -52,6 +52,8 @@ function prostredi() {
     'const _FX=0;',
     pick(DEBTS, '_walletCur'), pick(DEBTS, '_fxToCzk'),
     pick(PREM, '_txVytvorenoMs'), pick(PREM, '_walletTxPoStavu'), pick(PREM, '_walletTxZnak'), pick(PREM, 'computeWalletBalance'),
+    pick(PREM, 'txDalsiPlatby'), pick(PREM, 'txDalsiMa'), pick(PREM, 'txNaPenezence'), pick(PREM, 'txPodilPenezenky'),   // v12.95
+    pick(PREM, 'kartaPoplatekTx'), pick(PREM, 'presunParSPoplatkem'),   // v12.95: poplatek za čerpání z kreditky
     pick(PREM, 'presunPar', true), pick(PREM, '_presunMena', true),
     pick(PREM, 'updatePrevodConv', true), pick(PREM, '_prevodVycisti', true), pick(PREM, '_prevodHotovo', true),
     'let _prevodConvTouched=false;',

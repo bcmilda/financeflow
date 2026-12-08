@@ -1,4 +1,4 @@
-// FinanceFlow · v12.73 · premium.js · 2026-11-25
+// FinanceFlow · v12.95 · premium.js · 2026-12-04
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -490,7 +490,7 @@ async function activatePremiumManually(uid, months, tier) {
 // ══════════════════════════════════════════════════════
 //  PENĚŽENKY
 // ══════════════════════════════════════════════════════
-const WALLET_TYPES = {cash:'💵 Hotovost',account:'🏦 Běžný účet',savings:'🐷 Spořicí',investment:'📈 Investice',card:'💳 Kreditní karta',other:'📦 Jiné'};
+const WALLET_TYPES = {cash:'💵 Hotovost',account:'🏦 Běžný účet',savings:'🐷 Spořicí',investment:'📈 Investice',card:'💳 Kreditní karta',benefit:'🎁 Benefitní karta',other:'📦 Jiné'};   // v12.95: 🎁 benefity / stravenky (Edenred, Pluxee, Up)
 
 // ══════════════════════════════════════════════════════════════════════
 //  TODO-241 (S21, Milan): SMAZANÁ PENĚŽENKA = ZTRACENÁ MĚNA
@@ -520,7 +520,7 @@ window.findWallet = findWallet;
 function walletUsageCount(id, D) {
   D = D || getData();
   return (D.transactions||[]).filter(t =>
-    t && (t.walletId === id || t.wallet === id || t.fromWallet === id || t.toWallet === id)
+    t && (t.walletId === id || t.wallet === id || t.fromWallet === id || t.toWallet === id || txDalsiMa(t, id))
   ).length;
 }
 window.walletUsageCount = walletUsageCount;
@@ -544,6 +544,7 @@ function renderWalletList() {
       <div style="flex:1;min-width:0">
         <div style="font-weight:600;font-size:.9rem">${w.name}</div>
         <div style="font-size:.74rem;color:var(--text3)">${WALLET_TYPES[w.type]||'Jiné'} · ${w.currency||'CZK'}</div>
+        ${kartaInfoHTML(w, D)}
       </div>
       <div style="text-align:right">
         <div style="font-weight:700;font-size:.95rem;color:${bal>=0?'var(--income)':'var(--expense)'};white-space:nowrap">${_hl}</div>
@@ -592,13 +593,29 @@ function _walletTxPoStavu(t, w) {   // true = transakce NENÍ v zadaném zůstat
   const c = _txVytvorenoMs(t);
   return !!(c && w.balanceSetAt && c > w.balanceSetAt);
 }
-function _walletTxZnak(t) { return t.type === 'income' ? (t.amount || 0) : t.type === 'expense' ? -(t.amount || 0) : 0; }
+//  v12.95 (Milan: „placení bodovou i platební kartou zároveň“): ZAPLACENO VÍCE ZPŮSOBY.
+//  t.dalsiPlatby = [{ wallet, amount }] – část platby šla z jiné peněženky (🎁 Edenred, stravenky, druhá karta).
+//  Transakce zůstává jedna (statistiky, kategorie, účtenka beze změny); hlavní peněženka t.wallet nese
+//  zbytek (částka − další platby), další peněženky svou část. Částky jsou v měně transakce.
+function txDalsiPlatby(t) { return (t && Array.isArray(t.dalsiPlatby)) ? t.dalsiPlatby.filter(p => p && p.wallet && (parseFloat(p.amount) || 0) > 0) : []; }
+function txDalsiMa(t, wid) { return txDalsiPlatby(t).some(p => p.wallet === wid); }
+function txNaPenezence(t, wid) { return !!t && (t.wallet === wid || txDalsiMa(t, wid)); }
+function txPodilPenezenky(t, wid) {
+  if (!t) return 0;
+  const dp = txDalsiPlatby(t), cela = t.amount || 0;
+  if (t.wallet === wid) return Math.max(0, Math.round((cela - dp.reduce((a, p) => a + (parseFloat(p.amount) || 0), 0)) * 100) / 100);
+  const p = dp.find(x => x.wallet === wid); return p ? (parseFloat(p.amount) || 0) : 0;
+}
+function _walletTxZnak(t, wid) {
+  const a = wid ? txPodilPenezenky(t, wid) : (t.amount || 0);
+  return t.type === 'income' ? a : t.type === 'expense' ? -a : 0;
+}
 
 function computeWalletBalance(walletId, D) {
   D = D || getData();
   const wallet = findWallet(walletId, D);
-  const txs = (D.transactions||[]).filter(t => t.wallet === walletId);
-  return (wallet?.balance || 0) + txs.reduce((a,t) => a + (_walletTxPoStavu(t, wallet) ? _walletTxZnak(t) : 0), 0);
+  const txs = (D.transactions||[]).filter(t => txNaPenezence(t, walletId));
+  return (wallet?.balance || 0) + txs.reduce((a,t) => a + (_walletTxPoStavu(t, wallet) ? _walletTxZnak(t, walletId) : 0), 0);
 }
 // Zůstatek peněženky na KONCI dne `den` ('YYYY-MM-DD') – pro graf zůstatku den po dni.
 function walletBalanceAt(walletId, D, den) {
@@ -606,8 +623,8 @@ function walletBalanceAt(walletId, D, den) {
   const w = findWallet(walletId, D);
   let b = w?.balance || 0;
   (D.transactions||[]).forEach(t => {
-    if (t.wallet !== walletId) return;
-    const s = _walletTxZnak(t); if (!s) return;
+    if (!txNaPenezence(t, walletId)) return;
+    const s = _walletTxZnak(t, walletId); if (!s) return;
     const d = String(t.date || '').slice(0, 10);
     if (_walletTxPoStavu(t, w)) { if (d <= den) b += s; }
     else if (d > den) b -= s;
@@ -615,6 +632,7 @@ function walletBalanceAt(walletId, D, den) {
   return b;
 }
 window.walletBalanceAt = walletBalanceAt;
+Object.assign(window, { txDalsiPlatby, txDalsiMa, txNaPenezence, txPodilPenezenky });
 
 // Zůstatek peněženky přepočtený na CZK (pro sumarizaci majetku/dashboardu)
 function walletBalanceCZK(walletId, D) {
@@ -650,6 +668,8 @@ function openWalletModal() {
   document.getElementById('walletType').value='account';
   document.getElementById('walletCurrency').value='CZK';
   document.getElementById('walletColor').value='#4ade80';
+  ['walletLimit','walletPoplatek','walletSplatnost'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; });   // v12.95
+  if(typeof walletTypZmena==='function') walletTypZmena();
   document.getElementById('walletModalTitle').textContent='Přidat peněženku';
   document.getElementById('modalWallet').classList.add('open');
 }
@@ -662,6 +682,8 @@ function editWallet(id) {
   document.getElementById('walletBalance').value=w.balance||0;
   { const bd=document.getElementById('walletBalanceDate'); if(bd) bd.value=w.balanceDate||''; }   // S25: prázdné = počáteční stav
   document.getElementById('walletColor').value=w.color||'#4ade80';
+  { const _v=(id,v)=>{ const e=document.getElementById(id); if(e) e.value=(v==null?'':v); }; _v('walletLimit',w.limit); _v('walletPoplatek',w.poplatekPct); _v('walletSplatnost',w.splatnostDni); }   // v12.95
+  if(typeof walletTypZmena==='function') walletTypZmena();
   document.getElementById('walletModalTitle').textContent='Upravit peněženku';
   document.getElementById('modalWallet').classList.add('open');
 }
@@ -677,6 +699,14 @@ function saveWallet() {
     if(!old || old.balance!==w.balance || old.balanceDate!==bd || !old.balanceSetAt) w.balanceSetAt=Date.now();
     w.balanceDate=bd;
   } else { delete w.balanceDate; delete w.balanceSetAt; }   // bez data = počáteční stav (žádné undefined do Firebase)
+  //  v12.95 (Milan: kreditka s limitem 20 000, poplatek 1 % hned při čerpání, splatnost 45 dní od čerpání)
+  if(w.type==='card'){
+    const _n=id=>{ const v=parseFloat(String((document.getElementById(id)||{}).value||'').replace(',','.')); return isFinite(v)&&v>0?v:null; };
+    const lim=_n('walletLimit'), pop=_n('walletPoplatek'), spl=_n('walletSplatnost');
+    if(lim) w.limit=lim; else delete w.limit;
+    if(pop!=null && pop<20) w.poplatekPct=pop; else delete w.poplatekPct;
+    if(spl) w.splatnostDni=Math.round(spl); else delete w.splatnostDni;
+  } else { delete w.limit; delete w.poplatekPct; delete w.splatnostDni; }
   if(!S.wallets) S.wallets=[];
   if(eid){const i=S.wallets.findIndex(x=>x.id===eid);if(i>=0)S.wallets[i]=w;}
   else S.wallets.push(w);
@@ -734,7 +764,7 @@ function findCatIdByName(name){
 // ── Měnový přepočet do CZK (sdílí kurzy s debts.js _FX_RATES) ──
 function toCZK(amount, currency){
   if(!currency || currency==='CZK') return amount;
-  const rates = (typeof _FX_RATES!=='undefined') ? _FX_RATES : {EUR:25.3,USD:23.1,PLN:5.7,GBP:29.5,CHF:26.8,HUF:0.062,SKK:1.0};
+  const rates = (typeof _FX_RATES!=='undefined') ? _FX_RATES : {EUR:25.3,USD:23.1,PLN:5.7,GBP:29.5,CHF:26.8,HUF:0.062};
   const r = rates[currency] || 1;
   return amount * r;
 }
@@ -765,6 +795,153 @@ function presunPar(o) {
   ];
 }
 window.presunPar = presunPar;
+// ══════════════════════════════════════════════════════
+//  v12.95 (S30, Milan: „úvěrová karta s limitem 20 000 … bezúročně se musí vrátit za 45 dní“;
+//  „1 % se strhává hned po čerpání a začíná běžet lhůta 45 dnů“)
+//  cesta: Peněženky a karty → ✎ u 💳 Kreditní karty → Limit · Poplatek za čerpání % · Splatnost (dní)
+//  • čerpání = přesun z kreditky jinam (na běžný účet) → hned se zapíše poplatek (výdaj Banka → Poplatky za kartu)
+//  • každé čerpání (i poplatek a platba kartou) má vlastní lhůtu = datum + splatnost; splátky (přesun NA kartu)
+//    umořují nejstarší čerpání (FIFO). Nejbližší lhůta → řádek karty, Dashboard, Budoucí platby.
+// ══════════════════════════════════════════════════════
+function _kartaIsoPlus(iso, dni) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); if (!m) return '';
+  const d = new Date(+m[1], +m[2] - 1, +m[3] + dni), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function _kartaDniMezi(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000); }
+function kartaPoplatekTx(fromWalletId, amt, date, transferId, D) {
+  D = D || (typeof S !== 'undefined' ? S : null);
+  const w = ((D && D.wallets) || []).find(x => x && x.id === fromWalletId);
+  const pct = w && w.type === 'card' ? parseFloat(w.poplatekPct) || 0 : 0;
+  const castka = Math.round((parseFloat(amt) || 0) * pct) / 100;
+  if (!(pct > 0) || !(castka > 0) || !date) return null;
+  const cats = (D && D.categories) || [];
+  const c = cats.find(x => x && x.id === 'cat12') || cats.find(x => x && /^banka$/i.test(String(x.name || '').trim()) && x.type !== 'income')
+         || cats.find(x => x && /^poplatky$/i.test(String(x.name || '').trim()) && x.type !== 'income') || null;
+  const sub = c ? ((c.subs || []).find(x => /poplatky za kartu/i.test(String(x))) || (c.subs || []).find(x => /^poplatky$/i.test(String(x))) || '') : '';
+  const tx = { id: uid(), type: 'expense', name: 'Poplatek za čerpání – ' + w.name, amount: castka, amt: castka, date,
+    wallet: w.id, catId: c ? c.id : '', category: c ? c.id : '', note: String(pct).replace('.', ',') + ' % z čerpání ' + fmtP(amt) + ' Kč', poplatekK: transferId || null };
+  if (sub) tx.subcat = sub;
+  return tx;
+}
+//  Přesun přes presunPar + poplatek, když jde z kreditky (šablony přesunu)
+function presunParSPoplatkem(o) {
+  const par = presunPar(o);
+  const f = kartaPoplatekTx(o.from, par[0].amount, o.date, par[0].transferId);
+  return f ? par.concat(f) : par;
+}
+function kartaStav(w, D, dnesIso) {
+  D = D || getData();
+  const dnes = dnesIso || (typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10));
+  const spl = parseInt(w && w.splatnostDni) || 0;
+  const cerp = []; let kredit = 0;
+  const zac = (w && w.balance) || 0;
+  if (zac < 0) cerp.push({ d: w.balanceDate || '', zbyva: -zac }); else kredit += zac;
+  (D.transactions || []).filter(t => txNaPenezence(t, w.id) && _walletTxPoStavu(t, w))
+    .map(t => ({ d: String(t.date || '').slice(0, 10), s: _walletTxZnak(t, w.id) }))
+    .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0)
+    .forEach(p => { if (p.s < 0) cerp.push({ d: p.d, zbyva: -p.s }); else if (p.s > 0) kredit += p.s; });
+  cerp.forEach(c => { const k = Math.min(c.zbyva, kredit); c.zbyva = Math.round((c.zbyva - k) * 100) / 100; kredit -= k; });
+  const otevrene = cerp.filter(c => c.zbyva > 0.005).map(c => Object.assign(c, { splatnost: spl && c.d ? _kartaIsoPlus(c.d, spl) : '' }));
+  const bal = computeWalletBalance(w.id, D);
+  const vycerpano = Math.max(0, Math.round(-bal * 100) / 100), limit = parseFloat(w && w.limit) || 0;
+  let nejblizsi = null;
+  otevrene.filter(c => c.splatnost).forEach(c => {
+    if (!nejblizsi || c.splatnost < nejblizsi.datum) nejblizsi = { datum: c.splatnost, castka: 0 };
+  });
+  if (nejblizsi) { nejblizsi.castka = Math.round(otevrene.filter(c => c.splatnost === nejblizsi.datum).reduce((a, c) => a + c.zbyva, 0) * 100) / 100;
+    nejblizsi.dni = _kartaDniMezi(dnes, nejblizsi.datum); }
+  return { vycerpano, limit, volne: limit ? Math.round((limit - vycerpano) * 100) / 100 : null, otevrene, nejblizsi, nadLimit: !!(limit && vycerpano > limit + 0.5) };
+}
+//  Řádek pod kartou v seznamu peněženek a upozornění na Dashboardu
+function kartaInfoHTML(w, D) {
+  if (!w || w.type !== 'card' || !(w.limit || w.splatnostDni || w.poplatekPct)) return '';
+  const k = kartaStav(w, D), n = k.nejblizsi, fd = iso => { const p = iso.split('-'); return (+p[2]) + '. ' + (+p[1]) + '.'; };
+  const parts = [];
+  if (k.limit) parts.push(`vyčerpáno <b style="color:${k.nadLimit ? 'var(--expense)' : '#e8eaf2'}">${fmtB(k.vycerpano)}</b> z ${fmtB(k.limit)} · volné ${fmtB(Math.max(0, k.volne))}`);
+  else if (k.vycerpano) parts.push(`vyčerpáno <b>${fmtB(k.vycerpano)}</b>`);
+  if (n) parts.push(n.dni < 0 ? `<b style="color:var(--expense)">⚠️ ${fmtB(n.castka)} po splatnosti od ${fd(n.datum)} – hrozí úrok</b>`
+    : `splať <b style="color:${n.dni <= 5 ? 'var(--debt)' : '#e8eaf2'}">${fmtB(n.castka)} do ${fd(n.datum)}</b> (${n.dni === 0 ? 'dnes' : n.dni === 1 ? 'zítra' : 'za ' + n.dni + ' dní'})`);
+  else if (!k.vycerpano && w.splatnostDni) parts.push('nic nesplácíš ✅');
+  if (w.poplatekPct) parts.push(`poplatek ${String(w.poplatekPct).replace('.', ',')} % z čerpání`);
+  return parts.length ? `<div style="font-size:.72rem;color:#a8aec8;margin-top:3px;line-height:1.5">💳 ${parts.join(' · ')}</div>` : '';
+}
+function kartyUpozorneni(D) {
+  D = D || getData();
+  return getWallets(D).filter(w => w.type === 'card' && (w.splatnostDni || w.limit)).map(w => {
+    const k = kartaStav(w, D), n = k.nejblizsi, fd = iso => { const p = iso.split('-'); return (+p[2]) + '. ' + (+p[1]) + '.'; };
+    if (n && n.dni < 0) return `🔴 ${escHtml(w.name)}: ${fmtB(n.castka)} je po splatnosti od ${fd(n.datum)} – splať co nejdřív, jinak se platí úrok.`;
+    if (n && n.dni <= 5) return `💳 ${escHtml(w.name)}: splať ${fmtB(n.castka)} do ${fd(n.datum)} (${n.dni === 0 ? 'dnes' : n.dni === 1 ? 'zítra' : 'za ' + n.dni + ' dní'}), ať zůstane bez úroku.`;
+    if (k.nadLimit) return `⚠️ ${escHtml(w.name)}: vyčerpáno ${fmtB(k.vycerpano)} – víc než limit ${fmtB(k.limit)}.`;
+    return '';
+  }).filter(Boolean);
+}
+//  Budoucí platby: nejbližší lhůty kreditek (splátka = přesun z účtu na kartu)
+function kartySplatkyBudouci(D, odIso, doIso) {
+  const out = [];
+  getWallets(D).filter(w => w.type === 'card' && w.splatnostDni).forEach(w => {
+    const sk = {};
+    kartaStav(w, D, odIso).otevrene.forEach(c => { if (!c.splatnost || c.splatnost > doIso) return; const d = c.splatnost < odIso ? odIso : c.splatnost; sk[d] = (sk[d] || 0) + c.zbyva; });
+    Object.keys(sk).forEach(d => out.push({ wallet: w, datum: d, castka: Math.round(sk[d] * 100) / 100, poSplatnosti: d === odIso && kartaStav(w, D, odIso).otevrene.some(c => c.splatnost && c.splatnost < odIso) }));
+  });
+  return out;
+}
+function walletTypZmena() {
+  const t = (document.getElementById('walletType') || {}).value, b = document.getElementById('walletKartaBox');
+  if (b) b.style.display = t === 'card' ? 'block' : 'none';
+}
+Object.assign(window, { kartaPoplatekTx, presunParSPoplatkem, kartaStav, kartaInfoHTML, kartyUpozorneni, kartySplatkyBudouci, walletTypZmena });
+// ── v12.95: ➕ Zaplaceno více způsoby – formulář transakce (Transakce → + → Výdaj) ──
+function _txDalsiNaplnSelect(vybrano) {
+  const sel = document.getElementById('txDalsiWallet'); if (!sel) return;
+  const hl = (document.getElementById('txWalletId') || {}).value || '';
+  const ws = getWallets(getData()).filter(w => w.id !== hl);
+  //  benefitní karty nahoře – nejčastější případ (Edenred + karta)
+  ws.sort((a, b) => (b.type === 'benefit') - (a.type === 'benefit'));
+  sel.innerHTML = ws.map(w => `<option value="${w.id}" ${w.id === vybrano ? 'selected' : ''}>${WALLET_TYPES[w.type]?.split(' ')[0] || '👛'} ${escHtml(w.name)}</option>`).join('');
+}
+function txDalsiReset() {
+  const c = document.getElementById('txDalsi'); if (c) c.checked = false;
+  const o = document.getElementById('txDalsiOpts'); if (o) o.style.display = 'none';
+  const a = document.getElementById('txDalsiAmt'); if (a) a.value = '';
+  const i = document.getElementById('txDalsiInfoTxt'); if (i) i.innerHTML = '';
+}
+function txDalsiPrepni() {
+  const on = !!(document.getElementById('txDalsi') || {}).checked;
+  const o = document.getElementById('txDalsiOpts'); if (o) o.style.display = on ? 'block' : 'none';
+  if (on) { _txDalsiNaplnSelect((document.getElementById('txDalsiWallet') || {}).value); txDalsiInfo(); }
+}
+function txDalsiNacti(t) {
+  txDalsiReset();
+  const dp = txDalsiPlatby(t); if (!dp.length) return;
+  const c = document.getElementById('txDalsi'); if (c) c.checked = true;
+  const o = document.getElementById('txDalsiOpts'); if (o) o.style.display = 'block';
+  _txDalsiNaplnSelect(dp[0].wallet);
+  const a = document.getElementById('txDalsiAmt'); if (a) a.value = dp[0].amount;
+  txDalsiInfo();
+}
+function txDalsiInfo() {
+  const el = document.getElementById('txDalsiInfoTxt'); if (!el) return;
+  const cela = parseFloat((document.getElementById('txAmt') || {}).value) || 0, cast = parseFloat((document.getElementById('txDalsiAmt') || {}).value) || 0;
+  const hl = findWallet((document.getElementById('txWalletId') || {}).value || '');
+  const dw = findWallet((document.getElementById('txDalsiWallet') || {}).value || '');
+  if (!hl) { el.innerHTML = '<span style="color:var(--debt)">Nahoře vyber hlavní peněženku (z ní jde zbytek).</span>'; return; }
+  el.innerHTML = cela > 0 && cast > 0 && cast < cela
+    ? `${escHtml(dw ? dw.name : '')} <b>${fmtP(cast)}</b> + ${escHtml(hl.name)} <b>${fmtP(Math.round((cela - cast) * 100) / 100)}</b> = ${fmtP(cela)}. Do statistik jde jednou celá částka, zůstatek se odečte z obou.`
+    : 'Zadej, kolik šlo z druhé peněženky – zbytek se odečte z hlavní.';
+}
+//  null = nic; {chyba} = nejde uložit; [{wallet, amount}] = uložit
+function txDalsiZFormulare(cela, hlavniId) {
+  if (!(document.getElementById('txDalsi') || {}).checked) return null;
+  const w = (document.getElementById('txDalsiWallet') || {}).value || '', a = Math.round((parseFloat((document.getElementById('txDalsiAmt') || {}).value) || 0) * 100) / 100;
+  if (!hlavniId) return { chyba: 'U „Zaplaceno více způsoby“ vyber nahoře hlavní peněženku.' };
+  if (!w || w === hlavniId) return { chyba: 'Druhá peněženka musí být jiná než hlavní.' };
+  if (!(a > 0) || !(a < cela)) return { chyba: 'Částka z druhé peněženky musí být větší než 0 a menší než celá platba.' };
+  if ((findWallet(w) || {}).currency !== (findWallet(hlavniId) || {}).currency && ((findWallet(w) || {}).currency || 'CZK') !== ((findWallet(hlavniId) || {}).currency || 'CZK'))
+    return { chyba: 'Obě peněženky musí být ve stejné měně.' };
+  return [{ wallet: w, amount: a }];
+}
+Object.assign(window, { txDalsiReset, txDalsiPrepni, txDalsiNacti, txDalsiInfo, txDalsiZFormulare });
 function _presunMena(v, cur) { return fmtP(v) + ' ' + (cur === 'CZK' ? 'Kč' : cur); }
 
 //  Peněženky → 🔄 Převod: pole „Připsat do cílové peněženky“ jen při různých měnách,
@@ -890,6 +1067,7 @@ function doTransfer() {
   txOut.name=`Převod → ${wTo?.name||''}`; txIn.name=`Převod ← ${wFrom?.name||''}`;
   if(!S.transactions)S.transactions=[];
   S.transactions.push(txOut,txIn);
+  { const _f=kartaPoplatekTx(from, txOut.amount, date, txOut.transferId); if(_f){ S.transactions.push(_f); if(typeof showToast==='function') showToast('💳 Poplatek za čerpání '+fmtB(_f.amount)+' zapsán'); } }   // v12.95
   save();
   const _cF=_walletCur(from), _cT=_walletCur(to);
   const _kolik=_cF===_cT ? `<strong>${_presunMena(txOut.amount,_cF)}</strong>` : `<strong>${_presunMena(txOut.amount,_cF)}</strong> → <strong>${_presunMena(txIn.amount,_cT)}</strong>`;
@@ -1325,7 +1503,7 @@ function useSablonaId(id) {
   if(s.type==='transfer'){
     // S12.1i: opakovaný PŘESUN – pár transakcí s transferId (statistiky ho ignorují, peněženky započítají)
     //  FIX-494: různé měny → připsáno kurzem ČNB dne zápisu (skutečnou částku opraví úprava příjmu)
-    S.transactions.push(...presunPar({from:s.wallet,to:s.walletTo,amt:s.amount,date:_dateStr,name:s.name||'Převod (šablona)',note:s.note||'Z šablony: '+s.name}));
+    S.transactions.push(...presunParSPoplatkem({from:s.wallet,to:s.walletTo,amt:s.amount,date:_dateStr,name:s.name||'Převod (šablona)',note:s.note||'Z šablony: '+s.name}));
   } else {
     const _t={id:uid(),name:s.name,amount:(typeof sablonaCastka==='function'?sablonaCastka(s,_dateStr):s.amount),type:s.type,date:_dateStr,category:s.catId||'',note:s.note||'Z šablony: '+s.name,wallet:s.wallet||null};
     if(s.debtId){ _sablonaSplatka(_t, s); if(typeof debtAplikujCekajiciSplatky==='function') debtAplikujCekajiciSplatky(); }   // v12.02: splátka dnes
@@ -1383,7 +1561,7 @@ window.sablonyNaplanovane = sablonyNaplanovane;
 //  v12.44: zápis jedné platby šablony k datu (stejně jako měsíční větev processAutoSablony)
 function sablonaZapisTx(s, dateStr) {
   if(s.type==='transfer'){
-    S.transactions.push(...presunPar({from:s.wallet,to:s.walletTo,amt:s.amount,date:dateStr,name:s.name,note:'Auto-šablona: '+s.name}));
+    S.transactions.push(...presunParSPoplatkem({from:s.wallet,to:s.walletTo,amt:s.amount,date:dateStr,name:s.name,note:'Auto-šablona: '+s.name}));
     return;
   }
   const _k=typeof sablonaCastka==='function'?sablonaCastka(s,dateStr):s.amount;
@@ -1448,7 +1626,7 @@ function processAutoSablony() {
       if(typeof sablonaDoTx==='function') sablonaDoTx(tx1, s); else if(s.subcat) tx1.subcat=s.subcat;   // v12.27: podkategorie, typ platby, tagy
       if(s.energie) tx1.energie=Object.assign({},s.energie);
       if(s.type==='transfer'){
-        S.transactions.push(...presunPar({from:s.wallet,to:s.walletTo,amt:s.amount,date:s.onceDate,name:s.name,note:'Auto-šablona: '+s.name}));   // FIX-494
+        S.transactions.push(...presunParSPoplatkem({from:s.wallet,to:s.walletTo,amt:s.amount,date:s.onceDate,name:s.name,note:'Auto-šablona: '+s.name}));   // FIX-494
       } else S.transactions.push(tx1);
       s.done=true; added++;
       return;
@@ -1482,7 +1660,7 @@ function processAutoSablony() {
     if(S.transactions.some(t=>t.date===dateStr && t.name===s.name && t.note && t.note.includes('Auto-šablona'))) { s.posledniZapis=ym; added++; return; }
     s.posledniZapis=ym;
     if(s.type==='transfer'){
-      S.transactions.push(...presunPar({from:s.wallet,to:s.walletTo,amt:s.amount,date:dateStr,name:s.name,note:'Auto-šablona: '+s.name}));   // FIX-494
+      S.transactions.push(...presunParSPoplatkem({from:s.wallet,to:s.walletTo,amt:s.amount,date:dateStr,name:s.name,note:'Auto-šablona: '+s.name}));   // FIX-494
     } else {
       const _k=typeof sablonaCastka==='function'?sablonaCastka(s,dateStr):s.amount;   // v12.17: rozpis záloh – částka platná v den platby
       const tx={id:uid(),name:s.name,amount:_k,amt:_k,type:s.type,date:dateStr,category:s.catId||'',catId:s.catId||'',note:'Auto-šablona: '+s.name,wallet:s.wallet||null};
@@ -1556,7 +1734,7 @@ function saveSettingsBtn() {
   if(bar) bar.style.display = 'none';
   // Toast zpráva
   if(typeof showToast === 'function') {
-    showToast(_settings.lang==='en'?'✅ Settings saved!':_settings.lang==='sk'?'✅ Nastavenia uložené!':'✅ Nastavení uloženo!');
+    showToast(_settings.lang==='en'?'✅ Settings saved!':'✅ Nastavení uloženo!');
   }
   // v8.60 (TODO-150): změna základní měny se projeví hned (překreslit aktuální stránku)
   if(typeof renderPage === 'function') { try { renderPage(); } catch(_){} }
@@ -1586,19 +1764,8 @@ const TRANSLATIONS = {
     addTx:'Add Transaction', save:'Save', cancel:'Cancel',
     overview:'Overview', planning:'Planning', management:'Management',
     noTransactions:'No transactions', currency:'CZK'
-  },
-  sk: {
-    dashboard:'Dashboard', expenses:'Prehľad výdavkov', transactions:'Transakcie', bank:'Banka',
-    prediction:'Predikcia', loans:'Pôžičky', charts:'Grafy', birthdays:'Narodeniny a priania',
-    stats:'Štatistiky', categories:'Kategórie', ai:'AI Radca', family:'Rodinný prehľad',
-    sharing:'Zdieľanie & partneri', wallets:'Peňaženky', payTypes:'Typy platieb',
-    templates:'Opakované šablóny', settings:'Nastavenia', about:'O aplikácii',
-    projects:'Projekty', report:'Mesačný report',
-    income:'Príjmy', outcome:'Výdavky', balance:'Zostatok', savings:'Úspory',
-    addTx:'Pridať transakciu', save:'Uložiť', cancel:'Zrušiť',
-    overview:'Prehľad', planning:'Plánovanie', management:'Správa',
-    noTransactions:'Žiadne transakcie', currency:'Kč'
   }
+  //  v12.91 (Milan): slovenština odstraněna – překlad byl jen menu, appka zůstávala česky.
 };
 
 function t(key) {
@@ -1607,6 +1774,8 @@ function t(key) {
 }
 
 function applyLanguage() {
+  //  v12.91: jazyk 'sk' už neexistuje (a cokoli neznámého) → čeština
+  if (_settings.lang && !TRANSLATIONS[_settings.lang]) _settings.lang = 'cs';
   const lang = _settings.lang || 'cs';
   // Update nav labels
   const navMap = {
@@ -1636,6 +1805,8 @@ function applyLanguage() {
   if(fab) fab.title = t('addTx');
   // Update html lang attribute
   document.documentElement.lang = lang;
+  //  v12.91: anglická kostra celé obrazovky (i18n.js) – menu výše řeší jen navigaci
+  if (typeof i18nPrepni === 'function') i18nPrepni(lang);
 }
 
 function saveSettings() {
@@ -2030,7 +2201,7 @@ function _nwAktivumKDni(a, den) {
 function _nwZaporneVObdobi(D, od, doDne) {
   const out = [];
   if (typeof walletBalanceAt !== 'function' || !od || !doDne || od > doDne) return out;
-  (D.wallets || []).filter(w => w.type === 'cash' || w.type === 'savings').forEach(w => {
+  (D.wallets || []).filter(w => w.type === 'cash' || w.type === 'savings' || w.type === 'benefit').forEach(w => {   // v12.95: i 🎁 benefitní karta
     let min = Infinity, minDen = null;
     const d = new Date(od + 'T12:00:00'), p = n => String(n).padStart(2, '0');
     for (let i = 0; i < 62; i++) {
@@ -2104,8 +2275,23 @@ let _networthShowDebt = true;
 // FIX-287: zobrazovat finanční aktiva v Čistém majetku (výchozí ANO – patří do majetku).
 let _networthShowAssets = (()=>{ try { return localStorage.getItem('ff_nw_assets') !== '0'; } catch(e){ return true; } })();
 
+//  v12.89 (Milan: „skryju Dluhy a Finanční aktiva, ale při dalším přihlášení je to zase vidět“):
+//  volba se ukládá do S.uiCfg.nwSkryt { dluhy, aktiva } (1 = skryto, 0 = vidět) → synchronizuje se
+//  s účtem a platí i na jiném zařízení. Dřív dluhy jen v paměti, aktiva v localStorage zařízení.
+function nwSkryto(k) {
+  const u = (typeof S !== 'undefined' && S.uiCfg && S.uiCfg.nwSkryt) || null;
+  if (u && u[k] != null) return !!u[k];
+  if (k === 'aktiva') { try { return localStorage.getItem('ff_nw_assets') === '0'; } catch (e) {} }
+  return false;
+}
+function _nwSkrytUloz(k, skryt) {
+  if (typeof S === 'undefined') return;
+  S.uiCfg = S.uiCfg || {}; S.uiCfg.nwSkryt = Object.assign({}, S.uiCfg.nwSkryt || {}, { [k]: skryt ? 1 : 0 });
+  if (typeof save === 'function') save();
+}
 function toggleNetworthDebt() {
   _networthShowDebt = !_networthShowDebt;
+  _nwSkrytUloz('dluhy', !_networthShowDebt);
   renderNetWorth();
 }
 
@@ -2594,12 +2780,15 @@ function renderFinancialScore(D) {
 function toggleNetworthAssets() {   // FIX-287
   _networthShowAssets = !_networthShowAssets;
   try { localStorage.setItem('ff_nw_assets', _networthShowAssets ? '1' : '0'); } catch(e){}
+  _nwSkrytUloz('aktiva', !_networthShowAssets);   // v12.89
   renderNetWorth();
 }
 window.toggleNetworthAssets = toggleNetworthAssets;
+window.nwSkryto = nwSkryto;
 
 function renderNetWorth() {
   const el = document.getElementById('networthCard'); if(!el) return;
+  _networthShowDebt = !nwSkryto('dluhy'); _networthShowAssets = !nwSkryto('aktiva');   // v12.89: volba z účtu
   const D = getData();
   //  v11.98: stav ke konci vybraného měsíce (aktuální a budoucí měsíc = dnes)
   const _p = n => String(n).padStart(2, '0'), _m = (typeof S !== 'undefined' && S.curMonth != null) ? S.curMonth : new Date().getMonth(), _y = (typeof S !== 'undefined' && S.curYear) || new Date().getFullYear();
@@ -2609,7 +2798,7 @@ function renderNetWorth() {
   const _kDniTxt = nw.kDni ? `📅 Stav k ${new Date(nw.kDni + 'T12:00:00').toLocaleDateString('cs-CZ')}` : '📅 Stav k dnešku';
   const _zaporne = _nwZaporneVObdobi(D, _od, _konec < _dnes ? _konec : _dnes);
   const _fmtDen = s => new Date(s + 'T12:00:00').toLocaleDateString('cs-CZ');
-  const typeIcons = {cash:'💵',account:'🏦',savings:'🐷',investment:'📈',card:'💳',other:'📦'};
+  const typeIcons = {cash:'💵',account:'🏦',savings:'🐷',investment:'📈',card:'💳',benefit:'🎁',other:'📦'};
   const hasAssets = (nw.assetRows||[]).length > 0;
   const assetsPart = (hasAssets && _networthShowAssets) ? (nw.totalAssets||0) : 0;
   const baseTotal = (nw.totalWithoutAssets||0) + assetsPart;
@@ -2649,7 +2838,8 @@ function renderNetWorth() {
       </div>`:''}
     </div>
     ${nw.kDni&&nw.totalDebt>0?`<div style="font-size:.68rem;color:var(--text3);margin-top:6px">Dluhy k tomu dni dopočítané ze splátek navázaných na půjčku a ze 📜 Změn půjčky.</div>`:''}
-    ${_zaporne.map(z=>`<div style="font-size:.72rem;color:#fbbf24;background:#fbbf2414;border:1px solid #fbbf2444;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.4">⚠️ ${escHtml(z.name)} vychází ${_fmtDen(z.den)} v mínusu (${z.currency!=='CZK'?fmtP(z.min)+' '+z.currency:fmtB(z.min)}). Hotovost ani spořák do mínusu jít nemůže – v appce asi chybí příjem nebo vklad (třeba výběr z bankomatu) nejpozději k tomuto dni.</div>`).join('')}
+    ${_zaporne.map(z=>`<div style="font-size:.72rem;color:#fbbf24;background:#fbbf2414;border:1px solid #fbbf2444;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.4">⚠️ ${escHtml(z.name)} vychází ${_fmtDen(z.den)} v mínusu (${z.currency!=='CZK'?fmtP(z.min)+' '+z.currency:fmtB(z.min)}). Hotovost, spořák ani benefitní karta do mínusu jít nemůže – v appce asi chybí příjem nebo vklad (třeba výběr z bankomatu) nejpozději k tomuto dni.</div>`).join('')}
+    ${(typeof kartyUpozorneni==='function'?kartyUpozorneni(D):[]).map(x=>`<div style="font-size:.72rem;color:#fbbf24;background:#fbbf2414;border:1px solid #fbbf2444;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.4">${x}</div>`).join('')}
     ${nw.totalDebt>0&&!_networthShowDebt?`<div style="font-size:.7rem;color:var(--text3);margin-top:6px;text-align:center">Dluhy skryty · celkový dluh: <span style="color:var(--expense)">${fmtB(nw.totalDebt)}</span></div>`:''}
   </div>`;
 }

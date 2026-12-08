@@ -42,8 +42,8 @@ ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(R('helpers.js', '../js/helpers.js'), ctx);
 vm.runInContext([
   lineConst('WALLET_TYPES'), pick('getWallets'), pick('findWallet'), pick('walletUsageCount'),
-  pick('_txVytvorenoMs'), pick('_walletTxPoStavu'), pick('_walletTxZnak'), pick('computeWalletBalance'),
-  pick('toCZK'), pick('renderWalletList'),
+  pick('_txVytvorenoMs'), pick('_walletTxPoStavu'), pick('txDalsiPlatby'), pick('txDalsiMa'), pick('txNaPenezence'), pick('txPodilPenezenky'), pick('_walletTxZnak'), pick('computeWalletBalance'),
+  pick('toCZK'), pick('kartaInfoHTML'), pick('renderWalletList'),   // v12.95: řádek kreditky
 ].join('\n'), ctx);
 
 console.log('── FIX-495 · Peněženky → 👛 Moje peněženky ──');

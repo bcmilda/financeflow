@@ -1,4 +1,4 @@
-// FinanceFlow · v12.80 · taxonomie.js · 2026-11-26
+// FinanceFlow · v12.94 · taxonomie.js · 2026-12-04
 // ══════════════════════════════════════════════════════
 //  S24 (T2, PLAN-mapa-produktu): TAXONOMIE VÝROBKŮ
 //  Zdroj: data/taxonomie.json (13 oblastí · 139 podkategorií · ~900 obecných názvů).
@@ -13,7 +13,7 @@
 //  Když se nenačte, všechny funkce vrací null / [] a appka se chová jako dřív.
 // ══════════════════════════════════════════════════════
 
-const TAX_URL = 'data/taxonomie.json?v=1.5-20261126';   // v12.80: müsli psané „Mysli“ → cereálie   // v12.71: sójové kostky, maso, plátky → Luštěniny   // S27 v12.09: pasti (smet krem, nektarinky koš), makový hřeben, smetanový krém, drůbeží hamburger, poplatky bez Zábavy
+const TAX_URL = 'data/taxonomie.json?v=1.6-20261202';   // v12.93: „pecen“ (Řemeslný pecen) → chléb   // v12.80: müsli psané „Mysli“ → cereálie   // v12.71: sójové kostky, maso, plátky → Luštěniny   // S27 v12.09: pasti (smet krem, nektarinky koš), makový hřeben, smetanový krém, drůbeží hamburger, poplatky bez Zábavy
 let _tax = null, _taxIndex = null, _taxNacitani = null, _taxSlova = null, _taxPasti = null;
 
 function _taxNorm(t) {

@@ -7,7 +7,7 @@ let fails=0;const check=(n,f)=>{try{f();console.log('  ✅',n)}catch(e){fails++;
 const assert=(c,m)=>{if(!c)throw new Error(m||'assert')};
 function sbP(){const sb={String,Math};vm.createContext(sb);
   vm.runInContext(['function findWallet(id,D){return (D.wallets||[]).find(w=>w.id===id)||null}','function getData(){return {}}',
-   pick(prem,'_txVytvorenoMs'),pick(prem,'_walletTxPoStavu'),pick(prem,'_walletTxZnak'),pick(prem,'computeWalletBalance'),pick(prem,'walletBalanceAt')].join('\n'),sb);return sb;}
+   pick(prem,'_txVytvorenoMs'),pick(prem,'_walletTxPoStavu'),pick(prem,'txDalsiPlatby'),pick(prem,'txDalsiMa'),pick(prem,'txNaPenezence'),pick(prem,'txPodilPenezenky'),pick(prem,'_walletTxZnak'),pick(prem,'computeWalletBalance'),pick(prem,'walletBalanceAt')].join('\n'),sb);return sb;}
 const T0=Date.parse('2026-10-04T08:00:00Z');
 console.log('── S25 · zůstatek ke dni ──');
 check('stará peněženka bez data = beze změny (počáteční stav + vše)',()=>{

@@ -69,7 +69,7 @@ c = mk();
 t('výchozí = akční ceny započítat', c._inflAkceNacti() === true && (c.S.uiCfg.inflAkce = 'ne', c._inflAkceNacti()) === false);
 h = c._inflPrepinacAkci(7);
 t('přepínač nahoře: Započítat / Bez akcí, platí pro celou stránku', /Akční ceny/.test(h) && /Započítat/.test(h) && /Bez akcí/.test(h) && /platí pro celou stránku/.test(h) && /role="radiogroup"/.test(h));
-t('render: přepínač a zaklad jdou do všech karet', /_inflPrepinacAkci\(discCount\) \+ _inflMesicniCard\(zaklad\)/.test(inflSrc) && /_inflOficialniCard\(zaklad\) \+ _inflPodkategorieCard\(zaklad\)/.test(inflSrc) && !/Počítat i slevněné položky/.test(inflSrc));
+t('render: přepínač a zaklad jdou do všech karet', /_inflPrepinacAkci\(discCount(, regalCount)?\) \+ _inflMesicniCard\(zaklad\)/.test(inflSrc) && /_inflOficialniCard\(zaklad\) \+ _inflPodkategorieCard\(zaklad\)/.test(inflSrc) && !/Počítat i slevněné položky/.test(inflSrc));
 t('karta se jmenuje „Pohyb cen“ (Inflace i Report)', /🧭 Pohyb cen/.test(inflSrc) && !/zdražuje nejvíc/.test(inflSrc) && /<h2>Pohyb cen<\/h2>/.test(R('report-mesicni.js', '../js/report-mesicni.js')) && !/Co tě zdražuje/.test(R('report-mesicni.js', '../js/report-mesicni.js')));
 t('I7: Finanční obraz volá _inflCompute(_inflCollect().obs)', (R('projects.js', '../js/projects.js').match(/_inflCompute\(_inflCollect\(\)\.obs\)/g) || []).length === 2 && !/_inflCompute\(_inflCollect\(\)\)/.test(R('projects.js', '../js/projects.js')));
 

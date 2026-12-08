@@ -1,4 +1,4 @@
-// FinanceFlow · v12.19 · budouci.js · 2026-10-28
+// FinanceFlow · v12.95 · budouci.js · 2026-12-04
 //  S25 (v11.44): datum v MÍSTNÍM čase. Dřív toISOString() (UTC) → místní půlnoc vyšla jako
 //  předchozí den: „Zaznamenat“ zapsalo platbu o den dřív a platba splatná 1. se kontrolovala
 //  proti předchozímu měsíci. _bDen čte „RRRR-MM-DD“ jako místní den (ne UTC půlnoc).
@@ -158,6 +158,25 @@ function budouciGetAll(D, horizonDays, fromDate) {
       });
     }
   });
+
+  // ── 5. KREDITNÍ KARTY (v12.95): nejbližší lhůty bez úroku – čerpání + splatnost ──
+  if (typeof kartySplatkyBudouci === 'function') {
+    kartySplatkyBudouci(D, _bIso(today), _bIso(horizon)).forEach(k => {
+      const date = _bDen(k.datum); if (!date) return;
+      items.push({
+        id:     `karta-${k.wallet.id}-${k.datum}`,
+        source: 'karta',
+        icon:   '💳',
+        name:   `Splátka kreditky – ${k.wallet.name}`,
+        amount: k.castka,
+        date,
+        dateStr: k.datum,
+        note:   k.poSplatnosti ? '⚠️ po splatnosti – hrozí úrok' : 'do konce lhůty bez úroku',
+        color:  'var(--expense)',
+        walletId: k.wallet.id,
+      });
+    });
+  }
 
   // Seřadit dle data
   items.sort((a, b) => a.date - b.date);
@@ -332,7 +351,8 @@ function budouciRenderGroup(group) {
     const sourceLink = item.source === 'sablona' ? `onclick="showPage('sablony')"` :
                        item.source === 'bday'    ? `onclick="showPage('narozeniny')"` :
                        item.source === 'goal'    ? `onclick="showPage('narozeniny')"` :
-                       item.source === 'debt'    ? `onclick="showPage('dluhy')"` : '';
+                       item.source === 'debt'    ? `onclick="showPage('dluhy')"` :
+                       item.source === 'karta'   ? `onclick="showPage('penezenky')"` : '';
 
     return `
       <div class="tx-table-row" style="${urgencyStyle}padding:11px 14px;margin-bottom:6px;border-radius:10px;cursor:${sourceLink?'pointer':''}" ${sourceLink}>
@@ -430,7 +450,8 @@ function budouciIsPaid(item, D, exact) {
   });
 }
 function budouciPayControl(item, today) {
-  if (!(item.amount > 0 && item.source !== 'goal' && item.source !== 'bday')) return '';
+  //  v12.95: kreditka se splácí přesunem na kartu – po splátce položka zmizí sama (žádné „Zapsat výdaj“)
+  if (!(item.amount > 0 && item.source !== 'goal' && item.source !== 'bday' && item.source !== 'karta')) return '';
   if (typeof viewingUid !== 'undefined' && viewingUid) return '';
   const now = new Date(); now.setHours(0, 0, 0, 0);
   const sameMonth = item.date.getFullYear() === now.getFullYear() && item.date.getMonth() === now.getMonth();
@@ -483,5 +504,6 @@ function budouciSourceLabel(source) {
   return source === 'sablona' ? 'šablona' :
          source === 'bday'    ? 'narozeniny' :
          source === 'goal'    ? 'spoření' :
-         source === 'debt'    ? 'splátka' : source;
+         source === 'debt'    ? 'splátka' :
+         source === 'karta'   ? 'kreditka' : source;
 }

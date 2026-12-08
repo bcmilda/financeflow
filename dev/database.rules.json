@@ -1,4 +1,4 @@
-// FinanceFlow · database rules · aplikace v12.26 · 2026-11-01 (S28: audit body 17+18 - zapis jen na urovni polozky, bez mazani sdilenych uzlu; Premium trial jen jednou; AI citac mimo users/; kliky +1, hlasy komunity jeden na uzivatele. Test: tools/test_pravidla_firebase.js)
+// FinanceFlow · database rules · aplikace v12.92 · 2026-12-01 (v12.92: leads – zápis zavřen, stránka lepsi-uver.html zrušena; dříve S28: audit body 17+18 - zapis jen na urovni polozky, bez mazani sdilenych uzlu; Premium trial jen jednou; AI citac mimo users/; kliky +1, hlasy komunity jeden na uzivatele. Test: tools/test_pravidla_firebase.js)
 {
   "rules": {
     "users": {
@@ -191,7 +191,7 @@
     "leads": {
       ".read": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
       "$leadId": {
-        ".write": "auth != null && !data.exists()",
+        ".write": false,
         ".validate": "(newData.hasChildren(['name']) || newData.hasChildren(['email']) || newData.hasChildren(['phone'])) && (!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length < 200)) && (!newData.child('email').exists() || (newData.child('email').isString() && newData.child('email').val().length < 200)) && (!newData.child('phone').exists() || (newData.child('phone').isString() && newData.child('phone').val().length < 50))"
       }
     },

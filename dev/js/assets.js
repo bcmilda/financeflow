@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.82 · assets.js · 2026-11-27
+//  FinanceFlow · v12.95 · assets.js · 2026-12-04
 // ══════════════════════════════════════════════════════
 //  FINANČNÍ AKTIVA – FinanceFlow v6.50
 //  Správa majetku: nemovitosti, investice, vozidla, vlastní
@@ -236,6 +236,35 @@ window.resyncAssetsFromTransfers = resyncAssetsFromTransfers;
 // ══════════════════════════════════════════════════════
 //  HLAVNÍ RENDER
 // ══════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════
+//  v12.95 (S30, Milan: „spoření pro dítě zobrazit ve finančních aktivech a na dashboardu s tím rozdílem,
+//  že už to není můj majetek, ale dítěte“; „přesun na dětský účet má být výdaj“)
+//  Zápis: výdaj s podkategorií „Dětské spoření“ (Dítě → Dětské spoření). Víc dětí = podkategorie
+//  „Dětské spoření – Adam“, „Dětské spoření – Ema“. Součet vkladů se ukáže zvlášť – do tvého majetku nejde.
+//  cesta: Dashboard → 💎 Moje úspory a investice · 💎 Finanční aktiva → 👶 Spoření pro děti
+// ══════════════════════════════════════════════════════
+function detiSporeni(D, m, y) {
+  const sk = {};
+  ((D && D.transactions) || []).forEach(t => {
+    if (!t || t.type !== 'expense' || t.isBalancing || t.splitParent || !/^\s*dětské spoření/i.test(String(t.subcat || ''))) return;
+    const k = String(t.subcat).trim(), a = typeof txCZK === 'function' ? txCZK(t, D) : (t.amount || 0);
+    const g = sk[k] || (sk[k] = { nazev: k.replace(/^\s*dětské spoření\s*[–—-]?\s*/i, '') || 'Dětské spoření', celkem: 0, mesic: 0 });
+    g.celkem += a;
+    const d = new Date(t.date); if (m != null && d.getMonth() === m && d.getFullYear() === y) g.mesic += a;
+  });
+  return Object.values(sk).map(g => Object.assign(g, { celkem: Math.round(g.celkem), mesic: Math.round(g.mesic) })).sort((a, b) => b.celkem - a.celkem);
+}
+function detiSporeniHTML(D, m, y) {
+  const rows = detiSporeni(D, m, y); if (!rows.length) return '';
+  const celkem = rows.reduce((a, r) => a + r.celkem, 0);
+  return `<div style="margin-top:12px;padding:10px 12px;border-radius:11px;background:rgba(244,114,182,.07);border:1px solid rgba(244,114,182,.3)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:.8rem;font-weight:700;color:#f9a8d4">👶 Spoření pro děti</span><span style="font-weight:800;color:#f9a8d4">${fmtB(celkem)}</span></div>
+    ${rows.length > 1 || rows[0].nazev !== 'Dětské spoření' ? rows.map(r => `<div style="display:flex;justify-content:space-between;font-size:.76rem;color:#c9cede;margin-top:5px"><span>${escHtml(r.nazev)}${r.mesic ? ` <span style="color:#a8aec8;font-size:.66rem">tento měsíc +${fmtB(r.mesic)}</span>` : ''}</span><span>${fmtB(r.celkem)}</span></div>`).join('')
+      : (rows[0].mesic ? `<div style="font-size:.66rem;color:#a8aec8;margin-top:3px">tento měsíc +${fmtB(rows[0].mesic)}</div>` : '')}
+    <div style="font-size:.66rem;color:#a8aec8;margin-top:6px;line-height:1.45">Součet tvých vkladů (výdaj Dítě → Dětské spoření). Patří dětem, proto se nepočítá do tvého majetku. Víc dětí: podkategorie „Dětské spoření – jméno“.</div>
+  </div>`;
+}
+if (typeof window !== 'undefined') Object.assign(window, { detiSporeni, detiSporeniHTML });
 function renderAssets() {
   const el = document.getElementById('assetsContent'); if (!el) return;
   const D  = getData();
@@ -297,6 +326,7 @@ function renderAssets() {
         </div>`:''}`; })()}
     </div>
 
+    ${detiSporeniHTML(D, S.curMonth, S.curYear)}
     <!-- Session 10 TODO-090: Asset Allocation – rozložení majetku -->
     <div id="assetAllocationCard"></div>
 

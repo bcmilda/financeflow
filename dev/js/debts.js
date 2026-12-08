@@ -1,4 +1,4 @@
-// FinanceFlow · v12.72 · debts.js · 2026-11-24
+// FinanceFlow · v12.95 · debts.js · 2026-12-04
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
@@ -29,6 +29,7 @@ function openAddTx(){
   const _dr=document.getElementById('debtRecurring'); if(_dr)_dr.checked=false;
   const _dro=document.getElementById('debtRecurringOpts'); if(_dro)_dro.style.display='none';
   if(typeof txOpakReset==='function') txOpakReset();   // v12.43 (TODO-386)
+  if(typeof txDalsiReset==='function') txDalsiReset();   // v12.95: ➕ Zaplaceno více způsoby
   setTxType('expense');selCatId='';selSub='';customSub='';
   if(typeof txPropojNovaReset==='function') txPropojNovaReset();   // v12.43 (TODO-385): 🔗 propojit jde už při zápisu
   if(typeof tankNaplnFormular==='function') tankNaplnFormular(null);   // S24 (E1): ⛽ Tankování – čistý blok
@@ -335,7 +336,10 @@ function _entryAmtCZK(walletId, amt){
 // kurzem ČNB (přes CZK), ale volně editovatelné (kurz banky). Kurz se ZAFIXUJE uložením.
 let _transferConvTouched=false;
 function _walletCur(id){ const w=(S.wallets||[]).find(x=>x.id===id); return (w&&w.currency)?w.currency:'CZK'; }
-function _fxToCzk(cur){ return cur==='CZK'?1:(_FX_RATES[cur]||1); }
+function _fxToCzk(cur){
+  if (cur==='SKK') return (_FX_RATES.EUR||25.3)/30.126;   // v12.90: starý záznam v SKK – pevný přepočet 30,126 SKK = 1 €
+  return cur==='CZK'?1:(_FX_RATES[cur]||1);
+}
 function updateTransferConv(){
   const row=document.getElementById('txTransferConvRow'); if(!row) return;
   const isWalletTransfer=(typeof curTxType!=='undefined'&&curTxType==='transfer'&&typeof _transferMode!=='undefined'&&_transferMode==='wallets');
@@ -358,7 +362,8 @@ function updateTransferConv(){
 }
 
 // Orientační kurzy CZK (aktualizovat ručně nebo z API)
-const _FX_RATES = {EUR:25.3, USD:23.1, PLN:5.7, GBP:29.5, CHF:26.8, HUF:0.062, SKK:1.0};
+//  v12.90 (Milan): SKK (slovenská koruna, od 2009 euro) odstraněna – ČNB ji nevede a kurz 1,0 byl nesmysl.
+const _FX_RATES = {EUR:25.3, USD:23.1, PLN:5.7, GBP:29.5, CHF:26.8, HUF:0.062};
 
 // v8.73: měny převodníku 1:1 s Kurzy měn – options se generují z _FX_RATES
 // (po startu přepsáno živými ČNB kurzy včetně všech ~33 měn), CZK vždy první.
@@ -460,7 +465,9 @@ function setTxType(type){
   // Show/hide debt picker
   //  v12.43 (TODO-386): 🔁 Opakovaná platba i u příjmu a výdaje (dřív jen u Dluh/Splátka);
   //  (TODO-385) u nové transakce se nabídka 🔗 řídí typem – k příjmu výdaje a naopak
-  { const ob=document.getElementById('txOpakBox'); if(ob) ob.style.display=(type==='income'||type==='expense')?'block':'none'; }
+  //  v12.94 (Milan: „u Investic nebo Přesunu bych také přidal možnost Opakovat platbu“) – i u Přesunu (peněženky i investice/spoření)
+  { const ob=document.getElementById('txOpakBox'); if(ob) ob.style.display=(type==='income'||type==='expense'||type==='transfer')?'block':'none'; }
+  { const db=document.getElementById('txDalsiBox'); if(db) db.style.display=type==='expense'?'block':'none'; }   // v12.95: ➕ Zaplaceno více způsoby jen u výdaje
   if(typeof txPropojRender==='function' && !(document.getElementById('editTxId')||{}).value) txPropojRender('');
   const dp=document.getElementById('debtPickerInModal');
   if(dp){
@@ -563,6 +570,7 @@ function saveTx(){
       const aTagsRaw=document.getElementById('txTags')?.value||'';aObj.tags=parseTags(aTagsRaw);
       if(eid){const t=S.transactions.find(x=>x.id==eid);if(t)Object.assign(t,aObj);}
       else{if(!S.transactions)S.transactions=[];S.transactions.push({id:genTxId(),...aObj});}
+      if(typeof txOpakZaloz==='function') txOpakZaloz(Object.assign({}, aObj, { walletId:aFrom, payTypeId:_aPay }));   // v12.94: investice / spoření jako opakovaná šablona
       save();_txPoUlozeni();closeModal('modalAdd');{const pid=selProjectId;selProjectId='';if(pid&&curPage==='projektDetail'){renderProjectDetail(pid);}else{renderPage();}}
       return;
     }
@@ -592,10 +600,15 @@ function saveTx(){
     const txIn={id:uid(),name:txName,amount:inAmt,amt:inAmt,type:'income',date,wallet:to,note:note||'Přesun',transferId,category:'transfer',catId:'transfer',payType:_tPay||undefined,projectId:projectId||undefined,amtCZK:_tCzk};
     if(!S.transactions)S.transactions=[];
     S.transactions.push(txOut,txIn);
+    { const _f=typeof kartaPoplatekTx==='function'?kartaPoplatekTx(from, amt, date, transferId):null; if(_f){ S.transactions.push(_f); if(typeof showToast==='function') showToast('💳 Poplatek za čerpání '+fmtB(_f.amount)+' zapsán'); } }   // v12.95: čerpání z kreditky
+    if(typeof txOpakZaloz==='function') txOpakZaloz({ type:'transfer', name:txName, amount:amt, date, walletId:from, walletTo:to, payTypeId:_tPay, note });   // v12.94
     save();_txPoUlozeni();closeModal('modalAdd');{ const pid=selProjectId; selProjectId=''; if(pid&&curPage==='projektDetail'){renderProjectDetail(pid);}else{renderPage();} }
     return;
   }
   if(!amt||!date){alert('Vyplň částku a datum');return;}
+  //  v12.95 (Milan: „placení bodovou i platební kartou zároveň“) – kontrola dřív, než se cokoli zapíše
+  const _dalsi=(curTxType==='expense'&&typeof txDalsiZFormulare==='function')?txDalsiZFormulare(amt, document.getElementById('txWalletId')?.value||''):null;
+  if(_dalsi&&_dalsi.chyba){alert(_dalsi.chyba);return;}
   // Dluh/Splátka – propojení s půjčkou
   if(curTxType==='debt') {
     const debtId = document.getElementById('txDebtId')?.value;
@@ -669,6 +682,7 @@ function saveTx(){
   const payTypeId = document.getElementById('txPayTypeId')?.value||'';
   if(walletId) txObj.wallet = walletId;
   if(payTypeId) txObj.payType = payTypeId;
+  txObj.dalsiPlatby = Array.isArray(_dalsi) ? _dalsi : null;   // v12.95: null smaže (úprava bez druhé platby)
   let _kcPrepocet = false;   // v12.40: přepočítat Kč kurzem ke dni transakce po stažení lístku
   const _eCzk=_entryAmtCZK(walletId,amt); // v8.62: výchozí peněženka + základní měna ≠ CZK → zadáno v základní měně
   if(_eCzk!=null){ txObj.amount=_eCzk; txObj.amt=_eCzk; txObj.amtCZK=null; txObj.currency=null; }
@@ -798,10 +812,11 @@ function txOpakKdy(){
   el.innerHTML=txOpakKdyText(document.getElementById('txDate')?.value, document.getElementById('txOpakFreq')?.value||'monthly');
 }
 function txOpakSablona(tx, freq, dnes){
-  if(!tx || (tx.type!=='income' && tx.type!=='expense') || !(tx.amount>0) || !tx.date) return null;
+  if(!tx || !['income','expense','transfer'].includes(tx.type) || !(tx.amount>0) || !tx.date) return null;
+  if(tx.type==='transfer' && (!tx.walletId || !tx.walletTo || tx.walletId===tx.walletTo)) return null;   // v12.94: přesun potřebuje obě peněženky
   const f=['weekly','biweekly','monthly','quarterly','yearly'].includes(freq)?freq:'monthly';
   const s={id:uid(),name:tx.name,amount:tx.amount,type:tx.type,catId:tx.catId||'',freq:f,den:parseInt(String(tx.date).slice(8,10))||1,
-    auto:true,endDate:null,wallet:tx.walletId||tx.wallet||null,walletTo:null,note:tx.note||'',zalozeno:dnes||tx.date};
+    auto:true,endDate:null,wallet:tx.walletId||tx.wallet||null,walletTo:tx.type==='transfer'?tx.walletTo:null,note:tx.note||'',zalozeno:dnes||tx.date};
   if(f==='monthly') s.posledniZapis=String(tx.date).slice(0,7);
   else { s.prvni=String(tx.date).slice(0,10);
     //  v12.44: ostatní frekvence se zapisují automaticky – první platba (tahle transakce) je vyřízená,
@@ -2853,7 +2868,7 @@ function renderDebtTrapWidget(D) {
     ${buildDebtSpiralWarnings(D)}
     ${debts.length > 0 ? `<div style="margin-top:10px;text-align:center">
       <button class="btn btn-ghost btn-sm" onclick="openBetterLoanPage()" style="font-size:.76rem">
-        🔍 Najdeme vám výhodnější refinancování →
+        📉 Kolik ušetřím při nižší sazbě? →
       </button>
     </div>` : ''}
   </div>`;
@@ -2928,9 +2943,19 @@ function buildDebtSpiralWarnings(D) {
     </div>`;
 }
 
-function openBetterLoanPage() {
-  // Open the standalone better loan page
-  window.open('https://bcmilda.github.io/financeflow/lepsi-uver.html', '_blank');
+//  v12.92 (Milan – Google Play, Finanční funkce): stránka lepsi-uver.html (nabídky bank + formulář
+//  „náš poradce vám vyřídí refinancování“ = zprostředkování úvěru) zrušena. Tlačítka vedou do
+//  🧮 Kalkulačky → 📉 Nižší sazba; z okna „Kolik tě stojí odkládání“ s vybranou půjčkou.
+function openBetterLoanPage(debtId) {
+  if (debtId == null) { const sel = typeof document !== 'undefined' && document.getElementById('delayDebtId'); if (sel && sel.value && document.getElementById('modalDelayCost')?.classList.contains('open')) debtId = sel.value; }
+  if (typeof closeModal === 'function') { try { closeModal('modalDelayCost'); } catch (e) {} }
+  if (window._kalk) {
+    if (debtId != null && window._kalk.sazba) Object.assign(window._kalk.sazba, { dluhId: String(debtId), dluh: null, urok: null, splatka: null });
+    window._kalk.otevrena = null;
+  }
+  const nav = typeof document !== 'undefined' && document.querySelector(`.nav-item[onclick*="'kalkulacky'"]`);
+  if (typeof showPage === 'function') showPage('kalkulacky', nav || null);
+  if (typeof kalkOtevri === 'function') kalkOtevri('sazba');
 }
 
 // ══════════════════════════════════════════════════════

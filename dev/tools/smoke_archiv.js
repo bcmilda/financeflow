@@ -17,6 +17,7 @@ vm.runInContext(`var _D={
 function getData(){ return _D; }`, ctx);
 const i=pre.indexOf('function getWallets(D, vcetneArchivu)');
 vm.runInContext(pre.slice(i, pre.indexOf('window.walletUsageCount')), ctx);
+{ const v=n=>{const a=pre.indexOf('function '+n+'(');let d=0,k=pre.indexOf('{',a);for(;k<pre.length;k++){if(pre[k]==='{')d++;else if(pre[k]==='}'){d--;if(!d)break;}}return pre.slice(a,k+1);}; vm.runInContext(v('txDalsiPlatby')+v('txDalsiMa'), ctx); }   // v12.95
 
 // ── Archivovaná peněženka mizí z nabídek, ale ne z dat ────────────
 ok('TODO-241 · getWallets bez archivu vrací jen aktivní',

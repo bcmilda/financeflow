@@ -1,4 +1,4 @@
-// FinanceFlow · v12.88 · admin.js · 2026-11-28
+// FinanceFlow · v12.97 · admin.js · 2026-12-07
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,66 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.97', datum: '2026-12-07', zmeny: [
+    '✅ 🛒 Nákupní seznam: jeden výrobek = všechny jeho názvy z účtenek (stejná karta v 🗺️ Mapě položek – čárový kód nebo 🔗 Spojit). Cena, 🎉 Sleva, upozornění i 📊 Historie cen berou nákupy pod jiným názvem (Kofila za 7,90 Kč v Penny jako „Oplatka Kofila 42g Orion C“)',
+    '✅ 📊 Historie cen: průměr na haléře (dřív 10,90 → „11 Kč“)',
+    '✅ 💡 Detektor úspor → 📺 Předplatné: bez vymyšlené úspory 25 % – jen co a kolik platíš; roční platby „/rok“ (Alza+, šablona Ročně, platba před rokem) s přepočtem na měsíc; nákup na Alze nad 600 Kč není členství',
+    '✅ 💡 Detektor úspor → ⛽ Benzín u stojanu: místo „úspory“ cena za litr v měsíci proti průměru 3 předchozích měsíců a kolik zdražení stálo peněženku; benzín už nepadá do Častého nákupu ani Zdražení položek',
+  ] },
+  { verze: 'v12.96', datum: '2026-12-07', zmeny: [
+    '✅ Nové logo „Finanční zdraví“: ikona appky = zlaté srdce-mince s EKG na fialovém podkladu (plocha telefonu, nainstalovaná appka, záložka prohlížeče, iPhone); ℹ️ O aplikaci ukazuje novou ikonu místo 💚',
+    '✅ Záložka prohlížeče má poprvé vlastní ikonu (favicon) – v appce i na úvodní stránce',
+    '✅ Google Play: nová ikona 512 × 512 a hlavní grafika 1024 × 500 s logem (oblouk FINANČNÍ ZDRAVÍ, srdce, účtenka s grafem)',
+    '🛠️ Ikony i logo z jednoho zdroje: tools/logo_ikony.py (SVG → PNG), zdroje v doc/design/logo/; tools/play_grafika.py kreslí z něj',
+  ] },
+  { verze: 'v12.95', datum: '2026-12-04', zmeny: [
+    '✅ 👛 Peněženky → Peněženky a karty; nový typ 🎁 Benefitní karta / stravenky (Edenred, Pluxee, Up) – body od zaměstnavatele = příjem na kartu, nákup z ní = výdaj; do mínusu jít nemůže (upozornění na Dashboardu)',
+    '✅ Transakce → + → Výdaj → ➕ Zaplaceno více způsoby: část z druhé peněženky (třeba Edenred 300 + KB zbytek) – transakce zůstává jedna, do statistik jde jednou, zůstatek se odečte z obou; v seznamu štítek ➕ a filtr peněženky ji najde',
+    '✅ 📷 Účtenka → ✎ editor → pod peněženkou ➕ Zaplaceno více způsoby – propíše se do transakce účtenky',
+    '✅ Peněženky a karty → ✎ 💳 Kreditní karta: Limit, Poplatek za čerpání % a Splatnost (dní). Čerpání = přesun z karty na účet → poplatek se zapíše hned (Banka → Poplatky za kartu); lhůta bez úroku běží od každého čerpání, splátky umořují nejstarší',
+    '✅ U kreditky v seznamu: vyčerpáno X z limitu, volné, „splať Y do D. M.“; Dashboard upozorní 5 dní před koncem lhůty a po splatnosti; splátka je v 📅 Budoucích platbách (a tím i v Do výplaty); smazání čerpání smaže i jeho poplatek',
+    '✅ 👶 Spoření pro děti (výdaj Dítě → Dětské spoření, víc dětí = „Dětské spoření – jméno“) se ukáže zvlášť na Dashboardu v 💎 Moje úspory a investice a ve 💎 Finančních aktivech – nepočítá se do tvého majetku',
+  ] },
+  { verze: 'v12.94', datum: '2026-12-04', zmeny: [
+    '✅ 📡 Finanční radar → 💸 Do výplaty: Volné do výplaty nově odečte peníze, které z účtu a hotovosti odešly do úspor, investic a na kreditku (a přičte, co z nich přišlo zpět), a schodek z minulých cyklů, který ještě nepokryl přebytek – dřív hlásilo volné peníze, i když byl účet v mínusu',
+    '✅ Do výplaty: rozpis 🧮 Volné = příjem − utraceno − odloženo − schodek z minula; když je podle peněženek na účtech a v hotovosti méně než Volné, přijde upozornění',
+    '✅ Do výplaty: stav 🟡 Pozor i tehdy, když projekce do výplaty vychází v mínusu (dřív 🟢 V pohodě)',
+    '✅ Do výplaty, uzavřený cyklus v mínusu: „🔴 uzavřen v mínusu“ a vysvětlení, že se schodek přenese do dalšího cyklu (místo zavádějícího „Při známých platbách (0 Kč) ti chybí…“)',
+    '✅ 💳 Transakce → ⚠️ Podezřelé: podkategorie jako další indikátor – jiná podkategorie ve stejné kategorii sníží shodu o 15 bodů, stejná zvedne o 5',
+    '✅ Transakce → + → Přesun (mezi peněženkami i do investic a spoření): 🔁 Opakovaná platba založí opakovanou šablonu jako u příjmu a výdaje',
+    '✅ 📷 Skener → ✍️ Založit kartu výrobku → Druh: návrh podle názvu výrobku a účtenky (Kešu… → kešu); „ořechy“ nabídne všechny druhy podkategorie Ořechy, semínka a sušené ovoce',
+  ] },
+  { verze: 'v12.93', datum: '2026-12-02', zmeny: [
+    '✅ 💳 Transakce → ⚠️ Podezřelé: nově i PODOBNÁ částka – stejná kategorie, stejný nebo vedlejší den, rozdíl do 2 % a nejvýš 150 Kč (výplata z banky 31 687 × ručně 31 680 dřív prošla, protože se porovnávalo jen ±1 Kč)',
+    '✅ Podezřelé ukazují shodu v % se semaforem: 🔴 90 % a víc skoro jistě duplikát · 🟠 70–89 % pravděpodobně · 🟡 pod 70 % zkontroluj – v řádku transakce, v detailu i v přehledu Všechny měsíce',
+    '✅ 🥗 Výživa: položka, které jsi ručně zvolil kategorii (v Mapě položek bez obecného názvu), dostane obecný název z názvu z účtenky (paprika, granátové jablko) – kategorie se nemění',
+    '✅ Taxonomie 1.6: „Řemeslný pecen“ = chléb',
+  ] },
+  { verze: 'v12.92', datum: '2026-12-01', zmeny: [
+    '✅ 🧮 Kalkulačky → 📉 Nižší sazba (nová): kolik ušetříš, když zbytek půjčky převedeš na nižší úrok – stejná doba s nižší splátkou, nebo stejná splátka a splaceno dřív; poplatky za převod a jejich návratnost; předvyplní se půjčka s nejvyšším úrokem (jde vybrat jiná)',
+    '✅ 💳 Půjčky → „📉 Kolik ušetřím při nižší sazbě? →“ (dřív „Najdeme vám výhodnější refinancování“) a okno ⏰ Kolik tě stojí odkládání otevírají tuhle kalkulačku s vybranou půjčkou',
+    '🗑️ Stránka lepsi-uver.html zrušena (natvrdo zapsané sazby bank a formulář „náš poradce vám vyřídí refinancování“ = zprostředkování úvěru – Google Play, Finanční funkce); Firebase rules: zápis do leads zavřený',
+    '✅ 📥 Doručené → FinanceFlow Inbox: v appce z Google Play bez odkazu na stažení APK (Google nedovoluje nabízet instalaci appky mimo Play); propojení už nainstalovaného telefonu funguje dál; na webu beze změny',
+    '🚀 Nasazení: GitHub (smaž i lepsi-uver.html) + Firebase rules',
+  ] },
+  { verze: 'v12.91', datum: '2026-12-01', zmeny: [
+    '✅ ⚙️ Nastavení → Lokalizace → Jazyk → English: přeloží se menu, nadpisy stránek a karet, tlačítka, formuláře, úvodní nastavení, Nastavení, Dashboard, Transakce, Půjčky, Finanční aktiva, výchozí kategorie, měsíce a dny (≈ 1 150 textů); podrobné vysvětlivky zůstávají česky. Přepnutí zpět na češtinu vrátí původní texty bez obnovení stránky',
+    '✅ Slovenština odstraněna (překládala jen menu); kdo ji měl, má češtinu',
+    '✅ 👋 Úvodní nastavení: tlačítka „Hotovo“ a „Nechat na později“ – odložené se ukáže znovu při dalším spuštění appky, dokud nedáš Hotovo; jazyk se přepne hned při výběru; znovu ho otevřeš v ⚙️ Nastavení → Lokalizace → 👋 Otevřít úvodní nastavení',
+    '✅ ⚙️ Nastavení → ☁️ Automatické zálohy → 📂 Obnovit ze souboru: obnova ze staženého .json (stejně jako obnova z cloudu – před přepsáním se uloží snímek „před obnovou“)',
+    '🧪 tools/demo_data.js: ukázková data pro review účet Google Play (3 měsíce transakcí, půjčka, aktivum, 4 účtenky, šablony, projekt, narozeniny, cíl) – jen vymyšlená data',
+  ] },
+  { verze: 'v12.90', datum: '2026-12-01', zmeny: [
+    '✅ 🧾 Analýza účtenek → 💹 Zdražování: zdražení se počítá z BĚŽNÉ ceny – akce z regálu (cena aspoň o 15 % nižší, která se pak vrátí) ho neoklame, ani když byl v akci první nebo poslední nákup; na kartě rozpětí „nejníž · běžně · nejvýš“ a 🏷️ akce v historii (stejně i cena za kg/l)',
+    '✅ 📈 Inflace: první a poslední BĚŽNÁ cena místo první a poslední; přepínač „Bez akcí“ vynechá i akce z regálu, u přepínače je vidět jejich počet',
+    '✅ 🧾 Analýza účtenek → 💸 Slevy: nová karta „🏷️ Akce z regálu (odhad)“ – kolik jsi ušetřil na akcích, které na účtence vidět nejsou (měsíc / letos / celkem, největší akce, podle obchodů), zvlášť od slev na účtence',
+    '✅ 🎯 Finanční radar → Měsíc: nová karta „🛍️ Drobné nákupy a placení kartou“ – podíl plateb kartou / hotově za 90 dní a obchody, kam se vracíš pro levné drobnosti (návštěvy, útrata, položky, trend, odhad za rok)',
+    '🐛 💳 Transakce → nová transakce → převodník měn: odstraněna slovenská koruna (SKK, od 2009 euro) s nesmyslným kurzem 1:1; převodník nabízí všechny měny z kurzovního lístku ČNB',
+  ] },
+  { verze: 'v12.89', datum: '2026-12-01', zmeny: [
+    '✅ 🏠 Dashboard → 💰 Čistý majetek: skrytí Dluhů a Finančních aktiv se pamatuje v účtu – platí i po novém přihlášení a na jiném zařízení',
+    '✅ 🧮 Kalkulačky → 💥 Nečekaný výdaj (nová): kolik tě stojí nečekaná platba z rezervy (ušlý úrok, doba doplnění, o kolik měsíců rezerva klesne), kreditní kartou (bezúročné období / úrok) a na splátky (RPSN, poplatek) – i v hodinách práce, s doporučením nejlevnější cesty',
+  ] },
   { verze: 'v12.88', datum: '2026-11-28', zmeny: [
     '🐛 🎯 Finanční radar → Do výplaty (mobil): třetí karta se roztahovala přes celou šířku – úprava stylu z v12.67 („5 stejných karet“) se do styles.css nikdy nedostala; teď je doplněná',
     '🧪 Testy: nový spouštěč tools/spust_testy.sh (celá sada v ploché složce); 37 „padajících“ sad padalo jen kvůli špatnému spuštění, 3 byly zastaralé (Kalkulačky, ikona kódu, radar) – všech 263 sad prochází',

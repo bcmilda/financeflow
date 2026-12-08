@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.73 · duplicates.js · 2026-11-25
+//  FinanceFlow · v12.94 · duplicates.js · 2026-12-04
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -11,7 +11,22 @@ const DUP_CONFIG = {
   NAME_SIM_THR:  0.72, // práh podobnosti názvu (Jaro-Winkler)
   NAME_DAYS:     5,    // v12.50: podobný název jen do 5 dní (dřív do 31 → hlásilo pravidelné platby)
   IGNORE_CATS:   ['transfer'], // přesuny mezi peněženkami ignoruj
+  //  v12.93 (Milan: „výplata 31 687 z banky a 31 680 ručně ve stejný den – Podezřelé nic“): dřív se porovnávaly
+  //  jen částky ±1 Kč. Teď i PODOBNÁ částka: stejný typ a kategorie, stejný nebo vedlejší den, rozdíl do 2 %
+  //  a nejvýš 150 Kč (u velkých částek by 2 % byly stovky korun = dva různé nákupy).
+  PODOBNA_PCT:   2,    // max. rozdíl částek v % (výplata z banky × z výplatnice, kurz, zaokrouhlení)
+  PODOBNA_KC:    150,  // a zároveň max. rozdíl v Kč
+  PODOBNA_DAYS:  1,
 };
+
+//  v12.93 (Milan: „podezřelé transakce v % se semaforem“): každý pár má shodu v % (score × 100)
+//  a barvu: 🔴 ≥ 90 % skoro jistě tatáž platba · 🟠 70–89 % pravděpodobně · 🟡 pod 70 % zkontroluj.
+function dupSemafor(score) {
+  const pct = Math.round((+score || 0) * 100);
+  if (pct >= 90) return { pct, ikona: '🔴', barva: 'var(--expense)', slovo: 'skoro jistě duplikát' };
+  if (pct >= 70) return { pct, ikona: '🟠', barva: '#fb923c', slovo: 'pravděpodobně duplikát' };
+  return { pct, ikona: '🟡', barva: 'var(--debt)', slovo: 'zkontroluj' };
+}
 
 // ── Stav ──
 let _dupMap = {};        // txId → [{ otherId, score, reason }]
@@ -83,9 +98,19 @@ function dupCastka(t) { return (typeof txCZK === 'function') ? txCZK(t) : (t.amo
 function dupZeSablony(t) { return !!t && /^Auto-šablona:/.test(String(t.note || '')); }
 function dupPorovnej(a, b, amtA, amtB) {
   if (a.type !== b.type) return null;                       // příjem vs výdaj = nikdy
-  if (Math.abs(amtA - amtB) > 1 || amtA === 0) return null;  // tolerance 1 Kč (kurz)
+  if (!amtA || !amtB) return null;
   const dayDiff = Math.abs((new Date(a.date) - new Date(b.date)) / 86400000);
   const kat = (a.catId || a.category) === (b.catId || b.category);
+  const rozdil = Math.abs(amtA - amtB);
+  if (rozdil > 1) {
+    //  v12.93: PODOBNÁ ČÁSTKA – stejná kategorie, stejný / vedlejší den, rozdíl do PODOBNA_PCT %.
+    //  Dvě platby téže šablony nejsou duplikát (opakování), stejně jako u ostatních pravidel.
+    const rel = rozdil / Math.max(amtA, amtB) * 100;
+    if (!kat || !(rel <= (DUP_CONFIG.PODOBNA_PCT || 0)) || !(rozdil <= (DUP_CONFIG.PODOBNA_KC || 0)) || dayDiff > DUP_CONFIG.PODOBNA_DAYS || (dupZeSablony(a) && dupZeSablony(b))) return null;
+    const score = Math.max(0.5, Math.round((0.95 - rel / 10 - (dayDiff ? 0.1 : 0)) * 100) / 100);
+    const relTxt = rel < 0.1 ? 'pod 0,1' : String(Math.round(rel * 10) / 10).replace('.', ',');
+    return { type: 'podobna', score, reason: `Podobná částka ${fmt(amtA)} / ${fmt(amtB)} Kč (rozdíl ${fmt(rozdil)} Kč, ${relTxt} %), ${dayDiff ? 'vedlejší den' : 'stejný den'}, stejná kategorie` };
+  }
   if (dayDiff === 0 && kat) return { type: 'exact', score: 1.0, reason: `Stejná částka ${fmt(amtA)} Kč, datum ${a.date}, kategorie` };
   //  v12.73 (Milan: „do Duplikátů bych tuto platbu také označil“): šablona zapsala platbu v den splatnosti,
   //  ale zaplatil jsi o pár dní později / dřív a tutéž platbu přidal z notifikace, výpisu nebo ručně.
@@ -109,6 +134,15 @@ function dupPorovnej(a, b, amtA, amtB) {
   }
   return null;
 }
+//  v12.94 (Milan: „zakomponovat podkategorii do podezřelých jako další indikátor“): ve stejné kategorii
+//  rozdílné vyplněné podkategorie (Potraviny · Pečivo × Potraviny · Ovoce) shodu sníží o 15 bodů,
+//  stejná podkategorie ji zvedne o 5 (nejvýš 100 %). Chybí-li podkategorie u jedné z plateb, nic se nemění.
+function dupPodkatUprava(a, b, r) {
+  const sa = String(a.subcat || '').trim().toLowerCase(), sb = String(b.subcat || '').trim().toLowerCase();
+  if (!r || !sa || !sb || (a.catId || a.category) !== (b.catId || b.category)) return r;
+  if (sa === sb) return Object.assign({}, r, { score: Math.min(1, Math.round((r.score + 0.05) * 100) / 100), reason: r.reason + ', stejná podkategorie' });
+  return Object.assign({}, r, { score: Math.max(0.3, Math.round((r.score - 0.15) * 100) / 100), reason: r.reason + ` – ale jiná podkategorie (${a.subcat} / ${b.subcat})` });
+}
 //  Všechny podezřelé páry: [{a, b, type, score, reason}] (a = dřív přidaná)
 function dupZastupuje(t) { return (!t.splitParent || !!t.rcptSplit) && !t.rcptCast; }
 function dupPary(transactions) {
@@ -120,11 +154,13 @@ function dupPary(transactions) {
     .map(t => ({ t, amt: dupCastka(t) })).filter(x => x.amt).sort((x, y) => x.amt - y.amt);
   const out = [];
   for (let i = 0; i < txs.length; i++) {
-    for (let j = i + 1; j < txs.length && txs[j].amt - txs[i].amt <= 1; j++) {
+    //  v12.93: okno do PODOBNA_PCT % (dřív ±1 Kč) – seřazené podle částky, porovnají se jen blízké
+    for (let j = i + 1; j < txs.length && txs[j].amt - txs[i].amt <= Math.max(1, txs[j].amt * (DUP_CONFIG.PODOBNA_PCT || 0) / 100); j++) {
       const A = txs[i], B = txs[j];
       if (dupJeNeni(A.t.id, B.t.id)) continue;
       if (A.t.splitId && A.t.splitId === B.t.splitId) continue;   // v12.34: části téže rozdělené platby
-      const r = dupPorovnej(A.t, B.t, A.amt, B.amt); if (!r) continue;
+      let r = dupPorovnej(A.t, B.t, A.amt, B.amt); if (!r) continue;
+      r = dupPodkatUprava(A.t, B.t, r);   // v12.94
       const [a, b] = dupPridano(A.t) <= dupPridano(B.t) ? [A.t, B.t] : [B.t, A.t];
       out.push(Object.assign({ a, b }, r));
     }
@@ -132,7 +168,13 @@ function dupPary(transactions) {
   //  S27 (v11.87, Milan): „naskenoval jsem účtenku z benzínky a pak přidal stejnou transakci –
   //  Podezřelé to neodhalily“. Účtenka 1 022,40 Kč (benzín 988,40 + káva 34) a ručně 988,40 Kč:
   //  částky se liší, proto to žádné pravidlo nevidělo. Nové pravidlo: POLOŽKA účtenky = jiná transakce.
-  dupParyPolozka(transactions).forEach(p => out.push(p));
+  //  v12.93: tentýž pár může najít i „podobná částka“ (účtenka 998 × ručně 1 022 před slevou) – zůstane
+  //  jeden záznam s vysvětlením z účtenky (konkrétnější) a vyšší shodou z obou.
+  dupParyPolozka(transactions).forEach(p => {
+    const k = dupNeniKlic(p.a.id, p.b.id), i = out.findIndex(x => x.type === 'podobna' && dupNeniKlic(x.a.id, x.b.id) === k);
+    if (i >= 0) { p = Object.assign({}, p, { score: Math.max(p.score, out[i].score) }); out.splice(i, 1); }
+    out.push(p);
+  });
   return out;
 }
 //  Transakce bez účtenky, jejíž částka (± 0,50 Kč) se rovná položce účtenky jiné transakce téhož
@@ -353,9 +395,9 @@ function dupVseFiltr(f) { _dupVseFiltr = f; dupVseKresli(); }
 function dupVseKresli() {
   const o = document.getElementById('dupVseOkno'); if (!o) return;
   const vse = dupParyVse(), D = getData(), ro = typeof viewingUid !== 'undefined' && !!viewingUid;
-  const pocet = { vse: vse.length, exact: 0, delayed: 0, fuzzy_name: 0, polozka: 0, sablona: 0 }; vse.forEach(p => pocet[p.type]++);
+  const pocet = { vse: vse.length, exact: 0, delayed: 0, fuzzy_name: 0, polozka: 0, sablona: 0, podobna: 0 }; vse.forEach(p => pocet[p.type]++);
   const pary = _dupVseFiltr === 'vse' ? vse : vse.filter(p => p.type === _dupVseFiltr);
-  const typ = { exact: ['🔴', 'Přesný duplikát', 'var(--expense)'], delayed: ['🟡', 'Možný duplikát', 'var(--debt)'], fuzzy_name: ['🟠', 'Podobná transakce', 'var(--debt)'], polozka: ['🧾', 'Položka účtenky', 'var(--debt)'], sablona: ['🔁', 'Platba šablony', 'var(--debt)'] };
+  const typ = { exact: ['🔴', 'Přesný duplikát', 'var(--expense)'], delayed: ['🟡', 'Možný duplikát', 'var(--debt)'], fuzzy_name: ['🟠', 'Podobná transakce', 'var(--debt)'], polozka: ['🧾', 'Položka účtenky', 'var(--debt)'], sablona: ['🔁', 'Platba šablony', 'var(--debt)'], podobna: ['🟠', 'Podobná částka', 'var(--debt)'] };
   const M = typeof CZ_M !== 'undefined' ? CZ_M : [];
   const e = typeof escHtml === 'function' ? escHtml : (x => String(x == null ? '' : x));
   const kat = t => { const c = (D.categories || []).find(x => x.id === (t.catId || t.category)); return c ? (c.icon || '') + ' ' + c.name : ''; };
@@ -375,7 +417,7 @@ function dupVseKresli() {
     if (mk !== mesic) { mesic = mk; h += `<div style="font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin:12px 0 4px">${e(mk)}</div>`; }
     const tp = typ[p.type] || typ.delayed, obeUct = dupUctenkaPro(p.a) && dupUctenkaPro(p.b);
     h += `<div style="border:1px solid rgba(251,191,36,.28);background:rgba(251,191,36,.04);border-radius:10px;padding:6px 10px;margin-bottom:8px">
-      <div style="font-size:.72rem;font-weight:700;color:${tp[2]}">${tp[0]} ${tp[1]} <span style="font-weight:400;color:var(--text3)">· ${e(p.reason)}</span></div>
+      <div style="font-size:.72rem;font-weight:700;color:${tp[2]}">${dupSemafor(p.score).ikona} ${tp[1]} · <span style="color:${dupSemafor(p.score).barva}">${dupSemafor(p.score).pct} %</span> <span style="font-weight:400;color:var(--text3)">· ${e(p.reason)}</span></div>
       ${radek(p.a, false)}<div style="border-top:1px dashed var(--border)"></div>${radek(p.b, dupPridano(p.b) > dupPridano(p.a))}
       ${obeUct ? '<div style="font-size:.68rem;color:#a8aec8;margin:2px 0 4px">📷 Obě jsou z naskenované účtenky – smazat jde jen kopie (s ní zmizí i kopie účtenky), originál je 🔒 chráněný.</div>' : ''}
       ${ro ? '' : `<button class="btn btn-ghost btn-sm" style="font-size:.7rem;padding:3px 9px;margin:2px 0 4px" onclick="dupIgnore('${e(String(p.a.id))}','${e(String(p.b.id))}')">👍 Není duplikát</button>`}
@@ -385,13 +427,13 @@ function dupVseKresli() {
   o.innerHTML = `<div style="width:100%;max-width:560px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
     <div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:1rem;flex:1">⚠️ Podezřelé páry – všechny měsíce</div>
       <button onclick="dupVseZavri()" style="background:none;border:none;color:#a8aec8;font-size:1.3rem;cursor:pointer">✕</button></div>
-    <div style="font-size:.74rem;color:#a8aec8;margin:4px 0 8px;line-height:1.5">Stejná částka a stejný den, do 5 dní ve stejné kategorii, nebo podobný název do 5 dní. Stejná platba po týdnech (předplatné, příspěvek) se nehlásí. U každého páru smaž tu navíc, nebo potvrď „Není duplikát“ – appka si to zapamatuje a pár už neukáže.</div>
-    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">${chip('vse', 'Vše')}${chip('exact', '🔴 Přesné')}${chip('delayed', '🟡 Možné')}${chip('fuzzy_name', '🟠 Podobné')}${pocet.polozka ? chip('polozka', '🧾 Z účtenky') : ''}${pocet.sablona ? chip('sablona', '🔁 Šablona') : ''}</div>
+    <div style="font-size:.74rem;color:#a8aec8;margin:4px 0 8px;line-height:1.5">Stejná částka a stejný den, do 5 dní ve stejné kategorii, podobná částka (do 2 %, nejvýš 150 Kč) ve stejné kategorii stejný nebo vedlejší den, nebo podobný název do 5 dní. Shoda v %: 🔴 90 % a víc skoro jistě duplikát · 🟠 70–89 % pravděpodobně · 🟡 pod 70 % zkontroluj. Stejná platba po týdnech (předplatné, příspěvek) se nehlásí. U každého páru smaž tu navíc, nebo potvrď „Není duplikát“ – appka si to zapamatuje a pár už neukáže.</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">${chip('vse', 'Vše')}${chip('exact', '🔴 Přesné')}${chip('delayed', '🟡 Možné')}${chip('fuzzy_name', '🟠 Podobné')}${pocet.polozka ? chip('polozka', '🧾 Z účtenky') : ''}${pocet.sablona ? chip('sablona', '🔁 Šablona') : ''}${pocet.podobna ? chip('podobna', '≈ Podobná částka') : ''}</div>
     ${h || '<div style="padding:24px 0;text-align:center;color:var(--text2);font-size:.84rem">✅ Žádné podezřelé páry</div>'}
     ${pary.length > 200 ? `<div style="font-size:.72rem;color:var(--text3);text-align:center;margin-top:6px">Zobrazeno prvních 200 z ${pary.length}.</div>` : ''}
   </div>`;
 }
-Object.assign(typeof window !== 'undefined' ? window : {}, { dupVseOtevri, dupVseZavri, dupVseFiltr, dupParyVse, dupPary, dupPorovnej });
+Object.assign(typeof window !== 'undefined' ? window : {}, { dupVseOtevri, dupVseZavri, dupVseFiltr, dupParyVse, dupPary, dupPorovnej, dupSemafor });
 
 // ══════════════════════════════════════════════════════
 //  FILTR "Podezřelé"
@@ -477,17 +519,19 @@ function buildDupBadge(t, dupMap) {
     fuzzy_name:  { icon: '🟠', label: 'Podobná transakce',  color: 'var(--debt)'    },
     polozka:     { icon: '🧾', label: 'Položka účtenky',    color: 'var(--debt)'    },
     sablona:     { icon: '🔁', label: 'Platba šablony',     color: 'var(--debt)'    },
+    podobna:     { icon: '🟠', label: 'Podobná částka',     color: 'var(--debt)'    },
   };
   const lbl = typeLabels[best.type] || typeLabels.delayed;
+  const sem = dupSemafor(best.score);   // v12.93: shoda v % se semaforem
 
   return `<span class="dup-badge" style="
     display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:700;
     padding:2px 8px;border-radius:6px;cursor:pointer;
     background:rgba(251,191,36,.15);color:${lbl.color};
     border:1px solid rgba(251,191,36,.3)"
-    title="${best.reason}"
+    title="${sem.pct} % – ${sem.slovo}. ${String(best.reason).replace(/"/g, '&quot;')}"
     onclick="event.stopPropagation();openDupDetail('${t.id}')">
-    ${lbl.icon} ${lbl.label}
+    ${sem.ikona} ${lbl.label} · <span style="color:${sem.barva}">${sem.pct} %</span>
   </span>`;
 }
 
@@ -561,7 +605,8 @@ function openDupDetail(txId) {
       const other = (D.transactions||[]).find(x => x.id == dup.otherId);
       if (!other) return '';
       const oAmt = other.amount || other.amt || 0;
-      const typeColors = { exact:'var(--expense)', delayed:'var(--debt)', fuzzy_name:'var(--debt)', polozka:'var(--debt)', sablona:'var(--debt)' };
+      const typeColors = { exact:'var(--expense)', delayed:'var(--debt)', fuzzy_name:'var(--debt)', polozka:'var(--debt)', sablona:'var(--debt)', podobna:'var(--debt)' };
+      const sem = dupSemafor(dup.score);
       return `<div style="padding:10px 12px;border:1px solid rgba(251,191,36,.25);border-radius:10px;margin-bottom:8px;background:rgba(251,191,36,.04)">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
           <div>
@@ -569,8 +614,8 @@ function openDupDetail(txId) {
             <div style="font-size:.76rem;color:var(--text2)">${fmtP(oAmt)} Kč · ${other.date}</div>
             <div style="font-size:.72rem;color:${typeColors[dup.type]||'var(--debt)'};margin-top:3px">ℹ️ ${dup.reason}</div>
           </div>
-          <div style="font-size:.72rem;font-weight:700;color:${typeColors[dup.type]||'var(--debt)'}">
-            ${Math.round(dup.score*100)}%
+          <div style="font-size:.78rem;font-weight:700;color:${sem.barva};white-space:nowrap;text-align:right">
+            ${sem.ikona} ${sem.pct} %<div style="font-size:.62rem;font-weight:400;color:var(--text3)">${sem.slovo}</div>
           </div>
         </div>
         ${!viewingUid ? `<div style="display:flex;gap:6px;flex-wrap:wrap">

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.83 · ui.js · 2026-11-28
+// FinanceFlow · v12.95 · ui.js · 2026-12-04
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -550,7 +550,8 @@ function renderTransferOverview(D){
   // FIX-286 (Milan): virtuální přesuny sem nepatří – nejsou to úspory ani investice,
   //   jen si člověk odložil vlastní peníze na cíl. Zobrazují se v kartě Čistý majetek.
   const active = T.perCat.filter(p=>p.group!=='virtual' && (Math.abs(p.total)>0.01 || Math.abs(p.month)>0.01));
-  if(!active.length){ el.innerHTML=''; return; }  // nic nasměrováno → kartu neukazuj
+  const _deti = typeof detiSporeniHTML==='function' ? detiSporeniHTML(D, S.curMonth, S.curYear) : '';   // v12.95: 👶 spoření pro děti
+  if(!active.length && !_deti){ el.innerHTML=''; return; }  // nic nasměrováno → kartu neukazuj
 
   const fmtK = v => (typeof fmt==='function'?fmt(Math.round(czkToBase(v))):Math.round(v)); // v8.60 (TODO-150): v základní měně
   const _CS = curSym();
@@ -591,9 +592,10 @@ function renderTransferOverview(D){
           ${Math.abs(sav.month)>0.01?`<div style="font-size:.62rem;color:#67e8f9">tento měsíc +${fmtK(sav.month)}</div>`:''}
         </div>
       </div>
-      <div style="font-size:.7rem;color:#a8aec8;margin-bottom:6px">Rozpad podle kategorie:</div>
+      ${active.length?`<div style="font-size:.7rem;color:#a8aec8;margin-bottom:6px">Rozpad podle kategorie:</div>`:''}
       ${rows}
       <div style="font-size:.64rem;color:#a8aec8;margin-top:10px;line-height:1.4">💡 Hodnoty jsou součtem tvých přesunů (peníze nasměrované do investic/rezervy). Nepočítají se jako výdaj. Záporná hodnota = víc vybráno než vloženo.</div>
+      ${_deti}
     </div>
   </div>`;
 }
@@ -1786,18 +1788,31 @@ function _txChronoCmp(a, b) {
 function txZustatkyPoTransakci(D) {
   D = D || getData();
   const mapa = {};
-  const znak = t => typeof _walletTxZnak === 'function' ? _walletTxZnak(t)
-    : t.type === 'income' ? (t.amount || 0) : t.type === 'expense' ? -(t.amount || 0) : 0;
   (D.wallets || []).forEach(w => {
+    //  v12.95: ➕ zaplaceno více způsoby – peněženka nese jen svou část platby
+    const znak = t => typeof _walletTxZnak === 'function' ? _walletTxZnak(t, w.id)
+      : t.type === 'income' ? (t.amount || 0) : t.type === 'expense' ? -(t.amount || 0) : 0;
     const poStavu = t => typeof _walletTxPoStavu === 'function' ? _walletTxPoStavu(t, w) : true;
-    const txW = (D.transactions || []).filter(t => t.wallet === w.id).sort(_txChronoCmp);
+    const txW = (D.transactions || []).filter(t => typeof txNaPenezence === 'function' ? txNaPenezence(t, w.id) : t.wallet === w.id).sort(_txChronoCmp);
     //  Transakce, které už v zadaném zůstatku jsou (před dnem zůstatku), se od něj nejdřív odečtou.
     let bal = (w.balance || 0) - txW.reduce((a, t) => a + (poStavu(t) ? 0 : znak(t)), 0);
-    txW.forEach(t => { bal += znak(t); mapa[t.id] = Math.round(bal * 100) / 100; });
+    txW.forEach(t => { bal += znak(t); const v = Math.round(bal * 100) / 100; if (t.wallet === w.id) mapa[t.id] = v; mapa[t.id + '@' + w.id] = v; });
   });
   return mapa;
 }
 window.txZustatkyPoTransakci = txZustatkyPoTransakci;
+//  v12.95: zůstatek po transakci – s filtrem peněženky ten její (u platby více způsoby má každá svůj)
+function _txBal(t) {
+  const m = window._txBalMap; if (!m || !t) return undefined;
+  const wf = (document.getElementById('txWalletFilter') || {}).value || '';
+  return (wf && m[t.id + '@' + wf] !== undefined) ? m[t.id + '@' + wf] : m[t.id];
+}
+function _txDalsiStitek(t, D) {
+  const dp = typeof txDalsiPlatby === 'function' ? txDalsiPlatby(t) : [];
+  if (!dp.length) return '';
+  return dp.map(p => { const w = ((D && D.wallets) || []).find(x => x.id === p.wallet);
+    return ` <span style="font-size:.64rem;color:#a8aec8;white-space:nowrap" title="Zaplaceno více způsoby">➕ ${w ? (WALLET_TYPES[w.type] || '').split(' ')[0] + ' ' + escHtml(w.name) : 'peněženka'} ${fmtP(p.amount)}</span>`; }).join('');
+}
 
 function renderTx(){
   const D = getData();
@@ -1845,7 +1860,7 @@ function renderTx(){
   if(catFilter) txs = txs.filter(t => catFilter==='__bez' ? !(t.catId||t.category) : (t.catId||t.category)===catFilter);   // v12.67: i „bez kategorie“
   if(subFilter) txs = txs.filter(t => t.subcat===subFilter);
   if(projectFilter) txs = txs.filter(t => t.projectId===projectFilter);
-  if(walletFilter) txs = txs.filter(t => t.wallet===walletFilter);
+  if(walletFilter) txs = txs.filter(t => t.wallet===walletFilter || (typeof txDalsiMa==='function' && txDalsiMa(t, walletFilter)));   // v12.95: i část placená touto peněženkou
   if(payTypeFilter) txs = txs.filter(t => t.payType===payTypeFilter);
   if(curFilter) txs = txs.filter(t => txCurOf(t,D)===curFilter);   // v9.86 (TODO-214)
   //  v12.42 (TODO-374): filtr tagu i hledání vidí i tagy a poznámky položek účtenky a celého nákupu
@@ -2122,9 +2137,10 @@ function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
     const tagsHtmlM = (_tgM.modre.length || _tgM.zelene.length) ? `<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px">${_tgM.modre.map(tag=>`<span style="background:rgba(30,58,138,.7);border:1px solid rgba(59,130,246,.5);color:#fff;padding:1px 7px;border-radius:8px;font-size:.62rem;font-weight:700">#${escHtml(tag)}</span>`).join('')}${_tgM.zelene.map(tag=>`<span style="background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.3);color:var(--income);padding:1px 5px;border-radius:8px;font-size:.62rem;font-weight:600">🏷️ ${escHtml(tag)}</span>`).join('')}</div>` : '';
     const badgeM = (isSplitParent ? ` <span style="font-size:.66rem;color:var(--bank)">${t.rcptSplit?'📷 ':''}✂️ ${splitChildren.length}× ▾</span>`
                 : hasReceiptItems ? ` <span style="font-size:.66rem;color:#a8aec8">📷 ${t.receiptItems.length} ▾</span>` : '')
-                + (Array.isArray(t.propojeno) && t.propojeno.length ? ' <span style="font-size:.66rem" title="Propojeno s jinou transakcí">🔗</span>' : '');   // v12.17
+                + (Array.isArray(t.propojeno) && t.propojeno.length ? ' <span style="font-size:.66rem" title="Propojeno s jinou transakcí">🔗</span>' : '')   // v12.17
+                + _txDalsiStitek(t, D);   // v12.95
     const subM = t.subcat ? `<span style="font-size:.72rem;color:var(--text3)"> · ${t.subcat}</span>` : '';
-    const balM = (window._txBalMap&&window._txBalMap[t.id]!==undefined) ? `<div style="font-size:.64rem;color:var(--income);opacity:.85">(${fmtP(window._txBalMap[t.id])} ${curLabel})</div>` : '';
+    const balM = _txBal(t)!==undefined ? `<div style="font-size:.64rem;color:var(--income);opacity:.85">(${fmtP(_txBal(t))} ${curLabel})</div>` : '';
     const descM = customName || t.name || t.note || (t.receiptStore||'') || '–';
     //  v12.39 (Milan: „nechybí tam rámeček Není duplikát?“): na mobilu chyběl u podezřelé transakce štítek ⚠️
     //  i tlačítka Smazat duplikát / Zachovat tento / Není duplikát – banner sliboval „označené ⚠️“, ale nic označeno nebylo.
@@ -2200,12 +2216,12 @@ function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
       ${(()=>{ if(!t.payType) return '–'; const _pts=(typeof getPayTypes==='function')?getPayTypes(D):(D.payTypes||[]); const _pt=_pts.find(p=>p.id===t.payType); return _pt?`${_pt.icon||'💳'} ${_pt.name}`:'–'; })()}
     </div>
     <div class="tx-table-cell tx-col-wallet" style="font-size:.74rem;color:var(--text3)">
-      ${(()=>{ if(!t.wallet) return '–'; const _w=(D.wallets||[]).find(w=>w.id===t.wallet); return _w?`${_w.icon||'👛'} ${_w.name}`:'–'; })()}
+      ${(()=>{ if(!t.wallet) return '–'; const _w=(D.wallets||[]).find(w=>w.id===t.wallet); return _w?`${_w.icon||'👛'} ${_w.name}`+_txDalsiStitek(t, D):'–'; })()}
     </div>
     <div class="tx-table-cell" style="text-align:right">
       <div style="font-weight:700;color:${amtColor}">${amtSign}${fmtP(amt)} ${curLabel}</div>
       ${czkNote}${fxNote}
-      ${(window._txBalMap&&window._txBalMap[t.id]!==undefined)?`<div style="font-size:.66rem;color:var(--income);opacity:.85;white-space:nowrap">(${fmtP(window._txBalMap[t.id])} ${curLabel})</div>`:''}
+      ${_txBal(t)!==undefined?`<div style="font-size:.66rem;color:var(--income);opacity:.85;white-space:nowrap">(${fmtP(_txBal(t))} ${curLabel})</div>`:''}
       ${isSplitParent?`<span class="split-badge" style="margin-left:0;margin-top:3px;display:inline-block">✂️ SPLIT · ${splitChildren.length}×</span>`:''}
       ${hasReceiptItems?`<span style="font-size:.62rem;color:#a8aec8;display:block;margin-top:2px">📷 ${t.receiptItems.length} pol. ▾</span>`:''}
       ${Array.isArray(t.propojeno)&&t.propojeno.length?`<span style="font-size:.62rem;color:#a8aec8;display:block;margin-top:2px" title="Propojeno s jinou transakcí">🔗 propojeno</span>`:''}
@@ -2234,7 +2250,8 @@ function deleteTx(id){
   //  S28 (v12.30, audit bod 19): převod = DVA řádky se stejným transferId (výdaj z jedné peněženky, příjem
   //  do druhé). Smazání jedné poloviny nechalo druhou – po smazání výdaje 1 000 Kč si eurová peněženka
   //  nechala 39,53 € a peníze vznikly z ničeho. Teď se maže vždy celý převod.
-  const _par=_t&&_t.transferId?(S.transactions||[]).filter(x=>x&&x.transferId===_t.transferId):[];
+  //  v12.95: s čerpáním z kreditky se smaže i jeho poplatek (poplatekK = transferId)
+  const _par=_t&&_t.transferId?(S.transactions||[]).filter(x=>x&&(x.transferId===_t.transferId||(x.poplatekK&&x.poplatekK===_t.transferId))):[];
   if(_par.length>1){
     const _w=id=>(S.wallets||[]).find(v=>v.id===id)||{};
     const _cast=x=>{ const m=_w(x.wallet).currency; return (Math.round((x.amount||0)*100)/100).toLocaleString('cs-CZ')+' '+(!m||m==='CZK'?'Kč':m); };   // v měně peněženky
@@ -2348,6 +2365,7 @@ function editTx(id, bezUctenky){
   window._modalTxId=id;
   if(typeof txPropojRender==='function'){ _txPropOtevreno=false; _txPropNove=[]; txPropojRender(id); }   // S28 (v12.17): 🔗 propojení (hledání zavřené)
   if(typeof txOpakReset==='function') txOpakReset();   // v12.43: 🔁 opakovaná platba – při úpravě nezaškrtnuto
+  if(typeof txDalsiNacti==='function') txDalsiNacti(t);   // v12.95: ➕ Zaplaceno více způsoby
   if(typeof temaTxRender==='function') temaTxRender(id);   // S28 (v12.20): ⭐ sledované téma
   document.getElementById('modalAdd').classList.add('open');
 }

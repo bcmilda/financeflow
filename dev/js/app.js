@@ -1,4 +1,4 @@
-// FinanceFlow · v12.60 · app.js · 2026-11-17
+// FinanceFlow · v12.95 · app.js · 2026-12-04
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -418,7 +418,7 @@ const _origSave = window.save; // will be set later
 //  CONSTANTS & STATE
 // ══════════════════════════════════════════════════════
 const CZ_M=['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];
-const PAGE_TITLES={pruvodce:'🧭 Průvodce aplikací',prehled:'Dashboard',souhrn:'Souhrn výdajů',transakce:'Transakce',tagy:'🏷️ Tagy',bank:'Bank',predikce:'Predikce',dluhy:'Půjčky',grafy:'Grafy',narozeniny:'Narozeniny a přání',statistiky:'Statistiky',kategorie:'Kategorie',ai:'AI Rádce',rodina:'Rodinný souhrn',sdileni:'Sdílení & Partneři',penezenky:'Peněženky',typy:'Typy plateb',sablony:'Opakované šablony',nastaveni:'Nastavení',oAplikaci:'O aplikaci',projekty:'Projekty',projektDetail:'Projekt',report:'Měsíční report',radar:'Finanční radar',obraz:'Finanční obraz',detektor:'Detektor úspor',simulace:'Simulace života',uctenky:'Analýza účtenek',admin:'🔐 Admin panel',denik:'📖 Deník',poznamky:'📝 Poznámky k výdaji',komunita:'🌍 Komunitní přehled',import:'📥 Import dat',nakup:'🛒 Nákupní seznam',aktiva:'💎 Finanční aktiva',budouci:'🗓️ Budoucí platby',smsimport:'📱 Import z banky',kalendar:'📅 Kalendář',kurzy:'💱 Kurzy měn',pristi:'📅 Příští měsíc',vozidla:'🚗 Vozidla',energie:'📟 Energie a voda',tracker:'📍 Tracker',ucet:'👤 Můj účet'};
+const PAGE_TITLES={pruvodce:'🧭 Průvodce aplikací',prehled:'Dashboard',souhrn:'Souhrn výdajů',transakce:'Transakce',tagy:'🏷️ Tagy',bank:'Bank',predikce:'Predikce',dluhy:'Půjčky',grafy:'Grafy',narozeniny:'Narozeniny a přání',statistiky:'Statistiky',kategorie:'Kategorie',ai:'AI Rádce',rodina:'Rodinný souhrn',sdileni:'Sdílení & Partneři',penezenky:'Peněženky a karty',typy:'Typy plateb',sablony:'Opakované šablony',nastaveni:'Nastavení',oAplikaci:'O aplikaci',projekty:'Projekty',projektDetail:'Projekt',report:'Měsíční report',radar:'Finanční radar',obraz:'Finanční obraz',detektor:'Detektor úspor',simulace:'Simulace života',uctenky:'Analýza účtenek',admin:'🔐 Admin panel',denik:'📖 Deník',poznamky:'📝 Poznámky k výdaji',komunita:'🌍 Komunitní přehled',import:'📥 Import dat',nakup:'🛒 Nákupní seznam',aktiva:'💎 Finanční aktiva',budouci:'🗓️ Budoucí platby',smsimport:'📱 Import z banky',kalendar:'📅 Kalendář',kurzy:'💱 Kurzy měn',pristi:'📅 Příští měsíc',vozidla:'🚗 Vozidla',energie:'📟 Energie a voda',tracker:'📍 Tracker',ucet:'👤 Můj účet'};
 const SEASON={0:{mult:.85},1:{mult:1.05},2:{mult:1.0},3:{mult:1.02},4:{mult:1.15},5:{mult:1.1},6:{mult:1.1},7:{mult:1.08},8:{mult:1.05},9:{mult:1.0},10:{mult:1.12},11:{mult:1.35}};
 
 // My own data
@@ -1015,8 +1015,33 @@ async function backupRestore(key) {
     const snap = await _get(_ref(_db, `users/${user.uid}/backups/${key}`));
     if (!snap || !snap.exists()) return { ok: false, err: 'Záloha nenalezena.' };
     const rec = snap.val();
+    return await _backupObnovZJson(rec.json);
+  } catch (e) {
+    return { ok: false, err: 'Obnova selhala: ' + (e && e.message ? e.message : e) };
+  }
+}
+
+//  v12.91 (Milan – review účet pro Google Play): obnova ze SOUBORU (.json staženého přes
+//  „📥 Stáhnout jako soubor" nebo připravených ukázkových dat). Stejná cesta jako obnova
+//  z cloudu: pojistka „před obnovou", přepsání všech dat, plný zápis.
+async function backupRestoreSoubor(file) {
+  const user = window._currentUser;
+  if (!user || !user.uid || _isLocalMode) return { ok: false, err: 'Obnova funguje jen u přihlášeného účtu.' };
+  if (typeof viewingUid !== 'undefined' && viewingUid) return { ok: false, err: 'Nelze obnovovat cizí data.' };
+  if (!file) return { ok: false, err: 'Nevybral jsi soubor.' };
+  try {
+    const text = await (file.text ? file.text() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsText(file); }));
+    return await _backupObnovZJson(text);
+  } catch (e) {
+    return { ok: false, err: 'Soubor se nepodařilo přečíst: ' + (e && e.message ? e.message : e) };
+  }
+}
+
+async function _backupObnovZJson(json) {
+  const user = window._currentUser;
+  try {
     let parsed;
-    try { parsed = JSON.parse(rec.json); } catch (e) { return { ok: false, err: 'Záloha je poškozená, nelze ji přečíst.' }; }
+    try { parsed = JSON.parse(json); } catch (e) { return { ok: false, err: 'Záloha je poškozená, nelze ji přečíst.' }; }
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.transactions)) {
       return { ok: false, err: 'Záloha nemá očekávaný tvar (chybí transakce).' };
     }
@@ -1027,9 +1052,13 @@ async function backupRestore(key) {
         { 'pred-obnovou': { at: Date.now(), bytes: cur.length * 2, ver: 'auto', json: cur } });
     } catch (e) { /* pojistka selhala, obnovu ale neblokuj */ }
 
+    const _mes = S.curMonth, _rok = S.curYear;
     S = Object.assign({ transactions: [], debts: [], categories: [], bank: { startBalance: 0 },
                         birthdays: [], wishes: [], wallets: [], payTypes: [], sablony: [],
                         projects: [], nakupList: [], assets: [] }, parsed);
+    //  v12.91: soubor bez zvoleného měsíce (ukázková data) → zůstane měsíc, který máš otevřený
+    if (typeof S.curMonth !== 'number') S.curMonth = (typeof _mes === 'number') ? _mes : new Date().getMonth();
+    if (typeof S.curYear !== 'number') S.curYear = (typeof _rok === 'number') ? _rok : new Date().getFullYear();
     if (typeof sanitizeUserData === 'function') sanitizeUserData(S);
     // ⚠️ NESTAČÍ vynulovat podpisy diff-write: transakce, které v záloze NEJSOU,
     //    by v databázi zůstaly (mazání se odvozuje z předchozích podpisů) a při

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.82 · projects.js · 2026-11-27
+// FinanceFlow · v12.97 · projects.js · 2026-12-07
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -2640,6 +2640,8 @@ function renderRadar() {
       </div>
     </div>
 
+    ${typeof radarDrobneHTML === 'function' ? radarDrobneHTML(D, S.curMonth, S.curYear) : ''}
+
     <!-- KVARTÁLNÍ PŘEHLED -->
     <div class="card">
       <div class="card-header"><span class="card-title">📅 Kvartální přehled – ${S.curYear}</span></div>
@@ -2669,6 +2671,78 @@ function renderRadar() {
   // Session 10: vykresli denní graf vždy (i minulé měsíce), robustně
   requestAnimationFrame(()=>setTimeout(()=>renderRadarDailyChart(txs, totalInc, avgInc, avgExp, D, PR), 50));
 }
+
+// ══════════════════════════════════════════════════════════════════════
+//  v12.90 · 🛍️ DROBNÉ NÁKUPY A PLACENÍ KARTOU (Milan: „Action a Pepco lákají na levné věci za pár
+//  korun, ale celkově zaplatíš víc; a kartou člověk utratí víc než v hotovosti“)
+//  Okno 90 dní končící vybraným měsícem (u aktuálního dneškem), trend proti 90 dnům před ním.
+//  Obchod s drobnými nákupy se pozná z TVÝCH účtenek, ne ze seznamu značek: aspoň 3 návštěvy,
+//  průměrná položka do 60 Kč a útrata přes 500 Kč.
+// ══════════════════════════════════════════════════════════════════════
+const RADAR_DROBNE = { dni: 90, navstev: 3, polozkaMax: 60, utrataMin: 500 };
+function radarDrobneData(D, m, y, dnes) {
+  D = D || getData(); dnes = dnes ? new Date(dnes) : new Date();
+  const konecM = new Date(y, m + 1, 0, 23, 59, 59);
+  const konec = konecM < dnes ? konecM : dnes, den = 86400000;
+  const od = new Date(konec.getTime() - RADAR_DROBNE.dni * den), od0 = new Date(od.getTime() - RADAR_DROBNE.dni * den);
+  const v = d => { const x = new Date(String(d || '').slice(0, 10) + 'T12:00:00'); return isNaN(x) ? null : x; };
+  //  platby podle typu (Kč) – jen výdaje, bez přesunů, vyrovnání a rodičů rozdělení
+  const typy = {}; let bezTypu = 0, celkem = 0, pocetKarta = 0;
+  const _kart = id => id === 'card' || /kart|card/i.test(((typeof getPayTypes === 'function' ? getPayTypes(D) : []).find(t => t.id === id) || {}).name || '');
+  (D.transactions || []).forEach(t => {
+    if (t.type !== 'expense' || t.splitParent || t.isBalancing || (typeof isTransferTx === 'function' && isTransferTx(t))) return;
+    const d = v(t.date); if (!d || d < od || d > konec) return;
+    const x = txCZK(t, D);   // FIX-266: částka vždy přes txCZK (cizí měny)
+    celkem += x;
+    if (!t.payType) { bezTypu += x; return; }
+    const k = _kart(t.payType) ? 'karta' : t.payType === 'cash' ? 'hotove' : 'jine';
+    typy[k] = (typy[k] || 0) + x; if (k === 'karta') pocetKarta++;
+  });
+  const sTypem = celkem - bezTypu;
+  //  obchody z účtenek
+  const ob = {};
+  (D.receipts || (typeof S !== 'undefined' && S.receipts) || []).forEach(r => {
+    const d = v(r.date); if (!d || d < od0 || d > konec) return;
+    const st = typeof normalizeStoreName === 'function' ? normalizeStoreName(r.store || '') : (r.store || '');
+    if (!st) return;
+    const o = ob[st] = ob[st] || { obchod: st, navstev: 0, utrata: 0, polozek: 0, predtim: 0 };
+    const tot = parseFloat(r.total) || 0;
+    if (d < od) { o.predtim += tot; return; }
+    o.navstev++; o.utrata += tot;
+    o.polozek += (r.items || []).reduce((a, it) => a + (it && !(typeof rpJeZaloha === 'function' && rpJeZaloha(it.name)) ? Math.max(1, Math.round(parseFloat(it.qty) > 0 && it.unit !== 'kg' && it.unit !== 'l' ? parseFloat(it.qty) : 1)) : 0), 0);
+  });
+  const obchody = Object.values(ob).map(o => Object.assign(o, {
+    naNavstevu: o.navstev ? o.utrata / o.navstev : 0, cenaPolozky: o.polozek ? o.utrata / o.polozek : 0, polozekNaNavstevu: o.navstev ? o.polozek / o.navstev : 0,
+    trend: o.predtim > 0 ? (o.utrata - o.predtim) / o.predtim * 100 : null,
+  })).filter(o => o.navstev >= RADAR_DROBNE.navstev && o.polozek > 0 && o.cenaPolozky <= RADAR_DROBNE.polozkaMax && o.utrata >= RADAR_DROBNE.utrataMin)
+    .sort((a, b) => b.utrata - a.utrata);
+  return { od, konec, celkem, sTypem, bezTypu, karta: typy.karta || 0, hotove: typy.hotove || 0, jine: typy.jine || 0, pocetKarta,
+    podilKarta: sTypem > 0 ? (typy.karta || 0) / sTypem : null, obchody, drobneCelkem: obchody.reduce((a, o) => a + o.utrata, 0) };
+}
+function radarDrobneHTML(D, m, y, dnes) {
+  let R; try { R = radarDrobneData(D, m, y, dnes); } catch (e) { console.error('[radar drobné]', e); return ''; }
+  if (R.podilKarta == null && !R.obchody.length) return '';
+  const pct = x => Math.round(x * 100) + ' %', _d = d => d.getDate() + '. ' + (d.getMonth() + 1) + '.';
+  const karta = R.podilKarta == null ? '' : `<div style="margin-bottom:${R.obchody.length ? 12 : 0}px">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:.8rem"><span>💳 Kartou <b>${pct(R.podilKarta)}</b> útraty <span style="color:#a8aec8">(${R.pocetKarta} plateb)</span></span><span style="color:#a8aec8">💵 hotově ${pct(R.hotove / R.sTypem)}${R.jine > 0 ? ' · jinak ' + pct(R.jine / R.sTypem) : ''}</span></div>
+      <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:6px;background:var(--surface2)">
+        <div style="width:${(R.karta / R.sTypem * 100).toFixed(1)}%;background:#60a5fa"></div><div style="width:${(R.hotove / R.sTypem * 100).toFixed(1)}%;background:#4ade80"></div><div style="width:${(R.jine / R.sTypem * 100).toFixed(1)}%;background:#a78bfa"></div></div>
+      ${R.podilKarta >= 0.7 ? `<div style="font-size:.72rem;color:#c2c7da;line-height:1.5;margin-top:6px">Kartou se podle studií utrácí víc než v hotovosti – platba „nebolí“ a útrata se nepočítá v hlavě. Na drobné nákupy zkus hotovost nebo předem daný limit.</div>` : ''}
+      ${R.bezTypu > 0 && R.celkem > 0 ? `<div style="font-size:.68rem;color:#a8aec8;margin-top:4px">${pct(R.bezTypu / R.celkem)} výdajů nemá typ platby – do podílu se nepočítají.</div>` : ''}
+    </div>`;
+  const obchody = !R.obchody.length ? '' : `<div style="font-size:.74rem;font-weight:700;color:#c9cede;margin-bottom:4px">🛍️ Obchody s drobnými nákupy, kam se vracíš</div>
+    ${R.obchody.slice(0, 5).map(o => `<div style="padding:7px 0;border-top:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-size:.8rem"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(o.obchod)}</b><b style="white-space:nowrap;color:var(--expense)">${fmtB(Math.round(o.utrata))}</b></div>
+        <div style="font-size:.72rem;color:#a8aec8;margin-top:2px">${o.navstev}× · ø ${fmtB(Math.round(o.naNavstevu))} na návštěvu · ø ${Math.round(o.polozekNaNavstevu)} položek po ${fmtB(Math.round(o.cenaPolozky))}${o.trend != null && Math.abs(o.trend) >= 10 ? ` · <span style="color:${o.trend > 0 ? 'var(--expense)' : 'var(--income)'}">${o.trend > 0 ? '↑' : '↓'} ${Math.abs(Math.round(o.trend))} % proti předchozím 3 měsícům</span>` : ''}</div>
+      </div>`).join('')}
+    <div style="font-size:.74rem;color:#e8eaf2;margin-top:8px;line-height:1.5">Za 3 měsíce ${fmtB(Math.round(R.drobneCelkem))} za drobnosti ≈ <b>${fmtB(Math.round(R.drobneCelkem * 4))} ročně</b>. Levné kousky se sčítají – zkus si před vstupem říct částku, kterou utratíš.</div>`;
+  return `<div class="card" id="radarDrobne">
+    <div class="card-header"><span class="card-title">🛍️ Drobné nákupy a placení kartou</span><span style="font-size:.72rem;color:#a8aec8">${_d(R.od)}–${_d(R.konec)}</span></div>
+    <div class="card-body">${karta}${obchody}
+      <div style="font-size:.66rem;color:#8b93ad;margin-top:8px;line-height:1.5">Obchod s drobnými nákupy = podle tvých účtenek za posledních 90 dní aspoň ${RADAR_DROBNE.navstev} návštěvy, průměrná položka do ${RADAR_DROBNE.polozkaMax} Kč a útrata přes ${RADAR_DROBNE.utrataMin} Kč.</div>
+    </div></div>`;
+}
+window.radarDrobneData = radarDrobneData; window.radarDrobneHTML = radarDrobneHTML;
 
 // Denní cashflow graf aktuálního měsíce
 function renderRadarDailyChart(txs, monthInc, avgInc, avgExp, D, PR){
@@ -3496,6 +3570,50 @@ function radarPaydayForMonth(D){
   return {mode:'past', P};
 }
 
+//  v12.94 (S30, Milan: „jak je možné, že reálně jsem bez peněz a hlásí mi to, že mám peníze“)
+//  cesta: Finanční radar → 💸 Do výplaty → Volné do výplaty
+//  Volné peníze = účet a hotovost. Přesun z nich do spořicí / investiční peněženky, do investic a spoření
+//  (kategorie přesunů) nebo na kreditku peníze z volných ubírá, přesun zpět je přidává. Přesun mezi
+//  dvěma volnými peněženkami (účet → hotovost, výběr z bankomatu) je neutrální; vklad do 🎯 cíle ubírá.
+function radarJeVolna(walletId, D){
+  if(!walletId || String(walletId).startsWith('goal:')) return true;
+  const w=((D&&D.wallets)||[]).find(x=>x&&x.id===walletId);
+  return !w || !w.type || w.type==='account' || w.type==='cash';
+}
+function radarOdlozeno(txs, D){
+  const pary={}; ((D&&D.transactions)||[]).forEach(t=>{ if(t&&t.transferId) (pary[t.transferId]=pary[t.transferId]||[]).push(t); });
+  let ven=0, zpet=0;
+  (txs||[]).forEach(t=>{
+    if(!t||t.isBalancing||t.splitParent||!isTransferTx(t)) return;
+    if(!radarJeVolna(t.wallet,D)) return;                         // noha na spořáku / kreditce se nepočítá
+    if(t.transferId || t.catId==='transfer' || t.category==='transfer'){
+      const p=(pary[t.transferId]||[]).find(x=>x!==t&&x.type!==t.type);
+      if(p && radarJeVolna(p.wallet,D)) return;                   // mezi volnými peněženkami = neutrální
+      //  bez protistrany = vklad do 🎯 cíle / výběr z něj (cíl má jen jednu nohu) → odloženo / vráceno
+    }
+    const a=txCZK(t,D);
+    if(t.type==='expense') ven+=a; else if(t.type==='income') zpet+=a;
+  });
+  return {ven:Math.round(ven), zpet:Math.round(zpet), cisty:Math.round(ven)-Math.round(zpet)};
+}
+//  Schodek z minulých cyklů (max. 6 zpět): výsledek cyklu = příjem − výdaje − odloženo. Schodek se nese dál,
+//  dokud ho nepokryje přebytek; přebytek sám se nenese (mohl odejít do úspor). Cyklus bez příjmu = začátek dat.
+function radarPrenosSchodku(D, P, max){
+  const cykly=[]; let konec=new Date(P.lastPayday); konec.setHours(0,0,0,0);
+  for(let i=0;i<(max||6);i++){
+    const ref=new Date(konec); ref.setDate(ref.getDate()-1);
+    const Q=radarPaydayInfo(D, ref, true); if(!Q||!Q.lastPayday) break;
+    const od=new Date(Q.lastPayday); od.setHours(0,0,0,0);
+    if(!(od<konec)) break;
+    const txs=getTxByRange(od, ref, D), inc=incSum(txs,D);
+    if(!(inc>0)) break;
+    cykly.unshift({od, do:ref, vysledek:Math.round(inc-expSum(txs,D)-radarOdlozeno(txs,D).cisty)});
+    konec=od;
+  }
+  let run=0; cykly.forEach(c=>{ run=Math.min(0, run+c.vysledek); });
+  return {prenos:Math.round(run), cykly};
+}
+if(typeof window!=='undefined') Object.assign(window,{radarJeVolna,radarOdlozeno,radarPrenosSchodku});
 function renderRadarPayday(el, D){
   const _pm=radarPaydayForMonth(D);
   if(_pm.mode==='future'){
@@ -3520,16 +3638,24 @@ function renderRadarPayday(el, D){
   const bud=P.closed?[]:(typeof budouciGetAll==='function'?budouciGetAll(D,P.daysLeft+1):[]).filter(b=>{const bd=new Date(b.date);bd.setHours(0,0,0,0);return bd<P.nextPayday;});
   const budTotal=Math.round(bud.reduce((a,b)=>a+(b.amount||0),0));
   const incomeBase=cycInc;
-  const free=Math.round(incomeBase-cycExp-budTotal);
+  //  v12.94 (Milan: „nemůžu mít volné peníze, když mám na účtu 0 nebo mínus“): Volné do výplaty počítá
+  //  i s penězi, které z účtu a hotovosti odešly do úspor, investic či na kreditku (a naopak přišly z nich),
+  //  a se schodkem z minulých cyklů, který ještě nepokryl žádný přebytek.
+  const ODL=radarOdlozeno(cycSoFar, D);
+  const PRENOS=P.closed?{prenos:0,cykly:[]}:radarPrenosSchodku(D, P);
+  const free=Math.round(incomeBase-cycExp-budTotal-ODL.cisty+PRENOS.prenos);
+  //  …a kolik je podle peněženek opravdu na účtech a v hotovosti (jen peněženky se zadaným zůstatkem)
+  const _volneW=(D.wallets||[]).filter(w=>w&&(w.type==='account'||w.type==='cash')&&(w.balanceDate||(w.balance||0)!==0));
+  const naUctech=(!P.closed&&_volneW.length&&typeof walletBalanceCZK==='function')?Math.round(_volneW.reduce((a,w)=>a+(walletBalanceCZK(w.id,D)||0),0)):null;
+  const malo=naUctech!==null&&naUctech<free-100;
   // S12.1b: Nedotknutelná rezerva (Nastavení) – denní limit se počítá až po jejím odečtení
   const minReserve=(typeof _settings!=='undefined'&&_settings)?Math.max(0,parseInt(_settings.minReserve)||0):0;
   const freeUse=free-minReserve;
   const dailyLimit=P.daysLeft>0?Math.floor(Math.max(freeUse,0)/P.daysLeft):0;
   const cyclePct=Math.round(P.dayInCycle/P.cycleDays*100);
   const spentPct=incomeBase>0?Math.round(cycExp/incomeBase*100):0;
-  const status = free<0?'danger':(incomeBase>0&&spentPct>cyclePct+15?'warn':'safe');
-  const stColor=status==='safe'?'var(--income)':status==='warn'?'var(--debt)':'var(--expense)';
-  const stBg=status==='safe'?'rgba(74,222,128,.06)':status==='warn'?'rgba(251,191,36,.06)':'rgba(248,113,113,.06)';
+  //  status: projekce se počítá níž (projEnd) – stav se doplní po ní (v12.94: „V pohodě“ při projekci v mínusu)
+  let status = free<0?'danger':(incomeBase>0&&spentPct>cyclePct+15?'warn':'safe');
 
   // ── Týdny od výplaty k výplatě – rozpad dle charakteru výdaje (expenseChar) ──
   const charBy={}; (D.categories||[]).forEach(c=>{ charBy[c.id]=c.expenseChar||''; });
@@ -3596,6 +3722,13 @@ function renderRadarPayday(el, D){
   const flexPace=P.dayInCycle>0?flexSoFar/P.dayInCycle:0;
   const projEnd=Math.round(free - flexPace*P.daysLeft);
   const projColor=projEnd>=minReserve?'var(--income)':projEnd>=0?'var(--debt)':'var(--expense)';
+  //  v12.94 (Milan: „V pohodě“ při projekci −3 819): když tempem do výplaty nevyjdeš, je to 🟡 Pozor;
+  //  stejně tak, když je podle peněženek na účtech méně, než ukazuje Volné.
+  if(status==='safe' && !P.closed && ((P.dayInCycle>=3&&incomeBase>0&&projEnd<0) || malo)) status='warn';
+  const stColor=status==='safe'?'var(--income)':status==='warn'?'var(--debt)':'var(--expense)';
+  const stBg=status==='safe'?'rgba(74,222,128,.06)':status==='warn'?'rgba(251,191,36,.06)':'rgba(248,113,113,.06)';
+  //  rozpis Volného, když do něj vstupují přesuny nebo schodek z minula
+  const rozpis=(ODL.ven||ODL.zpet||PRENOS.prenos)?`<div style="margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:.74rem;color:var(--text2);line-height:1.6">🧮 ${P.closed?'Zbylo':'Volné'} = příjem ${fmtB(Math.round(cycInc))} − utraceno ${fmtB(Math.round(cycExp))}${budTotal?` − známé platby ${fmtB(budTotal)}`:''}${ODL.ven?` − odloženo do úspor, investic a na kreditku ${fmtB(ODL.ven)}`:''}${ODL.zpet?` + vybráno z úspor a z kreditky ${fmtB(ODL.zpet)}`:''}${PRENOS.prenos?` − <strong style="color:var(--expense)">schodek z minulých cyklů ${fmtB(Math.abs(PRENOS.prenos))}</strong>`:''} = <strong>${fmtB(free)}</strong>${PRENOS.prenos?`<br><span style="font-size:.68rem;color:var(--text3)">Schodek = o kolik víc jsi v minulých cyklech utratil, než přišlo, a ještě to nepokryl žádný přebytek.</span>`:''}</div>`:'';
 
   // hint o zdroji kotvy dne výplaty
   let anchorHint='';
@@ -3643,7 +3776,7 @@ function renderRadarPayday(el, D){
           <div style="font-size:.76rem;color:#a8aec8">cyklus ${fmtD(P.lastPayday)} → ${fmtD(P.nextPayday)}${P.paydayReal?'':' (odhad)'} · den ${P.dayInCycle}/${P.cycleDays}${P.zpozdeni?` · ⏳ výplata se zpožďuje`:''}${P.closed||P.zpozdeni?'':` · ⏳ ${P.daysLeft} ${P.daysLeft===1?'den':P.daysLeft>=2&&P.daysLeft<=4?'dny':'dní'}`}</div>
         </div>
         <!-- v12.50 (Milan): stejný stav jako v záložce Měsíc – 🟢 V pohodě / 🟡 Pozor / 🔴 Riziko! -->
-        <div style="margin-left:auto;font-family:Syne,sans-serif;font-size:1.1rem;font-weight:800;color:${stColor};white-space:nowrap">${P.closed?'✅ uzavřen':status==='safe'?'🟢 V pohodě':status==='warn'?'🟡 Pozor':'🔴 Riziko!'}</div>
+        <div style="margin-left:auto;font-family:Syne,sans-serif;font-size:1.1rem;font-weight:800;color:${stColor};white-space:nowrap">${P.closed?(free<0?'🔴 uzavřen v mínusu':'✅ uzavřen'):status==='safe'?'🟢 V pohodě':status==='warn'?'🟡 Pozor':'🔴 Riziko!'}</div>
       </div>
       <!-- v12.63 (Milan): nahoře Příjem · Utraceno v cyklu · Projekce, pod nimi Volné do výplaty · Denní limit -->
       <div class="radar-stat-grid radar-pay-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
@@ -3666,7 +3799,7 @@ function renderRadarPayday(el, D){
         ${P.closed?'':`<div class="stat-card ${free>=0?'balance':'expense'}">
           <div class="stat-label">Volné do výplaty</div>
           <div class="stat-value ${free>=0?'up':'down'}">${fmtB(free)}</div>
-          <div class="stat-sub" style="font-size:.66rem">po rezervě ${fmtB(budTotal)} na platby</div>
+          <div class="stat-sub" style="font-size:.66rem">po rezervě ${fmtB(budTotal)} na platby${PRENOS.prenos?' a schodku z minula':''}</div>
         </div>`}
         <div class="stat-card income">
           <div class="stat-label">${P.closed?'Průměr za den':'Denní limit'}</div>
@@ -3685,7 +3818,12 @@ function renderRadarPayday(el, D){
         </div>
         <div style="font-size:.66rem;color:#a8aec8;margin-top:4px">Bílá značka = kde bys měl být při rovnoměrném tempu. Pruh před značkou = v pohodě, za značkou = utrácíš rychleji než cyklus běží.</div>
       </div>`:`<div style="font-size:.76rem;color:var(--text2)">V tomto cyklu zatím nemáš zapsaný příjem – volné peníze spočítám po připsání výplaty.</div>`}
-      ${free<0?`<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--expense-bg);border:1px solid rgba(248,113,113,.3);font-size:.8rem;color:var(--text2)">🔴 Při známých platbách (${fmtB(budTotal)}) ti do výplaty chybí <strong>${fmtB(Math.abs(free))}</strong>. Zvaž odklad nefixních výdajů.</div>`:''}
+      ${rozpis}
+      ${free<0?`<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--expense-bg);border:1px solid rgba(248,113,113,.3);font-size:.8rem;color:var(--text2)">${P.closed
+        //  v12.94 (Milan: text u uzavřeného cyklu s 0 Kč známých plateb byl zavádějící)
+        ?`🔴 Cyklus skončil v mínusu <strong>${fmtB(Math.abs(free))}</strong> – o tolik víc odešlo, než v cyklu přišlo. Schodek se přenese do dalšího cyklu a sníží v něm Volné do výplaty.`
+        :`🔴 Do výplaty ti chybí <strong>${fmtB(Math.abs(free))}</strong>${budTotal?` (už po známých platbách ${fmtB(budTotal)})`:''}. Odlož, co počká, a nové výdaje kryj jen z toho, co opravdu máš na účtu.`}</div>`:''}
+      ${malo?`<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);font-size:.78rem;color:var(--text2);line-height:1.5">💳 Podle peněženek máš na účtech a v hotovosti <strong style="color:${naUctech<0?'var(--expense)':'var(--debt)'}">${fmtB(naUctech)}</strong> – méně než Volné do výplaty. Buď ti chybí peníze z dřívějška, nebo v appce nesedí zůstatek účtu (chybí nebo přebývá platba). Porovnej ho s bankou: Transakce → Filtr → peněženka.</div>`:''}
       <!-- v12.63: projekce konce cyklu je teď karta nahoře -->
     </div>
 
@@ -5797,6 +5935,71 @@ function renderIdleYieldCard(D){
 // ══════════════════════════════════════════════════════
 //  DETEKTOR ÚSPOR
 // ══════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════
+//  v12.97 · DETEKTOR – pomocné výpočty (čisté funkce, test tools/smoke_detektor_v1297.js)
+// ══════════════════════════════════════════════════════
+//  Období platby předplatného: šablona (Opakované platby) → slovo z tabulky → odstup od minulé platby.
+function detObdobiPlatby(t, D, kw) {
+  const nn = s => (typeof normName === 'function' ? normName(s) : String(s || '').toLowerCase()).trim();
+  const jm = nn(t && t.name);
+  const MAP = { yearly: 'rok', quarterly: 'čtvrtletí', monthly: 'měs', weekly: 'týden', biweekly: '2 týdny' };
+  const sab = ((D && D.sablony) || []).find(s => s && s.type !== 'income' && jm && nn(s.name) && (nn(s.name) === jm || (nn(s.name).length >= 4 && jm.includes(nn(s.name))) || (jm.length >= 4 && nn(s.name).includes(jm))));
+  if (sab && MAP[sab.freq]) return MAP[sab.freq];
+  if (kw && kw.obdobi) return kw.obdobi;
+  //  minulá platba stejného názvu (jen výdaje, ne tatáž transakce)
+  const d0 = new Date(String((t && t.date) || '').slice(0, 10) + 'T12:00:00');
+  if (!isNaN(d0) && jm) {
+    let posl = null;
+    ((D && D.transactions) || []).forEach(x => {
+      if (!x || x === t || x.id === t.id || x.type !== 'expense' || nn(x.name) !== jm) return;
+      const d = new Date(String(x.date || '').slice(0, 10) + 'T12:00:00');
+      if (isNaN(d) || d >= d0) return;
+      if (!posl || d > posl) posl = d;
+    });
+    if (posl) {
+      const dny = Math.round((d0 - posl) / 864e5);
+      if (dny >= 300 && dny <= 400) return 'rok';
+      if (dny >= 80 && dny <= 100) return 'čtvrtletí';
+    }
+  }
+  return 'měs';
+}
+//  Palivo za měsíc proti průměru 3 předchozích měsíců: cena za litr u stojanu a dopad na peněženku.
+//  Zdroje: tankování zapsaná u transakcí (Vozidla) a palivo z naskenovaných účtenek (bez dvojího počtu).
+function detPalivoNakupy(D) {
+  const out = [];
+  if (typeof tankZaznamy === 'function') tankZaznamy(D).forEach(z => {
+    if (!(z.litry > 0) || !z.datum) return;
+    const cena = z.cenaStojan > 0 ? z.cenaStojan : (z.zaplaceno > 0 ? z.zaplaceno / z.litry : 0);
+    if (cena >= 15 && cena <= 90) out.push({ datum: z.datum.slice(0, 10), litry: z.litry, cena, nazev: z.nazev || '', palivo: z.palivo || '' });
+  });
+  if (typeof tankZUctenky === 'function') ((D && D.receipts) || []).forEach(r => {
+    const p = tankZUctenky(r); if (!p || !r.date) return;
+    const den = String(r.date).slice(0, 10);
+    if (out.some(x => x.datum === den && Math.abs(x.litry - p.litry) < 0.05)) return;   // už zapsané jako tankování
+    out.push({ datum: den, litry: p.litry, cena: p.cenaStojan, nazev: p.nazev, palivo: p.palivo });
+  });
+  return out;
+}
+function detPalivoZdrazeni(D, rok, mes) {
+  const ym = (y, m) => { while (m < 0) { m += 12; y--; } return y + '-' + String(m + 1).padStart(2, '0'); };
+  const vse = detPalivoNakupy(D);
+  const ted = vse.filter(x => x.datum.slice(0, 7) === ym(rok, mes));
+  if (!ted.length) return null;
+  //  hlavní palivo měsíce (nejvíc litrů) – benzín a naftu nemíchat
+  const druh = Object.entries(ted.reduce((a, x) => { const k = x.palivo || 'benzin'; a[k] = (a[k] || 0) + x.litry; return a; }, {})).sort((a, b) => b[1] - a[1])[0][0];
+  const jen = arr => arr.filter(x => (x.palivo || 'benzin') === druh);
+  const prumer = arr => { const l = arr.reduce((a, x) => a + x.litry, 0); return l > 0 ? arr.reduce((a, x) => a + x.cena * x.litry, 0) / l : 0; };
+  const T = jen(ted), ref = jen(vse.filter(x => [1, 2, 3].some(i => x.datum.slice(0, 7) === ym(rok, mes - i))));
+  if (!ref.length) return null;
+  const litry = T.reduce((a, x) => a + x.litry, 0), cena = prumer(T), cenaRef = prumer(ref);
+  const posl = T.slice().sort((a, b) => b.datum.localeCompare(a.datum))[0];
+  const nazev = druh === 'nafta' ? 'Nafta' : druh === 'lpg' ? 'LPG' : druh === 'cng' ? 'CNG' : 'Benzín';
+  return { nazev, druh, litry: Math.round(litry * 10) / 10, cena: Math.round(cena * 100) / 100, cenaRef: Math.round(cenaRef * 100) / 100,
+    rozdilL: Math.round((cena - cenaRef) * 100) / 100, dopad: Math.round((cena - cenaRef) * litry), posledni: posl && posl.nazev };
+}
+window.detObdobiPlatby = detObdobiPlatby; window.detPalivoNakupy = detPalivoNakupy; window.detPalivoZdrazeni = detPalivoZdrazeni;
+
 function renderDetektor() {
   const el = document.getElementById('detektorContent'); if(!el) return;
   const D = getData();
@@ -5857,10 +6060,11 @@ function renderDetektor() {
     {kw:'amazon', tip:'Využíváte všechny výhody?'},
     {kw:'hbo', tip:'Sdílený účet nebo zrušení'},
     {kw:'disney', tip:'Sdílený účet ušetří 50%'},
-    {kw:'patreon', tip:'Zkontrolujte které příspěvky skutečně využíváte'},
+    {kw:'patreon', tip:'Členství se platí celé, nebo vůbec – rozhoduje jen to, jestli ho využíváš.'},   // v12.97 (Milan)
     {kw:'google one', tip:'Stačí vám nižší tarif?'},
     {kw:'youtube premium', tip:'Sdílení v rodině ušetří'},
-    {kw:'alza', tip:'Využíváte Alza+ naplno?'},
+    //  v12.97 (Milan: „členství Alzy je na celý rok, ne měsíc“) – roční platba; větší nákup na Alze není členství
+    {kw:'alza', tip:'Členství Alza+ se platí jednou za rok.', obdobi:'rok', maxKc:600},
     {kw:'deezer', tip:'Přejděte na rodinný tarif'},
     {kw:'adobe', tip:'Alternativa: Affinity nebo Canva'},
     {kw:'dropbox', tip:'Google Drive nebo OneDrive mohou být zdarma'},
@@ -5906,17 +6110,7 @@ function renderDetektor() {
       }
     }
     if (!matched) return;
-
-    // FIX-059 DEBUG (v6.59): Log do konzole pro ověření že čteme správné transakce
-    console.log('[Detektor] Match:', {
-      name: t.name,
-      amount: amt,
-      date: t.date,
-      month: S.curMonth + 1,
-      year: S.curYear,
-      keyword: matched.kw,
-      txId: t.id,
-    });
+    if (matched.maxKc && amt > matched.maxKc) return;   // v12.97: nákup za tisíce na Alze není členství
 
     // Sestav label – přidej datum pokud existuje, případně podkategorii/tag
     const day = fmtDay(t.date);
@@ -5925,17 +6119,38 @@ function renderDetektor() {
     const detailParts = [day, subcat, tags].filter(Boolean);
     const detail = detailParts.length ? ` (${detailParts.join(' · ')})` : '';
 
-    const saving = Math.round(amt * 0.25);
+    //  v12.97 (Milan: „u předplatného členství nejde ušetřit částečně, zvlášť Patreon – buď zaplatíš 100 %,
+    //  nebo se odhlásíš a platíš 0 Kč. Členství Alzy je na celý rok. U členství jen zobraz, kolik a za co
+    //  platím“): žádná vymyšlená úspora 25 %, jen přehled; období platby podle šablony, slova nebo historie.
+    const obd = (typeof detObdobiPlatby === 'function') ? detObdobiPlatby(t, D, matched) : 'měs';
     suggestions.push({
       category: '📺 Předplatné',
       item: t.name + detail,
-      current: `${fmtB(amt)}/měs`,
-      saving,
-      tip: matched.tip,
+      current: `${fmtB(amt)}/${obd}`,
+      saving: 0,
+      prehled: true,
+      popisek: 'platíš',
+      tip: matched.tip + (obd === 'rok' ? ` To je ≈ ${fmtB(Math.round(amt / 12))} měsíčně.` : obd === 'čtvrtletí' ? ` To je ≈ ${fmtB(Math.round(amt / 3))} měsíčně.` : ''),
       severity: 'low',
     });
-    totalSavable += saving;
   });
+
+  // ── ⛽ BENZÍN U STOJANU (v12.97, Milan: „úspora u nákupu benzínu je sporná – když nenatankuju, nemůžu
+  //  jezdit, ani do zaměstnání. Někdy si rád natankuješ levnější benzín do zásoby. Spíš bych ukázal
+  //  zdražení benzínu u stojanu a kolik to stálo moji peněženku“): ne úspora, ale dopad ceny na peněženku.
+  {
+    const pal = (typeof detPalivoZdrazeni === 'function') ? detPalivoZdrazeni(D, S.curYear, S.curMonth) : null;
+    if (pal) suggestions.push({
+      category: '⛽ Benzín u stojanu',
+      item: `${pal.nazev} · ${pal.litry.toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} l v měsíci`,
+      current: `${pal.cena.toFixed(2).replace('.', ',')} Kč/l (${pal.rozdilL >= 0 ? '+' : '−'}${Math.abs(pal.rozdilL).toFixed(2).replace('.', ',')})`,
+      saving: 0,
+      dopad: pal.dopad,
+      popisek: 'cena u stojanu',
+      tip: `Proti průměru za předchozí 3 měsíce (${pal.cenaRef.toFixed(2).replace('.', ',')} Kč/l) tě ${pal.dopad >= 0 ? 'zdražení stálo' : 'zlevnění ušetřilo'} ${fmtB(Math.abs(pal.dopad))} za ${pal.litry.toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} l. Tankovat je potřeba – ušetřit jde na ceně: levnější pumpa, kupón nebo plná nádrž do zásoby, když cena klesne.`,
+      severity: pal.dopad > 200 ? 'mid' : 'low',
+    });
+  }
 
   // 2. Bankovní poplatky
   const bankTxs = _claim(_free(subTxs).filter(t=>{
@@ -5997,6 +6212,7 @@ function renderDetektor() {
         if(key.length < 3) return;
         if(typeof rpIsGenericName==='function' && rpIsGenericName(it.name)) return;   // S25 (TODO-276): oddělení, ne výrobek
         if(typeof rpJeZaloha==='function' && rpJeZaloha(it.name)) return;   // v12.05: záloha za láhev
+        if(typeof tankJePalivo==='function' && tankJePalivo(it)) return;   // v12.97: benzín má vlastní nález (⛽), tankovat se musí
         if(!agg[key]) agg[key] = {name:(it.name||'').trim(), total:0, qty:0, n:0, jedn:[]};
         agg[key].jedn.push(typeof polozkaJednotka==='function' ? polozkaJednotka(it) : 'ks');   // v12.08: palivo = l
         agg[key].total += (typeof lineAmt==='function'?lineAmt(it):(it.price||0)*(it.qty||1));
@@ -6308,6 +6524,7 @@ function fxLossDetailHTML(fx, txs, D){
     if(!k||k.length<3||(it.price||0)<=0) return;
     if(typeof rpIsGenericName==='function' && rpIsGenericName(it.name)) return;
     if(typeof rpJeZaloha==='function' && rpJeZaloha(it.name)) return;   // v12.05
+    if(typeof tankJePalivo==='function' && tankJePalivo(it)) return;   // v12.97: benzín → ⛽ Benzín u stojanu
     if(!priceByItem3M[k]) priceByItem3M[k]={name:it.name,prices:[]};
     priceByItem3M[k].prices.push({price:it.price, month:it.month, year:it.year});
   });
@@ -6337,7 +6554,8 @@ function fxLossDetailHTML(fx, txs, D){
 
   // Přidej nové kategorie do barevné logiky a analyzesList
   const analyzesList = [
-    {icon:'📺', label:'Předplatná', desc:'Netflix, Spotify, Apple, HBO a další'},
+    {icon:'📺', label:'Předplatná', desc:'Co a kolik platíš (měsíčně / ročně)'},
+    {icon:'⛽', label:'Benzín u stojanu', desc:'Zdražení a dopad na peněženku'},
     {icon:'🏦', label:'Bankovní poplatky', desc:'Poplatky za vedení účtu'},
     {icon:'🛡️', label:'Pojištění', desc:'Pojistné smlouvy – srovnání'},
     {icon:'📱', label:'Telefon & Internet', desc:'Mobilní tarify a internet'},
@@ -6451,6 +6669,7 @@ function fxLossDetailHTML(fx, txs, D){
         if (cat.includes('Výplata')) return '#e879f9';
         if (cat.includes('Jídlo')) return '#f97316';
         if (cat.includes('Zdražení')) return '#ef4444';
+        if (cat.includes('Benzín')) return '#38bdf8';
         return '#94a3b8';
       };
       const sevLabel = s => s==='high'?'🔴 Vysoká':s==='mid'?'🟡 Střední':'🟢 Nízká';
@@ -6462,11 +6681,13 @@ function fxLossDetailHTML(fx, txs, D){
           <div style="min-width:0;flex:1">
             <div style="display:inline-block;font-size:.7rem;color:${col};font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;background:${col}22;border-radius:5px;margin-bottom:6px">${s.category}</div>
             <div style="font-weight:700;font-size:1rem;color:var(--text);line-height:1.3">${s.item}</div>
-            <div style="font-size:.7rem;color:var(--text3);margin-top:4px">💡 možná úspora: <strong style="color:var(--income)">−${fmtB(s.saving)}/měs</strong> · ${sevLabel(s.severity)} priorita</div>
+            ${s.saving > 0 ? `<div style="font-size:.7rem;color:var(--text3);margin-top:4px">💡 možná úspora: <strong style="color:var(--income)">−${fmtB(s.saving)}/měs</strong> · ${sevLabel(s.severity)} priorita</div>`
+              : s.dopad != null ? `<div style="font-size:.7rem;color:var(--text3);margin-top:4px">💸 dopad na peněženku: <strong style="color:${s.dopad > 0 ? 'var(--expense)' : 'var(--income)'}">${s.dopad > 0 ? '+' : '−'}${fmtB(Math.abs(s.dopad))}</strong> v tomto měsíci</div>`
+              : `<div style="font-size:.7rem;color:var(--text3);margin-top:4px">ℹ️ jen přehled – úspora se nepočítá</div>`}
           </div>
           <div style="text-align:right;flex-shrink:1;min-width:0;max-width:52%">
             <div style="font-family:Syne,sans-serif;font-size:clamp(.88rem,3.6vw,1.4rem);font-weight:800;color:var(--expense);line-height:1.2;overflow-wrap:anywhere">${s.current}</div>
-            <div style="font-size:.66rem;color:#a8aec8;margin-top:2px;letter-spacing:.04em;text-transform:uppercase">aktuálně utrácíš</div>
+            <div style="font-size:.66rem;color:#a8aec8;margin-top:2px;letter-spacing:.04em;text-transform:uppercase">${s.popisek || 'aktuálně utrácíš'}</div>
           </div>
         </div>
         <div style="margin-top:8px;padding:7px 10px;background:var(--surface2);border-radius:8px;font-size:.76rem;color:var(--text2)">
