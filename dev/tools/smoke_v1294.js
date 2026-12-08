@@ -48,7 +48,7 @@ PZ = c.radarPrenosSchodku(D, { lastPayday: new Date(2026, 11, 9) });
 t('prosinec: listopad +5 600 pokryje jen část schodku −6 500 → přenese se −900', PZ.prenos === -900, PZ);
 t('NEGATIVNÍ: cyklus bez příjmu = začátek dat (výdaje před první výplatou se nenesou)', c.radarPrenosSchodku({ wallets: W, transactions: [tx('z', 'expense', '2026-10-20', 9000), tx('n', 'income', '2026-11-09', 100)] }, { lastPayday: new Date(2026, 10, 9) }).prenos === 0);
 const RP = vyber(PR, 'renderRadarPayday');
-t('Volné = příjem − utraceno − známé platby − odloženo + schodek', /const free=Math\.round\(incomeBase-cycExp-budTotal-ODL\.cisty\+PRENOS\.prenos\);/.test(RP));
+t('Volné = příjem − utraceno − známé platby − odloženo + schodek', /const freeVypocet=Math\.round\(incomeBase-cycExp-budTotal-ODL\.cisty\+\(P\.closed\?0:PRENOS\.prenos\)\);/.test(RP));
 t('stav 🟡 Pozor, když projekce do výplaty vychází v mínusu nebo jsou peněženky pod Volným', /if\(status==='safe' && !P\.closed && \(\(P\.dayInCycle>=3&&incomeBase>0&&projEnd<0\) \|\| malo\)\) status='warn';/.test(RP) && RP.indexOf("status='warn'") > RP.indexOf('const projEnd='));
 t('uzavřený cyklus v mínusu: „uzavřen v mínusu“ a schodek se přenese (bez „Při známých platbách (0 Kč)“)', /uzavřen v mínusu/.test(RP) && /Schodek se přenese do dalšího cyklu/.test(RP) && !/Při známých platbách/.test(RP));
 t('rozpis 🧮 a upozornění 💳 z peněženek jsou v kartě', /\$\{rozpis\}/.test(RP) && /Podle peněženek máš na účtech a v hotovosti/.test(RP));

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.95 · budouci.js · 2026-12-04
+// FinanceFlow · v12.98 · budouci.js · 2026-12-08
 //  S25 (v11.44): datum v MÍSTNÍM čase. Dřív toISOString() (UTC) → místní půlnoc vyšla jako
 //  předchozí den: „Zaznamenat“ zapsalo platbu o den dřív a platba splatná 1. se kontrolovala
 //  proti předchozímu měsíci. _bDen čte „RRRR-MM-DD“ jako místní den (ne UTC půlnoc).
@@ -167,7 +167,7 @@ function budouciGetAll(D, horizonDays, fromDate) {
         id:     `karta-${k.wallet.id}-${k.datum}`,
         source: 'karta',
         icon:   '💳',
-        name:   `Splátka kreditky – ${k.wallet.name}`,
+        name:   `${k.wallet.autoPlatba ? '🤖 Automatická platba kreditky' : 'Splátka kreditky'} – ${k.wallet.name}`,   // v12.98
         amount: k.castka,
         date,
         dateStr: k.datum,

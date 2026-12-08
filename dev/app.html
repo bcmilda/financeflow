@@ -17,7 +17,7 @@
   });
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>FinanceFlow v12.97</title>
+<title>FinanceFlow v12.98</title>
 <meta name="description" content="Rodinné finance pod kontrolou – příjmy, výdaje, půjčky, projekty, AI analýzy">
 <meta name="theme-color" content="#0f1117">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FinanceFlow">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png?v=1296">
-<link rel="icon" href="icons/favicon-32.png?v=1296" sizes="32x32">
-<link rel="icon" href="icons/favicon-16.png?v=1296" sizes="16x16">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png?v=1298">
+<link rel="icon" href="icons/favicon-32.png?v=1298" sizes="32x32">
+<link rel="icon" href="icons/favicon-16.png?v=1298" sizes="16x16">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css?v=119d0c5d96ec4a59">
 
@@ -265,7 +265,7 @@
 
 <!-- SIDEBAR -->
 <nav class="sidebar" id="sidebar">
-  <div class="sidebar-logo">Finance<span>Flow</span><small>v12.97 · <span id="sidebarTierLabel">Free</span></small></div>
+  <div class="sidebar-logo">Finance<span>Flow</span><small>v12.98 · <span id="sidebarTierLabel">Free</span></small></div>
   
   <!-- User info -->
   <!-- TODO-233 (Milan): spouštěčem účtu je celý blok se jménem a ikonou,
@@ -1120,9 +1120,9 @@
     <!-- Logo -->
     <div class="card" style="margin-bottom:14px;text-align:center;padding:32px 20px;background:linear-gradient(135deg,var(--surface) 0%,rgba(74,222,128,.06) 100%)">
       <!-- v12.96: nové logo – zlaté srdce-mince s EKG (tools/logo_ikony.py) -->
-      <img src="icons/icon-192.png?v=1296" alt="" width="96" height="96" style="display:block;margin:0 auto 12px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.35)">
+      <img src="icons/icon-192.png?v=1298" alt="" width="96" height="96" style="display:block;margin:0 auto 12px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.35)">
       <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-.03em">Finance<span style="color:var(--income)">Flow</span></div>
-      <div style="font-size:.8rem;color:var(--text3);margin-top:4px">Verze 12.97</div>
+      <div style="font-size:.8rem;color:var(--text3);margin-top:4px">Verze 12.98</div>
       <div style="font-size:.75rem;color:var(--text3);margin-top:6px">Vytvořeno s ❤️ a AI</div>
     </div>
 
@@ -1281,7 +1281,14 @@
           <div><label style="font-size:.74rem">Poplatek %</label><input class="fi" type="number" id="walletPoplatek" placeholder="1" step="0.1" min="0"></div>
           <div><label style="font-size:.74rem">Splatnost dní</label><input class="fi" type="number" id="walletSplatnost" placeholder="45" min="1"></div>
         </div>
-        <div style="font-size:.72rem;color:var(--text3);margin-top:5px;line-height:1.45">Čerpání = přesun z karty na účet. Poplatek se zapíše hned při čerpání, lhůta bez úroku běží od data čerpání. Splátka = přesun z účtu na kartu. Zůstatek karty zadej záporně (vyčerpáno 3 000 → −3000).</div>
+        <!-- v12.98 (Milan): výpisový cyklus banky – výpis 5., splatnost 20., úrok, automatická platba -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px">
+          <div><label style="font-size:.74rem">Výpis (den)</label><input class="fi" type="number" id="walletVypisDen" placeholder="5" min="1" max="31"></div>
+          <div><label style="font-size:.74rem">Splatit do (den)</label><input class="fi" type="number" id="walletSplatnostDen" placeholder="20" min="1" max="31"></div>
+          <div><label style="font-size:.74rem">Úrok % p.a.</label><input class="fi" type="number" id="walletUrok" placeholder="22,9" step="0.1" min="0"></div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.78rem;cursor:pointer"><input type="checkbox" id="walletAutoPlatba"> 🤖 Automatická platba z účtu k datu splatnosti</label>
+        <div style="font-size:.72rem;color:var(--text3);margin-top:5px;line-height:1.45">Čerpání = přesun z karty na účet. Poplatek se zapíše hned při čerpání. Lhůta bez úroku: když vyplníš <b>Výpis</b> a <b>Splatit do</b>, počítá se podle výpisu banky (čerpání od 6. do 5. → výpis 5. → zaplatit do 20., víkend = předchozí pátek); jinak „Splatnost dní“ od data čerpání. Splátka = přesun z účtu na kartu. Zůstatek karty zadej záporně (vyčerpáno 3 000 → −3000).</div>
       </div>
       <div class="fg">
         <label>Měna</label>
@@ -2287,26 +2294,26 @@ window.addEventListener('error', function(e){
 <script src="js/ai.js?v=5fb74b2e5d378b95" onerror="window._ffScriptFail&&window._ffScriptFail('js/ai.js')"></script>
 <script src="js/dotazy.js?v=3f240c078407c641" onerror="window._ffScriptFail&&window._ffScriptFail('js/dotazy.js')"></script>
 <script src="js/obchody.js?v=a4d06e28845fdee6" onerror="window._ffScriptFail&&window._ffScriptFail('js/obchody.js')"></script>
-<script src="js/premium.js?v=d26087832414e3de" onerror="window._ffScriptFail&&window._ffScriptFail('js/premium.js')"></script>
+<script src="js/premium.js?v=915a3e3856d8b266" onerror="window._ffScriptFail&&window._ffScriptFail('js/premium.js')"></script>
 <script src="js/i18n.js?v=3936ee2520ada2c7" onerror="window._ffScriptFail&&window._ffScriptFail('js/i18n.js')"></script>
 <script src="js/onboarding.js?v=1ca396ed6ccd56db" onerror="window._ffScriptFail&&window._ffScriptFail('js/onboarding.js')"></script>
-<script src="js/projects.js?v=fff095dcd94e4894" onerror="window._ffScriptFail&&window._ffScriptFail('js/projects.js')"></script>
+<script src="js/projects.js?v=7d1ed68180159986" onerror="window._ffScriptFail&&window._ffScriptFail('js/projects.js')"></script>
 <script src="js/poznamky.js?v=e3f1ea64b95e10b9" onerror="window._ffScriptFail&&window._ffScriptFail('js/poznamky.js')"></script>
 <script src="js/taxonomie.js?v=9fb7d197ee1bd6c1" onerror="window._ffScriptFail&&window._ffScriptFail('js/taxonomie.js')"></script>
 <script src="js/ceny-kraje.js?v=efd74792830fe7ac" onerror="window._ffScriptFail&&window._ffScriptFail('js/ceny-kraje.js')"></script>
 <script src="js/statistika-polozek.js?v=c4912a56a1262033" onerror="window._ffScriptFail&&window._ffScriptFail('js/statistika-polozek.js')"></script>
-<script src="js/receipts.js?v=424ac594745ce297" onerror="window._ffScriptFail&&window._ffScriptFail('js/receipts.js')"></script>
+<script src="js/receipts.js?v=d05c5448de09532b" onerror="window._ffScriptFail&&window._ffScriptFail('js/receipts.js')"></script>
 <script src="js/ean-sken.js?v=8548829db804e225" onerror="window._ffScriptFail&&window._ffScriptFail('js/ean-sken.js')"></script>
 <script src="js/offline-sync.js?v=11672e9dbe7c620d" onerror="window._ffScriptFail&&window._ffScriptFail('js/offline-sync.js')"></script>
 <script src="js/settings.js?v=acb2173e2757370b" onerror="window._ffScriptFail&&window._ffScriptFail('js/settings.js')"></script>
 <script src="js/share.js?v=92909801ce45b34b" onerror="window._ffScriptFail&&window._ffScriptFail('js/share.js')"></script>
-<script src="js/sms-import.js?v=865ce5532be5c5c7" onerror="window._ffScriptFail&&window._ffScriptFail('js/sms-import.js')"></script>
+<script src="js/sms-import.js?v=0841a8e48eb8fcce" onerror="window._ffScriptFail&&window._ffScriptFail('js/sms-import.js')"></script>
 <script src="js/inbox.js?v=2008c30eb959d21c" onerror="window._ffScriptFail&&window._ffScriptFail('js/inbox.js')"></script>
-<script src="js/duplicates.js?v=35d21fcbfba02834" onerror="window._ffScriptFail&&window._ffScriptFail('js/duplicates.js')"></script>
+<script src="js/duplicates.js?v=28b1482160518b0a" onerror="window._ffScriptFail&&window._ffScriptFail('js/duplicates.js')"></script>
 <script src="js/nakup.js?v=f2a835194461897c" onerror="window._ffScriptFail&&window._ffScriptFail('js/nakup.js')"></script>
 <script src="js/product-db.js?v=da2f0bcb148e924f" onerror="window._ffScriptFail&&window._ffScriptFail('js/product-db.js')"></script>
 <script src="js/coicop.js?v=d8d73396438eaa50" onerror="window._ffScriptFail&&window._ffScriptFail('js/coicop.js')"></script>
-<script src="js/budouci.js?v=3deca51bc7b8c193" onerror="window._ffScriptFail&&window._ffScriptFail('js/budouci.js')"></script>
+<script src="js/budouci.js?v=3e80f9244bb96d0c" onerror="window._ffScriptFail&&window._ffScriptFail('js/budouci.js')"></script>
 <script src="js/pristi.js?v=402ab70b668820fd" onerror="window._ffScriptFail&&window._ffScriptFail('js/pristi.js')"></script>
 <script src="js/vozidla.js?v=c11687a2718f0fe0" onerror="window._ffScriptFail&&window._ffScriptFail('js/vozidla.js')"></script>
 <script src="js/meridla.js?v=a69c04c378ee1fd6" onerror="window._ffScriptFail&&window._ffScriptFail('js/meridla.js')"></script>
@@ -2327,7 +2334,7 @@ window.addEventListener('error', function(e){
 <script src="js/chytre.js?v=8de70fcca6a9c9e7" onerror="window._ffScriptFail&&window._ffScriptFail('js/chytre.js')"></script>
 <script src="js/vyziva.js?v=17c39af133a2606f" onerror="window._ffScriptFail&&window._ffScriptFail('js/vyziva.js')"></script>
 <script src="js/temata.js?v=63357b736d962690" onerror="window._ffScriptFail&&window._ffScriptFail('js/temata.js')"></script>
-<script src="js/admin.js?v=94fd21299dca0c43" onerror="window._ffScriptFail&&window._ffScriptFail('js/admin.js')"></script>
+<script src="js/admin.js?v=15aed42010956fc5" onerror="window._ffScriptFail&&window._ffScriptFail('js/admin.js')"></script>
 <script src="js/import.js?v=a40509bb024262b0" onerror="window._ffScriptFail&&window._ffScriptFail('js/import.js')"></script>
 <script src="js/push.js?v=1cf4653a3af13074" onerror="window._ffScriptFail&&window._ffScriptFail('js/push.js')"></script>
 <script src="js/kurzy.js?v=87e0b113e9521be8" onerror="window._ffScriptFail&&window._ffScriptFail('js/kurzy.js')"></script>

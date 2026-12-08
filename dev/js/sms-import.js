@@ -1,4 +1,4 @@
-// FinanceFlow · v12.39 · sms-import.js · 2026-11-07
+// FinanceFlow · v12.98 · sms-import.js · 2026-12-08
 // ══════════════════════════════════════════════════════
 //  SMS / NOTIFIKACE IMPORT – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -11,8 +11,8 @@ const BANK_PARSERS = [
 
   // ── PŘEVOD Z ÚČTU NA ÚČET (KB+ a další) · S28 (v12.15, FIX-496) ─────────
   // Skutečné oznámení KB+ (Milan, screenshot 27. 10.):
-  //   „💰 Příchozí platba“  200,00 Kč na účet 43-1062300257/0100 …
-  //   „💸 Odchozí platba“   1 200,00 Kč z účtu 43-1062300257/0100 na účet …
+  //   „💰 Příchozí platba“  200,00 Kč na účet 19-1234567890/0100 …
+  //   „💸 Odchozí platba“   1 200,00 Kč z účtu 19-1234567890/0100 na účet …
   // Dřív pravidlo George „Platba X Kč“ chytilo slovo „platba“ uvnitř „Příchozí platba“ a stálo
   // před pravidlem příjmu → každý příjem z KB+ byl VÝDAJ (Doručené nabízely jen výdajové kategorie).
   // Pravidlo bere jen texty s účtem za částkou, ostatní formáty (George, KB Alert) zůstávají svým bankám.

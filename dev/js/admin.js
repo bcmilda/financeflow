@@ -1,4 +1,4 @@
-// FinanceFlow · v12.97 · admin.js · 2026-12-07
+// FinanceFlow · v12.98 · admin.js · 2026-12-08
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,15 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.98', datum: '2026-12-08', zmeny: [
+    '✅ 📡 Finanční radar → 💸 Do výplaty: výplatu už nespustí cashback ani jiný menší příjem (s ⭐ hlavním zdrojem platí jen on, bez něj příjem aspoň poloviční proti obvyklé výplatě) – prosinec dřív začínal 4. 12. místo čekání na výplatu',
+    '✅ 💸 Do výplaty: nové karty Odloženo (úspory, investice, penzijko, kreditka), Schodek z minula (i u uzavřeného cyklu) a Na účtech a v hotovosti; Volné do výplaty nesmí být víc, než opravdu máš na účtech po známých platbách',
+    '✅ 💡 Detektor úspor → 📺 Předplatné: podle kategorie / podkategorie Předplatné (Členství), ne podle částky ani názvu',
+    '✅ 🧾 Účtenky: 🎟️ Sleva na celý nákup jako samostatný řádek (kupón, body, „nad 1 500 Kč“) – ceny položek zůstanou, do kategorií poměrem, v 💸 Slevách „Kupóny a slevy na nákup“; 1+1 → 50 % na oba kusy (TODO-409)',
+    '✅ 👛 Peněženky a karty → 💳 kreditka: výpisový cyklus banky (Výpis den, Splatit do, víkend = předchozí pátek), úrok % p.a. po splatnosti, 🤖 automatická platba z účtu (řádek karty, Dashboard, Budoucí platby)',
+    '✅ Ikona appky na celý čtverec (žádné bílé rohy), nový náhled odkazu img/og.jpg s logem',
+    '🛠️ Testy a komentáře bez skutečných čísel účtů a částek (repo je veřejné)',
+  ] },
   { verze: 'v12.97', datum: '2026-12-07', zmeny: [
     '✅ 🛒 Nákupní seznam: jeden výrobek = všechny jeho názvy z účtenek (stejná karta v 🗺️ Mapě položek – čárový kód nebo 🔗 Spojit). Cena, 🎉 Sleva, upozornění i 📊 Historie cen berou nákupy pod jiným názvem (Kofila za 7,90 Kč v Penny jako „Oplatka Kofila 42g Orion C“)',
     '✅ 📊 Historie cen: průměr na haléře (dřív 10,90 → „11 Kč“)',

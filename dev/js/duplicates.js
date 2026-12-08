@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.94 · duplicates.js · 2026-12-04
+// FinanceFlow · v12.98 · duplicates.js · 2026-12-08
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -11,7 +11,7 @@ const DUP_CONFIG = {
   NAME_SIM_THR:  0.72, // práh podobnosti názvu (Jaro-Winkler)
   NAME_DAYS:     5,    // v12.50: podobný název jen do 5 dní (dřív do 31 → hlásilo pravidelné platby)
   IGNORE_CATS:   ['transfer'], // přesuny mezi peněženkami ignoruj
-  //  v12.93 (Milan: „výplata 31 687 z banky a 31 680 ručně ve stejný den – Podezřelé nic“): dřív se porovnávaly
+  //  v12.93 (Milan: „výplata z banky a o pár korun jiná ručně ve stejný den – Podezřelé nic“): dřív se porovnávaly
   //  jen částky ±1 Kč. Teď i PODOBNÁ částka: stejný typ a kategorie, stejný nebo vedlejší den, rozdíl do 2 %
   //  a nejvýš 150 Kč (u velkých částek by 2 % byly stovky korun = dva různé nákupy).
   PODOBNA_PCT:   2,    // max. rozdíl částek v % (výplata z banky × z výplatnice, kurz, zaokrouhlení)

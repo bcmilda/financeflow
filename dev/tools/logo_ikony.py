@@ -1,8 +1,8 @@
-# FinanceFlow · v12.96 · tools/logo_ikony.py · 2026-12-07
+# FinanceFlow · v12.98 · tools/logo_ikony.py · 2026-12-08
 # Logo „Finanční zdraví“ a všechny ikony z jednoho zdroje (SVG → PNG v Chromiu).
 #   Ikona  = zlaté srdce-mince s EKG na fialovém podkladu (bez textu, čitelná i ve 32 px).
 #   Logo   = oblouk FINANČNÍ ZDRAVÍ (mezera přesně nad středem srdce) + srdce + účtenka s grafem + FinanceFlow.
-# Spuštění:  python3 tools/logo_ikony.py ikony            → icons/*.png (+ zdroje v doc/design/logo/)
+# Spuštění:  python3 tools/logo_ikony.py ikony            → icons/*.png, img/og.jpg (+ zdroje v doc/design/logo/)
 #            python3 tools/logo_ikony.py play <složka>    → ikona-512.png + hlavni-grafika-1024x500.png
 # Potřebuje: playwright (chromium), Pillow, písmo Inter Display / Inter.
 import sys, os, math, asyncio, io
@@ -148,7 +148,7 @@ def ikony():
     os.makedirs(ds, exist_ok=True)
     tmp = '/tmp/ff_ikony'; os.makedirs(tmp, exist_ok=True)
     zdroje = {
-        'any':      svg(ikona_obsah(330), zaobleni=112),          # zaoblené rohy, průhledné
+        'any':      svg(ikona_obsah(330)),                        # v12.98: celý čtverec – průhledné rohy byly v prohlížeči bílé oblouky; zaoblení dělá systém
         'maskable': svg(ikona_obsah(262)),                        # celý čtverec, obsah v bezpečném kruhu 80 %
         'apple':    svg(ikona_obsah(300)),                        # iOS si zaoblí sám, bez průhlednosti
         'favicon':  svg(ikona_obsah(400, tecky=False, ekg_w=0.10), zaobleni=96),
@@ -165,7 +165,24 @@ def ikony():
     zmensi(f'{tmp}/favicon.png', f'{ic}/favicon-32.png', 32)
     zmensi(f'{tmp}/favicon.png', f'{ic}/favicon-16.png', 16)
     zmensi(f'{tmp}/logo.png', os.path.join(ds, 'logo-financni-zdravi-1024.png'), 1024, rgb=True)
-    print('ok – icons/ (7 souborů) + doc/design/logo/')
+    og_obrazek(os.path.join(KOREN, 'img', 'og.jpg'))
+    print('ok – icons/ (7 souborů) + img/og.jpg + doc/design/logo/')
+
+def og_obrazek(cesta):
+    """Náhled odkazu (og:image) 1200 × 630: logo vlevo, název a hlavní funkce vpravo (v12.98)."""
+    W, H = 1200, 630
+    lg = (oblouk(256, 330, 240, 'FINANČNÍ', 'ZDRAVÍ', 36, idp='arco') + ucet(388, 286, 0.34, 14) + srdce_mince(256, 314, 208))
+    t = (f'<text x="560" y="250" {PISMO} font-size="96" letter-spacing="-2"><tspan fill="#fff">Finance</tspan><tspan fill="url(#goldT)">Flow</tspan></text>'
+         f'<text x="564" y="322" font-family="Inter" font-weight="600" font-size="38" fill="#f3d27a">Tvoje finanční zdraví</text>'
+         f'<text x="564" y="368" font-family="Inter" font-weight="600" font-size="38" fill="#f3d27a">na jednom místě</text>'
+         f'<text x="564" y="436" font-family="Inter" font-weight="500" font-size="26" fill="#cfc6e8">Účtenky · Rozpočty · Do výplaty · Půjčky</text>'
+         f'<text x="564" y="476" font-family="Inter" font-weight="500" font-size="26" fill="#cfc6e8">Osobní inflace z tvých nákupů</text>'
+         f'<text x="564" y="560" font-family="Inter" font-weight="700" font-size="26" fill="#ffffff" opacity=".85">financeflow.cz</text>')
+    obsah = pozadi(W, H) + '<circle cx="270" cy="315" r="330" fill="url(#glowZ)"/>' + f'<g transform="translate(20,95) scale(1.05)">{lg}</g>' + t
+    tmp = '/tmp/ff_og.png'
+    asyncio.run(vykresli([(svg(obsah, W, H), W, H, tmp, 1)]))
+    from PIL import Image
+    Image.open(tmp).convert('RGB').save(cesta, quality=88, optimize=True)
 
 def play(out):
     os.makedirs(out, exist_ok=True)
