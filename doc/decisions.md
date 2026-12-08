@@ -11,6 +11,7 @@
 > Poslední aktualizace: 2026-05-28 (Session 9 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ---
 
@@ -2128,3 +2129,64 @@ Milan: „Proč bych porovnával výdaje s někým, kdo za danou věc neutrácí
 ### ADR-294 · Statistika položek – Nákupů a Ks zvlášť **(Session 29, v12.69, Milan)**
 - Nákupů = řádků na účtenkách, Ks = součet množství (vážené v kg / l). Ø cena je za kus.
 - **Status:** ✅ v12.69
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+### ADR-295 · Sjednocení názvů obchodů přes aliasy **(Session 30, v12.77–v12.79)**
+- `S.uiCfg.obchodAliasy {klíč → kanonický}` uvnitř `normalizeStoreName`; účtenky se nepřepisují. Klíče EAN komunity jdou přes základní název (`bezAliasu`), sloučené obchody se hledají jako „sourozenci“ (`eanObchodySestry`). Odmítnuté návrhy `S.uiCfg.obchodNeslucovat`.
+
+### ADR-296 · Paměť položky drží jen kategorii **(Session 30, v12.80)**
+- Milan: „stačí když se zapamatuje kategorie“. Podkategorie se volí ručně, ruční změna podkategorie paměť nemění.
+
+### ADR-297 · Predikce: pevná / pravidelná / občasná **(Session 30, v12.76)**
+- Pevná = ≥ 75 % měsíců do ±10 % mediánu → poslední částka, bez sezónnosti. Občasná ÷ měsíce sledované v appce (max 12). Kategorie = součet podkategorií + `_bezPodkat`. Cache na jedno vykreslení.
+
+### ADR-298 · Výživa jako vlastní záložka **(Session 30, v12.81–v12.84)**
+- Jen zvolený měsíc, bez odhadu celku, pokrytí přiznané u čísla, do útraty za jídlo jen COICOP 01 + 02.1 (drogerie, tabák mimo). Jeden výpočet pro měsíc i účtenku (`dnaZivinyData`).
+
+### ADR-299 · Obvyklá váha kusu **(Session 30, v12.85)**
+- Jen když gramáž chybí (ruční balení, obal, karta, název mají přednost); nákupní váha se slupkou; zdroj „⚖️ obvyklá váha“ vždy vidět.
+
+### ADR-300 · Obecné živiny u výrobku s kódem, káva a čaj **(Session 30, v12.87)**
+- NutriDatabáze u kódu jen pro čerstvé jednodruhové zboží bez tabulky (vejce, ovoce, zelenina, brambory, čerstvé maso, ryby – EU 1169/2011 příl. V) a jen s načtenou kartou. Zpracované výrobky ne (banánové chipsy ≠ banán, SKILL 135).
+- Káva a čaj automaticky 🚫 bez živin (`bezZivin: 'auto'`), uživatel zruší (`bezZivin: 0`).
+
+### ADR-301 · Produktová rozhodnutí Milana v S30 **(Session 30)**
+- Osa života zůstává · Kalkulačky v okně · Finanční deník = samostatná appka, tady stávající Deník · hypotetické výdaje = Přání a cíle · Google Play = účet obchodníka.
+
+### ADR-302 · Osiřelé aktivum z přesunů **(Session 30, v12.82)**
+- Napojené aktivum bez transakcí: `osirele`, hodnota 0, ✕ smazat; ruční baseline v `predOsirenim` (vrátí se, když transakce přibydou). Bez jediné přesunové transakce (načítání) se nic nenuluje.
+
+### ADR-303 · Sledované téma u části rozdělené platby **(Session 30, v12.82)**
+- Téma patří části (`temata`), paměť podle názvu platby se nemění (části nesou název celé platby); vypnuté téma z paměti → `temataNe`.
+
+
+### ADR-304 · Google Play: žádné zprostředkování úvěru ani instalace mimo Play **(Session 30, v12.92)**
+- `lepsi-uver.html` (sazby bank natvrdo + formulář „poradce vyřídí refinancování“) = zprostředkování úvěru → zrušeno; tlačítka vedou do 🧮 Kalkulačky → 📉 Nižší sazba; `leads` jen čtení. Odkaz na APK Inboxu se v appce z Play (`isPlayApp()`) neukazuje. Deklarace: Finanční funkce „Jiné“, Inzertní ID Ne, cílová skupina 18+.
+
+### ADR-305 · Angličtina jako kostra přes slovník **(Session 30, v12.91)**
+- `i18n.js`: přesná shoda textu (bez úvodního emoji a koncové dvojtečky), vzory pro měsíc + rok; MutationObserver jen při `lang === 'en'`, návrat do češtiny přes WeakMap bez obnovení stránky. Vysvětlivky zůstávají česky. Slovenština zrušena. Ukázková data jen jako soubor k importu (`tools/demo_data.js`), nikdy reálná.
+
+### ADR-306 · Sleva na celý nákup = samostatný řádek účtenky (varianta A) **(Session 30, rozhodnuto, implementace TODO-409)**
+- Sleva u položky (akce, 1+1 = 50 % na oba kusy, kupón na věc) patří k položce. Sleva na celý nákup nesnižuje ceny položek (statistiky cen a Inflace zůstanou čisté), do kategorií se rozpočítá poměrem. Vratné lahve beze změny.
+
+### ADR-307 · Do výplaty: Volné počítá s odloženými penězi a schodkem z minula **(Session 30, v12.94)**
+- Volné = příjem cyklu − utraceno − známé platby − odloženo + schodek. **Odloženo** = čistý přesun z volných peněz (účet, hotovost, peněženka bez typu) do spořicí / investiční peněženky, kategorií přesunů, 🎯 cíle nebo na kreditku; přesun mezi volnými peněženkami (bankomat) je neutrální. **Schodek** = výsledek až 6 minulých cyklů, nese se jen záporný (`run = min(0, run + výsledek)`) – přebytek se nenese, mohl odejít do úspor. Cyklus bez příjmu = začátek dat.
+- Stav: 🔴 Riziko (Volné < 0) · 🟡 Pozor (utrácení o 15 b. rychlejší než cyklus, projekce < 0, nebo peněženky pod Volným) · 🟢 V pohodě · u minulých ✅ uzavřen / 🔴 uzavřen v mínusu.
+
+### ADR-308 · Podezřelé: podobná částka, semafor, podkategorie **(Session 30, v12.93–v12.94)**
+- `podobna`: stejný typ a kategorie, den ±1, rozdíl ≤ 2 % a ≤ 150 Kč, ne dvě platby téže šablony; skóre max(0,5; 0,95 − rel/10 − 0,1 za vedlejší den). Semafor 🔴 ≥ 90 · 🟠 70–89 · 🟡 < 70. Podkategorie (obě vyplněné, stejná kategorie): jiná −0,15 (min. 0,3), stejná +0,05 (max. 1). Milan: minimum je stejná kategorie + den + částka.
+
+### ADR-309 · Zaplaceno více způsoby = jedna transakce s `dalsiPlatby` **(Session 30, v12.95)**
+- Ne dvě transakce: statistiky, kategorie, účtenka a duplicity zůstávají beze změny. `t.wallet` nese zbytek, `t.dalsiPlatby = [{wallet, amount}]` části v měně transakce; obě peněženky ve stejné měně. Zůstatky přes `txPodilPenezenky` (`computeWalletBalance`, `walletBalanceAt`, zůstatek po transakci). U rozdělené účtenky drží `dalsiPlatby` jen rodič (jako peněženku).
+
+### ADR-310 · Kreditka: čerpání = přesun z karty, lhůta od každého čerpání **(Session 30, v12.95)**
+- Milan z kreditky jen převádí na běžný účet; poplatek % se zapíše hned jako výdaj Banka → Poplatky za kartu (`poplatekK` = `transferId`, smaže se s převodem). Lhůta = datum čerpání + `splatnostDni`; splátky (příjem na kartu) umořují nejstarší čerpání (FIFO); záporný počáteční zůstatek = čerpání ke dni zůstatku. Nejbližší lhůta → seznam peněženek, Dashboard (≤ 5 dní, po splatnosti), Budoucí platby (bez tlačítka „Zapsat“).
+
+### ADR-311 · Spoření pro dítě = výdaj, zobrazené zvlášť **(Session 30, v12.95)**
+- Milan: peníze pro dítě už nejsou jeho majetek → výdaj s podkategorií „Dětské spoření“ (víc dětí: „Dětské spoření – jméno“). Součet se ukáže v 💎 Moje úspory a investice a ve Finančních aktivech jako 👶 Spoření pro děti, do čistého majetku se nepočítá.
+
+### ADR-312 · Opakovaná platba = vždy nová šablona **(Session 30, v12.94)**
+- Milan: zaškrtnutí 🔁 u transakce vždy založí šablonu (víc šablon v jedné kategorii je v pořádku); stejná šablona (název + typ + frekvence + částka) se nezaloží dvakrát. U přesunu šablona typu `transfer` (obě peněženky), u investice výdaj v kategorii přesunu.

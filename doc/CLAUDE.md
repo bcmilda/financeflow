@@ -8,6 +8,8 @@
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 27** (2026-10-23): na konci souboru sekce „Session 27 · v11.90 → v12.10“. Přehled v `doc/Summary_s27.md`, plán `doc/PLAN-SESSION-28.md`.
 > **Doplnění Session 27** (2026-10-26): dodatek v12.11–v12.12 na konci souboru.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
+> **Doplnění Session 30 – konec** (2026-12-05): na konci souboru „Session 30 · dokončení v12.88 → v12.95“. Plán další session `doc/PLAN-SESSION-31.md`.
 
 > **DŮLEŽITÉ:** Tento soubor obsahuje pouze základní přehled. Pro plný kontext si přečti relevantní `.md` soubory ve složce `doc/` podle potřeby a aktuálního úkolu.
 
@@ -706,3 +708,45 @@ TODO-374 (editor účtenky – varianta B, návrh čeká na Milana) · TODO-377 
 - Staré testy vyřezávají jednu funkci → nové volání jiné funkce chránit `typeof X === 'function'`.
 - Každý nový smoke test s negativní kontrolou na předchozí verzi.
 - Chromium: `/home/claude/pw/harness.js`, před spuštěním `pkill -9 -f chrome`, schovat `#ffUpdateBanner`, telefon 390 px i PC 1350 px.
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+## Stav
+- **Verze v12.88**, **59 JS modulů** (nový `vyziva.js`), 263 sad `tools/smoke_*` + `check_tdz` – **všechny prochází**. Spouštět `bash tools/spust_testy.sh` (plochá složka; z repa padá 34 sad na ENOENT – to není chyba kódu, SKILL 138).
+- Worker **v12.86** (kJ, palmový olej, složky, kv 3) – **čeká na nasazení** (TODO-408). Pravidla DB beze změny (v12.61).
+- Shrnutí `doc/Summary_s30.md`, plán `doc/PLAN-SESSION-30.md` (hotové ✅), Výživa `doc/PLAN-VYZIVA.md`, úkoly `doc/todo.md` → „Session 30“ (TODO-400–408).
+- Design: `doc/design/`, podklady ze sessions `doc/materialy/` (obojí mimo hosting, v12.73).
+
+## Co se změnilo v jádře
+- **Predikce** (`getHistAvg`): pevná / pravidelná / občasná, kategorie = součet podkategorií, cache na vykreslení (ADR-297).
+- **Obchody:** aliasy `S.uiCfg.obchodAliasy` v `normalizeStoreName` (ADR-295); EAN klíče přes `normalizeStoreName(x, true)` + `eanObchodySestry`.
+- **Paměť položky = jen kategorie** (ADR-296).
+- **🥗 Výživa** (`vyziva.js`): jeden výpočet `dnaZivinyData` pro měsíc i účtenku; jídlo = COICOP 01 + 02.1; `dnaMnozstviInfo` (obvyklá váha, vejce); `nutriKodBezTabulky` jen čerstvé jednodruhové; `mapaBezZivin` vrací true / 'auto' / false (ADR-298–300).
+- **Kotva při změně měsíce** `ffKotva*` v `changeMonth` (všechny stránky).
+
+## Pravidla pro práci (S30)
+- Viz `CLAUDE_SKILLS.md` SKILL 130–137 (zdvojené uvozovky po hromadné náhradě, `\b` a diakritika, procenta z malé základny, bar = čerpání, sticky ve všech řádcích, obecná hodnota jen u obecného výrobku, nesdvojovat dotazy na worker, soukromý hook).
+- Text dokumentace psát přes Write do souboru a připojovat skriptem – Bash příkaz, který jmenuje soubor workeru, hook odmítne.
+
+---
+
+# Session 30 · dokončení (2026-12-01 až 2026-12-04) · v12.88 → v12.95 **(Session 30)**
+
+## Stav
+- **Verze v12.95**, **60 JS modulů** (nový `i18n.js`), **270 sad** `tools/smoke_*` + `check_tdz` – všechny prochází (`bash tools/spust_testy.sh`).
+- Worker **v12.86** – ⚠️ čeká na nasazení (TODO-408). Pravidla DB **v12.92** (`leads` jen čtení) – ⚠️ nasadit. `lepsi-uver.html` smazat i na GitHubu.
+- Shrnutí `doc/Summary_s30.md` (Dodatek v12.89 → v12.95), plán `doc/PLAN-SESSION-31.md`, úkoly `doc/todo.md` → „Session 30 · dokončení“ (TODO-409–416). Google Play: `doc/google-play.md` sekce 14, listing `doc/google-play-listing.md`.
+
+## Co se změnilo v jádře
+- **`i18n.js`** – angličtina jako kostra (slovník, MutationObserver jen u `en`), slovenština zrušena (ADR-305).
+- **Do výplaty** (`projects.js`): `radarOdlozeno`, `radarPrenosSchodku`; Volné = příjem − utraceno − známé platby − odloženo + schodek; stav až po projekci (ADR-307).
+- **Podezřelé** (`duplicates.js`): `podobna`, `dupSemafor`, `dupPodkatUprava` (ADR-308).
+- **Peněženky a karty** (`premium.js`): typ `benefit`; `t.dalsiPlatby` + `txPodilPenezenky` – každý výpočet zůstatku peněženky jde přes podíl (ADR-309); kreditka `limit`, `poplatekPct`, `splatnostDni`, `kartaStav` (FIFO), `kartaPoplatekTx` (`poplatekK`), `kartySplatkyBudouci` v `budouciGetAll` (ADR-310).
+- **👶 Spoření pro děti** = výdaj s podkategorií „Dětské spoření (– jméno)“, `detiSporeni` v `assets.js`, mimo vlastní majetek (ADR-311).
+- **Šablony:** `txOpakSablona` i pro `transfer` (ADR-312).
+
+## Pravidla pro práci (doplněk)
+- SKILL 139–142: komentář nesmí obsahovat text, který test zakazuje; nová závislost jádrové funkce = doplnit helpery do starých testů; hlavičky souborů přesnou náhradou; „volné peníze“ ověřit proti zůstatku peněženek.
+- Repo je veřejné: v dokumentaci ani testech žádné skutečné částky z Milanových účtů; review účet Google Play jen s vymyšlenými daty.

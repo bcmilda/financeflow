@@ -12,6 +12,7 @@
 > Poslední aktualizace: 2026-05-28 (Session 9 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ---
 
@@ -3070,3 +3071,47 @@ U skoro všech účtenek „Jídlo & Nákupy“. Teď podle kategorií položek.
 ## Otevřené
 - ⚠️ Vozidla – Čistý náklad Kč/km (TODO-390, audit V1/V3).
 - ⚠️ Body za doporučení × Stripe (`premiumUntil`), bonus za partnera nikdy nefungoval – `SECURITY.md`.
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+| ID | Verze | Kde | Chyba | Oprava |
+|---|---|---|---|---|
+| FIX-539 | v12.75 | Kalendář → Výplatnice → Megagraf | skládané sloupce „od největší“ se řadily jen podle spodní řady | řazení „Σ Celý sloupec“ (výchozí u skládaných) |
+| FIX-540 | v12.76 | Predikce (+ Příští měsíc, Obraz, Radar, Report) | jednorázový kominík nafoukl další měsíc; pevné platby dostávaly sezónní přirážku | občasné ÷ sledované měsíce (max 12), pevné = poslední částka bez sezónnosti |
+| FIX-541 | v12.77 | Historie → ✎ | matoucí „Rozdělaná účtenka ze skenu“ | hláška o NOVÉ neuložené účtence, Zrušit přepne na Skenovat |
+| FIX-542 | v12.78 | editor účtenky, Transakce | `<datalist>` zamrzal po 2. písmenu; frekvence názvů z celé historie při každém znaku | vlastní našeptávač `ffNas*`, cache `_txFreqCache` |
+| FIX-543 | v12.80 | editor účtenky → Druh | bílý rámeček – Python náhrada ve v12.78 vyrobila `style=""flex…` | oprava + test zakazuje `style=""[a-z]` (SKILL 130) |
+| FIX-544 | v12.80 | zařazení položek | „Mysli“ (müsli) → myš (elektronika) | taxonomie 1.5: kratší tvar jen s 1–2 znaky navíc, „mysli“ v cereáliích |
+| FIX-545 | v12.80 | Obchody | platba z notifikace (Vánoční stromek) jako „obchod“ | `zNotifikace.obchodnik` z bankovního textu |
+| FIX-546 | v12.82 | Měsíční report → Rozpočtové zdraví | 290 / 1 000 Kč = plný zelený bar (šířka = skóre) | šířka = čerpání, barva = skóre; „% příjmu“ |
+| FIX-547 | v12.82 | editor účtenky | „Použít na všechny“ vynechal položky s 🧠; Kam se zapíše se po změně podkategorie nepřepočítal | 🧠 ve stejné kategorii dostane podkategorii; `rpKamHTML` hned |
+| FIX-548 | v12.82 | Finanční aktiva | aktivum z přesunů bez transakcí zůstalo na staré hodnotě a nešlo smazat (2× DIP) | vynulovat + ✕, baseline v `predOsirenim` (ADR-302) |
+| FIX-549 | v12.83 | Měsíční report → Souhrn výdajů | při posunu do strany ujížděly podkategorie pod pevný název; +30 805 % z predikce 1 Kč | pevný 1. sloupec ve všech řádcích; < 100 Kč nebo ≥ 300 % → rozdíl v Kč |
+| FIX-550 | v12.84 | Výživa | tabák (COICOP 02.2/02.3) snižoval pokrytí jako „jídlo“ | jídlo = COICOP 01 + 02.1 |
+| FIX-551 | v12.74 | Import CSV / Excel | .xlsx z Excelu „Soubor je prázdný“ | rozbalení ZIP, prázdné buňky, datum z Excelu |
+| FIX-552 | v12.70 | editor účtenky | mezisoučet kategorie a počet položek se nepřepočítaly; bez data se tiše vzal dnešek | přepočet; datum povinné |
+
+> Pozn. S30: FIX-543 jsem zavedl sám ve v12.78 (hromadná náhrada v Pythonu); Milan ho považoval za záměr.
+
+**(Session 30 update, v12.88):**
+
+| ID | Verze | Kde | Chyba | Oprava |
+|---|---|---|---|---|
+| FIX-553 | v12.88 | Finanční radar → Do výplaty (mobil) | pravidlo `.radar-pay-grid .stat-card:nth-child(3){grid-column:auto}` z v12.67 se do `styles.css` nedostalo (commit v12.67 styles.css neobsahoval) → 3. karta přes celou šířku | doplněno; odhalil to test `smoke_v1267` až po spuštění v ploché složce |
+
+
+**(Session 30 update, v12.89 → v12.95):**
+
+| ID | Verze | Kde | Chyba | Oprava |
+|---|---|---|---|---|
+| FIX-554 | v12.90 | Transakce → převodník měn | slovenská koruna (SKK, od 2009 euro) s kurzem 1:1; chyběla část měn | SKK pryč, nabídka = měny z kurzovního lístku ČNB |
+| FIX-555 | v12.93 | Transakce → ⚠️ Podezřelé | výplata z banky a ruční zápis lišící se o pár korun prošly (porovnání jen ±1 Kč) | pravidlo `podobna` (2 %, max. 150 Kč, stejný / vedlejší den, stejná kategorie), shoda v % se semaforem |
+| FIX-556 | v12.93 | 🥗 Výživa | položka s ručně zvolenou kategorií v Mapě bez obecného názvu (paprika, granátové jablko) se nespárovala; „pecen“ nepoznán | `_nutriTaxInfo` – obecný název z textu účtenky; taxonomie 1.6 past „pecen“ → chléb |
+| FIX-557 | v12.94 | Finanční radar → Do výplaty | Volné hlásilo peníze i při účtu v mínusu – nepočítalo přesuny do úspor / investic / na kreditku ani schodek z minulého cyklu | `radarOdlozeno`, `radarPrenosSchodku` (ADR-307), rozpis 🧮, kontrola proti peněženkám |
+| FIX-558 | v12.94 | Do výplaty | 🟢 V pohodě i při projekci do výplaty v mínusu | stav se určí až po projekci → 🟡 Pozor |
+| FIX-559 | v12.94 | Do výplaty – uzavřený cyklus | „Při známých platbách (0 Kč) ti chybí … Zvaž odklad“ u cyklu, který už skončil | „🔴 uzavřen v mínusu“ + vysvětlení přenosu schodku |
+| FIX-560 | v12.94 | 📷 Skener → karta výrobku → Druh | „Ořechy“ nenabídlo kešu (v seznamu jsou jen konkrétní druhy) | návrh i podle názvu podkategorie a podle názvu výrobku / účtenky |
+
+> Pozn. S30: rozdíl zůstatku Milanova účtu proti bance je chyba v datech (výběry z bankomatu, duplicity, chybějící přesun), ne v kódu – nástroj navržen jako TODO-411.

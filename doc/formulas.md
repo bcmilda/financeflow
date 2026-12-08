@@ -12,6 +12,7 @@
 > Poslední aktualizace: 2026-05-28 (Session 9 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-09) · v11.30 → v11.57“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ---
 
@@ -1733,3 +1734,44 @@ cukry / tuky / sůl / vláknina na 1 000 kcal = Σ g ÷ Σ kcal × 1 000
 ```
 Nákupů = počet řádků · Ks = Σ množství (nevážené) · Ø cena/ks = průměr (částka ÷ množství)
 ```
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+### Predikce (v12.76, `getHistAvg`)
+- Pravidelná = výskyt každý měsíc od prvního, ≥ 2 měsíce, mezer ≤ ⌊n/6⌋. Pevná = ≥ 75 % měsíců v ±10 % mediánu → výdaj = poslední měsíc (nebo medián), sezónnost 0.
+- Občasná = součet ÷ měsíce od první transakce účtu (max 12). Příklad: kominík 1 500 Kč, sleduješ 10 měsíců → 150 Kč/měs.
+- Kategorie = Σ podkategorií + `_bezPodkat`.
+
+### Rozpočtové zdraví (v12.82)
+- Šířka baru = útrata / plán × 100 (max 100); barva = skóre. „X % příjmu“ = útrata / základ příjmu.
+
+### Souhrn výdajů (v12.83)
+- Změna / predikce: základ < 100 Kč nebo |změna| ≥ 300 % → `±rozdíl` v základní měně, jinak %.
+
+### Výživa (v12.81–v12.87)
+- Pokrytí = útrata za jídlo se známými živinami i množstvím ÷ útrata za jídlo (COICOP 01 + 02.1). Bez odhadu celku.
+- Množství: vážené = kg × 1000; balené = gramáž × kusy; jinak obvyklá váha kusu × kusy. Vejce: kusy z názvu (jinak ≥ 15 Kč = 10 ks, jinak 1) × S 48 / M 58 / L 68 / XL 78 g.
+- Živina = hodnota/100 g × g × jedlý podíl (NutriDatabáze). kJ = kcal × 4,184 (nebo kJ z obalu).
+- Dny pro dospělého = kcal ÷ 2 000; cukr ÷ 90 g, sůl ÷ 6 g (referenční příjem EU).
+- Ultrazpracované = útrata NOVA 4 ÷ útrata se známou NOVA; „známá u X %“ = útrata se známou NOVA ÷ útrata za jídlo.
+
+### Do výplaty (v12.94) **(Session 30)**
+- Volné = příjem cyklu − utraceno v cyklu − známé platby do výplaty − odloženo + schodek.
+- Odloženo = Σ výdajových nohou přesunů z volné peněženky (účet, hotovost, bez typu) jinam (spořák, investice, kreditka, 🎯 cíl, kategorie přesunů) − Σ příjmových nohou z nich zpět.
+- Schodek: pro až 6 minulých cyklů (od nejstaršího s příjmem) `run = min(0, run + (příjem − výdaje − odloženo))`.
+- Denní limit = max(0, Volné − nedotknutelná rezerva) ÷ zbývající dny; projekce = Volné − flexibilní tempo × zbývající dny.
+- Upozornění 💳, když Σ zůstatků účtů a hotovosti (se zadaným zůstatkem) < Volné − 100 Kč.
+
+### Podezřelé – podobná částka (v12.93–v12.94) **(Session 30)**
+- rel = |a − b| ÷ max(a, b) × 100; podmínka rel ≤ 2, |a − b| ≤ 150 Kč, den ±1, stejná kategorie.
+- Skóre = max(0,5; 0,95 − rel ÷ 10 − 0,1 × vedlejší den); podkategorie jiná −0,15 (min. 0,3), stejná +0,05 (max. 1).
+
+### Kreditka (v12.95) **(Session 30)**
+- Poplatek = čerpání × `poplatekPct` ÷ 100 (zaokrouhleno na haléře), datum čerpání.
+- Čerpání = každý odtok z karty (přesun ven, platba, poplatek) + záporný počáteční zůstatek; splátky (přítok) umořují nejstarší (FIFO). Lhůta = datum čerpání + `splatnostDni`. Nejbližší = nejdřívější lhůta, částka = zbytek všech čerpání s touto lhůtou.
+- Vyčerpáno = max(0, −zůstatek karty); volné = limit − vyčerpáno.
+
+### Zaplaceno více způsoby (v12.95) **(Session 30)**
+- Podíl hlavní peněženky = částka − Σ dalších plateb (min. 0); další peněženka = její částka. Do statistik jde transakce jednou celá.

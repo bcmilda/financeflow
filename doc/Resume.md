@@ -2,6 +2,7 @@
 
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 Verze: v8.10 -> v8.24 (15 verzi)
 Datum: 18.-20. 6. 2026
@@ -133,3 +134,11 @@ v11.58 vlastní SVG ikony (automaticky přes taxonomii) · v11.59 Měsíční re
 ---
 
 - **Session 29 · v12.43 → v12.69** (12.–23. 11.): Průvodce, NutriDatabáze, Tracker, audit S29 (inflace, AI, komunita), bezpečnost B1–B10, Deník jako kniha (desky, záložky, dvoustrana, 10 listů), chytré pohledy (Skutečné slevy, Co kdyby zdražilo, Cena talíře, Skutečná hodinová mzda), Finanční radar s jedním příjmem, skener s OCR číslic, sleva bez řádkové částky, duplikáty, kalkulačky jako dlaždice. **Celkový rozsah:** FIX-517–538 · ADR-276–294 · SKILL 121–129 · TODO-395–399. Přehled `doc/Summary_s29.md`.
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+S30 (zatím v12.70 → v12.87): editor účtenky a import z Excelu, přesnější predikce, sjednocení obchodů, nová 🥗 Výživa (fáze 1–4 + vejce, káva, čaj), opravy Měsíčního reportu, témata u rozdělených plateb, osiřelá aktiva, stránka drží místo při změně měsíce. Worker v12.86 čeká na nasazení.
+
+- **Session 30 · v12.69 → v12.95** (24. 11.–4. 12.): editor účtenky a import z Excelu, predikce, sjednocení obchodů, 🥗 Výživa (fáze 1–4), Měsíční report, kalkulačky Nečekaný výdaj a Nižší sazba, akce z regálu a rozpětí cen, angličtina (`i18n.js`), Google Play (deklarace, `legal.html`, zrušení `lepsi-uver.html`), Podezřelé se semaforem, Do výplaty se schodkem a odloženými penězi, Peněženky a karty (benefitní karta, platba více způsoby, kreditka), spoření pro děti. **Celkový rozsah:** FIX-539–560 · ADR-295–312 · SKILL 130–142 · TODO-400–416. Přehled `doc/Summary_s30.md`, plán `doc/PLAN-SESSION-31.md`.

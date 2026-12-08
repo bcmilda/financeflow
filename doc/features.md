@@ -11,6 +11,7 @@
 > Poslední aktualizace: 2026-05-15 (Session 7.0 + 7.1 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ---
 
@@ -1764,3 +1765,51 @@ SVG sada (13 oblastí, 12 podkategorií, ikony karty výrobku a akcí). Ikona se
 - Kalendář: příplatek Odpolední, simulace (v12.62); Výplatnice → Historie kompaktně (v12.67).
 - Admin: Item Tagy automaticky (v12.62), NutriDatabáze (v12.47). Report: Stálo to za to po položkách (v12.62).
 - Grafy: ostré a s přiblížením (v12.52), na PC nižší (v12.69).
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+| Oblast | Funkce | Verze | Cesta v appce |
+|---|---|---|---|
+| Účtenky | Datum povinné, typ platby, zaokrouhlení, mezisoučty | v12.70 | Analýza účtenek → editor |
+| Účtenky | Typ platby hromadně u starších | v12.71 | Analýza účtenek → Historie |
+| Import | Excel .xlsx, Peněženka, Typ platby, česká čísla | v12.74 | Import dat → CSV / Excel |
+| Doručené | Platba šablony ±7 dní, podkategorie, obchodník z notifikace | v12.72–v12.73, v12.80 | Import z banky → Doručené |
+| Výplatnice | Řazení celých sloupců, doplňkový graf | v12.75 | Kalendář → Výplatnice → Megagraf |
+| Predikce | Pevné / pravidelné / občasné, rychlost | v12.76 | Predikce, Příští měsíc, Obraz |
+| Obchody | Sjednocení názvů obchodů | v12.77 | Analýza účtenek → Obchody |
+| Účtenky | Rychlý našeptávač, druhy a EAN u sloučených obchodů | v12.78–v12.79 | editor účtenky |
+| Doklady | Záruka do konkrétního data | v12.80 | Doklady → Záruky |
+| Kalkulačky | Otevírání v okně | v12.80 | Kalkulačky |
+| 🥗 Výživa | Záložka (souhrn, živiny, skupiny, nákupy, cena talíře) | v12.81 | Analýza účtenek → 🥗 Výživa |
+| 🥗 Výživa | Co je v tomhle nákupu | v12.84 | editor účtenky pod Celkem |
+| 🥗 Výživa | kJ + kcal, 🥕 nebalené, obvyklá váha | v12.85 | Výživa, Mapa položek, editor |
+| 🥗 Výživa | NOVA pruh, palmový olej, ultrazpracované % | v12.86 | Mapa položek → výrobek, skener, Výživa |
+| 🥗 Výživa | Vejce a čerstvé s kódem z NutriDatabáze, káva a čaj bez živin | v12.87 | Výživa, Mapa položek |
+| Report | Bar podle čerpání, Souhrn výdajů sticky + Kč | v12.82–v12.83 | Měsíční report |
+| Témata | Téma u části rozdělené platby | v12.82 | Transakce → ✂️ Rozdělit |
+| Aktiva | Osiřelé aktivum z přesunů – smazání | v12.82 | Finanční aktiva |
+| Všechny stránky | Stránka drží místo při změně měsíce | v12.85 | šipky ‹ › |
+
+**(Session 30 update, v12.89 → v12.95):**
+
+| Oblast | Funkce | Verze | Cesta v appce |
+|---|---|---|---|
+| Dashboard | Skrytí dluhů a aktiv se pamatuje v účtu | v12.89 | Dashboard → 💰 Čistý majetek |
+| Kalkulačky | 💥 Nečekaný výdaj | v12.89 | Kalkulačky |
+| Účtenky | Zdražování z běžné ceny, rozpětí, 🏷️ Akce z regálu | v12.90 | Analýza účtenek → Zdražování, Inflace, Slevy |
+| Radar | 🛍️ Drobné nákupy a placení kartou | v12.90 | Finanční radar → Měsíc |
+| Jazyk | English (kostra), bez slovenštiny | v12.91 | Nastavení → Lokalizace → Jazyk |
+| Úvod | Úvodní nastavení Hotovo / Nechat na později | v12.91 | při spuštění, Nastavení → Lokalizace |
+| Zálohy | 📂 Obnovit ze souboru | v12.91 | Nastavení → ☁️ Automatické zálohy |
+| Kalkulačky | 📉 Nižší sazba (místo lepsi-uver.html) | v12.92 | Kalkulačky, Půjčky → 📉 |
+| Podezřelé | Podobná částka, shoda v % se semaforem | v12.93 | Transakce → ⚠️ Podezřelé |
+| Podezřelé | Podkategorie jako indikátor | v12.94 | Transakce → ⚠️ Podezřelé |
+| Radar | Do výplaty: odloženo, schodek z minula, rozpis 🧮, kontrola peněženek | v12.94 | Finanční radar → 💸 Do výplaty |
+| Transakce | 🔁 Opakovaná platba u Přesunu | v12.94 | Transakce → + → Přesun |
+| Skener | Druh podle názvu výrobku a účtenky | v12.94 | 📷 Skener → ✍️ Založit kartu výrobku |
+| Peněženky | Peněženky a karty, 🎁 Benefitní karta | v12.95 | Peněženky a karty → + Přidat |
+| Transakce | ➕ Zaplaceno více způsoby | v12.95 | Transakce → + → Výdaj; účtenka → ✎ |
+| Peněženky | 💳 Kreditka: limit, poplatek, splatnost, upozornění | v12.95 | Peněženky a karty → ✎ kreditka; Dashboard; Budoucí platby |
+| Aktiva | 👶 Spoření pro děti | v12.95 | Dashboard → 💎 Moje úspory a investice; Finanční aktiva |

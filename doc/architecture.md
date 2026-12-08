@@ -13,6 +13,7 @@
 > Poslední aktualizace: 2026-05-28 (Session 9 patch).
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ---
 
@@ -2130,3 +2131,39 @@ Modul `js/inbox.js` (za `sms-import.js`). Android appka: repo `financeflow-nativ
 
 ## Hlavičky
 - `firebase.json`: `Permissions-Policy: camera=(self), microphone=(self), geolocation=()` (v12.64).
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+## Nový modul
+- **`js/vyziva.js`** (59. modul, načítá se po `chytre.js`) – záložka 🥗 Výživa a blok u účtenky: `vyzivaData`, `vyzivaSkupinaTax`, `vyzivaSouhrnHTML`, `vyzivaNovaHTML`, `vyzivaSkupinyHTML`, `vyzivaNakupyHTML`, `vyzivaHTML`, `vyzivaKresli`, `_vyzDep`, `vyzivaUctenkaData/HTML/Obnov(Pozdeji)`.
+
+## Nové / změněné funkce podle modulů
+- **helpers.js:** `getHistAvg` (opts `_info`, `_bezPodkat`, cache `_ffHistCache`), `ffKj`, `ffEnergie`, kotva měsíce `ffKotvaZapamatuj / Vrat / Drz / Klic`.
+- **receipts.js:** aliasy obchodů (`rcptObchod*`, `normalizeStoreName(name, bezAliasu)`), našeptávač `ffNas*`, `_rpDruhKlicVse`, `dokladZarukaVstup`, `dnaZivinyData(…, kazda)` (`obvykla`, jídlo = 01 + 02.1), `dnaMnozstviInfo`, `OBVYKLA_VAHA`, `obvyklaVaha`, `obvyklaVahaVejce`, `rpKodIkona`, `rpKodIkonyObnov`, `mapaBezZivin` → true / 'auto' / false, `mapaBezZivinAuto`.
+- **nutri.js:** `nutriNebalene`, `nutriKodBezTabulky(ean, tax)`, `NUTRI_KOD_BEZ_TABULKY`, `nutriBezZivinAuto`, `NUTRI_BEZ_ZIVIN_POD`.
+- **ean-sken.js:** `eanObchodySestry`, `eanNovaPruhHTML`, `eanPalmaHTML`, `EAN_NOVA`; `eanNactiProdukt` obnoví kartu kv < 3 při otevření.
+- **assets.js:** osiřelé aktivum (`osirele`, `predOsirenim`), `assetSmazatelne`.
+- **temata.js:** `temaSplitRadekHTML / Cti / Prepni / NaCast`.
+- **vyplatnice.js:** doplňkový graf `vyplDopl*`, `_vyplKombi` (`o.mr`, `o.spoj`).
+- **ui.js:** `_txFieldFreqList` s cache; Souhrn výdajů `_stk` (sticky), `_pctCell` v Kč.
+- **kalkulacky.js:** okno `.kalk-dl.otevrena`, `kalkZavri`.
+
+## Worker (v12.86)
+- `EAN_POLE` + `ingredients_analysis_tags`, `ingredients_tags`; `eanNormalizuj` → `nutrice.kj`, `palma`, `slozky`, **kv 3**; `stareSchema = kv < 3`; `EAN_OFF_AKTUALIZOVAT` + `palma`, `slozky`.
+
+## Data
+- `data/taxonomie.json` 1.4 (v12.71), **1.5** (v12.80, `TAX_URL ?v=1.5-20261126`).
+- `firebase.json` (v12.73): `doc/`, `docs/` v ignore; nové složky `doc/design/`, `doc/materialy/`.
+
+## Session 30 · dodatek v12.89 → v12.95 **(Session 30)**
+- **Nový modul `js/i18n.js`** (v12.91) – 60 JS modulů. Načítá se před `onboarding.js`; `applyLanguage()` → `i18nPrepni(lang)`; slovník `I18N_EN`, MutationObserver jen u angličtiny, WeakMap pro návrat; přeskočí SCRIPT/STYLE/TEXTAREA/CODE/PRE, `[data-no-i18n]`, `[contenteditable]`.
+- **Transakce:** `t.dalsiPlatby = [{wallet, amount}]` (v12.95, ➕ zaplaceno více způsoby) – helpery `txDalsiPlatby`, `txDalsiMa`, `txNaPenezence`, `txPodilPenezenky` (premium.js); `_walletTxZnak(t, walletId)` vrací podíl peněženky. `t.poplatekK` = `transferId` čerpání z kreditky (poplatek bez `transferId`, tedy výdaj).
+- **Peněženka:** typ `benefit` (🎁); u typu `card` volitelně `limit`, `poplatekPct`, `splatnostDni` (v12.95). `kartaStav(w, D, dnes)` → `{vycerpano, limit, volne, otevrene[], nejblizsi, nadLimit}`; `kartaPoplatekTx`, `presunParSPoplatkem` (šablony přesunu), `kartySplatkyBudouci` (Budoucí platby `source: 'karta'`), `kartyUpozorneni` (Dashboard).
+- **Finanční radar → Do výplaty** (projects.js, v12.94): `radarJeVolna`, `radarOdlozeno(txs, D)`, `radarPrenosSchodku(D, P)`; stav se určuje až po projekci.
+- **Podezřelé** (duplicates.js): `DUP_CONFIG.PODOBNA_PCT/KC/DAYS`, `dupSemafor(score)`, `dupPodkatUprava(a, b, r)` volaná v `dupPary`.
+- **Účtenka:** `r.dalsiPlatby` → transakce účtenky (rodič) v `syncReceiptToTransactions` přes `rpDalsiPlatne`.
+- **Aktiva:** `detiSporeni(D, m, y)`, `detiSporeniHTML` (assets.js) – Dashboard (`renderTransferOverview`) i Finanční aktiva.
+- **Šablony:** `txOpakSablona` zná i `transfer` (`walletTo`).
+- Data: `data/taxonomie.json` **1.6** (v12.93, `TAX_URL ?v=1.6-20261202`). Pravidla DB **v12.92**: `leads/$leadId .write: false`. Stránka `lepsi-uver.html` smazána.

@@ -8,6 +8,8 @@
 > **Session 27** (2026-10-19 až 2026-10-24, v11.90 → v12.10): obsah souboru beze změny. Přehled session v `doc/Summary_s27.md`.
 > **Session 27 dodatek** (2026-10-26, v12.11–v12.12): obsah souboru beze změny.
 > **Session 29** (2026-11-12 až 2026-11-23, v12.43 → v12.69): obsah souboru beze změny. Přehled session v `doc/Summary_s29.md`; podle pravidel aktualizovány todo, bugs, decisions, CLAUDE_SKILLS, architecture, formulas, features, context, SECURITY, GLOSSARY, explanations, Resume, VERSIONING, CLAUDE.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
+> **Session 30 – konec** (2026-12-05, v12.88 → v12.95): obsah souboru beze změny. Dodatky připojeny do Summary_s30, todo, bugs, decisions, features, CLAUDE_SKILLS, architecture, formulas, GLOSSARY, VERSIONING, google-play, explanations, SECURITY, context, Resume, PLAN-SESSION-30, CLAUDE; nový `doc/PLAN-SESSION-31.md`.
 
 ---
 
@@ -236,3 +238,9 @@ Při každé nové session, než začneš upravovat `.md` soubory:
 ---
 
 *Vytvořeno: 2026-04-19 | Autor: Milan Migdal + Claude*
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+Obsah souboru beze změny. Průběžné doplnění S30 (session pokračuje) podle pravidel 1.1–1.6: jen připojené sekce a hlavičkové řádky, hotové úkoly označené ✅ / `[x]`, nová ID TODO-400–408, FIX-539–552, ADR-295–303, SKILL 130–137.

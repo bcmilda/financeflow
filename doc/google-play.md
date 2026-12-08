@@ -257,3 +257,13 @@ Stejný účet se ti pak hodí i na screenshoty (ukázková data místo tvých s
 - **assetlinks.json:** oba otisky – nahrávací klíč `48:12:C8…` a podpisový klíč Google `9B:9C:F1:73:…:F8:7F` (z podepsaného univerzálního APK). Po nasazení webu ověřit, že se appka z Play otevře bez adresního řádku.
 - **Příští balík:** minSdk 24, stejný `signing.keystore`, versionCode 2. `signing.keystore` a `signing-key-info.txt` nikdy do repa.
 - **Zbývá:** hlavní panel (Data safety podle sekce 8, účet pro kontrolu podle sekce 12, screenshoty, feature graphic), `legal.html` provozovatel (TODO-364), 12 testerů po 14 dní pro produkci (TODO-363).
+
+---
+
+## 14. Stav po Session 30 (2026-12-04) **(Session 30)**
+- **Obsah aplikace – deklarace hotové (1. 12.):** Zabezpečení údajů, Finanční funkce „Jiné“, Inzertní ID Ne, cílová skupina 18+ (Milan sám), smazání účtu i dat (`smazani-uctu.html#smazani-dat`), zásady (`legal.html` s provozovatelem).
+- **Soulad s Finančními funkcemi:** zrušena `lepsi-uver.html` (zprostředkování úvěru) → 🧮 Kalkulačky → 📉 Nižší sazba; v appce z Play bez odkazu na APK Inboxu (v12.92).
+- **Účet pro kontrolu:** vlastní e-mail s aliasem `+review`, data jen vymyšlená (`tools/demo_data.js` → import); appka v angličtině jako kostra (v12.91).
+- **Nastavení obchodu:** kategorie Finance; popisy, ikona 512 a grafika 1024×500 (`tools/play_grafika.py`); texty v `doc/google-play-listing.md`.
+- **Uzavřený test (Alpha):** seznam „Test financeflow“ založený; chybí 12 testerů na 14 dní.
+- **Zbývá (TODO-413):** testeři, screenshoty z telefonu, potvrdit odstavec Premium v `legal.html`, nový balík (minSdk 24, versionCode 2), pak žádost o produkci.

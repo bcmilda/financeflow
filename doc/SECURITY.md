@@ -6,6 +6,7 @@
 > Poslední aktualizace: 2026-04-16.
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ---
 
@@ -341,3 +342,17 @@ Zpráva: Projekt `claude/BEZPECNOST-S29.md`. Nasazení: pravidla → worker → 
 - **Skener** (v12.63): Tesseract z CDN běží v telefonu, obrázek nikam neodchází.
 - **Deník**: zámek je clona (otisk PINu), ne šifrování; zápisky jsou osobní.
 - `firebase.json`: `microphone=(self)` jen pro vlastní origin.
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+- Pravidla DB beze změny (v12.61). Worker v12.86: jen čtení Open Food Facts navíc (`ingredients_analysis_tags`, `ingredients_tags`) – žádné nové tajemství ani zápis mimo `community/eanProdukty`.
+- NutriDatabáze dál jen v R2 (licence ÚZEI) – nikdy do repa ani na web.
+- `doc/` a `docs/` se od v12.73 nenasazují na hosting (`firebase.json` ignore).
+- Soukromý hook chrání administrační skript, `doc/CLAUDE.md` a soubor workeru – viz `CLAUDE_SKILLS.md` SKILL 137.
+
+**(Session 30 update, v12.89 → v12.95):**
+- Pravidla DB **v12.92**: `leads/$leadId .write: false` (formulář leadů zrušen) – ⚠️ nasadit.
+- Review účet pro Google: jen vymyšlená data (`tools/demo_data.js`), žádná skutečná data uživatele; repo je veřejné – ani v dokumentaci skutečné částky z Milanových účtů.
+- `signing.keystore` dál nikdy do repa.

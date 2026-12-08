@@ -5,6 +5,7 @@
 > Vytvořeno: Session 7, 2026-04-23
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ---
 
@@ -626,3 +627,18 @@ Worker ani pravidla DB se v v11.58–v11.60 nemění.
 | v12.69 | 23. 11. | Statistika položek, Cena talíře, grafy na PC, Kalkulačky dlaždice |
 
 **Testy po v12.69:** 246 sad `tools/smoke_*` + `smoke.js` + `check_tdz` + test pravidel (154), vše prochází. Worker v12.63, pravidla v12.61.
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+- Verze v12.70 → v12.87 (18 verzí, jedna na odpověď). Lokální commit na každou verzi, výstupy `outputs/vX.YY/`.
+- Worker: hlavička v12.85 (kJ), **v12.86** (palma, složky, kv 3) – nasazení workeru verzi appky nezvyšuje.
+- Data: `data/taxonomie.json` 1.4 (v12.71), 1.5 (v12.80) → `TAX_URL ?v=1.5-20261126`.
+- Hashe `?v=` obnovovat skriptem nad celým `app.html` (regex `(js|css)/…?v=[16 hex]`), ne ručně.
+
+**(Session 30 update, v12.88 → v12.95):**
+- v12.88 → v12.95 (8 verzí), konec S30 na **v12.95**. Další session začíná **v12.96**.
+- Pravidla DB **v12.92** (`leads` jen čtení). Worker beze změny od v12.86 (čeká na nasazení).
+- Taxonomie 1.6 (v12.93) → `TAX_URL ?v=1.6-20261202`.
+- Nový modul `i18n.js` (v12.91) má vlastní `?v=` v `app.html` jako ostatní.

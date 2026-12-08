@@ -4,6 +4,7 @@
 > Merge dokumentů ´context.md session 1+2+3´ a context_combinate z combinated patche 7 + 7.1
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 Dokument je ze zálohy doc_s4, kde Claude konsolidoval všechny sessions, k tomu bylo přidáno Merge z session 1-3 a -> doplněny informace v souboru CONTEXT_CONSOLIDATED_2026-05-14.md (Claude)
 Tento CONTEXT_CONSOLIDATED_2026-05-14.md byl mergeován s PATCH-session7-COMBINED (s7+7.1) (Claude)
 
@@ -584,3 +585,16 @@ v `Summary_s25.md`.
 - **Nasazeno:** pravidla v12.61, worker v12.63, `firebase.json` s mikrofonem.
 - **Milan čte na telefonu** – odpovědi krátké, výsledek první, cesta v appce u každé změny.
 - **Příště:** kontrola v12.67–v12.69 na datech, Deník 3. část (TODO-395), otevřené body auditu (TODO-378, 379, 390), otázky v `doc/PLAN-SESSION-30.md`.
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+- Těžiště S30: 🥗 **Výživa** (co domácnost nakupuje – živiny, kJ/kcal, NOVA, palmový olej) nad účtenkami; sjednocení obchodů; přesnější predikce.
+- Milan rozdělil Finanční deník do samostatné appky (nový projekt); FinanceFlow drží stávající Deník.
+- Google Play: Milan je obchodník (prodej Premium). `legal.html` čeká na údaje provozovatele.
+
+**(Session 30 – dokončení, 1.–4. 12., v12.89 → v12.95):**
+- Druhá půlka S30: **Google Play** (deklarace, soulad, listing, angličtina, review účet) a **peníze, které nesedí** – Do výplaty se schodkem a odloženými penězi, kreditka, benefitní karta, platba více způsoby, dětské spoření, Podezřelé se semaforem.
+- Milan uvádí do pořádku skutečná data účtu (zůstatek proti bance) a sbírá testery pro Google Play.
+- **Příště:** `doc/PLAN-SESSION-31.md` – nejdřív sleva na celý nákup (TODO-409), kontrola v12.94–v12.95 na datech, Google Play.

@@ -2,6 +2,7 @@
 
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ## 📖 Proč tento dokument existuje
 
@@ -678,3 +679,18 @@ Jedna u kopie chráněné účtenkou („nesmaže“), druhá u volné kopie. Od
 
 ### Proč se NutriDatabáze napojuje na druh, ne na výrobek **(Session 29, v12.63)**
 Párovací tabulka jde přes obecný název z taxonomie; název z účtenky („KNEDLIK HOUSKOVY“) potravinu upřesní jen v rámci stejného druhu. Vlastní pár pro konkrétní výrobek je TODO-399.
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+- **Proč káva a čaj nejsou ve Výživě:** podle EU 1169/2011 (příloha V) tabulku mít nemusí; zrnka se nejí a nápoj má skoro nulovou energii. Kdo kupuje kávový nápoj s mlékem a cukrem, automatiku zruší na kartě výrobku.
+- **Proč vejce dostanou NutriDatabázi i s kódem:** čerstvá vejce (i maso, ovoce, zelenina) tabulku mít nemusí. Obecná hodnota jen pro čerstvé jednodruhové zboží – zpracované výrobky by dostaly nesmysl.
+- **Proč 2× DIP:** stejná podkategorie ve dvou přesunových kategoriích = dvě aktiva (klíč `kategorie::podkategorie`). Přeřazením transakcí se sloučí; staré aktivum se od v12.82 vynuluje a jde smazat.
+- **„% základu“ → „% příjmu“:** podíl útraty kategorie na základu příjmu, nesouvisí s limitem.
+- **Jak se obnoví karty výrobků (kv 3):** při skenu nebo (od v12.87) při otevření karty se jednou pošle přes worker; worker doplní palmový olej a složky, ruční úpravy nepřepíše.
+
+- **Proč Do výplaty hlásilo volné peníze při prázdném účtu (do v12.93):** počítalo jen příjem a výdaje cyklu. Přesun do úspor nebo investic není výdaj, ale peníze z účtu odejdou; schodek z minulého cyklu sebrala už nová výplata. Od v12.94 je obojí ve Volném a rozpis 🧮 ukáže, z čeho se skládá. **(Session 30)**
+- **Proč spoření pro dítě není přesun:** peníze už nepatří tobě, ale dítěti – pro tvoje finance je to výdaj. Aby nezmizel z očí, ukazuje se zvlášť jako 👶 Spoření pro děti. **(Session 30)**
+- **Proč „Zaplaceno více způsoby“ není rozdělení na dvě transakce:** nákup je jeden – kategorie, účtenka, statistiky i Podezřelé mají vidět jednu platbu; rozdělují se jen zůstatky peněženek. **(Session 30)**
+- **Fixní / Variabilní v Radaru vs. Musím / Potřebuji / Chci:** charakter výdaje říká, jak často platba chodí (Netflix je pravidelný), ne jestli je nutná. **(Session 30)**

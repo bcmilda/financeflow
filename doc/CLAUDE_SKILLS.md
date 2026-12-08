@@ -3,6 +3,7 @@
 > Pravidla z opakovaných chyb. Claude je dodržuje při KAŽDÉ úpravě FinanceFlow.
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ## SKILL 1 – Text a barvy na tmavém pozadí
 - **NIKDY** nepoužívat `var(--text3)` ani `var(--text2)` pro důležitý/čtený text – jsou špatně čitelné na tmavém pozadí.
@@ -967,3 +968,48 @@ Na `js/admin.js`, `doc/CLAUDE.md` a části `worker.js` Bash nejde: číst Read 
 
 ### SKILL 129 · Nový smoke test vždy s negativní kontrolou **(Session 29)**
 Spustit i na předchozí verzi (soubory z `outputs/vX.YY/`, jinak `git show HEAD:`) – test, který na staré verzi projde, nic nehlídá.
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+### SKILL 130 · Po hromadné náhradě v HTML šabloně hledat zdvojené uvozovky **(Session 30)**
+- v12.78 Python náhrada vyrobila `style=""flex:1…` → prohlížeč styl zahodil, pole Druh bílé (FIX-543). Po každé hromadné náhradě hledat `style=""[a-z]` a mít test.
+
+### SKILL 131 · `\b` v regexu nefunguje s českou diakritikou **(Session 30)**
+- „září“, „Úterý“: písmena mimo ASCII nejsou „word“ znaky → `\b` nesedí. Použít `(?<!\p{L})…(?!\p{L})` s příznakem `u` (kotva měsíců v12.85).
+
+### SKILL 132 · Procenta z malé základny nic neříkají **(Session 30)**
+- Predikce 1 Kč → +30 805 %. Pod 100 Kč nebo nad 300 % ukázat rozdíl v Kč (v12.83). 🔗 SKILL 6.
+
+### SKILL 133 · Bar = jedna veličina, barva = hodnocení **(Session 30)**
+- Šířka baru podle skóre vypadala jako vyčerpaný limit (290 / 1 000 Kč plně zelený). Šířka = čerpání, barva = skóre (v12.82).
+
+### SKILL 134 · Pevný (sticky) sloupec musí být ve VŠECH řádcích **(Session 30)**
+- Sticky jen u řádku kategorie → podřádky ujížděly pod něj a čísla vypadala v jiných sloupcích (v12.83). Vlastní pozadí + stín na hraně.
+
+### SKILL 135 · Obecná hodnota jen tam, kde je výrobek opravdu obecný **(Session 30)**
+- Kódovaný výrobek bez tabulky dostane NutriDatabázi jen u čerstvého jednodruhového zboží; „banánové chipsy“ by jinak měly živiny banánu. Starý test „žádné odhady u kódu“ to hlídal – výjimku zúžit, ne test smazat. 🔗 SKILL 33.
+
+### SKILL 136 · Nový dotaz na server nesdvojovat s existujícím **(Session 30)**
+- Obnova karty kv < 3 při otevření + AI dotaz = 2 volání workeru (odhalil `smoke_v1125`). Když stejný dotaz běží z jiného důvodu, druhý vynechat.
+
+### SKILL 137 · Soukromý hook: chráněné soubory nejmenovat v Bash příkazu **(Session 30)**
+- Administrační skript, `doc/CLAUDE.md` a soubor workeru (kontakt v hlavičce dotazu): Read s offsetem + Edit, kopírovat samostatným `cp`, kontrola syntaxe přes smyčku nad složkou. Neobcházet. Text do dokumentace psát přes Write do souboru a skript ho jen připojí.
+
+### SKILL 138 · Testy spouštět v ploché složce – `bash tools/spust_testy.sh` **(Session 30)**
+- Sady čtou soubory „vedle sebe“; spuštěné z repa jich 37 padalo na ENOENT a vypadaly jako známé chyby. Ve skutečnosti 34 bylo jen špatné spuštění a 3 zastaralé testy – a jeden z nich (radar) ukazoval skutečnou chybu v produkci (FIX-553). „Předchozí stav padá“ nikdy nebrat jako normu.
+- Nové testy psát tak, aby fungovaly v repu i v ploché složce (hledat soubor u sebe i v `../js`).
+
+
+### SKILL 139 · Komentář s citací nesmí obsahovat řetězec, který test zakazuje **(Session 30)**
+- v12.94: komentář uvnitř template literalu citoval Milana („Při známých platbách (0 Kč)…“) a test „starý text zmizel“ padl. Citaci přeformulovat; negativní test hledat v kódu, ne v komentářích, nebo komentář psát bez zakázaného textu.
+
+### SKILL 140 · Nová závislost jádrové funkce rozbije testy, které ji vyřezávají **(Session 30)**
+- v12.95: `computeWalletBalance` začala volat `txNaPenezence` → 6 starých sad (archiv, penězenky, majetek, zůstatek, přesun měny) padlo na ReferenceError. Do testů přidat nové pomocné funkce (vybrat je stejně jako ostatní); `typeof` pojistku jen u volitelných napojení (např. `rpDalsiPlatne` v synchronizaci účtenky).
+
+### SKILL 141 · Hlavičku souboru měnit přesnou náhradou, ne regexem s `\1` **(Session 30)**
+- `re.sub(..., r'\1v12.95\2 …')` u `i18n.js` slepil číslo verze s datem („v12.9526-12-04“). Hlavičku přepsat celou známou hodnotou (sed na řádek 1) a hned zkontrolovat `head -1`.
+
+### SKILL 142 · Výpočet „volných peněz“ ověřit proti zůstatku peněženek **(Session 30)**
+- Do výplaty počítalo jen příjem a výdaje cyklu; přesuny (nejsou výdaj) a schodek z minula unikly – Milan měl na účtu nulu a appka hlásila volné peníze. U každého „kolik zbývá“ projít: přesuny ven / dovnitř, přenos z minulého období a srovnání s reálným zůstatkem.

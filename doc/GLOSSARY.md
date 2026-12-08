@@ -5,6 +5,7 @@
 > Poslední aktualizace: 2026-04-16.
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru nová sekce „Session 29 (2026-11-12 až 2026-11-23) · v12.43 → v12.69“. Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ---
 
@@ -294,3 +295,26 @@ taxonomie, obchodu, kraje, štítku a kategorie.
 - **Chytré pohledy** – Skutečné slevy, Co kdyby zdražilo, Cena talíře, Skutečná hodinová mzda.
 - **Dlaždice (Kalkulačky)** – rozklikávací karta kalkulačky (ADR-293).
 - **Nákupů × Ks** – počet řádků účtenek × součet kusů (ADR-294).
+
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+| Pojem | Význam |
+|---|---|
+| **Výživa** | záložka Analýzy účtenek (v12.81) – živiny nakoupeného jídla za měsíc |
+| **Pokrytí (Výživa)** | podíl útraty za jídlo a pití, u kterého appka zná živiny i množství |
+| **Obvyklá váha kusu** | `OBVYKLA_VAHA` – váha kusu podle obecného názvu, jen když gramáž chybí |
+| **NOVA** | míra průmyslového zpracování 1–4 (Open Food Facts), pruh na kartě výrobku |
+| **kv** | verze schématu karty výrobku ve workeru (3 = palma + složky) |
+| **Alias obchodu** | `S.uiCfg.obchodAliasy` – sjednocený název obchodu |
+| **Osiřelé aktivum** | aktivum z přesunů, ke kterému už nepatří žádná transakce (`osirele`) |
+| **Kotva měsíce** | `ffKotva*` – stránka drží kartu na místě při změně měsíce |
+| **Bez živin 'auto'** | káva a čaj se do živin nepočítají automaticky |
+| **Odloženo** | Do výplaty: peníze přesunuté z účtu a hotovosti do úspor, investic, na kreditku nebo na cíl (snižují Volné) |
+| **Schodek z minula** | Do výplaty: o kolik víc se v minulých cyklech utratilo, než přišlo, a ještě to nepokryl přebytek |
+| **Zaplaceno více způsoby** | `t.dalsiPlatby` – část platby z jiné peněženky (Edenred + karta) |
+| **Benefitní karta** | peněženka typu `benefit` (Edenred, Pluxee, Up, stravenky) |
+| **Čerpání (kreditka)** | přesun z kreditky jinam; poplatek hned, od data běží lhůta bez úroku |
+| **Podobná částka** | pravidlo Podezřelých `podobna` – do 2 % a 150 Kč |
+| **Spoření pro děti** | výdaj s podkategorií „Dětské spoření (– jméno)“, ukázaný zvlášť mimo vlastní majetek |
