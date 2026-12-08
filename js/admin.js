@@ -1,4 +1,4 @@
-// FinanceFlow · v13.00 · admin.js · 2026-12-08
+// FinanceFlow · v13.01 · admin.js · 2026-12-08
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,9 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.01', datum: '2026-12-08', zmeny: [
+    '✅ 📷 Čárový kód → karta výrobku: čtení fotky obalu, tabulky živin a českého popisku přes AI jen 💎 Premium / trial (Free 0, Premium 100 měsíčně); Free zadává živiny a název ručně bez limitu, tlačítka fotek mají 💎',
+  ] },
   { verze: 'v13.00', datum: '2026-12-08', zmeny: [
     '✅ Worker v13.00: měsíční limity automatických AI volání – zařazení výrobku z čárového kódu (Free 20, Premium 100, admin 300) a zařazení kategorií COICOP (10 / 30 / 60); po vyčerpání se výrobek uloží bez AI a zkusí se příští měsíc',
     '✅ Worker v13.00: seznam názvů výrobků (~6 000 tokenů) jde do prompt cache – opakované zařazení výrobku a fotka obalu do 5 minut platí za něj jen 10 %; odhad nákladů počítá i cache',

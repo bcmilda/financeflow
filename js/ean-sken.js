@@ -1,4 +1,4 @@
-// FinanceFlow · v12.94 · ean-sken.js · 2026-12-04
+// FinanceFlow · v13.01 · ean-sken.js · 2026-12-08
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -832,7 +832,7 @@ Object.assign(window, { eanSkenuj, eanSkenujPolozku, eanZFotky, eanSvetlo, eanZa
 //    Tvůj název platí hned pro tebe, komunitě jde jako anonymní návrh (admin schválí).
 //  • 📸 Fotka obalu (výrobek, který databáze nezná, nebo chybí český název /
 //    zařazení) a 📸 tabulka živin z českého obalu. Fotka se NEUKLÁDÁ – AI ji
-//    přečte a uloží se jen data. Free 3 fotky měsíčně, Premium víc.
+//    přečte a uloží se jen data. v13.01: jen Premium / trial (Free zadává ručně).
 // ══════════════════════════════════════════════════════
 let _eanMojeNazvy = null;
 async function eanNactiMojeNazvy(vynutit) {
@@ -948,7 +948,16 @@ function eanZmensiFotku(soubor) {
     img.src = url;
   });
 }
+//  v13.01 (S31, Milan: „focení nutričních hodnot bych dal za diamant – Free jen ručně“): čtení fotky obalu,
+//  tabulky živin i českého popisku AI je jen 💎 Premium / trial. Free zadává údaje ručně (bez limitu, bez AI).
+function eanFotoPovolena() { return typeof hasPremiumAccess !== 'function' || hasPremiumAccess(); }
 function eanFoto(ean, druh, hotovo, zGalerie) {
+  if (!eanFotoPovolena()) {
+    const t = '💎 Čtení fotky přes AI je součástí Premium. Údaje zadej ručně – ✍️ Zadat živiny ručně / ✎ název (bez limitu).';
+    if (document.getElementById('eanOkno') && typeof eanZprava === 'function') eanZprava(t, true); else if (typeof showToast === 'function') showToast(t);
+    if (typeof showPaywall === 'function') setTimeout(() => showPaywall(), 400);
+    return;
+  }
   const inp = document.createElement('input');
   //  S25 (Milan: „vyfotil jsem živiny a nic se nestalo“): hlášky šly jen do toastu, který leží
   //  POD oknem skeneru (z-index 9999 < 10050), a karta živiny nezobrazovala. Nově stav
@@ -976,17 +985,18 @@ function eanFoto(ean, druh, hotovo, zGalerie) {
 function eanFotoTlacitkaHTML(ean, p, poHotovo, bezObalu) {
   //  bezObalu: karta výrobku má fotky obalu přímo u řádků názvů (v11.57)
   const potrebaObal = !bezObalu && (!p || p.stav !== 'nalezeno' || (!p.nazevCesky && !p.nazevCs) || !p.obecnyId);
+  const dia = eanFotoPovolena() ? '' : ' 💎';   // v13.01: fotky jen Premium
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-    ${potrebaObal ? `<button class="btn btn-sm" onclick="eanFoto('${escHtml(ean)}','obal',${poHotovo})">📸 Vyfotit obal</button>
-    <button class="btn btn-sm" style="opacity:.85" onclick="eanFoto('${escHtml(ean)}','obal',${poHotovo},true)" title="Obal z galerie">🖼️</button>` : ''}
-    <button class="btn btn-sm" onclick="eanFoto('${escHtml(ean)}','ziviny',${poHotovo})">📸 Vyfotit tabulku živin</button>
-    <button class="btn btn-sm" style="opacity:.85" onclick="eanFoto('${escHtml(ean)}','ziviny',${poHotovo},true)" title="Tabulka živin z galerie">🖼️ z galerie</button>
+    ${potrebaObal ? `<button class="btn btn-sm" onclick="eanFoto('${escHtml(ean)}','obal',${poHotovo})">📸 Vyfotit obal${dia}</button>
+    <button class="btn btn-sm" style="opacity:.85" onclick="eanFoto('${escHtml(ean)}','obal',${poHotovo},true)" title="Obal z galerie">🖼️${dia}</button>` : ''}
+    <button class="btn btn-sm" onclick="eanFoto('${escHtml(ean)}','ziviny',${poHotovo})">📸 Vyfotit tabulku živin${dia}</button>
+    <button class="btn btn-sm" style="opacity:.85" onclick="eanFoto('${escHtml(ean)}','ziviny',${poHotovo},true)" title="Tabulka živin z galerie">🖼️ z galerie${dia}</button>
     <button class="btn btn-sm" onclick="eanZivinyForm('${escHtml(ean)}','${poHotovo}')" title="Opsat nebo opravit hodnoty z obalu ručně">✍️ Zadat živiny ručně</button>
     ${eanMaZiviny(p) ? '' : eanBezZivin(ean)
       ? `<button class="btn btn-ghost btn-sm" onclick="eanBezZivinPrepni('${escHtml(ean)}');if(typeof ${poHotovo}==='function')${poHotovo}()" title="Zrušit značku bez živin">🚫 Bez živin ✓ · zrušit</button>`
       : `<button class="btn btn-ghost btn-sm" onclick="eanBezZivinPrepni('${escHtml(ean)}');if(typeof ${poHotovo}==='function')${poHotovo}()" title="Drogerie, pivo, věci bez tabulky živin">🚫 Bez živin</button>`}
   </div>
-  <div style="font-size:.64rem;color:#8b93ad;margin-top:4px">Fotka se neukládá – AI z ní jen přečte údaje. Free 3 fotky měsíčně, s Premium víc. Ruční zadání živin je bez limitu.${!p || p.stav !== 'nalezeno' ? ` Výrobek můžeš přidat i do <a href="https://world.openfoodfacts.org/cgi/product.pl?type=search_or_add&code=${encodeURIComponent(ean)}" target="_blank" rel="noopener" style="color:#60a5fa">Open Food Facts</a> (web nebo jejich aplikace).` : ''}</div>`;
+  <div style="font-size:.64rem;color:#8b93ad;margin-top:4px">Fotka se neukládá – AI z ní jen přečte údaje. Čtení fotky je v 💎 Premium (100 měsíčně). Ruční zadání živin je bez limitu i ve Free.${!p || p.stav !== 'nalezeno' ? ` Výrobek můžeš přidat i do <a href="https://world.openfoodfacts.org/cgi/product.pl?type=search_or_add&code=${encodeURIComponent(ean)}" target="_blank" rel="noopener" style="color:#60a5fa">Open Food Facts</a> (web nebo jejich aplikace).` : ''}</div>`;
 }
 Object.assign(window, { eanNactiMojeNazvy, eanZdrojNazvu, eanNazvyHTML, eanNazevUprav, eanNazevUloz, eanFoto, eanFotoTlacitkaHTML, eanZmensiFotku });
 
