@@ -1,4 +1,4 @@
-// FinanceFlow · v13.01 · admin.js · 2026-12-08
+// FinanceFlow · v13.02 · admin.js · 2026-12-09
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,9 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.02', datum: '2026-12-09', zmeny: [
+    '✅ Worker v13.02: 🤖 AI rádce – chat Free 5 zpráv měsíčně, trial a Premium 40 (dřív 20 / 80); AI komentář měsíčního reportu Premium 5 (dřív 15); text limitů na stránce AI rádce',
+  ] },
   { verze: 'v13.01', datum: '2026-12-08', zmeny: [
     '✅ 📷 Čárový kód → karta výrobku: čtení fotky obalu, tabulky živin a českého popisku přes AI jen 💎 Premium / trial (Free 0, Premium 100 měsíčně); Free zadává živiny a název ručně bez limitu, tlačítka fotek mají 💎',
   ] },
