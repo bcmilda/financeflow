@@ -1,4 +1,4 @@
-// FinanceFlow · v12.96 · admin.js · 2026-12-07
+// FinanceFlow · v12.97 · admin.js · 2026-12-07
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,12 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.97', datum: '2026-12-07', zmeny: [
+    '✅ 🛒 Nákupní seznam: jeden výrobek = všechny jeho názvy z účtenek (stejná karta v 🗺️ Mapě položek – čárový kód nebo 🔗 Spojit). Cena, 🎉 Sleva, upozornění i 📊 Historie cen berou nákupy pod jiným názvem (Kofila za 7,90 Kč v Penny jako „Oplatka Kofila 42g Orion C“)',
+    '✅ 📊 Historie cen: průměr na haléře (dřív 10,90 → „11 Kč“)',
+    '✅ 💡 Detektor úspor → 📺 Předplatné: bez vymyšlené úspory 25 % – jen co a kolik platíš; roční platby „/rok“ (Alza+, šablona Ročně, platba před rokem) s přepočtem na měsíc; nákup na Alze nad 600 Kč není členství',
+    '✅ 💡 Detektor úspor → ⛽ Benzín u stojanu: místo „úspory“ cena za litr v měsíci proti průměru 3 předchozích měsíců a kolik zdražení stálo peněženku; benzín už nepadá do Častého nákupu ani Zdražení položek',
+  ] },
   { verze: 'v12.96', datum: '2026-12-07', zmeny: [
     '✅ Nové logo „Finanční zdraví“: ikona appky = zlaté srdce-mince s EKG na fialovém podkladu (plocha telefonu, nainstalovaná appka, záložka prohlížeče, iPhone); ℹ️ O aplikaci ukazuje novou ikonu místo 💚',
     '✅ Záložka prohlížeče má poprvé vlastní ikonu (favicon) – v appce i na úvodní stránce',

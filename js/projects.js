@@ -1,4 +1,4 @@
-// FinanceFlow · v12.94 · projects.js · 2026-12-04
+// FinanceFlow · v12.97 · projects.js · 2026-12-07
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -5935,6 +5935,71 @@ function renderIdleYieldCard(D){
 // ══════════════════════════════════════════════════════
 //  DETEKTOR ÚSPOR
 // ══════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════
+//  v12.97 · DETEKTOR – pomocné výpočty (čisté funkce, test tools/smoke_detektor_v1297.js)
+// ══════════════════════════════════════════════════════
+//  Období platby předplatného: šablona (Opakované platby) → slovo z tabulky → odstup od minulé platby.
+function detObdobiPlatby(t, D, kw) {
+  const nn = s => (typeof normName === 'function' ? normName(s) : String(s || '').toLowerCase()).trim();
+  const jm = nn(t && t.name);
+  const MAP = { yearly: 'rok', quarterly: 'čtvrtletí', monthly: 'měs', weekly: 'týden', biweekly: '2 týdny' };
+  const sab = ((D && D.sablony) || []).find(s => s && s.type !== 'income' && jm && nn(s.name) && (nn(s.name) === jm || (nn(s.name).length >= 4 && jm.includes(nn(s.name))) || (jm.length >= 4 && nn(s.name).includes(jm))));
+  if (sab && MAP[sab.freq]) return MAP[sab.freq];
+  if (kw && kw.obdobi) return kw.obdobi;
+  //  minulá platba stejného názvu (jen výdaje, ne tatáž transakce)
+  const d0 = new Date(String((t && t.date) || '').slice(0, 10) + 'T12:00:00');
+  if (!isNaN(d0) && jm) {
+    let posl = null;
+    ((D && D.transactions) || []).forEach(x => {
+      if (!x || x === t || x.id === t.id || x.type !== 'expense' || nn(x.name) !== jm) return;
+      const d = new Date(String(x.date || '').slice(0, 10) + 'T12:00:00');
+      if (isNaN(d) || d >= d0) return;
+      if (!posl || d > posl) posl = d;
+    });
+    if (posl) {
+      const dny = Math.round((d0 - posl) / 864e5);
+      if (dny >= 300 && dny <= 400) return 'rok';
+      if (dny >= 80 && dny <= 100) return 'čtvrtletí';
+    }
+  }
+  return 'měs';
+}
+//  Palivo za měsíc proti průměru 3 předchozích měsíců: cena za litr u stojanu a dopad na peněženku.
+//  Zdroje: tankování zapsaná u transakcí (Vozidla) a palivo z naskenovaných účtenek (bez dvojího počtu).
+function detPalivoNakupy(D) {
+  const out = [];
+  if (typeof tankZaznamy === 'function') tankZaznamy(D).forEach(z => {
+    if (!(z.litry > 0) || !z.datum) return;
+    const cena = z.cenaStojan > 0 ? z.cenaStojan : (z.zaplaceno > 0 ? z.zaplaceno / z.litry : 0);
+    if (cena >= 15 && cena <= 90) out.push({ datum: z.datum.slice(0, 10), litry: z.litry, cena, nazev: z.nazev || '', palivo: z.palivo || '' });
+  });
+  if (typeof tankZUctenky === 'function') ((D && D.receipts) || []).forEach(r => {
+    const p = tankZUctenky(r); if (!p || !r.date) return;
+    const den = String(r.date).slice(0, 10);
+    if (out.some(x => x.datum === den && Math.abs(x.litry - p.litry) < 0.05)) return;   // už zapsané jako tankování
+    out.push({ datum: den, litry: p.litry, cena: p.cenaStojan, nazev: p.nazev, palivo: p.palivo });
+  });
+  return out;
+}
+function detPalivoZdrazeni(D, rok, mes) {
+  const ym = (y, m) => { while (m < 0) { m += 12; y--; } return y + '-' + String(m + 1).padStart(2, '0'); };
+  const vse = detPalivoNakupy(D);
+  const ted = vse.filter(x => x.datum.slice(0, 7) === ym(rok, mes));
+  if (!ted.length) return null;
+  //  hlavní palivo měsíce (nejvíc litrů) – benzín a naftu nemíchat
+  const druh = Object.entries(ted.reduce((a, x) => { const k = x.palivo || 'benzin'; a[k] = (a[k] || 0) + x.litry; return a; }, {})).sort((a, b) => b[1] - a[1])[0][0];
+  const jen = arr => arr.filter(x => (x.palivo || 'benzin') === druh);
+  const prumer = arr => { const l = arr.reduce((a, x) => a + x.litry, 0); return l > 0 ? arr.reduce((a, x) => a + x.cena * x.litry, 0) / l : 0; };
+  const T = jen(ted), ref = jen(vse.filter(x => [1, 2, 3].some(i => x.datum.slice(0, 7) === ym(rok, mes - i))));
+  if (!ref.length) return null;
+  const litry = T.reduce((a, x) => a + x.litry, 0), cena = prumer(T), cenaRef = prumer(ref);
+  const posl = T.slice().sort((a, b) => b.datum.localeCompare(a.datum))[0];
+  const nazev = druh === 'nafta' ? 'Nafta' : druh === 'lpg' ? 'LPG' : druh === 'cng' ? 'CNG' : 'Benzín';
+  return { nazev, druh, litry: Math.round(litry * 10) / 10, cena: Math.round(cena * 100) / 100, cenaRef: Math.round(cenaRef * 100) / 100,
+    rozdilL: Math.round((cena - cenaRef) * 100) / 100, dopad: Math.round((cena - cenaRef) * litry), posledni: posl && posl.nazev };
+}
+window.detObdobiPlatby = detObdobiPlatby; window.detPalivoNakupy = detPalivoNakupy; window.detPalivoZdrazeni = detPalivoZdrazeni;
+
 function renderDetektor() {
   const el = document.getElementById('detektorContent'); if(!el) return;
   const D = getData();
@@ -5995,10 +6060,11 @@ function renderDetektor() {
     {kw:'amazon', tip:'Využíváte všechny výhody?'},
     {kw:'hbo', tip:'Sdílený účet nebo zrušení'},
     {kw:'disney', tip:'Sdílený účet ušetří 50%'},
-    {kw:'patreon', tip:'Zkontrolujte které příspěvky skutečně využíváte'},
+    {kw:'patreon', tip:'Členství se platí celé, nebo vůbec – rozhoduje jen to, jestli ho využíváš.'},   // v12.97 (Milan)
     {kw:'google one', tip:'Stačí vám nižší tarif?'},
     {kw:'youtube premium', tip:'Sdílení v rodině ušetří'},
-    {kw:'alza', tip:'Využíváte Alza+ naplno?'},
+    //  v12.97 (Milan: „členství Alzy je na celý rok, ne měsíc“) – roční platba; větší nákup na Alze není členství
+    {kw:'alza', tip:'Členství Alza+ se platí jednou za rok.', obdobi:'rok', maxKc:600},
     {kw:'deezer', tip:'Přejděte na rodinný tarif'},
     {kw:'adobe', tip:'Alternativa: Affinity nebo Canva'},
     {kw:'dropbox', tip:'Google Drive nebo OneDrive mohou být zdarma'},
@@ -6044,17 +6110,7 @@ function renderDetektor() {
       }
     }
     if (!matched) return;
-
-    // FIX-059 DEBUG (v6.59): Log do konzole pro ověření že čteme správné transakce
-    console.log('[Detektor] Match:', {
-      name: t.name,
-      amount: amt,
-      date: t.date,
-      month: S.curMonth + 1,
-      year: S.curYear,
-      keyword: matched.kw,
-      txId: t.id,
-    });
+    if (matched.maxKc && amt > matched.maxKc) return;   // v12.97: nákup za tisíce na Alze není členství
 
     // Sestav label – přidej datum pokud existuje, případně podkategorii/tag
     const day = fmtDay(t.date);
@@ -6063,17 +6119,38 @@ function renderDetektor() {
     const detailParts = [day, subcat, tags].filter(Boolean);
     const detail = detailParts.length ? ` (${detailParts.join(' · ')})` : '';
 
-    const saving = Math.round(amt * 0.25);
+    //  v12.97 (Milan: „u předplatného členství nejde ušetřit částečně, zvlášť Patreon – buď zaplatíš 100 %,
+    //  nebo se odhlásíš a platíš 0 Kč. Členství Alzy je na celý rok. U členství jen zobraz, kolik a za co
+    //  platím“): žádná vymyšlená úspora 25 %, jen přehled; období platby podle šablony, slova nebo historie.
+    const obd = (typeof detObdobiPlatby === 'function') ? detObdobiPlatby(t, D, matched) : 'měs';
     suggestions.push({
       category: '📺 Předplatné',
       item: t.name + detail,
-      current: `${fmtB(amt)}/měs`,
-      saving,
-      tip: matched.tip,
+      current: `${fmtB(amt)}/${obd}`,
+      saving: 0,
+      prehled: true,
+      popisek: 'platíš',
+      tip: matched.tip + (obd === 'rok' ? ` To je ≈ ${fmtB(Math.round(amt / 12))} měsíčně.` : obd === 'čtvrtletí' ? ` To je ≈ ${fmtB(Math.round(amt / 3))} měsíčně.` : ''),
       severity: 'low',
     });
-    totalSavable += saving;
   });
+
+  // ── ⛽ BENZÍN U STOJANU (v12.97, Milan: „úspora u nákupu benzínu je sporná – když nenatankuju, nemůžu
+  //  jezdit, ani do zaměstnání. Někdy si rád natankuješ levnější benzín do zásoby. Spíš bych ukázal
+  //  zdražení benzínu u stojanu a kolik to stálo moji peněženku“): ne úspora, ale dopad ceny na peněženku.
+  {
+    const pal = (typeof detPalivoZdrazeni === 'function') ? detPalivoZdrazeni(D, S.curYear, S.curMonth) : null;
+    if (pal) suggestions.push({
+      category: '⛽ Benzín u stojanu',
+      item: `${pal.nazev} · ${pal.litry.toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} l v měsíci`,
+      current: `${pal.cena.toFixed(2).replace('.', ',')} Kč/l (${pal.rozdilL >= 0 ? '+' : '−'}${Math.abs(pal.rozdilL).toFixed(2).replace('.', ',')})`,
+      saving: 0,
+      dopad: pal.dopad,
+      popisek: 'cena u stojanu',
+      tip: `Proti průměru za předchozí 3 měsíce (${pal.cenaRef.toFixed(2).replace('.', ',')} Kč/l) tě ${pal.dopad >= 0 ? 'zdražení stálo' : 'zlevnění ušetřilo'} ${fmtB(Math.abs(pal.dopad))} za ${pal.litry.toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} l. Tankovat je potřeba – ušetřit jde na ceně: levnější pumpa, kupón nebo plná nádrž do zásoby, když cena klesne.`,
+      severity: pal.dopad > 200 ? 'mid' : 'low',
+    });
+  }
 
   // 2. Bankovní poplatky
   const bankTxs = _claim(_free(subTxs).filter(t=>{
@@ -6135,6 +6212,7 @@ function renderDetektor() {
         if(key.length < 3) return;
         if(typeof rpIsGenericName==='function' && rpIsGenericName(it.name)) return;   // S25 (TODO-276): oddělení, ne výrobek
         if(typeof rpJeZaloha==='function' && rpJeZaloha(it.name)) return;   // v12.05: záloha za láhev
+        if(typeof tankJePalivo==='function' && tankJePalivo(it)) return;   // v12.97: benzín má vlastní nález (⛽), tankovat se musí
         if(!agg[key]) agg[key] = {name:(it.name||'').trim(), total:0, qty:0, n:0, jedn:[]};
         agg[key].jedn.push(typeof polozkaJednotka==='function' ? polozkaJednotka(it) : 'ks');   // v12.08: palivo = l
         agg[key].total += (typeof lineAmt==='function'?lineAmt(it):(it.price||0)*(it.qty||1));
@@ -6446,6 +6524,7 @@ function fxLossDetailHTML(fx, txs, D){
     if(!k||k.length<3||(it.price||0)<=0) return;
     if(typeof rpIsGenericName==='function' && rpIsGenericName(it.name)) return;
     if(typeof rpJeZaloha==='function' && rpJeZaloha(it.name)) return;   // v12.05
+    if(typeof tankJePalivo==='function' && tankJePalivo(it)) return;   // v12.97: benzín → ⛽ Benzín u stojanu
     if(!priceByItem3M[k]) priceByItem3M[k]={name:it.name,prices:[]};
     priceByItem3M[k].prices.push({price:it.price, month:it.month, year:it.year});
   });
@@ -6475,7 +6554,8 @@ function fxLossDetailHTML(fx, txs, D){
 
   // Přidej nové kategorie do barevné logiky a analyzesList
   const analyzesList = [
-    {icon:'📺', label:'Předplatná', desc:'Netflix, Spotify, Apple, HBO a další'},
+    {icon:'📺', label:'Předplatná', desc:'Co a kolik platíš (měsíčně / ročně)'},
+    {icon:'⛽', label:'Benzín u stojanu', desc:'Zdražení a dopad na peněženku'},
     {icon:'🏦', label:'Bankovní poplatky', desc:'Poplatky za vedení účtu'},
     {icon:'🛡️', label:'Pojištění', desc:'Pojistné smlouvy – srovnání'},
     {icon:'📱', label:'Telefon & Internet', desc:'Mobilní tarify a internet'},
@@ -6589,6 +6669,7 @@ function fxLossDetailHTML(fx, txs, D){
         if (cat.includes('Výplata')) return '#e879f9';
         if (cat.includes('Jídlo')) return '#f97316';
         if (cat.includes('Zdražení')) return '#ef4444';
+        if (cat.includes('Benzín')) return '#38bdf8';
         return '#94a3b8';
       };
       const sevLabel = s => s==='high'?'🔴 Vysoká':s==='mid'?'🟡 Střední':'🟢 Nízká';
@@ -6600,11 +6681,13 @@ function fxLossDetailHTML(fx, txs, D){
           <div style="min-width:0;flex:1">
             <div style="display:inline-block;font-size:.7rem;color:${col};font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;background:${col}22;border-radius:5px;margin-bottom:6px">${s.category}</div>
             <div style="font-weight:700;font-size:1rem;color:var(--text);line-height:1.3">${s.item}</div>
-            <div style="font-size:.7rem;color:var(--text3);margin-top:4px">💡 možná úspora: <strong style="color:var(--income)">−${fmtB(s.saving)}/měs</strong> · ${sevLabel(s.severity)} priorita</div>
+            ${s.saving > 0 ? `<div style="font-size:.7rem;color:var(--text3);margin-top:4px">💡 možná úspora: <strong style="color:var(--income)">−${fmtB(s.saving)}/měs</strong> · ${sevLabel(s.severity)} priorita</div>`
+              : s.dopad != null ? `<div style="font-size:.7rem;color:var(--text3);margin-top:4px">💸 dopad na peněženku: <strong style="color:${s.dopad > 0 ? 'var(--expense)' : 'var(--income)'}">${s.dopad > 0 ? '+' : '−'}${fmtB(Math.abs(s.dopad))}</strong> v tomto měsíci</div>`
+              : `<div style="font-size:.7rem;color:var(--text3);margin-top:4px">ℹ️ jen přehled – úspora se nepočítá</div>`}
           </div>
           <div style="text-align:right;flex-shrink:1;min-width:0;max-width:52%">
             <div style="font-family:Syne,sans-serif;font-size:clamp(.88rem,3.6vw,1.4rem);font-weight:800;color:var(--expense);line-height:1.2;overflow-wrap:anywhere">${s.current}</div>
-            <div style="font-size:.66rem;color:#a8aec8;margin-top:2px;letter-spacing:.04em;text-transform:uppercase">aktuálně utrácíš</div>
+            <div style="font-size:.66rem;color:#a8aec8;margin-top:2px;letter-spacing:.04em;text-transform:uppercase">${s.popisek || 'aktuálně utrácíš'}</div>
           </div>
         </div>
         <div style="margin-top:8px;padding:7px 10px;background:var(--surface2);border-radius:8px;font-size:.76rem;color:var(--text2)">
