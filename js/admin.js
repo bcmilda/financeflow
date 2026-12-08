@@ -1,4 +1,4 @@
-// FinanceFlow · v12.95 · admin.js · 2026-12-04
+// FinanceFlow · v12.96 · admin.js · 2026-12-07
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,12 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.96', datum: '2026-12-07', zmeny: [
+    '✅ Nové logo „Finanční zdraví“: ikona appky = zlaté srdce-mince s EKG na fialovém podkladu (plocha telefonu, nainstalovaná appka, záložka prohlížeče, iPhone); ℹ️ O aplikaci ukazuje novou ikonu místo 💚',
+    '✅ Záložka prohlížeče má poprvé vlastní ikonu (favicon) – v appce i na úvodní stránce',
+    '✅ Google Play: nová ikona 512 × 512 a hlavní grafika 1024 × 500 s logem (oblouk FINANČNÍ ZDRAVÍ, srdce, účtenka s grafem)',
+    '🛠️ Ikony i logo z jednoho zdroje: tools/logo_ikony.py (SVG → PNG), zdroje v doc/design/logo/; tools/play_grafika.py kreslí z něj',
+  ] },
   { verze: 'v12.95', datum: '2026-12-04', zmeny: [
     '✅ 👛 Peněženky → Peněženky a karty; nový typ 🎁 Benefitní karta / stravenky (Edenred, Pluxee, Up) – body od zaměstnavatele = příjem na kartu, nákup z ní = výdaj; do mínusu jít nemůže (upozornění na Dashboardu)',
     '✅ Transakce → + → Výdaj → ➕ Zaplaceno více způsoby: část z druhé peněženky (třeba Edenred 300 + KB zbytek) – transakce zůstává jedna, do statistik jde jednou, zůstatek se odečte z obou; v seznamu štítek ➕ a filtr peněženky ji najde',
