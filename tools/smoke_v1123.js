@@ -10,7 +10,7 @@ let aiPrompt='';
 const w={console,Date,Math,JSON,Promise,URL,setTimeout,TextEncoder,atob,btoa,crypto:globalThis.crypto,Request:class{},Response:class{},caches:{default:{}},
  fetch:async(u,o)=>{u=String(u);
   if(u.includes('financeflow.cz/data/taxonomie.json')) return {ok:true,json:async()=>JSON.parse(TJ)};
-  if(u.includes('api.anthropic.com')){aiPrompt=JSON.parse(o.body).system;return {ok:true,json:async()=>({content:[{text:'{"nazev_cs":"Mléčná čokoláda s mandlemi","obecny":"mléčná čokoláda"}'}]})};}
+  if(u.includes('api.anthropic.com')){aiPrompt=JSON.stringify(JSON.parse(o.body).system);return {ok:true,json:async()=>({content:[{text:'{"nazev_cs":"Mléčná čokoláda s mandlemi","obecny":"mléčná čokoláda"}'}]})};}
   throw new Error(u);}};
 vm.createContext(w); vm.runInContext(wsrc,w);
 (async()=>{

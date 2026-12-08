@@ -1,4 +1,4 @@
-// FinanceFlow · v12.99 · admin.js · 2026-12-08
+// FinanceFlow · v13.00 · admin.js · 2026-12-08
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.00', datum: '2026-12-08', zmeny: [
+    '✅ Worker v13.00: měsíční limity automatických AI volání – zařazení výrobku z čárového kódu (Free 20, Premium 100, admin 300) a zařazení kategorií COICOP (10 / 30 / 60); po vyčerpání se výrobek uloží bez AI a zkusí se příští měsíc',
+    '✅ Worker v13.00: seznam názvů výrobků (~6 000 tokenů) jde do prompt cache – opakované zařazení výrobku a fotka obalu do 5 minut platí za něj jen 10 %; odhad nákladů počítá i cache',
+  ] },
   { verze: 'v12.99', datum: '2026-12-08', zmeny: [
     '✅ 🛡️ Admin → karta 🌍 Komunitní aktivita & spotřeba AI: měsíc podle přepínače v appce + šipky ◀ ▶ v kartě; všechny druhy AI volání (fotka obalu, zařazení výrobku z EAN, výpis PDF, AI komentář reportu, COICOP) a u každého odhad nákladů',
     '✅ Worker v12.99: tokeny a náklady se měří u všech AI volání (dřív chyběla fotka obalu, zařazení výrobku, COICOP, AI komentář reportu a cenové alerty); zápis čítače při souběhu zkusí znovu',

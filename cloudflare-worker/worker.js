@@ -1,5 +1,5 @@
 /**
- * FinanceFlow · Cloudflare Worker · v12.86 · 2026-11-28  (S30: 🥗 palmový olej + normalizované složky z OFF, kv 3 · OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
+ * FinanceFlow · Cloudflare Worker · v13.00 · 2026-12-08  (S31 v13.00: měsíční limity ean_ai (Free 20, Premium 100, admin 300) a coicop (10/30/60); seznam názvů pro AI v prompt cache (opakované volání za 10 %), náklady počítají i cache · v12.99:AI čítač měří tokeny u všech volání – i fotka obalu, zařazení výrobku z EAN, COICOP, AI komentář reportu a cenový alert; nový čítač volani_<typ>; zápis při souběhu zkusí znovu · AI zařazení výrobku nejvýš 1× za 30 dní na kód (dřív i při každé obnově karty) · karta, kterou Open Food Facts nezná, se po obnově označí kv 3 – appka ji pak neposílá znovu při každém spuštění · S30: 🥗 palmový olej + normalizované složky z OFF, kv 3 · OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
  * Proxy pro Claude API – ověřuje Firebase token, rate limiting (ADR-041), volá Claude
  * Změny v6: Firebase Admin SDK (JWT/WebCrypto), per-type měsíční kvóty Free/Trial/Premium
  *
@@ -80,10 +80,13 @@ const AI_LIMITS = {
   //  S29 (v12.60, bezpečnostní kontrola B2): typ `bank_statement` (PDF výpis, odpověď až 16 384 tokenů) v tabulce
   //  chyběl a neznámý typ dostával limit 999 → i účet Free mohl volat AI skoro bez omezení. Doplněno; typ, který
   //  v tabulce není, má nově limit 0 (viz checkAndIncrementQuota).
-  free:    { receipt: 3,  bank_statement: 2, bank_statement_text: 2,  chat: 20, advisor_report: 1, wish_url: 5,  price_alert: 5,  contact_form: 1, ean_foto: 3, report_ai: 0 },   // S24 v11.24: ean_foto = fotka obalu / tabulky živin
-  trial:   { receipt: 50, bank_statement: 5, bank_statement_text: 5,  chat: 80, advisor_report: 5, wish_url: 15, price_alert: 15, contact_form: 3, ean_foto: 30, report_ai: 5 },
-  premium: { receipt: 50, bank_statement: 5, bank_statement_text: 5,  chat: 80, advisor_report: 5, wish_url: 15, price_alert: 15, contact_form: 3, ean_foto: 100, report_ai: 15 },
-  admin:   { receipt: 9999, bank_statement: 9999, bank_statement_text: 9999, chat: 9999, advisor_report: 9999, wish_url: 9999, price_alert: 9999, contact_form: 9999, ean_foto: 9999, report_ai: 9999 },
+  //  v13.00 (S31, Milan: „musíme taky nastavit limity“): ean_ai = AI zařazení výrobku z čárového kódu (běží samo
+  //  na pozadí, dřív bez limitu), coicop = AI zařazení vlastních kategorií (dávka až 20 názvů). Platí i pro admina –
+  //  automatická volání nesmí utrácet bez stropu. Po vyčerpání se výrobek uloží bez AI a zkusí se příští měsíc.
+  free:    { receipt: 3,  bank_statement: 2, bank_statement_text: 2,  chat: 20, advisor_report: 1, wish_url: 5,  price_alert: 5,  contact_form: 1, ean_foto: 3, report_ai: 0, ean_ai: 20, coicop: 10 },   // S24 v11.24: ean_foto = fotka obalu / tabulky živin
+  trial:   { receipt: 50, bank_statement: 5, bank_statement_text: 5,  chat: 80, advisor_report: 5, wish_url: 15, price_alert: 15, contact_form: 3, ean_foto: 30, report_ai: 5, ean_ai: 100, coicop: 30 },
+  premium: { receipt: 50, bank_statement: 5, bank_statement_text: 5,  chat: 80, advisor_report: 5, wish_url: 15, price_alert: 15, contact_form: 3, ean_foto: 100, report_ai: 15, ean_ai: 100, coicop: 30 },
+  admin:   { receipt: 9999, bank_statement: 9999, bank_statement_text: 9999, chat: 9999, advisor_report: 9999, wish_url: 9999, price_alert: 9999, contact_form: 9999, ean_foto: 9999, report_ai: 9999, ean_ai: 300, coicop: 60 },
 };
 
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -214,32 +217,43 @@ async function recordTokens(uid, type, usage, env) {
   if (!env.FIREBASE_SERVICE_ACCOUNT || !env.FIREBASE_DB_URL) return;
   if (!usage) return;
   try {
-    const tIn  = usage.input_tokens  || 0;
+    //  v13.00: prompt caching – zápis do cache 1,25× cena vstupu, čtení z cache 0,1×
+    const cw = usage.cache_creation_input_tokens || 0, cr = usage.cache_read_input_tokens || 0;
+    const tIn  = (usage.input_tokens  || 0) + cw + cr;
     const tOut = usage.output_tokens || 0;
-    const costUsd = (tIn/1e6)*SONNET_PRICE_IN_USD + (tOut/1e6)*SONNET_PRICE_OUT_USD;
+    const costUsd = (((usage.input_tokens || 0) + cw * 1.25 + cr * 0.1) / 1e6) * SONNET_PRICE_IN_USD + (tOut/1e6)*SONNET_PRICE_OUT_USD;
     const costCzk = costUsd * USD_CZK;
 
     const token = await getFirebaseAdminToken(env);
     const monthKey = new Date().toISOString().slice(0, 7);
-    const { url, etag, curr } = await _aiUsageNacti(env, uid, monthKey, token);
-
-    // Per-typ rozpad tokenu/nakladu (klice tokens_<typ>, cost_<typ>)
-    const updated = {
-      ...curr,
-      tokensIn:  (curr.tokensIn  || 0) + tIn,
-      tokensOut: (curr.tokensOut || 0) + tOut,
-      tokensTotal: (curr.tokensTotal || 0) + tIn + tOut,
-      costCzk: Math.round(((curr.costCzk || 0) + costCzk) * 100) / 100,
-      [`tokens_${type}`]: (curr[`tokens_${type}`] || 0) + tIn + tOut,
-      [`cost_${type}`]: Math.round(((curr[`cost_${type}`] || 0) + costCzk) * 100) / 100,
-      updatedAt: Date.now()
-    };
-    await fetch(url, {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'if-match': etag },
-      body: JSON.stringify(updated)
-    });
+    //  v12.99: při souběhu (412 – mezitím zapsal jiný požadavek) se záznam dřív tiše ztratil → až 4 pokusy.
+    for (let pokus = 0; pokus < 4; pokus++) {
+      const { url, etag, curr } = await _aiUsageNacti(env, uid, monthKey, token);
+      const updated = aiUsagePricti(curr, type, tIn, tOut, costCzk);
+      const putRes = await fetch(url, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'if-match': etag },
+        body: JSON.stringify(updated)
+      });
+      if (putRes.status !== 412) return;
+    }
   } catch (e) { console.log('recordTokens error:', e.message); }
+}
+//  Čistá funkce (testy): přičte jedno volání k měsíčnímu záznamu. Per-typ rozpad tokens_<typ>, cost_<typ>
+//  a v12.99 volani_<typ> – počet volání i u typů bez měsíčního limitu (zařazení výrobku, COICOP).
+function aiUsagePricti(curr, type, tIn, tOut, costCzk) {
+  curr = curr || {};
+  return {
+    ...curr,
+    tokensIn:  (curr.tokensIn  || 0) + tIn,
+    tokensOut: (curr.tokensOut || 0) + tOut,
+    tokensTotal: (curr.tokensTotal || 0) + tIn + tOut,
+    costCzk: Math.round(((curr.costCzk || 0) + costCzk) * 100) / 100,
+    [`tokens_${type}`]: (curr[`tokens_${type}`] || 0) + tIn + tOut,
+    [`cost_${type}`]: Math.round(((curr[`cost_${type}`] || 0) + costCzk) * 100) / 100,
+    [`volani_${type}`]: (curr[`volani_${type}`] || 0) + 1,
+    updatedAt: Date.now()
+  };
 }
 
 async function refundQuota(uid, type, env) {
@@ -946,28 +960,44 @@ async function eanTaxonomie() {
   _eanTax = { seznam: radky.join('\n'), nazvy };
   return _eanTax;
 }
-async function eanObohat(env, prod) {
+//  v12.99 (S31, Milan: „došel mi API kredit – co tak polyká?“): AI se ptala znovu při KAŽDÉ obnově karty, když
+//  výrobek neměl zařazení (AI ho nenašla nebo neodpověděla). Obnova karty starší verze (kv < 3) přitom u výrobku,
+//  který Open Food Facts nezná, běžela při každém spuštění appky. Nově: AI nejvýš 1× za 30 dní na kód
+//  (aiKdy = úspěch, aiPokus = neúspěšný pokus). Čistá funkce (testy).
+const EAN_AI_ZNOVU = 30 * 86400000;
+function eanAiZkusit(p, ted) {
+  if (!p || p.stav !== 'nalezeno') return false;
+  if (p.aiKdy && p.obecnyId && (p.nazevCs || p.nazevCesky)) return false;   // vše doplněno
+  const posledni = Math.max(p.aiKdy || 0, p.aiPokus || 0);
+  return !posledni || (ted || Date.now()) - posledni > EAN_AI_ZNOVU;
+}
+async function eanObohat(env, prod, uid) {
   if (!env.ANTHROPIC_API_KEY || !prod || prod.stav !== 'nalezeno') return prod;
+  const pokus = Object.assign({}, prod, { aiPokus: Date.now() });   // neúspěch → příště až za 30 dní
   const tax = await eanTaxonomie();
   const popis = [`Název: ${prod.nazev || '?'}`, prod.nazvyJine && prod.nazvyJine.length ? `Další názvy: ${prod.nazvyJine.join(' | ')}` : '',
     prod.znacka ? `Značka: ${prod.znacka}` : '', prod.kategorie ? `Kategorie (Open Food Facts): ${prod.kategorie.join(', ')}` : '',
     prod.mnozstvi ? `Balení: ${prod.mnozstvi.hodnota} ${prod.mnozstvi.jednotka}` : ''].filter(Boolean).join('\n');
+  //  v13.00: měsíční limit ean_ai na uživatele (dřív bez limitu). Vyčerpáno → výrobek bez AI, bez aiPokus (zkusí se příští měsíc).
+  if (uid) { const q = await checkAndIncrementQuota(uid, 'ean_ai', env); if (!q.ok) return prod; }
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+    //  v13.00: seznam názvů (~6 000 tokenů, u všech výrobků stejný) jde do cache – další volání do 5 minut ho platí za 10 %
     body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 300,
-      system: `Pomáháš české aplikaci na osobní finance zařadit výrobek z čárového kódu.
+      system: [{ type: 'text', cache_control: { type: 'ephemeral' }, text: `Pomáháš české aplikaci na osobní finance zařadit výrobek z čárového kódu.
 1) "nazev_cs": krátký ČESKÝ název výrobku, jak by byl na českém obalu (přelož z jiného jazyka; bez gramáže, např. „Mléčná čokoláda s různými náplněmi“). Značka se zobrazuje zvlášť – do názvu ji dej, jen když bez ní název výrobek nevystihne.
 2) "obecny": JEDEN obecný název PŘESNĚ z tohoto seznamu (řádek = podkategorie: názvy), nejbližší podle toho, CO výrobek je (ne podle přísady – mléčná čokoláda s mandlemi je čokoláda, ne mandle). Když nic nesedí, "".
 ${tax.seznam}
-Odpověz POUZE JSON: {"nazev_cs":"...","obecny":"..."}`,
+Odpověz POUZE JSON: {"nazev_cs":"...","obecny":"..."}` }],
       messages: [{ role: 'user', content: popis }] }),
   });
-  if (!r.ok) return prod;
+  if (!r.ok) return pokus;
   const d = await r.json();
+  if (uid) { try { await recordTokens(uid, 'ean_ai', d.usage, env); } catch (e) {} }   // v12.99: dřív se neměřilo vůbec
   const text = (d.content || []).map(c => c.text || '').join('');
   let j = null; try { j = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (e) {}
-  if (!j) return prod;
+  if (!j) return pokus;
   const o = Object.assign({}, prod, { aiKdy: Date.now() });
   if (!prod.nazevCesky && j.nazev_cs && !prod.nazevCs) { o.nazevCs = eanStr(j.nazev_cs, 100); o.nazevCsZdroj = 'ai'; }
   const k = eanTaxKlic(j.obecny);
@@ -993,7 +1023,8 @@ const eanPrazdne = v => v == null || v === '' || (Array.isArray(v) && !v.length)
 function eanSlouc(stary, novy, ted) {
   ted = ted || Date.now();
   if (!stary || stary.stav !== 'nalezeno') return novy;                       // první načtení
-  if (!novy || novy.stav !== 'nalezeno') return Object.assign({}, stary, { kdy: ted });   // Open Food Facts kód nezná / smazal → karta zůstane
+  //  v12.99: + kv – obnova proběhla (OFF nemá co doplnit); bez toho appka kartu posílala znovu při každém spuštění
+  if (!novy || novy.stav !== 'nalezeno') return Object.assign({}, stary, { kdy: ted, kv: Math.max(stary.kv || 0, 3) });   // Open Food Facts kód nezná / smazal → karta zůstane
   const o = Object.assign({}, stary, { kdy: ted, kv: Math.max(stary.kv || 0, novy.kv || 0) });
   const rucne = stary.rucne || {};
   const lidska = EAN_LIDSKY_ZDROJ.includes(stary.zdroj);
@@ -1115,12 +1146,12 @@ async function eanAkceFoto(uid, ean, body, env, cors) {
   if (!q.ok) return json({ error: 'rate_limit', message: `Měsíční limit fotek výrobků je vyčerpán (${q.used}/${q.limit}). S Premium jich máš víc.`, used: q.used, limit: q.limit }, 429, cors);
   const DB = env.FIREBASE_DB_URL || FIREBASE_DB_URL, S = env.FIREBASE_DB_SECRET;
   let zadani;
+  let system;   // v13.00: seznam názvů v system s cache (jako u zařazení z čárového kódu)
   if (druh === 'obal') {
     const tax = await eanTaxonomie();
+    system = [{ type: 'text', cache_control: { type: 'ephemeral' }, text: `Seznam obecných názvů výrobků (podkategorie: názvy):\n${tax.seznam}` }];
     zadani = `Na fotce je přední strana obalu výrobku. Vrať POUZE JSON:
-{"nazev_cs":"krátký český název výrobku jak na českém obalu, bez gramáže (značku jen když bez ní název nic neřekne)","nazev_obal":"název tak, jak je na obalu","znacka":"","mnozstvi":"např. 100 g nebo 0,5 l","obecny":"JEDEN název přesně z tohoto seznamu podle toho, CO výrobek je, nebo \"\""}
-Seznam (podkategorie: názvy):
-${tax.seznam}`;
+{"nazev_cs":"krátký český název výrobku jak na českém obalu, bez gramáže (značku jen když bez ní název nic neřekne)","nazev_obal":"název tak, jak je na obalu","znacka":"","mnozstvi":"např. 100 g nebo 0,5 l","obecny":"JEDEN název přesně ze seznamu v systémovém zadání podle toho, CO výrobek je, nebo \"\""}`;
   } else if (druh === 'popisek') {
     zadani = `Na fotce je český popisek výrobku (nálepka nebo etiketa s údaji v češtině, typicky u dovezeného zboží). Vrať POUZE JSON:
 {"nazev_cs":"název výrobku přesně tak, jak je napsaný na českém popisku, bez gramáže","slozeni_cs":"složení česky, pokud je na fotce, jinak \"\"","dovozce":"dovozce nebo distributor pro ČR, pokud je uveden, jinak \"\""}`;
@@ -1131,11 +1162,12 @@ ${tax.seznam}`;
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 700, messages: [{ role: 'user', content: [
+    body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 700, ...(system ? { system } : {}), messages: [{ role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: obr } }, { type: 'text', text: zadani }] }] }),
   });
   if (!r.ok) return json({ error: 'AI teď neodpovídá' }, 502, cors);
   const d = await r.json();
+  try { await recordTokens(uid, 'ean_foto', d.usage, env); } catch (e) {}   // v12.99: dřív se tokeny fotky obalu neměřily
   const text = (d.content || []).map(c => c.text || '').join('');
   let j = null; try { j = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (e) {}
   if (!j) return json({ error: 'Z fotky se nepodařilo nic přečíst – zkus ostřejší fotku.' }, 422, cors);
@@ -1298,10 +1330,10 @@ async function handleEan(request, env, cors) {
     }
   } catch (e) {}
   //  Výrobek uložený před v11.23 ještě nemá český název ani zařazení → doplnit jednou.
-  if (produkt && produkt.stav === 'nalezeno' && !produkt.aiKdy) {
+  if (produkt && produkt.stav === 'nalezeno' && !produkt.aiKdy && eanAiZkusit(produkt)) {
     try {
-      const doplneny = await eanObohat(env, produkt);
-      if (doplneny.aiKdy) { produkt = doplneny;
+      const doplneny = await eanObohat(env, produkt, uid);
+      if (doplneny.aiKdy || doplneny.aiPokus) { produkt = doplneny;
         await fetch(`${DB}/community/eanProdukty/${ean}.json?auth=${S}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(produkt) }); }
     } catch (e) {}
   }
@@ -1314,8 +1346,8 @@ async function handleEan(request, env, cors) {
     if (!produkt) return json({ error: 'Databáze výrobků teď neodpovídají, zkus to za chvíli.' }, 502, cors);
     //  S24 (v11.23): český název + obecný název z taxonomie – jen když něco chybí (AI stojí peníze
     //  a zařazení od admina/AI se už nemění)
-    if (produkt.stav === 'nalezeno' && !(produkt.aiKdy && produkt.obecnyId && (produkt.nazevCs || produkt.nazevCesky))) {
-      try { produkt = await eanObohat(env, produkt); } catch (e) {}
+    if (eanAiZkusit(produkt)) {   // v12.99: dřív při každé obnově, když chybělo zařazení
+      try { produkt = await eanObohat(env, produkt, uid); } catch (e) {}
     }
     try {
       await fetch(`${DB}/community/eanProdukty/${ean}.json?auth=${S}`,
@@ -1380,7 +1412,7 @@ function coicopKlic(t) {
 }
 const COICOP_ODDILY = '1 Potraviny a nealkoholické nápoje; 2 Alkoholické nápoje a tabák; 3 Odívání a obuv; 4 Bydlení, voda, energie, paliva; 5 Vybavení domácnosti a běžná údržba; 6 Zdraví; 7 Doprava; 8 Informace a komunikace (telefon, internet, pošta); 9 Rekreace, sport a kultura (vč. mazlíčků, zahrady, knih, dovolených); 10 Vzdělávání; 11 Stravování a ubytování (restaurace, kavárny, hotely); 12 Pojištění a finanční služby; 13 Osobní péče a ostatní zboží a služby; 0 = není spotřební výdaj (příjem, přesun, splátka jistiny, investice, spoření, daně)';
 
-async function coicopAiDotaz(env, polozky) {
+async function coicopAiDotaz(env, polozky, uid) {
   const seznam = polozky.map((p, i) => `${i}. „${p.nazev}"${p.rodic ? ` (podkategorie v „${p.rodic}")` : ''}`).join('\n');
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -1395,6 +1427,7 @@ Vrať POUZE JSON pole bez dalšího textu: [{"i":0,"coicop":11,"skupina":"11.1"}
   });
   if (!r.ok) throw new Error('AI ' + r.status);
   const d = await r.json();
+  if (uid) { try { await recordTokens(uid, 'coicop', d.usage, env); } catch (e) {} }   // v12.99: měření
   const text = (d.content || []).map(c => c.text || '').join('').replace(/```json|```/g, '').trim();
   const pole = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1));
   return pole;
@@ -1532,6 +1565,7 @@ async function handleReportAI(request, env, cors) {
   });
   if (!r.ok) return json({ error: 'AI teď neodpovídá, zkus to později.' }, 502, cors);
   const d = await r.json();
+  try { await recordTokens(uid, 'report_ai', d.usage, env); } catch (e) {}   // v12.99: měření
   const text = (d.content || []).map(x => x.text || '').join('');
   let j = null; try { j = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (e) {}
   if (!j) return json({ error: 'AI vrátila nečitelnou odpověď, zkus to znovu.' }, 502, cors);
@@ -1585,10 +1619,12 @@ async function handleCoicop(request, env, cors) {
     if (z && (z.schvaleno || z.ai)) vysledky.push({ klic, z });
     else if (!chybi.some(c => c.klic === klic)) chybi.push({ klic, ...x });
   }
-  if (chybi.length) {
+  //  v13.00: měsíční limit coicop (jedno volání = dávka až 20 názvů). Vyčerpáno → vrátí jen známé, zbytek příště.
+  const coicopQ = chybi.length ? await checkAndIncrementQuota(uid, 'coicop', env) : { ok: true };
+  if (chybi.length && coicopQ.ok) {
     if (!env.ANTHROPIC_API_KEY) return json({ error: 'AI není nastavená' }, 500, cors);
     let pole = [];
-    try { pole = await coicopAiDotaz(env, chybi); } catch (e) { return json({ error: 'AI teď neodpovídá' }, 502, cors); }
+    try { pole = await coicopAiDotaz(env, chybi, uid); } catch (e) { return json({ error: 'AI teď neodpovídá' }, 502, cors); }
     for (let i = 0; i < chybi.length; i++) {
       const p = pole.find(q => q && Number(q.i) === i); if (!p) continue;
       const cc = parseInt(p.coicop, 10); if (!(cc >= 0 && cc <= 13)) continue;
@@ -2148,7 +2184,9 @@ Formát: jen text emailu bez hlavičky/podpisu.`
           headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
           body: JSON.stringify(claudeRequest)
         });
-        const emailText = claudeRes2.ok ? ((await claudeRes2.json()).content?.[0]?.text || '') : '';
+        const d2 = claudeRes2.ok ? await claudeRes2.json() : null;
+        if (d2 && d2.usage) { try { await recordTokens(uid, type, d2.usage, env); } catch (e) {} }   // v12.99: měření
+        const emailText = d2 ? (d2.content?.[0]?.text || '') : '';
 
         return json({ ok: true, emailText, items: payload.items }, 200, corsHeaders);
 
