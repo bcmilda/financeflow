@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.93 · duplicates.js · 2026-12-02
+//  FinanceFlow · v12.94 · duplicates.js · 2026-12-04
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -134,6 +134,15 @@ function dupPorovnej(a, b, amtA, amtB) {
   }
   return null;
 }
+//  v12.94 (Milan: „zakomponovat podkategorii do podezřelých jako další indikátor“): ve stejné kategorii
+//  rozdílné vyplněné podkategorie (Potraviny · Pečivo × Potraviny · Ovoce) shodu sníží o 15 bodů,
+//  stejná podkategorie ji zvedne o 5 (nejvýš 100 %). Chybí-li podkategorie u jedné z plateb, nic se nemění.
+function dupPodkatUprava(a, b, r) {
+  const sa = String(a.subcat || '').trim().toLowerCase(), sb = String(b.subcat || '').trim().toLowerCase();
+  if (!r || !sa || !sb || (a.catId || a.category) !== (b.catId || b.category)) return r;
+  if (sa === sb) return Object.assign({}, r, { score: Math.min(1, Math.round((r.score + 0.05) * 100) / 100), reason: r.reason + ', stejná podkategorie' });
+  return Object.assign({}, r, { score: Math.max(0.3, Math.round((r.score - 0.15) * 100) / 100), reason: r.reason + ` – ale jiná podkategorie (${a.subcat} / ${b.subcat})` });
+}
 //  Všechny podezřelé páry: [{a, b, type, score, reason}] (a = dřív přidaná)
 function dupZastupuje(t) { return (!t.splitParent || !!t.rcptSplit) && !t.rcptCast; }
 function dupPary(transactions) {
@@ -150,7 +159,8 @@ function dupPary(transactions) {
       const A = txs[i], B = txs[j];
       if (dupJeNeni(A.t.id, B.t.id)) continue;
       if (A.t.splitId && A.t.splitId === B.t.splitId) continue;   // v12.34: části téže rozdělené platby
-      const r = dupPorovnej(A.t, B.t, A.amt, B.amt); if (!r) continue;
+      let r = dupPorovnej(A.t, B.t, A.amt, B.amt); if (!r) continue;
+      r = dupPodkatUprava(A.t, B.t, r);   // v12.94
       const [a, b] = dupPridano(A.t) <= dupPridano(B.t) ? [A.t, B.t] : [B.t, A.t];
       out.push(Object.assign({ a, b }, r));
     }

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.92 · debts.js · 2026-12-01
+// FinanceFlow · v12.94 · debts.js · 2026-12-04
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
@@ -464,7 +464,8 @@ function setTxType(type){
   // Show/hide debt picker
   //  v12.43 (TODO-386): 🔁 Opakovaná platba i u příjmu a výdaje (dřív jen u Dluh/Splátka);
   //  (TODO-385) u nové transakce se nabídka 🔗 řídí typem – k příjmu výdaje a naopak
-  { const ob=document.getElementById('txOpakBox'); if(ob) ob.style.display=(type==='income'||type==='expense')?'block':'none'; }
+  //  v12.94 (Milan: „u Investic nebo Přesunu bych také přidal možnost Opakovat platbu“) – i u Přesunu (peněženky i investice/spoření)
+  { const ob=document.getElementById('txOpakBox'); if(ob) ob.style.display=(type==='income'||type==='expense'||type==='transfer')?'block':'none'; }
   if(typeof txPropojRender==='function' && !(document.getElementById('editTxId')||{}).value) txPropojRender('');
   const dp=document.getElementById('debtPickerInModal');
   if(dp){
@@ -567,6 +568,7 @@ function saveTx(){
       const aTagsRaw=document.getElementById('txTags')?.value||'';aObj.tags=parseTags(aTagsRaw);
       if(eid){const t=S.transactions.find(x=>x.id==eid);if(t)Object.assign(t,aObj);}
       else{if(!S.transactions)S.transactions=[];S.transactions.push({id:genTxId(),...aObj});}
+      if(typeof txOpakZaloz==='function') txOpakZaloz(Object.assign({}, aObj, { walletId:aFrom, payTypeId:_aPay }));   // v12.94: investice / spoření jako opakovaná šablona
       save();_txPoUlozeni();closeModal('modalAdd');{const pid=selProjectId;selProjectId='';if(pid&&curPage==='projektDetail'){renderProjectDetail(pid);}else{renderPage();}}
       return;
     }
@@ -596,6 +598,7 @@ function saveTx(){
     const txIn={id:uid(),name:txName,amount:inAmt,amt:inAmt,type:'income',date,wallet:to,note:note||'Přesun',transferId,category:'transfer',catId:'transfer',payType:_tPay||undefined,projectId:projectId||undefined,amtCZK:_tCzk};
     if(!S.transactions)S.transactions=[];
     S.transactions.push(txOut,txIn);
+    if(typeof txOpakZaloz==='function') txOpakZaloz({ type:'transfer', name:txName, amount:amt, date, walletId:from, walletTo:to, payTypeId:_tPay, note });   // v12.94
     save();_txPoUlozeni();closeModal('modalAdd');{ const pid=selProjectId; selProjectId=''; if(pid&&curPage==='projektDetail'){renderProjectDetail(pid);}else{renderPage();} }
     return;
   }
@@ -802,10 +805,11 @@ function txOpakKdy(){
   el.innerHTML=txOpakKdyText(document.getElementById('txDate')?.value, document.getElementById('txOpakFreq')?.value||'monthly');
 }
 function txOpakSablona(tx, freq, dnes){
-  if(!tx || (tx.type!=='income' && tx.type!=='expense') || !(tx.amount>0) || !tx.date) return null;
+  if(!tx || !['income','expense','transfer'].includes(tx.type) || !(tx.amount>0) || !tx.date) return null;
+  if(tx.type==='transfer' && (!tx.walletId || !tx.walletTo || tx.walletId===tx.walletTo)) return null;   // v12.94: přesun potřebuje obě peněženky
   const f=['weekly','biweekly','monthly','quarterly','yearly'].includes(freq)?freq:'monthly';
   const s={id:uid(),name:tx.name,amount:tx.amount,type:tx.type,catId:tx.catId||'',freq:f,den:parseInt(String(tx.date).slice(8,10))||1,
-    auto:true,endDate:null,wallet:tx.walletId||tx.wallet||null,walletTo:null,note:tx.note||'',zalozeno:dnes||tx.date};
+    auto:true,endDate:null,wallet:tx.walletId||tx.wallet||null,walletTo:tx.type==='transfer'?tx.walletTo:null,note:tx.note||'',zalozeno:dnes||tx.date};
   if(f==='monthly') s.posledniZapis=String(tx.date).slice(0,7);
   else { s.prvni=String(tx.date).slice(0,10);
     //  v12.44: ostatní frekvence se zapisují automaticky – první platba (tahle transakce) je vyřízená,

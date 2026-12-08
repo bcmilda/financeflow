@@ -1,4 +1,4 @@
-// FinanceFlow · v12.93 · nutri.js · 2026-12-02
+// FinanceFlow · v12.94 · nutri.js · 2026-12-04
 // ══════════════════════════════════════════════════════
 //  S29 (v12.47, Milan): 🥕 NUTRIDATABÁZE (ÚZEI) – živiny nebalených potravin
 //  „Zkusíš teď napojit Nutridatabase s párovací tabulkou a pak s kartou Moje výrobky a Mapa položek?“
@@ -59,7 +59,7 @@ function nutriProTax(taxId, nazev) {
   return n;
 }
 //  Obecný název položky účtenky: Mapa položek → odhad podle názvu (stejná cesta jako zařazení do kategorie).
-//  v12.93 (Milan: „paprika, peceň a granátové jablko se nespárovaly“): položka, které jsi ručně zvolil
+//  v12.93 (Milan: „paprika, pecen a granátové jablko se nespárovaly“): položka, které jsi ručně zvolil
 //  kategorii, je v Mapě položek BEZ obecného názvu – rpMapaNavrh pak název z účtenky nezkouší. Pro výživu
 //  se v tom případě obecný název odhadne z názvu (stejné jistoty jako jinde). Kategorie se nemění.
 const NUTRI_JISTOTA = ['presne', 'slova', 'tvar', 'past'];

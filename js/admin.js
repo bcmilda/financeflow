@@ -1,4 +1,4 @@
-// FinanceFlow · v12.93 · admin.js · 2026-12-02
+// FinanceFlow · v12.94 · admin.js · 2026-12-04
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,11 +636,20 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.94', datum: '2026-12-04', zmeny: [
+    '✅ 📡 Finanční radar → 💸 Do výplaty: Volné do výplaty nově odečte peníze, které z účtu a hotovosti odešly do úspor, investic a na kreditku (a přičte, co z nich přišlo zpět), a schodek z minulých cyklů, který ještě nepokryl přebytek – dřív hlásilo volné peníze, i když byl účet v mínusu',
+    '✅ Do výplaty: rozpis 🧮 Volné = příjem − utraceno − odloženo − schodek z minula; když je podle peněženek na účtech a v hotovosti méně než Volné, přijde upozornění',
+    '✅ Do výplaty: stav 🟡 Pozor i tehdy, když projekce do výplaty vychází v mínusu (dřív 🟢 V pohodě)',
+    '✅ Do výplaty, uzavřený cyklus v mínusu: „🔴 uzavřen v mínusu“ a vysvětlení, že se schodek přenese do dalšího cyklu (místo zavádějícího „Při známých platbách (0 Kč) ti chybí…“)',
+    '✅ 💳 Transakce → ⚠️ Podezřelé: podkategorie jako další indikátor – jiná podkategorie ve stejné kategorii sníží shodu o 15 bodů, stejná zvedne o 5',
+    '✅ Transakce → + → Přesun (mezi peněženkami i do investic a spoření): 🔁 Opakovaná platba založí opakovanou šablonu jako u příjmu a výdaje',
+    '✅ 📷 Skener → ✍️ Založit kartu výrobku → Druh: návrh podle názvu výrobku a účtenky (Kešu… → kešu); „ořechy“ nabídne všechny druhy podkategorie Ořechy, semínka a sušené ovoce',
+  ] },
   { verze: 'v12.93', datum: '2026-12-02', zmeny: [
     '✅ 💳 Transakce → ⚠️ Podezřelé: nově i PODOBNÁ částka – stejná kategorie, stejný nebo vedlejší den, rozdíl do 2 % a nejvýš 150 Kč (výplata z banky 31 687 × ručně 31 680 dřív prošla, protože se porovnávalo jen ±1 Kč)',
     '✅ Podezřelé ukazují shodu v % se semaforem: 🔴 90 % a víc skoro jistě duplikát · 🟠 70–89 % pravděpodobně · 🟡 pod 70 % zkontroluj – v řádku transakce, v detailu i v přehledu Všechny měsíce',
     '✅ 🥗 Výživa: položka, které jsi ručně zvolil kategorii (v Mapě položek bez obecného názvu), dostane obecný název z názvu z účtenky (paprika, granátové jablko) – kategorie se nemění',
-    '✅ Taxonomie 1.6: „Řemeslný peceň“ = chléb',
+    '✅ Taxonomie 1.6: „Řemeslný pecen“ = chléb',
   ] },
   { verze: 'v12.92', datum: '2026-12-01', zmeny: [
     '✅ 🧮 Kalkulačky → 📉 Nižší sazba (nová): kolik ušetříš, když zbytek půjčky převedeš na nižší úrok – stejná doba s nižší splátkou, nebo stejná splátka a splaceno dřív; poplatky za převod a jejich návratnost; předvyplní se půjčka s nejvyšším úrokem (jde vybrat jiná)',

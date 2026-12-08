@@ -1,4 +1,4 @@
-// FinanceFlow · v12.90 · projects.js · 2026-12-01
+// FinanceFlow · v12.94 · projects.js · 2026-12-04
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -3570,6 +3570,50 @@ function radarPaydayForMonth(D){
   return {mode:'past', P};
 }
 
+//  v12.94 (S30, Milan: „jak je možné, že reálně jsem bez peněz a hlásí mi to, že mám peníze“)
+//  cesta: Finanční radar → 💸 Do výplaty → Volné do výplaty
+//  Volné peníze = účet a hotovost. Přesun z nich do spořicí / investiční peněženky, do investic a spoření
+//  (kategorie přesunů) nebo na kreditku peníze z volných ubírá, přesun zpět je přidává. Přesun mezi
+//  dvěma volnými peněženkami (účet → hotovost, výběr z bankomatu) je neutrální; vklad do 🎯 cíle ubírá.
+function radarJeVolna(walletId, D){
+  if(!walletId || String(walletId).startsWith('goal:')) return true;
+  const w=((D&&D.wallets)||[]).find(x=>x&&x.id===walletId);
+  return !w || !w.type || w.type==='account' || w.type==='cash';
+}
+function radarOdlozeno(txs, D){
+  const pary={}; ((D&&D.transactions)||[]).forEach(t=>{ if(t&&t.transferId) (pary[t.transferId]=pary[t.transferId]||[]).push(t); });
+  let ven=0, zpet=0;
+  (txs||[]).forEach(t=>{
+    if(!t||t.isBalancing||t.splitParent||!isTransferTx(t)) return;
+    if(!radarJeVolna(t.wallet,D)) return;                         // noha na spořáku / kreditce se nepočítá
+    if(t.transferId || t.catId==='transfer' || t.category==='transfer'){
+      const p=(pary[t.transferId]||[]).find(x=>x!==t&&x.type!==t.type);
+      if(p && radarJeVolna(p.wallet,D)) return;                   // mezi volnými peněženkami = neutrální
+      //  bez protistrany = vklad do 🎯 cíle / výběr z něj (cíl má jen jednu nohu) → odloženo / vráceno
+    }
+    const a=txCZK(t,D);
+    if(t.type==='expense') ven+=a; else if(t.type==='income') zpet+=a;
+  });
+  return {ven:Math.round(ven), zpet:Math.round(zpet), cisty:Math.round(ven)-Math.round(zpet)};
+}
+//  Schodek z minulých cyklů (max. 6 zpět): výsledek cyklu = příjem − výdaje − odloženo. Schodek se nese dál,
+//  dokud ho nepokryje přebytek; přebytek sám se nenese (mohl odejít do úspor). Cyklus bez příjmu = začátek dat.
+function radarPrenosSchodku(D, P, max){
+  const cykly=[]; let konec=new Date(P.lastPayday); konec.setHours(0,0,0,0);
+  for(let i=0;i<(max||6);i++){
+    const ref=new Date(konec); ref.setDate(ref.getDate()-1);
+    const Q=radarPaydayInfo(D, ref, true); if(!Q||!Q.lastPayday) break;
+    const od=new Date(Q.lastPayday); od.setHours(0,0,0,0);
+    if(!(od<konec)) break;
+    const txs=getTxByRange(od, ref, D), inc=incSum(txs,D);
+    if(!(inc>0)) break;
+    cykly.unshift({od, do:ref, vysledek:Math.round(inc-expSum(txs,D)-radarOdlozeno(txs,D).cisty)});
+    konec=od;
+  }
+  let run=0; cykly.forEach(c=>{ run=Math.min(0, run+c.vysledek); });
+  return {prenos:Math.round(run), cykly};
+}
+if(typeof window!=='undefined') Object.assign(window,{radarJeVolna,radarOdlozeno,radarPrenosSchodku});
 function renderRadarPayday(el, D){
   const _pm=radarPaydayForMonth(D);
   if(_pm.mode==='future'){
@@ -3594,16 +3638,24 @@ function renderRadarPayday(el, D){
   const bud=P.closed?[]:(typeof budouciGetAll==='function'?budouciGetAll(D,P.daysLeft+1):[]).filter(b=>{const bd=new Date(b.date);bd.setHours(0,0,0,0);return bd<P.nextPayday;});
   const budTotal=Math.round(bud.reduce((a,b)=>a+(b.amount||0),0));
   const incomeBase=cycInc;
-  const free=Math.round(incomeBase-cycExp-budTotal);
+  //  v12.94 (Milan: „nemůžu mít volné peníze, když mám na účtu 0 nebo mínus“): Volné do výplaty počítá
+  //  i s penězi, které z účtu a hotovosti odešly do úspor, investic či na kreditku (a naopak přišly z nich),
+  //  a se schodkem z minulých cyklů, který ještě nepokryl žádný přebytek.
+  const ODL=radarOdlozeno(cycSoFar, D);
+  const PRENOS=P.closed?{prenos:0,cykly:[]}:radarPrenosSchodku(D, P);
+  const free=Math.round(incomeBase-cycExp-budTotal-ODL.cisty+PRENOS.prenos);
+  //  …a kolik je podle peněženek opravdu na účtech a v hotovosti (jen peněženky se zadaným zůstatkem)
+  const _volneW=(D.wallets||[]).filter(w=>w&&(w.type==='account'||w.type==='cash')&&(w.balanceDate||(w.balance||0)!==0));
+  const naUctech=(!P.closed&&_volneW.length&&typeof walletBalanceCZK==='function')?Math.round(_volneW.reduce((a,w)=>a+(walletBalanceCZK(w.id,D)||0),0)):null;
+  const malo=naUctech!==null&&naUctech<free-100;
   // S12.1b: Nedotknutelná rezerva (Nastavení) – denní limit se počítá až po jejím odečtení
   const minReserve=(typeof _settings!=='undefined'&&_settings)?Math.max(0,parseInt(_settings.minReserve)||0):0;
   const freeUse=free-minReserve;
   const dailyLimit=P.daysLeft>0?Math.floor(Math.max(freeUse,0)/P.daysLeft):0;
   const cyclePct=Math.round(P.dayInCycle/P.cycleDays*100);
   const spentPct=incomeBase>0?Math.round(cycExp/incomeBase*100):0;
-  const status = free<0?'danger':(incomeBase>0&&spentPct>cyclePct+15?'warn':'safe');
-  const stColor=status==='safe'?'var(--income)':status==='warn'?'var(--debt)':'var(--expense)';
-  const stBg=status==='safe'?'rgba(74,222,128,.06)':status==='warn'?'rgba(251,191,36,.06)':'rgba(248,113,113,.06)';
+  //  status: projekce se počítá níž (projEnd) – stav se doplní po ní (v12.94: „V pohodě“ při projekci v mínusu)
+  let status = free<0?'danger':(incomeBase>0&&spentPct>cyclePct+15?'warn':'safe');
 
   // ── Týdny od výplaty k výplatě – rozpad dle charakteru výdaje (expenseChar) ──
   const charBy={}; (D.categories||[]).forEach(c=>{ charBy[c.id]=c.expenseChar||''; });
@@ -3670,6 +3722,13 @@ function renderRadarPayday(el, D){
   const flexPace=P.dayInCycle>0?flexSoFar/P.dayInCycle:0;
   const projEnd=Math.round(free - flexPace*P.daysLeft);
   const projColor=projEnd>=minReserve?'var(--income)':projEnd>=0?'var(--debt)':'var(--expense)';
+  //  v12.94 (Milan: „V pohodě“ při projekci −3 819): když tempem do výplaty nevyjdeš, je to 🟡 Pozor;
+  //  stejně tak, když je podle peněženek na účtech méně, než ukazuje Volné.
+  if(status==='safe' && !P.closed && ((P.dayInCycle>=3&&incomeBase>0&&projEnd<0) || malo)) status='warn';
+  const stColor=status==='safe'?'var(--income)':status==='warn'?'var(--debt)':'var(--expense)';
+  const stBg=status==='safe'?'rgba(74,222,128,.06)':status==='warn'?'rgba(251,191,36,.06)':'rgba(248,113,113,.06)';
+  //  rozpis Volného, když do něj vstupují přesuny nebo schodek z minula
+  const rozpis=(ODL.ven||ODL.zpet||PRENOS.prenos)?`<div style="margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:.74rem;color:var(--text2);line-height:1.6">🧮 ${P.closed?'Zbylo':'Volné'} = příjem ${fmtB(Math.round(cycInc))} − utraceno ${fmtB(Math.round(cycExp))}${budTotal?` − známé platby ${fmtB(budTotal)}`:''}${ODL.ven?` − odloženo do úspor, investic a na kreditku ${fmtB(ODL.ven)}`:''}${ODL.zpet?` + vybráno z úspor a z kreditky ${fmtB(ODL.zpet)}`:''}${PRENOS.prenos?` − <strong style="color:var(--expense)">schodek z minulých cyklů ${fmtB(Math.abs(PRENOS.prenos))}</strong>`:''} = <strong>${fmtB(free)}</strong>${PRENOS.prenos?`<br><span style="font-size:.68rem;color:var(--text3)">Schodek = o kolik víc jsi v minulých cyklech utratil, než přišlo, a ještě to nepokryl žádný přebytek.</span>`:''}</div>`:'';
 
   // hint o zdroji kotvy dne výplaty
   let anchorHint='';
@@ -3717,7 +3776,7 @@ function renderRadarPayday(el, D){
           <div style="font-size:.76rem;color:#a8aec8">cyklus ${fmtD(P.lastPayday)} → ${fmtD(P.nextPayday)}${P.paydayReal?'':' (odhad)'} · den ${P.dayInCycle}/${P.cycleDays}${P.zpozdeni?` · ⏳ výplata se zpožďuje`:''}${P.closed||P.zpozdeni?'':` · ⏳ ${P.daysLeft} ${P.daysLeft===1?'den':P.daysLeft>=2&&P.daysLeft<=4?'dny':'dní'}`}</div>
         </div>
         <!-- v12.50 (Milan): stejný stav jako v záložce Měsíc – 🟢 V pohodě / 🟡 Pozor / 🔴 Riziko! -->
-        <div style="margin-left:auto;font-family:Syne,sans-serif;font-size:1.1rem;font-weight:800;color:${stColor};white-space:nowrap">${P.closed?'✅ uzavřen':status==='safe'?'🟢 V pohodě':status==='warn'?'🟡 Pozor':'🔴 Riziko!'}</div>
+        <div style="margin-left:auto;font-family:Syne,sans-serif;font-size:1.1rem;font-weight:800;color:${stColor};white-space:nowrap">${P.closed?(free<0?'🔴 uzavřen v mínusu':'✅ uzavřen'):status==='safe'?'🟢 V pohodě':status==='warn'?'🟡 Pozor':'🔴 Riziko!'}</div>
       </div>
       <!-- v12.63 (Milan): nahoře Příjem · Utraceno v cyklu · Projekce, pod nimi Volné do výplaty · Denní limit -->
       <div class="radar-stat-grid radar-pay-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
@@ -3740,7 +3799,7 @@ function renderRadarPayday(el, D){
         ${P.closed?'':`<div class="stat-card ${free>=0?'balance':'expense'}">
           <div class="stat-label">Volné do výplaty</div>
           <div class="stat-value ${free>=0?'up':'down'}">${fmtB(free)}</div>
-          <div class="stat-sub" style="font-size:.66rem">po rezervě ${fmtB(budTotal)} na platby</div>
+          <div class="stat-sub" style="font-size:.66rem">po rezervě ${fmtB(budTotal)} na platby${PRENOS.prenos?' a schodku z minula':''}</div>
         </div>`}
         <div class="stat-card income">
           <div class="stat-label">${P.closed?'Průměr za den':'Denní limit'}</div>
@@ -3759,7 +3818,12 @@ function renderRadarPayday(el, D){
         </div>
         <div style="font-size:.66rem;color:#a8aec8;margin-top:4px">Bílá značka = kde bys měl být při rovnoměrném tempu. Pruh před značkou = v pohodě, za značkou = utrácíš rychleji než cyklus běží.</div>
       </div>`:`<div style="font-size:.76rem;color:var(--text2)">V tomto cyklu zatím nemáš zapsaný příjem – volné peníze spočítám po připsání výplaty.</div>`}
-      ${free<0?`<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--expense-bg);border:1px solid rgba(248,113,113,.3);font-size:.8rem;color:var(--text2)">🔴 Při známých platbách (${fmtB(budTotal)}) ti do výplaty chybí <strong>${fmtB(Math.abs(free))}</strong>. Zvaž odklad nefixních výdajů.</div>`:''}
+      ${rozpis}
+      ${free<0?`<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--expense-bg);border:1px solid rgba(248,113,113,.3);font-size:.8rem;color:var(--text2)">${P.closed
+        //  v12.94 (Milan: text u uzavřeného cyklu s 0 Kč známých plateb byl zavádějící)
+        ?`🔴 Cyklus skončil v mínusu <strong>${fmtB(Math.abs(free))}</strong> – o tolik víc odešlo, než v cyklu přišlo. Schodek se přenese do dalšího cyklu a sníží v něm Volné do výplaty.`
+        :`🔴 Do výplaty ti chybí <strong>${fmtB(Math.abs(free))}</strong>${budTotal?` (už po známých platbách ${fmtB(budTotal)})`:''}. Odlož, co počká, a nové výdaje kryj jen z toho, co opravdu máš na účtu.`}</div>`:''}
+      ${malo?`<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);font-size:.78rem;color:var(--text2);line-height:1.5">💳 Podle peněženek máš na účtech a v hotovosti <strong style="color:${naUctech<0?'var(--expense)':'var(--debt)'}">${fmtB(naUctech)}</strong> – méně než Volné do výplaty. Buď ti chybí peníze z dřívějška, nebo v appce nesedí zůstatek účtu (chybí nebo přebývá platba). Porovnej ho s bankou: Transakce → Filtr → peněženka.</div>`:''}
       <!-- v12.63: projekce konce cyklu je teď karta nahoře -->
     </div>
 

@@ -82,7 +82,7 @@ d=mo(); d.pole.txOpak.checked=false;
 t('nezaškrtnuto = žádná šablona',d.txOpakZaloz(tx)===null&&d.S.sablony.length===0);
 d=mo();
 t('přesun ani nulová částka šablonu nezaloží',d.txOpakSablona({type:'transfer',name:'x',amount:5,date:'2026-11-12'},'monthly')===null&&d.txOpakSablona({type:'expense',name:'x',amount:0,date:'2026-11-12'},'monthly')===null);
-t('formulář: blok 🔁 u příjmu a výdaje, skrytý u přesunu a splátky',/id="txOpakBox"/.test(html)&&/id="txOpak" onchange="txOpakPrepni\(\)"/.test(html)&&/ob\.style\.display=\(type==='income'\|\|type==='expense'\)\?'block':'none'/.test(pick(deb,'setTxType')));
+t('formulář: blok 🔁 u příjmu a výdaje (v12.94 i u přesunu), skrytý u splátky',/id="txOpakBox"/.test(html)&&/id="txOpak" onchange="txOpakPrepni\(\)"/.test(html)&&/ob\.style\.display=\(type==='income'\|\|type==='expense'\|\|type==='transfer'\)\?'block':'none'/.test(pick(deb,'setTxType')));
 t('saveTx šablonu zakládá, nová i upravovaná transakce začíná nezaškrtnutá',/txOpakZaloz\(/.test(pick(deb,'saveTx'))&&/txOpakReset\(\)/.test(pick(deb,'openAddTx'))&&/txOpakReset\(\)/.test(ui));
 
 console.log(`\nv12.43: ${ok} ✓  ${bad} ✗`);

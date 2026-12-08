@@ -21,7 +21,7 @@ const PASTI=[
   ['Smet.krem Vilik 80g mix','smetanový krém','mlecne-dezerty','01.147'],  // ne krém → 13.1.2 Osobní péče
   ['Drůbeží hamburger 250g','drůbeží hamburger','drubez','01.122.4'],     // ne hamburger → 11.1.1 Restaurace
   ['Nektarinky koš(ks)','nektarinka','ovoce',''],                       // ne koš → Domácí potřeby
-  ['Remeslný pecen 500g KK','chléb','pecivo',''],                       // v12.93: peceň = chléb (výživa)
+  ['Remeslný pecen 500g KK','chléb','pecivo',''],                       // v12.93: pecen = chléb (výživa)
 ];
 console.log('── pasti ──');
 PASTI.forEach(([txt,obec,pod,kod])=>{
