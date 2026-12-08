@@ -89,7 +89,7 @@ sekce('4) Radar → Měsíc: jeden příjem', () => {
 
 sekce('5) Do výplaty', () => {
   const P = R('projects.js', '../js/projects.js');
-  t('výplata = ⭐ hlavní zdroj z okna', /const candH=typeof jenHlavniPrijmy==='function'\?jenHlavniPrijmy\(cand, D\):cand;\n  if\(candH\.length\)\{/.test(P));
+  t('výplata = ⭐ hlavní zdroj z okna', /const candH=typeof radarVyplatyZOkna==='function'\?radarVyplatyZOkna\(cand, D\):\(typeof jenHlavniPrijmy==='function'\?jenHlavniPrijmy\(cand, D\):cand\);   \/\/ v12\.98\n  if\(candH\.length\)\{/.test(P));
   t('zpoždění výplaty: starý cyklus běží až 6 dní', /if\(!paydayReal && !_bezZpozdeni && today\.getTime\(\)===_dnes\.getTime\(\)\)/.test(P) && /zpozdeni:true,cekamDo/.test(P));
   t('karty: Příjem · Utraceno · Projekce, pod nimi Volné · Denní limit', (() => { const i = P.indexOf('Příjem v cyklu'), j = P.indexOf('Utraceno v cyklu', i), k = P.indexOf("'Projekce do výplaty'", j), l = P.indexOf('Volné do výplaty</div>', k), m = P.indexOf("'Denní limit'", l); return i > 0 && j > i && k > j && l > k && m > l; })());
 });

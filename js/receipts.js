@@ -1,4 +1,4 @@
-// FinanceFlow · v12.95 · receipts.js · 2026-12-04
+// FinanceFlow · v12.98 · receipts.js · 2026-12-08
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -1440,6 +1440,7 @@ function buildDiscountsTab(receipts){
     //  „rok“ = leden až vybraný měsíc téhož roku, sloupce = 6 měsíců končících vybraným (dřív od dneška).
     const now = (typeof S !== 'undefined' && S.curYear != null) ? new Date(S.curYear, S.curMonth, 15) : new Date();
     let savMonth=0, savYear=0, savTotal=0;
+    let snMonth=0, snYear=0, snTotal=0;   // v12.98 (TODO-409): z toho 🎟️ kupóny a slevy na celý nákup
     const byMonth = {};
     //  S23 (Milan): „MÁME SLEDOVAT, KOLIK A KDE JSME UŠETŘILI – NIKDE TO NEVIDÍM."
     //  Karta existovala, ale při nule se mlčky schovala – a nula tam byla právě
@@ -1457,6 +1458,8 @@ function buildDiscountsTab(receipts){
       if(sv<=0 || !rr.date) return;
       const d = new Date(rr.date+'T12:00:00');
       savTotal += sv;
+      const sn = typeof receiptSlevaNakup==='function' ? receiptSlevaNakup(rr) : 0;
+      if(sn>0){ snTotal += sn; if(d.getFullYear()===now.getFullYear() && d.getMonth()<=now.getMonth()){ snYear+=sn; if(d.getMonth()===now.getMonth()) snMonth+=sn; } }
       if(d.getFullYear()===now.getFullYear() && d.getMonth()<=now.getMonth()){ savYear+=sv; if(d.getMonth()===now.getMonth()) savMonth+=sv; }
       const mk = d.getMonth()+'-'+d.getFullYear();
       byMonth[mk]=(byMonth[mk]||0)+sv;
@@ -1480,6 +1483,7 @@ function buildDiscountsTab(receipts){
         +   '<div class="stat-card-h" style="background:var(--surface2);border-radius:10px;padding:11px;text-align:center;border:1px solid var(--border);min-width:0"><div class="stat-value-h" style="color:var(--income)">'+_cNum(savYear)+'</div><div class="stat-label-h">rok '+now.getFullYear()+' do '+(now.getMonth()+1)+'. měsíce ('+curSym()+')</div></div>'
         +   '<div class="stat-card-h" style="background:var(--surface2);border-radius:10px;padding:11px;text-align:center;border:1px solid var(--border);min-width:0"><div class="stat-value-h" style="color:var(--income)">'+_cNum(savTotal)+'</div><div class="stat-label-h">celkem ('+curSym()+')</div></div>'
         + '</div>'
+        + (snTotal>0 ? '<div style="font-size:.74rem;color:#c9cede;margin:-4px 0 12px;line-height:1.5">🎟️ z toho <b>Kupóny a slevy na nákup</b>: '+_cNum(snMonth)+' tento měsíc · '+_cNum(snYear)+' letos · '+_cNum(snTotal)+' celkem <span style="color:#8b93ad">(ceny položek je nesnižují)</span></div>' : '')
         + '<div style="display:flex;align-items:flex-end;gap:6px;height:58px">'
         +   bars.map(b=>'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0">'
               + '<div style="font-size:.6rem;color:var(--income);font-weight:700">'+(b.v?_cNum(b.v):'')+'</div>'
@@ -5654,6 +5658,79 @@ function rpPridejZaokrouhleni() {
 Object.assign(window, { rcptDatumPlatne, rcptObchodyNaseptavac, rcptNazvyNaseptavac, rcptTypPlatbyVychozi, rpTypPlatby,
   rcptZaokrRozdil, rcptZaokrKat, rpPridejZaokrouhleni, rcptJeZaokrouhleni });
 
+// ══════════════════════════════════════════════════════
+//  v12.98 · TODO-409 / ADR-306 · 🎟️ SLEVA NA CELÝ NÁKUP + 1+1 (Milan schválil variantu A)
+//  cesta: Analýza účtenek → účtenka → ✎ (editor) · 💸 Slevy · rozdělení transakce účtenky podle kategorií
+//  • Sleva na celý nákup (kupón, body, „nad 1 500 Kč“, % z nákupu) je SAMOSTATNÝ ŘÁDEK: nesnižuje ceny položek
+//    (sledování cen, Inflace, rozpětí a Výživa zůstanou čisté), do kategorií se rozpočítá poměrem a v 💸 Slevách
+//    je jako „Kupóny a slevy na nákup“. Výchozí není „na nejdražší položku“; k položce jen silný kandidát.
+//  • 1+1 na dvou řádcích (druhý kus za 0 Kč, nebo řádek „Sleva 1+1“ ve výši ceny kusu) → 50 % na oba kusy.
+//  • Vratné lahve beze změny.
+// ══════════════════════════════════════════════════════
+const RCPT_SLEVA_NAKUP_RE = /^(sleva|kup[oó]n|voucher|poukaz|bonus|v[ěe]rnostn|bod[yů]?\b|odm[eě]n|dárkov|darkov)|sleva na (n[aá]kup|[uú][čc]tenku|cel)|nad \d[\d\s]*\s*(k[čc]|,-)/i;
+const RCPT_JEDNA_PLUS_RE = /\b\d\s?\+\s?\d\b|druh[ýy] (kus )?za|2\s?za\s?1|zdarma/i;
+function rcptJeSlevaNakup(it) {
+  if (!it) return false;
+  if (it._slevaNakup === true) return true;
+  if (it._slevaNakup === false) return false;
+  if (!(lineAmt(it) < 0)) return false;
+  const n = String(it.nazev || it.name || '').trim();
+  if (rcptJeZaokrouhleni(it) || (typeof rpJeZaloha === 'function' && rpJeZaloha(n)) || RCPT_JEDNA_PLUS_RE.test(n)) return false;
+  return RCPT_SLEVA_NAKUP_RE.test(n);
+}
+//  Kolik účtenka ušetřila slevou na celý nákup (kladné číslo).
+function receiptSlevaNakup(rec) {
+  if (!rec || !Array.isArray(rec.items)) return 0;
+  return Math.round(rec.items.filter(rcptJeSlevaNakup).reduce((a, it) => a - lineAmt(it), 0) * 100) / 100;
+}
+//  1+1: dva řádky téhož výrobku, druhý za 0 Kč → oba kusy za polovinu (sleva u obou); řádek „Sleva 1+1“
+//  ve výši ceny kusu → stejně. Vrací počet upravených dvojic. Součet účtenky se nemění.
+function rcptJednaPlusJedna(r) {
+  if (!r || !Array.isArray(r.items)) return 0;
+  const nn = s => (typeof normName === 'function' ? normName(s) : String(s || '').toLowerCase()).trim();
+  const kc = x => Math.round(x * 100) / 100;
+  let n = 0;
+  const pul = (a, b) => {
+    const cena = parseFloat(a.price) || parseFloat(b.price) || 0; if (!(cena > 0)) return false;
+    [a, b].forEach(x => { x.price = cena; x.qty = 1; x.discount = kc(cena / 2); x.lineTotal = kc(cena / 2); x._jednaPlusJedna = true; });
+    n++; return true;
+  };
+  //  A) druhý kus za 0 Kč
+  for (let i = 0; i < r.items.length; i++) {
+    const a = r.items[i]; if (!a || a._jednaPlusJedna || !(lineAmt(a) > 0) || (parseFloat(a.qty) || 1) !== 1) continue;
+    const j = r.items.findIndex((b, k) => k !== i && b && !b._jednaPlusJedna && nn(b.name) && nn(b.name) === nn(a.name) && Math.abs(lineAmt(b)) < 0.005);
+    if (j >= 0) pul(a, r.items[j]);
+  }
+  //  B) řádek „Sleva 1+1“ / „druhý za 0“ ve výši ceny kusu → odebrat a rozložit na oba kusy téhož výrobku
+  for (let i = r.items.length - 1; i >= 0; i--) {
+    const s = r.items[i]; const a0 = lineAmt(s);
+    if (!s || !(a0 < 0) || !RCPT_JEDNA_PLUS_RE.test(String(s.name || ''))) continue;
+    const sl = -a0;
+    const dva = r.items.map((x, k) => ({ x, k })).filter(o => o.k !== i && o.x && !o.x._jednaPlusJedna && Math.abs((parseFloat(o.x.price) || 0) - sl) <= 0.06 && lineAmt(o.x) > 0);
+    const jeden = dva.find(o => (parseFloat(o.x.qty) || 1) >= 2);
+    if (jeden) {   // jeden řádek 2 × cena
+      const x = jeden.x; x.discount = kc((parseFloat(x.discount) || 0) + sl); x.lineTotal = kc(lineAmt(x) - sl); x._jednaPlusJedna = true;
+      r.items.splice(i, 1); n++;
+    } else if (dva.length >= 2 && nn(dva[0].x.name) === nn(dva[1].x.name)) {
+      pul(dva[0].x, dva[1].x); r.items.splice(i, 1);
+    }
+  }
+  return n;
+}
+//  Editor: rozdíl (položky přesahují zaplacenou částku) jako 🎟️ Sleva na nákup
+function rpPridejSlevuNakup() {
+  const r = typeof rpEditor === 'function' ? rpEditor() : window._editReceipt; if (!r) return;
+  const c = typeof receiptCompleteness === 'function' ? receiptCompleteness(r) : null;
+  if (!c || c.ok || c.chybi) return;
+  const x = Math.round(Math.abs(c.diff) * 100) / 100;
+  if (!Array.isArray(r.items)) r.items = [];
+  r.items.push({ name: 'Sleva na nákup', price: -x, qty: 1, lineTotal: -x, _slevaNakup: true, _rucne: true });
+  if (typeof rpRender === 'function') rpRender(); else if (typeof rpUpdateTotal === 'function') rpUpdateTotal();
+  if (typeof rpRenderCheck === 'function') rpRenderCheck();
+  if (typeof showToast === 'function') showToast('🎟️ Sleva na nákup −' + fmtP(x) + ' Kč – rozpočítá se do kategorií, ceny položek zůstanou');
+}
+Object.assign(window, { rcptJeSlevaNakup, receiptSlevaNakup, rcptJednaPlusJedna, rpPridejSlevuNakup });
+
 //  v12.71 (Milan 24. 11.: „u starších naskenovaných účtenek můžeš přiřadit platbu kartou u všech?“)
 //  cesta: Analýza účtenek → 📋 Historie → modrý řádek nahoře „U N účtenek chybí typ platby“.
 //  Jednorázově a viditelně: vybereš typ (předvybraná 💳 Platební karta) a klepneš Nastavit. Mění jen
@@ -7137,7 +7214,7 @@ function rpUpdateTotal() {
   const sum = Math.round((r.items||[]).reduce((a,it)=>a+lineAmt(it),0)*100)/100;
   if(!r._totalLocked) r.total = sum;
   (r.items || []).forEach((it, i) => { const e = document.getElementById('rp_sum_' + i); if (!e) return; const a = lineAmt(it);
-    e.textContent = (a < 0 && !rcptJeZaokrouhleni(it) ? '♻️ ' : '') + rpKc(a); e.style.color = a < 0 ? 'var(--income)' : 'var(--text)'; });
+    e.textContent = (a < 0 && !rcptJeZaokrouhleni(it) ? (typeof rcptJeSlevaNakup === 'function' && rcptJeSlevaNakup(it) ? '🎟️ ' : '♻️ ') : '') + rpKc(a); e.style.color = a < 0 ? 'var(--income)' : 'var(--text)'; });
   //  v12.70: mezisoučty skupin (kategorií) – dřív zůstávaly na hodnotě z posledního překreslení
   if (typeof document !== 'undefined' && document.querySelectorAll) document.querySelectorAll('#rp_items [data-rp-skup]').forEach(e => {
     const ix = String(e.dataset.rpSkup || '').split(',').map(Number).filter(i => r.items && r.items[i]);
@@ -7389,6 +7466,7 @@ function rpSave() {
     return;
   }
   if(r.payType && typeof S !== 'undefined' && !(typeof viewingUid !== 'undefined' && viewingUid)) { S.uiCfg = S.uiCfg || {}; S.uiCfg.rcptPayType = r.payType; }   // v12.70: příště předvyplnit
+  if(typeof rcptJednaPlusJedna === 'function') rcptJednaPlusJedna(r);   // v12.98 (TODO-409): 1+1 → 50 % na oba kusy
   publishToCatalog(r.items||[]);
   // Aktualizuj i cenový katalog pro hlídač
   if(r.items?.length && typeof publishPricesToCatalog === 'function') {
@@ -7803,7 +7881,8 @@ function addReceiptAsTx(receipt) {
 // S12.1j: součet slev na účtence (z it.discount extrahovaných AI analýzou)
 function receiptSavings(rec){
   if(!rec || !Array.isArray(rec.items)) return 0;
-  return rec.items.reduce((a,it)=>a+(parseFloat(it&&it.discount)||0),0);
+  //  v12.98 (TODO-409): + 🎟️ sleva na celý nákup (samostatný řádek)
+  return rec.items.reduce((a,it)=>a+(parseFloat(it&&it.discount)||0),0) + (typeof receiptSlevaNakup==='function' ? receiptSlevaNakup(rec) : 0);
 }
 
 // ══════════════════════════════════════════════════════
@@ -8190,13 +8269,17 @@ function rcptRozdelTx(D, p, index) {
   if (!pol.length) return false;
   const zakl = p.catId || p.category || '', zaklSub = p.subcat || '';
   const mapa = new Map();
+  const slevyNakup = [];
   pol.forEach((it, i) => {
+    //  v12.98 (ADR-306): sleva na celý nákup nemá vlastní skupinu – částky skupin jdou poměrem ze zaplaceného
+    if (typeof rcptJeSlevaNakup === 'function' && rcptJeSlevaNakup(it)) { slevyNakup.push(Object.assign(it, { ri: i })); return; }
     const c = it.itemCatId || zakl, s = it.itemCatId ? (it.itemSubcat || '') : zaklSub;
     const k = c + '|' + s;
     if (!mapa.has(k)) mapa.set(k, { k, catId: c, subcat: s, pol: [], kc: 0 });
     const g = mapa.get(k); g.pol.push(Object.assign(it, { ri: i })); g.kc += _rcptItKc(it);
   });
   let sk = [...mapa.values()].sort((a, b) => b.kc - a.kc);
+  if (slevyNakup.length) { if (sk.length) sk[0].pol = sk[0].pol.concat(slevyNakup); else sk = [{ k: zakl + '|' + zaklSub, catId: zakl, subcat: zaklSub, pol: slevyNakup, kc: 0 }]; }
   const celkem = _rcptKc2(p.amount || p.amt);
   const czkP = typeof txCZK === 'function' ? txCZK(p, D) : celkem;
   const cizi = Math.abs(czkP - celkem) > 0.005;
@@ -8424,8 +8507,13 @@ function rpRenderCheck(){
               <b>${vr.map(i => (r.items[i].name||'').replace(/</g,'&lt;') + ' ' + fmtP(lineAmt(r.items[i])) + ' Kč').join(', ')}</b>.</div>
             <button class="btn btn-accent btn-sm" style="font-size:.72rem" onclick="rpVratkyOdecti()">♻️ Odečíst vrácené lahve</button></div>`;
           const kand = rpDiscountCandidates(r, rozdil);
-          if(!kand.length) return '';
+          //  v12.98 (TODO-409): bez silného kandidáta je výchozí 🎟️ sleva na celý nákup (kupón, body, „nad 1 500 Kč“)
+          const slevaNakupBtn = `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3)">
+            <div style="font-size:.72rem;color:#e8eaf2;line-height:1.5;margin-bottom:6px">🎟️ Je to <b>sleva na celý nákup</b> (kupón, body, „nad 1 500 Kč“, % z nákupu)? Přidá se jako samostatný řádek – ceny položek zůstanou, do kategorií se rozpočítá poměrem.</div>
+            <button class="btn btn-accent btn-sm" style="font-size:.72rem" onclick="rpPridejSlevuNakup()">🎟️ Sleva na nákup −${fmtP(rozdil)} Kč</button></div>`;
+          if(!kand.length) return slevaNakupBtn;
           const silny = kand[0].silny;
+          if(!silny) return slevaNakupBtn + `<div style="margin-top:6px;font-size:.7rem;color:#a8aec8">nebo k jedné položce:</div>` + (()=>{
           return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.3)">
             <div style="font-size:.72rem;color:#e8eaf2;line-height:1.5;margin-bottom:6px">
               ${silny ? `💡 Rozdíl <b>${fmtP(rozdil)} Kč</b> odpovídá ceně jednoho kusu u „<b>${kand[0].name}</b>" — vypadá to na slevu typu „Tvoje cena" / 1+1.`
@@ -8438,6 +8526,16 @@ function rpRenderCheck(){
               <button class="btn btn-accent btn-sm" style="font-size:.72rem" onclick="rpApplyDiffAsDiscount()">Započítat jako slevu</button>
             </div>
           </div>`;
+          })();
+          return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.3)">
+            <div style="font-size:.72rem;color:#e8eaf2;line-height:1.5;margin-bottom:6px">💡 Rozdíl <b>${fmtP(rozdil)} Kč</b> odpovídá ceně jednoho kusu u „<b>${kand[0].name}</b>" — vypadá to na slevu typu „Tvoje cena" / 1+1.</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <select id="rp_disc_item" class="fi" style="font-size:.74rem;flex:1 1 170px;min-width:150px;padding:6px 8px">
+                ${kand.map(k=>`<option value="${k.i}">${k.silny?'⭐ ':''}${(k.name||'bez názvu').replace(/</g,'&lt;')} · ${fmtP(k.amt)} Kč</option>`).join('')}
+              </select>
+              <button class="btn btn-accent btn-sm" style="font-size:.72rem" onclick="rpApplyDiffAsDiscount()">Započítat jako slevu</button>
+            </div>
+          </div>` + slevaNakupBtn;
         })()}
         <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
           <button class="btn btn-ghost btn-sm" style="font-size:.7rem" onclick="rpUseReceiptTotal()">

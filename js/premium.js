@@ -1,4 +1,4 @@
-// FinanceFlow · v12.95 · premium.js · 2026-12-04
+// FinanceFlow · v12.98 · premium.js · 2026-12-08
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -682,7 +682,9 @@ function editWallet(id) {
   document.getElementById('walletBalance').value=w.balance||0;
   { const bd=document.getElementById('walletBalanceDate'); if(bd) bd.value=w.balanceDate||''; }   // S25: prázdné = počáteční stav
   document.getElementById('walletColor').value=w.color||'#4ade80';
-  { const _v=(id,v)=>{ const e=document.getElementById(id); if(e) e.value=(v==null?'':v); }; _v('walletLimit',w.limit); _v('walletPoplatek',w.poplatekPct); _v('walletSplatnost',w.splatnostDni); }   // v12.95
+  { const _v=(id,v)=>{ const e=document.getElementById(id); if(e) e.value=(v==null?'':v); }; _v('walletLimit',w.limit); _v('walletPoplatek',w.poplatekPct); _v('walletSplatnost',w.splatnostDni);
+    _v('walletVypisDen',w.vypisDen); _v('walletSplatnostDen',w.splatnostDen); _v('walletUrok',w.urokPct);   // v12.98
+    const _a=document.getElementById('walletAutoPlatba'); if(_a) _a.checked=!!w.autoPlatba; }   // v12.95
   if(typeof walletTypZmena==='function') walletTypZmena();
   document.getElementById('walletModalTitle').textContent='Upravit peněženku';
   document.getElementById('modalWallet').classList.add('open');
@@ -706,7 +708,14 @@ function saveWallet() {
     if(lim) w.limit=lim; else delete w.limit;
     if(pop!=null && pop<20) w.poplatekPct=pop; else delete w.poplatekPct;
     if(spl) w.splatnostDni=Math.round(spl); else delete w.splatnostDni;
-  } else { delete w.limit; delete w.poplatekPct; delete w.splatnostDni; }
+    //  v12.98 (Milan: „bezúročné období se počítá vždy od 6. dne v měsíci, 5. den následujícího měsíce výpis,
+    //  uhradit do 20. dne; úrok 22,9 % p.a.; automatická platba“) – výpisový cyklus banky
+    const vd=_n('walletVypisDen'), sd=_n('walletSplatnostDen'), ur=_n('walletUrok');
+    if(vd&&vd<=31) w.vypisDen=Math.round(vd); else delete w.vypisDen;
+    if(sd&&sd<=31) w.splatnostDen=Math.round(sd); else delete w.splatnostDen;
+    if(ur!=null&&ur<100) w.urokPct=ur; else delete w.urokPct;
+    if((document.getElementById('walletAutoPlatba')||{}).checked) w.autoPlatba=true; else delete w.autoPlatba;
+  } else { delete w.limit; delete w.poplatekPct; delete w.splatnostDni; delete w.vypisDen; delete w.splatnostDen; delete w.urokPct; delete w.autoPlatba; }
   if(!S.wallets) S.wallets=[];
   if(eid){const i=S.wallets.findIndex(x=>x.id===eid);if(i>=0)S.wallets[i]=w;}
   else S.wallets.push(w);
@@ -830,6 +839,25 @@ function presunParSPoplatkem(o) {
   const f = kartaPoplatekTx(o.from, par[0].amount, o.date, par[0].transferId);
   return f ? par.concat(f) : par;
 }
+//  v12.98 · VÝPISOVÝ CYKLUS (Milan: „Bezúročné období se počítá vždy od 6. dne v měsíci. Pátý den následujícího
+//  měsíce vám vystavíme výpis. V něm se dozvíte, kolik máte uhradit do 20. dne stejného měsíce.“ · „18. 12. končí
+//  bezúročné období a provede se automatická platba“ – 20. 12. 2026 je neděle → banka strhne v pátek 18. 12.)
+//  Čerpání ze dne d jde na výpis s datem vypisDen (téhož měsíce, je-li d ≤ vypisDen, jinak dalšího) a splatné je
+//  splatnostDen téhož měsíce jako výpis; připadne-li na víkend, posune se na předchozí pátek.
+function _kartaDatum(y, m, den) { const dim = new Date(y, m + 1, 0).getDate(), p = n => String(n).padStart(2, '0');
+  return y + '-' + p(m + 1) + '-' + p(Math.min(den, dim)); }
+function kartaVypisASplatnost(w, iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); if (!m || !w || !w.vypisDen) return null;
+  let y = +m[1], mo = +m[2] - 1; const d = +m[3];
+  if (d > w.vypisDen) { mo++; if (mo > 11) { mo = 0; y++; } }
+  const vypis = _kartaDatum(y, mo, w.vypisDen);
+  let sy = y, sm = mo; const sd = w.splatnostDen || 20;
+  if (sd <= w.vypisDen) { sm++; if (sm > 11) { sm = 0; sy++; } }   // splatnost dřív než výpis → až další měsíc
+  const s = new Date(sy, sm, Math.min(sd, new Date(sy, sm + 1, 0).getDate()));
+  while (s.getDay() === 0 || s.getDay() === 6) s.setDate(s.getDate() - 1);   // víkend → předchozí pracovní den
+  const p = n => String(n).padStart(2, '0');
+  return { vypis, splatnost: s.getFullYear() + '-' + p(s.getMonth() + 1) + '-' + p(s.getDate()) };
+}
 function kartaStav(w, D, dnesIso) {
   D = D || getData();
   const dnes = dnesIso || (typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10));
@@ -842,7 +870,10 @@ function kartaStav(w, D, dnesIso) {
     .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0)
     .forEach(p => { if (p.s < 0) cerp.push({ d: p.d, zbyva: -p.s }); else if (p.s > 0) kredit += p.s; });
   cerp.forEach(c => { const k = Math.min(c.zbyva, kredit); c.zbyva = Math.round((c.zbyva - k) * 100) / 100; kredit -= k; });
-  const otevrene = cerp.filter(c => c.zbyva > 0.005).map(c => Object.assign(c, { splatnost: spl && c.d ? _kartaIsoPlus(c.d, spl) : '' }));
+  const otevrene = cerp.filter(c => c.zbyva > 0.005).map(c => {
+    const vs = w && w.vypisDen && c.d ? kartaVypisASplatnost(w, c.d) : null;   // v12.98: výpisový cyklus má přednost
+    return Object.assign(c, vs ? { splatnost: vs.splatnost, vypis: vs.vypis } : { splatnost: spl && c.d ? _kartaIsoPlus(c.d, spl) : '' });
+  });
   const bal = computeWalletBalance(w.id, D);
   const vycerpano = Math.max(0, Math.round(-bal * 100) / 100), limit = parseFloat(w && w.limit) || 0;
   let nejblizsi = null;
@@ -851,27 +882,35 @@ function kartaStav(w, D, dnesIso) {
   });
   if (nejblizsi) { nejblizsi.castka = Math.round(otevrene.filter(c => c.splatnost === nejblizsi.datum).reduce((a, c) => a + c.zbyva, 0) * 100) / 100;
     nejblizsi.dni = _kartaDniMezi(dnes, nejblizsi.datum); }
-  return { vycerpano, limit, volne: limit ? Math.round((limit - vycerpano) * 100) / 100 : null, otevrene, nejblizsi, nadLimit: !!(limit && vycerpano > limit + 0.5) };
+  if (nejblizsi && nejblizsi.dni >= 0 && w && w.vypisDen) nejblizsi.naVypisu = otevrene.some(c => c.splatnost === nejblizsi.datum && c.vypis && c.vypis <= dnes);
+  //  v12.98: úrok z čerpání po splatnosti (odhad: sazba p.a. × dny od čerpání ÷ 365)
+  const sazba = parseFloat(w && w.urokPct) || 0;
+  const urok = sazba > 0 ? Math.round(otevrene.filter(c => c.splatnost && c.splatnost < dnes && c.d)
+    .reduce((a, c) => a + c.zbyva * sazba / 100 * Math.max(0, _kartaDniMezi(c.d, dnes)) / 365, 0)) : 0;
+  return { vycerpano, limit, volne: limit ? Math.round((limit - vycerpano) * 100) / 100 : null, otevrene, nejblizsi, urok, nadLimit: !!(limit && vycerpano > limit + 0.5) };
 }
 //  Řádek pod kartou v seznamu peněženek a upozornění na Dashboardu
 function kartaInfoHTML(w, D) {
-  if (!w || w.type !== 'card' || !(w.limit || w.splatnostDni || w.poplatekPct)) return '';
+  if (!w || w.type !== 'card' || !(w.limit || w.splatnostDni || w.poplatekPct || w.vypisDen)) return '';
   const k = kartaStav(w, D), n = k.nejblizsi, fd = iso => { const p = iso.split('-'); return (+p[2]) + '. ' + (+p[1]) + '.'; };
   const parts = [];
   if (k.limit) parts.push(`vyčerpáno <b style="color:${k.nadLimit ? 'var(--expense)' : '#e8eaf2'}">${fmtB(k.vycerpano)}</b> z ${fmtB(k.limit)} · volné ${fmtB(Math.max(0, k.volne))}`);
   else if (k.vycerpano) parts.push(`vyčerpáno <b>${fmtB(k.vycerpano)}</b>`);
   if (n) parts.push(n.dni < 0 ? `<b style="color:var(--expense)">⚠️ ${fmtB(n.castka)} po splatnosti od ${fd(n.datum)} – hrozí úrok</b>`
-    : `splať <b style="color:${n.dni <= 5 ? 'var(--debt)' : '#e8eaf2'}">${fmtB(n.castka)} do ${fd(n.datum)}</b> (${n.dni === 0 ? 'dnes' : n.dni === 1 ? 'zítra' : 'za ' + n.dni + ' dní'})`);
-  else if (!k.vycerpano && w.splatnostDni) parts.push('nic nesplácíš ✅');
+    : `${w.autoPlatba ? '🤖 automaticky se strhne' : 'splať'} <b style="color:${n.dni <= 5 ? 'var(--debt)' : '#e8eaf2'}">${fmtB(n.castka)} ${w.autoPlatba ? '' : 'do '}${fd(n.datum)}</b> (${n.dni === 0 ? 'dnes' : n.dni === 1 ? 'zítra' : 'za ' + n.dni + ' dní'}${w.vypisDen && n.naVypisu === false ? ', bude na příštím výpisu' : ''})`);
+  else if (!k.vycerpano && (w.splatnostDni || w.vypisDen)) parts.push('nic nesplácíš ✅');
+  if (k.urok > 0) parts.push(`<b style="color:var(--expense)">úrok ≈ ${fmtB(k.urok)}</b>`);
+  if (w.vypisDen) parts.push(`výpis ${w.vypisDen}. · splatnost ${w.splatnostDen || 20}.${w.urokPct ? ' · úrok ' + String(w.urokPct).replace('.', ',') + ' % p.a.' : ''}`);
   if (w.poplatekPct) parts.push(`poplatek ${String(w.poplatekPct).replace('.', ',')} % z čerpání`);
   return parts.length ? `<div style="font-size:.72rem;color:#a8aec8;margin-top:3px;line-height:1.5">💳 ${parts.join(' · ')}</div>` : '';
 }
 function kartyUpozorneni(D) {
   D = D || getData();
-  return getWallets(D).filter(w => w.type === 'card' && (w.splatnostDni || w.limit)).map(w => {
+  return getWallets(D).filter(w => w.type === 'card' && (w.splatnostDni || w.limit || w.vypisDen)).map(w => {
     const k = kartaStav(w, D), n = k.nejblizsi, fd = iso => { const p = iso.split('-'); return (+p[2]) + '. ' + (+p[1]) + '.'; };
     if (n && n.dni < 0) return `🔴 ${escHtml(w.name)}: ${fmtB(n.castka)} je po splatnosti od ${fd(n.datum)} – splať co nejdřív, jinak se platí úrok.`;
-    if (n && n.dni <= 5) return `💳 ${escHtml(w.name)}: splať ${fmtB(n.castka)} do ${fd(n.datum)} (${n.dni === 0 ? 'dnes' : n.dni === 1 ? 'zítra' : 'za ' + n.dni + ' dní'}), ať zůstane bez úroku.`;
+    if (n && n.dni <= 5) return w.autoPlatba ? `💳 ${escHtml(w.name)}: ${fd(n.datum)} se automaticky strhne ${fmtB(n.castka)} – měj tolik na účtu.`
+      : `💳 ${escHtml(w.name)}: splať ${fmtB(n.castka)} do ${fd(n.datum)} (${n.dni === 0 ? 'dnes' : n.dni === 1 ? 'zítra' : 'za ' + n.dni + ' dní'}), ať zůstane bez úroku.`;
     if (k.nadLimit) return `⚠️ ${escHtml(w.name)}: vyčerpáno ${fmtB(k.vycerpano)} – víc než limit ${fmtB(k.limit)}.`;
     return '';
   }).filter(Boolean);
@@ -879,7 +918,7 @@ function kartyUpozorneni(D) {
 //  Budoucí platby: nejbližší lhůty kreditek (splátka = přesun z účtu na kartu)
 function kartySplatkyBudouci(D, odIso, doIso) {
   const out = [];
-  getWallets(D).filter(w => w.type === 'card' && w.splatnostDni).forEach(w => {
+  getWallets(D).filter(w => w.type === 'card' && (w.splatnostDni || w.vypisDen)).forEach(w => {
     const sk = {};
     kartaStav(w, D, odIso).otevrene.forEach(c => { if (!c.splatnost || c.splatnost > doIso) return; const d = c.splatnost < odIso ? odIso : c.splatnost; sk[d] = (sk[d] || 0) + c.zbyva; });
     Object.keys(sk).forEach(d => out.push({ wallet: w, datum: d, castka: Math.round(sk[d] * 100) / 100, poSplatnosti: d === odIso && kartaStav(w, D, odIso).otevrene.some(c => c.splatnost && c.splatnost < odIso) }));
@@ -890,7 +929,7 @@ function walletTypZmena() {
   const t = (document.getElementById('walletType') || {}).value, b = document.getElementById('walletKartaBox');
   if (b) b.style.display = t === 'card' ? 'block' : 'none';
 }
-Object.assign(window, { kartaPoplatekTx, presunParSPoplatkem, kartaStav, kartaInfoHTML, kartyUpozorneni, kartySplatkyBudouci, walletTypZmena });
+Object.assign(window, { kartaVypisASplatnost, kartaPoplatekTx, presunParSPoplatkem, kartaStav, kartaInfoHTML, kartyUpozorneni, kartySplatkyBudouci, walletTypZmena });
 // ── v12.95: ➕ Zaplaceno více způsoby – formulář transakce (Transakce → + → Výdaj) ──
 function _txDalsiNaplnSelect(vybrano) {
   const sel = document.getElementById('txDalsiWallet'); if (!sel) return;

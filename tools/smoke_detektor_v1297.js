@@ -60,7 +60,7 @@ t('předplatné nemá saving (žádných 25 %)', /saving: 0,\s*\n\s*prehled: tru
 t('předplatné se nesčítá do úspor', !/category: '📺 Předplatné'[\s\S]{0,600}totalSavable \+=/.test(src));
 t('benzín má dopad, ne úsporu', /category: '⛽ Benzín u stojanu'[\s\S]{0,400}saving: 0,\s*\n\s*dopad: pal\.dopad/.test(src));
 t('benzín vyřazen z Častého nákupu i ze Zdražení položek', (src.match(/tankJePalivo==='function' && tankJePalivo\(it\)\) return;/g) || []).length === 2);
-t('velký nákup na Alze není členství (maxKc)', /kw:'alza'[^\n]*maxKc:600/.test(src) && /matched\.maxKc && amt > matched\.maxKc/.test(src));
+t('předplatné podle kategorie (v12.98 nahradilo strop 600 Kč)', /if \(!detJePredplatne\(t, D\)\) return;/.test(src) && !/maxKc/.test(src));
 
 console.log(`\n${ok} ✓  ${bad} ✗`);
 process.exit(bad ? 1 : 0);
