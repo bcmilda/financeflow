@@ -1,4 +1,4 @@
-// FinanceFlow · v12.94 · debts.js · 2026-12-04
+// FinanceFlow · v12.95 · debts.js · 2026-12-04
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
@@ -29,6 +29,7 @@ function openAddTx(){
   const _dr=document.getElementById('debtRecurring'); if(_dr)_dr.checked=false;
   const _dro=document.getElementById('debtRecurringOpts'); if(_dro)_dro.style.display='none';
   if(typeof txOpakReset==='function') txOpakReset();   // v12.43 (TODO-386)
+  if(typeof txDalsiReset==='function') txDalsiReset();   // v12.95: ➕ Zaplaceno více způsoby
   setTxType('expense');selCatId='';selSub='';customSub='';
   if(typeof txPropojNovaReset==='function') txPropojNovaReset();   // v12.43 (TODO-385): 🔗 propojit jde už při zápisu
   if(typeof tankNaplnFormular==='function') tankNaplnFormular(null);   // S24 (E1): ⛽ Tankování – čistý blok
@@ -466,6 +467,7 @@ function setTxType(type){
   //  (TODO-385) u nové transakce se nabídka 🔗 řídí typem – k příjmu výdaje a naopak
   //  v12.94 (Milan: „u Investic nebo Přesunu bych také přidal možnost Opakovat platbu“) – i u Přesunu (peněženky i investice/spoření)
   { const ob=document.getElementById('txOpakBox'); if(ob) ob.style.display=(type==='income'||type==='expense'||type==='transfer')?'block':'none'; }
+  { const db=document.getElementById('txDalsiBox'); if(db) db.style.display=type==='expense'?'block':'none'; }   // v12.95: ➕ Zaplaceno více způsoby jen u výdaje
   if(typeof txPropojRender==='function' && !(document.getElementById('editTxId')||{}).value) txPropojRender('');
   const dp=document.getElementById('debtPickerInModal');
   if(dp){
@@ -598,11 +600,15 @@ function saveTx(){
     const txIn={id:uid(),name:txName,amount:inAmt,amt:inAmt,type:'income',date,wallet:to,note:note||'Přesun',transferId,category:'transfer',catId:'transfer',payType:_tPay||undefined,projectId:projectId||undefined,amtCZK:_tCzk};
     if(!S.transactions)S.transactions=[];
     S.transactions.push(txOut,txIn);
+    { const _f=typeof kartaPoplatekTx==='function'?kartaPoplatekTx(from, amt, date, transferId):null; if(_f){ S.transactions.push(_f); if(typeof showToast==='function') showToast('💳 Poplatek za čerpání '+fmtB(_f.amount)+' zapsán'); } }   // v12.95: čerpání z kreditky
     if(typeof txOpakZaloz==='function') txOpakZaloz({ type:'transfer', name:txName, amount:amt, date, walletId:from, walletTo:to, payTypeId:_tPay, note });   // v12.94
     save();_txPoUlozeni();closeModal('modalAdd');{ const pid=selProjectId; selProjectId=''; if(pid&&curPage==='projektDetail'){renderProjectDetail(pid);}else{renderPage();} }
     return;
   }
   if(!amt||!date){alert('Vyplň částku a datum');return;}
+  //  v12.95 (Milan: „placení bodovou i platební kartou zároveň“) – kontrola dřív, než se cokoli zapíše
+  const _dalsi=(curTxType==='expense'&&typeof txDalsiZFormulare==='function')?txDalsiZFormulare(amt, document.getElementById('txWalletId')?.value||''):null;
+  if(_dalsi&&_dalsi.chyba){alert(_dalsi.chyba);return;}
   // Dluh/Splátka – propojení s půjčkou
   if(curTxType==='debt') {
     const debtId = document.getElementById('txDebtId')?.value;
@@ -676,6 +682,7 @@ function saveTx(){
   const payTypeId = document.getElementById('txPayTypeId')?.value||'';
   if(walletId) txObj.wallet = walletId;
   if(payTypeId) txObj.payType = payTypeId;
+  txObj.dalsiPlatby = Array.isArray(_dalsi) ? _dalsi : null;   // v12.95: null smaže (úprava bez druhé platby)
   let _kcPrepocet = false;   // v12.40: přepočítat Kč kurzem ke dni transakce po stažení lístku
   const _eCzk=_entryAmtCZK(walletId,amt); // v8.62: výchozí peněženka + základní měna ≠ CZK → zadáno v základní měně
   if(_eCzk!=null){ txObj.amount=_eCzk; txObj.amt=_eCzk; txObj.amtCZK=null; txObj.currency=null; }

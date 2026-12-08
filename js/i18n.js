@@ -1,4 +1,4 @@
-// FinanceFlow · v12.92 · i18n.js · 2026-12-01
+// FinanceFlow · v12.95 · i18n.js · 2026-12-04
 // ══════════════════════════════════════════════════════
 //  ANGLICKÁ KOSTRA APPKY (v12.91, Milan – Google Play review)
 // ══════════════════════════════════════════════════════
@@ -737,6 +737,13 @@ const I18N_EN = {
   "PENĚŽENKA": "WALLET",
   "Peněženka: Vše": "Wallet: All",
   "Peněženky": "Wallets",
+  "Peněženky a karty": "Wallets & cards",
+  "Moje peněženky a karty": "My wallets & cards",
+  "Zaplaceno více způsoby": "Paid in several ways",
+  "Benefitní karta / stravenky": "Benefit card / meal vouchers",
+  "Poplatek %": "Fee %",
+  "Splatnost dní": "Due in (days)",
+  "Spoření pro děti": "Savings for children",
   "peněženky": "wallets",
   "PIN kód": "PIN code",
   "pizz měsíčně místo splátky": "pizzas a month instead of the repayment",

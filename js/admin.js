@@ -1,4 +1,4 @@
-// FinanceFlow · v12.94 · admin.js · 2026-12-04
+// FinanceFlow · v12.95 · admin.js · 2026-12-04
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,14 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.95', datum: '2026-12-04', zmeny: [
+    '✅ 👛 Peněženky → Peněženky a karty; nový typ 🎁 Benefitní karta / stravenky (Edenred, Pluxee, Up) – body od zaměstnavatele = příjem na kartu, nákup z ní = výdaj; do mínusu jít nemůže (upozornění na Dashboardu)',
+    '✅ Transakce → + → Výdaj → ➕ Zaplaceno více způsoby: část z druhé peněženky (třeba Edenred 300 + KB zbytek) – transakce zůstává jedna, do statistik jde jednou, zůstatek se odečte z obou; v seznamu štítek ➕ a filtr peněženky ji najde',
+    '✅ 📷 Účtenka → ✎ editor → pod peněženkou ➕ Zaplaceno více způsoby – propíše se do transakce účtenky',
+    '✅ Peněženky a karty → ✎ 💳 Kreditní karta: Limit, Poplatek za čerpání % a Splatnost (dní). Čerpání = přesun z karty na účet → poplatek se zapíše hned (Banka → Poplatky za kartu); lhůta bez úroku běží od každého čerpání, splátky umořují nejstarší',
+    '✅ U kreditky v seznamu: vyčerpáno X z limitu, volné, „splať Y do D. M.“; Dashboard upozorní 5 dní před koncem lhůty a po splatnosti; splátka je v 📅 Budoucích platbách (a tím i v Do výplaty); smazání čerpání smaže i jeho poplatek',
+    '✅ 👶 Spoření pro děti (výdaj Dítě → Dětské spoření, víc dětí = „Dětské spoření – jméno“) se ukáže zvlášť na Dashboardu v 💎 Moje úspory a investice a ve 💎 Finančních aktivech – nepočítá se do tvého majetku',
+  ] },
   { verze: 'v12.94', datum: '2026-12-04', zmeny: [
     '✅ 📡 Finanční radar → 💸 Do výplaty: Volné do výplaty nově odečte peníze, které z účtu a hotovosti odešly do úspor, investic a na kreditku (a přičte, co z nich přišlo zpět), a schodek z minulých cyklů, který ještě nepokryl přebytek – dřív hlásilo volné peníze, i když byl účet v mínusu',
     '✅ Do výplaty: rozpis 🧮 Volné = příjem − utraceno − odloženo − schodek z minula; když je podle peněženek na účtech a v hotovosti méně než Volné, přijde upozornění',

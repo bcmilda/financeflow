@@ -1,4 +1,4 @@
-// FinanceFlow · v12.90 · receipts.js · 2026-12-01
+// FinanceFlow · v12.95 · receipts.js · 2026-12-04
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -5580,6 +5580,33 @@ function rcptTypPlatbyVychozi(r) {
   if (t) return t.payType || '';   // starší účtenka – nic nevnucovat, ukáže se „neuvedeno“
   return (typeof S !== 'undefined' && S.uiCfg && S.uiCfg.rcptPayType) || 'card';
 }
+//  v12.95 (Milan: „napojit placení účtenky … bodovou i platební kartou zároveň“)
+//  cesta: 📷 Účtenky → účtenka → ✎ (editor) → pod peněženkou ➕ Zaplaceno více způsoby
+function rpDalsiHTML(r, ws) {
+  const dp = Array.isArray(r.dalsiPlatby) && r.dalsiPlatby[0] ? r.dalsiPlatby[0] : null;
+  const ostatni = (ws || []).filter(w => w.id !== r.wallet).sort((a, b) => (b.type === 'benefit') - (a.type === 'benefit'));
+  if (!ostatni.length) return '';
+  return `<div style="margin-top:6px;font-size:.78rem">
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#c9cede"><input type="checkbox" ${dp ? 'checked' : ''} onchange="rpDalsiZmena(this.checked)"> ➕ Zaplaceno více způsoby</label>
+    <div id="rp_dalsi" style="display:${dp ? 'flex' : 'none'};gap:6px;margin-top:5px">
+      <select id="rp_dalsi_w" class="fi" style="font-size:.8rem;flex:1.4;min-width:0" onchange="rpDalsiZmena(true)">${ostatni.map(w => `<option value="${w.id}" ${dp && dp.wallet === w.id ? 'selected' : ''}>${w.icon || '💼'} ${escHtml(w.name)}</option>`).join('')}</select>
+      <input id="rp_dalsi_a" class="fi" type="number" step="0.01" min="0" placeholder="kolik" style="font-size:.8rem;flex:1;min-width:0" value="${dp ? dp.amount : ''}" oninput="rpDalsiZmena(true)">
+    </div></div>`;
+}
+function rpDalsiZmena(on) {
+  const r = typeof rpEditor === 'function' ? rpEditor() : window._editReceipt; if (!r) return;
+  const box = document.getElementById('rp_dalsi'); if (box) box.style.display = on ? 'flex' : 'none';
+  const w = (document.getElementById('rp_dalsi_w') || {}).value || '', a = Math.round((parseFloat((document.getElementById('rp_dalsi_a') || {}).value) || 0) * 100) / 100;
+  if (on && w) r.dalsiPlatby = [{ wallet: w, amount: a }]; else delete r.dalsiPlatby;
+}
+//  Platná druhá platba: jiná peněženka, částka > 0 a menší než celý nákup
+function rpDalsiPlatne(r, hlavni, celkem) {
+  const dp = r && Array.isArray(r.dalsiPlatby) && r.dalsiPlatby[0];
+  if (!dp || !dp.wallet || dp.wallet === hlavni || !((S.wallets || []).some(w => w.id === dp.wallet))) return null;
+  const a = Math.round((parseFloat(dp.amount) || 0) * 100) / 100;
+  return a > 0 && a < (parseFloat(celkem) || 0) ? [{ wallet: dp.wallet, amount: a }] : null;
+}
+if (typeof window !== 'undefined') Object.assign(window, { rpDalsiHTML, rpDalsiZmena, rpDalsiPlatne });
 function rcptTypPlatbyHTML(r) {
   const typy = typeof getPayTypes === 'function' ? getPayTypes(typeof getData === 'function' ? getData() : S) : [];
   if (!typy.length) return '';
@@ -5763,7 +5790,7 @@ function buildReceiptPreviewHTML(receipt, n) {
           return `<select id="rp_wallet" class="fi" style="font-size:.8rem;margin-top:6px" title="Z které peněženky se platilo"
             onchange="window._editReceipt.wallet=this.value">
             ${ws.map(w=>`<option value="${w.id}" ${r.wallet===w.id?'selected':''}>${w.icon||'💼'} ${w.name}${w.currency&&w.currency!=='CZK'?' ('+w.currency+')':''}</option>`).join('')}
-          </select>`;
+          </select>${rpDalsiHTML(r, ws)}`;
         })()}
         ${rcptTypPlatbyHTML(r)}
         ${rpArchivBlok(r)}
@@ -8095,6 +8122,8 @@ function syncReceiptToTransactions(r, stare) {
     //  S23: peněženka – uživatelova volba v editoru, jinak doplnit chybějící.
     if(r.wallet && (S.wallets||[]).some(w=>w.id===r.wallet)) t.wallet = r.wallet;
     else if(!t.wallet && typeof rpDefaultWalletId==='function'){ const dw = rpDefaultWalletId(); if(dw) t.wallet = dw; }
+    //  v12.95: ➕ část nákupu zaplacená jinou peněženkou (🎁 Edenred…) – drží ji transakce účtenky (rodič)
+    if (typeof rpDalsiPlatne === 'function') { const dp = rpDalsiPlatne(r, t.wallet, r.total != null && isFinite(r.total) && r.total > 0 ? r.total : t.amount); if (dp) t.dalsiPlatby = dp; else delete t.dalsiPlatby; }
     //  v12.70: typ platby z editoru (prázdná volba nic nemaže – „neuvedeno“ u starší účtenky nic nevnucuje)
     if(r.payType) t.payType = r.payType; else if(r._payTypeZmena) delete t.payType;
     if(r.total != null && isFinite(r.total) && r.total > 0){

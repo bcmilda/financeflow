@@ -10,7 +10,7 @@ const pick=(s,n)=>{let i=s.indexOf('function '+n+'(');if(i<0)throw new Error('ch
 let ok=0,bad=0;const t=(n,c,i)=>{if(c){ok++;console.log('  ✅',n)}else{bad++;console.log('  ❌',n,i===undefined?'':JSON.stringify(i).slice(0,300))}};
 
 const ctx={console,window:{}};vm.createContext(ctx);
-vm.runInContext(['_txVytvorenoMs','_walletTxPoStavu','_walletTxZnak','findWallet','computeWalletBalance'].map(n=>{try{return pick(prem,n)}catch(e){return ''}}).join('\n')
+vm.runInContext(['_txVytvorenoMs','_walletTxPoStavu','txDalsiPlatby','txDalsiMa','txNaPenezence','txPodilPenezenky','_walletTxZnak','findWallet','computeWalletBalance'].map(n=>{try{return pick(prem,n)}catch(e){return ''}}).join('\n')
   +'\n'+pick(ui,'_txChronoCmp')+'\n'+pick(ui,'txZustatkyPoTransakci'),ctx);
 if(typeof ctx.findWallet!=='function') vm.runInContext('function findWallet(id,D){return (D.wallets||[]).find(w=>w.id===id)}',ctx);
 

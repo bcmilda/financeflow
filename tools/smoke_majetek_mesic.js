@@ -10,7 +10,7 @@ let ok=0,bad=0;const t=(n,c,i)=>{if(c){ok++;console.log('  ✅',n)}else{bad++;co
 const c={console,toCZK:(v,m)=>m==='EUR'?v*25:v,assetTier:a=>a.liqTier||'fixed',goalGetSaved:id=>id==='g1'?1500:0,
   findWallet:(id,D)=>(D.wallets||[]).find(w=>w.id===id),computeBank:()=>0};
 vm.createContext(c);
-vm.runInContext(['_txVytvorenoMs','_walletTxPoStavu','_walletTxZnak','computeWalletBalance','walletBalanceAt','_nwDnes','_nwAktivumKDni','_nwZaporneVObdobi','computeNetWorth'].map(n=>pick(pr,n)).join('\n')
+vm.runInContext(['_txVytvorenoMs','_walletTxPoStavu','txDalsiPlatby','txDalsiMa','txNaPenezence','txPodilPenezenky','_walletTxZnak','computeWalletBalance','walletBalanceAt','_nwDnes','_nwAktivumKDni','_nwZaporneVObdobi','computeNetWorth'].map(n=>pick(pr,n)).join('\n')
   +'\nvar _goalDeposits={g1:[{amount:1000,date:"2025-09-01"},{amount:500,date:"2025-11-01"}]};',c);
 
 //  Hotovost: zůstatek 200 Kč ke dni 15. 10. 2025. Výdaj 1 500 (3. 10.) a příjem 1 000 (10. 10.) jsou
