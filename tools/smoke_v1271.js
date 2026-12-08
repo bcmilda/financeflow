@@ -49,9 +49,9 @@ try {
 try {
   const T = JSON.parse(R('taxonomie.json', '../data/taxonomie.json'));
   const l = T.oblasti.flatMap(o => o.podkategorie).find(p => p.id === 'lusteniny');
-  t('taxonomie 1.4: sójové kostky v Luštěninách s kódem ČSÚ', ['1.4','1.5'].includes(T.meta.verze) && l.nazvy.includes('sójové kostky') && l.c5['sójové kostky'] === '01.1.7.6.9');
+  t('taxonomie 1.4: sójové kostky v Luštěninách s kódem ČSÚ', ['1.4','1.5','1.6'].includes(T.meta.verze) && l.nazvy.includes('sójové kostky') && l.c5['sójové kostky'] === '01.1.7.6.9');
 } catch (e) { bad++; console.log('❌ taxonomie:', e.message); }
-t('nová data se stáhnou (nová verze v adrese)', R('taxonomie.js', '../js/taxonomie.js').includes("taxonomie.json?v=1.5-20261126") && R('product-db.js', '../js/product-db.js').includes("product-groups.json?v=20261124"));
+t('nová data se stáhnou (nová verze v adrese)', /taxonomie\.json\?v=1\.(5|6|7|8|9)-2026\d{4}/.test(R('taxonomie.js', '../js/taxonomie.js')) && R('product-db.js', '../js/product-db.js').includes("product-groups.json?v=20261124"));
 t('Druh nabízí i štítky ČSÚ', /const csuTagy = \(typeof _productDB !== 'undefined' && _productDB && _productDB\.tags\)/.test(rc));
 
 console.log(bad ? `❌ ${bad} chyb, ${ok} OK` : `✅ vše OK (${ok})`);

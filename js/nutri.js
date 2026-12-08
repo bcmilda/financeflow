@@ -1,4 +1,4 @@
-// FinanceFlow · v12.87 · nutri.js · 2026-11-28
+// FinanceFlow · v12.93 · nutri.js · 2026-12-02
 // ══════════════════════════════════════════════════════
 //  S29 (v12.47, Milan): 🥕 NUTRIDATABÁZE (ÚZEI) – živiny nebalených potravin
 //  „Zkusíš teď napojit Nutridatabase s párovací tabulkou a pak s kartou Moje výrobky a Mapa položek?“
@@ -59,9 +59,20 @@ function nutriProTax(taxId, nazev) {
   return n;
 }
 //  Obecný název položky účtenky: Mapa položek → odhad podle názvu (stejná cesta jako zařazení do kategorie).
-function nutriTaxPolozky(it, D) {
+//  v12.93 (Milan: „paprika, peceň a granátové jablko se nespárovaly“): položka, které jsi ručně zvolil
+//  kategorii, je v Mapě položek BEZ obecného názvu – rpMapaNavrh pak název z účtenky nezkouší. Pro výživu
+//  se v tom případě obecný název odhadne z názvu (stejné jistoty jako jinde). Kategorie se nemění.
+const NUTRI_JISTOTA = ['presne', 'slova', 'tvar', 'past'];
+function _nutriTaxInfo(it, D) {
   const m = typeof rpMapaNavrh === 'function' ? rpMapaNavrh(it.name || '', D, it.ean) : null;
-  return m && m.tax ? m.tax.id : null;
+  if (m && m.tax) return m.tax;
+  if (typeof taxNavrh !== 'function') return null;
+  const n = taxNavrh(it.name || '');
+  return n && n.info && NUTRI_JISTOTA.includes(n.jistota) ? n.info : null;
+}
+function nutriTaxPolozky(it, D) {
+  const t = _nutriTaxInfo(it, D);
+  return t ? t.id : null;
 }
 function nutriProPolozku(it, D) {
   if (!it) return null;
@@ -95,8 +106,8 @@ function nutriNebalene(it, D) {
   if (!it || it.ean) return false;
   const vazene = typeof rpVazene === 'function' && rpVazene(it);
   if (!vazene) {
-    const m = typeof rpMapaNavrh === 'function' ? rpMapaNavrh(it.name || '', D, it.ean) : null;
-    if (!m || !m.tax || !NUTRI_NEBALENE.includes(m.tax.podId)) return false;
+    const t = _nutriTaxInfo(it, D);   // v12.93: i položka z Mapy bez obecného názvu
+    if (!t || !NUTRI_NEBALENE.includes(t.podId)) return false;
   }
   return !!nutriProPolozku(it, D);
 }

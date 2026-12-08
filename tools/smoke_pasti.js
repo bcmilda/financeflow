@@ -21,6 +21,7 @@ const PASTI=[
   ['Smet.krem Vilik 80g mix','smetanový krém','mlecne-dezerty','01.147'],  // ne krém → 13.1.2 Osobní péče
   ['Drůbeží hamburger 250g','drůbeží hamburger','drubez','01.122.4'],     // ne hamburger → 11.1.1 Restaurace
   ['Nektarinky koš(ks)','nektarinka','ovoce',''],                       // ne koš → Domácí potřeby
+  ['Remeslný pecen 500g KK','chléb','pecivo',''],                       // v12.93: peceň = chléb (výživa)
 ];
 console.log('── pasti ──');
 PASTI.forEach(([txt,obec,pod,kod])=>{
@@ -38,5 +39,5 @@ t('drůbeží hamburger → rozpočet potravin (cat1), COICOP drůbeží maso',c
 console.log('── napojení ──');
 const rc=R('receipts.js','../js/receipts.js');
 t('odhad podle názvu bere i past (rpMapaNavrh)',/n\.jistota === 'tvar' \|\| n\.jistota === 'past'/.test(rc));
-t('nové verze dat se stáhnou (cache)',/taxonomie\.json\?v=1\.[345]-/.test(R('taxonomie.js','../js/taxonomie.js'))&&/product-groups\.json\?v=2026(1023|1124)/.test(R('product-db.js','../js/product-db.js')));
+t('nové verze dat se stáhnou (cache)',/taxonomie\.json\?v=1\.[3456]-/.test(R('taxonomie.js','../js/taxonomie.js'))&&/product-groups\.json\?v=2026(1023|1124)/.test(R('product-db.js','../js/product-db.js')));
 console.log(`\n${ok} ✅  ${bad} ❌`); process.exit(bad?1:0);

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.91 · i18n.js · 2026-12-01
+// FinanceFlow · v12.92 · i18n.js · 2026-12-01
 // ══════════════════════════════════════════════════════
 //  ANGLICKÁ KOSTRA APPKY (v12.91, Milan – Google Play review)
 // ══════════════════════════════════════════════════════
@@ -148,6 +148,17 @@ function i18nPrepni(lang) {
 }
 
 const I18N_EN = {
+  "Kolik ušetřím při nižší sazbě? →": "How much will I save at a lower rate? →",
+  "Nižší sazba": "Lower rate",
+  "Kolik ušetříš, když zbytek půjčky převedeš na nižší úrok – nižší splátka, nebo splaceno dřív.": "How much you save by moving the rest of a loan to a lower interest rate – a lower repayment, or paid off sooner.",
+  "Zbývá splatit": "Left to repay",
+  "Měsíční splátka": "Monthly repayment",
+  "Současný úrok": "Current interest",
+  "Nabídnutý úrok": "Offered interest",
+  "Poplatky za převod": "Transfer fees",
+  "Nižší splátka": "Lower repayment",
+  "Splaceno dřív": "Paid off sooner",
+  "Teď": "Now",
   "(% je minimum · boduje Aktivní spoření)": "(% is a minimum · scores Active saving)",
   "(% je minimum · boduje Rezervu)": "(% is a minimum · scores Reserve)",
   "(% nad tvým nejlevnějším měsícem)": "(% above your cheapest month)",
@@ -561,10 +572,8 @@ const I18N_EN = {
   "nad tvým minimem": "above your minimum",
   "Nadcházející": "Upcoming",
   "Nahlásit chybu": "Report a bug",
-  "Najdeme vám výhodnější refinancování →": "We'll find you a better refinancing →",
   "Najdeš je ve smlouvě nebo v předsmluvních informacích. Splátka z pole výše je bez nich.": "You will find them in the contract or pre-contract information. The repayment above excludes them.",
   "najeď myší pro hodnoty": "hover for values",
-  "Najít lepší úvěr →": "Find a better loan →",
   "Nakoupeno": "Purchased",
   "naopak počítá všechno, co jsi zapsal.": "on the other hand counts everything you entered.",
   "Napiš": "Type",

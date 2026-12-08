@@ -1,4 +1,4 @@
-// FinanceFlow · v12.91 · admin.js · 2026-12-01
+// FinanceFlow · v12.93 · admin.js · 2026-12-02
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,19 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v12.93', datum: '2026-12-02', zmeny: [
+    '✅ 💳 Transakce → ⚠️ Podezřelé: nově i PODOBNÁ částka – stejná kategorie, stejný nebo vedlejší den, rozdíl do 2 % a nejvýš 150 Kč (výplata z banky 31 687 × ručně 31 680 dřív prošla, protože se porovnávalo jen ±1 Kč)',
+    '✅ Podezřelé ukazují shodu v % se semaforem: 🔴 90 % a víc skoro jistě duplikát · 🟠 70–89 % pravděpodobně · 🟡 pod 70 % zkontroluj – v řádku transakce, v detailu i v přehledu Všechny měsíce',
+    '✅ 🥗 Výživa: položka, které jsi ručně zvolil kategorii (v Mapě položek bez obecného názvu), dostane obecný název z názvu z účtenky (paprika, granátové jablko) – kategorie se nemění',
+    '✅ Taxonomie 1.6: „Řemeslný peceň“ = chléb',
+  ] },
+  { verze: 'v12.92', datum: '2026-12-01', zmeny: [
+    '✅ 🧮 Kalkulačky → 📉 Nižší sazba (nová): kolik ušetříš, když zbytek půjčky převedeš na nižší úrok – stejná doba s nižší splátkou, nebo stejná splátka a splaceno dřív; poplatky za převod a jejich návratnost; předvyplní se půjčka s nejvyšším úrokem (jde vybrat jiná)',
+    '✅ 💳 Půjčky → „📉 Kolik ušetřím při nižší sazbě? →“ (dřív „Najdeme vám výhodnější refinancování“) a okno ⏰ Kolik tě stojí odkládání otevírají tuhle kalkulačku s vybranou půjčkou',
+    '🗑️ Stránka lepsi-uver.html zrušena (natvrdo zapsané sazby bank a formulář „náš poradce vám vyřídí refinancování“ = zprostředkování úvěru – Google Play, Finanční funkce); Firebase rules: zápis do leads zavřený',
+    '✅ 📥 Doručené → FinanceFlow Inbox: v appce z Google Play bez odkazu na stažení APK (Google nedovoluje nabízet instalaci appky mimo Play); propojení už nainstalovaného telefonu funguje dál; na webu beze změny',
+    '🚀 Nasazení: GitHub (smaž i lepsi-uver.html) + Firebase rules',
+  ] },
   { verze: 'v12.91', datum: '2026-12-01', zmeny: [
     '✅ ⚙️ Nastavení → Lokalizace → Jazyk → English: přeloží se menu, nadpisy stránek a karet, tlačítka, formuláře, úvodní nastavení, Nastavení, Dashboard, Transakce, Půjčky, Finanční aktiva, výchozí kategorie, měsíce a dny (≈ 1 150 textů); podrobné vysvětlivky zůstávají česky. Přepnutí zpět na češtinu vrátí původní texty bez obnovení stránky',
     '✅ Slovenština odstraněna (překládala jen menu); kdo ji měl, má češtinu',

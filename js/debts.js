@@ -1,4 +1,4 @@
-// FinanceFlow · v12.90 · debts.js · 2026-12-01
+// FinanceFlow · v12.92 · debts.js · 2026-12-01
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
@@ -2857,7 +2857,7 @@ function renderDebtTrapWidget(D) {
     ${buildDebtSpiralWarnings(D)}
     ${debts.length > 0 ? `<div style="margin-top:10px;text-align:center">
       <button class="btn btn-ghost btn-sm" onclick="openBetterLoanPage()" style="font-size:.76rem">
-        🔍 Najdeme vám výhodnější refinancování →
+        📉 Kolik ušetřím při nižší sazbě? →
       </button>
     </div>` : ''}
   </div>`;
@@ -2932,9 +2932,19 @@ function buildDebtSpiralWarnings(D) {
     </div>`;
 }
 
-function openBetterLoanPage() {
-  // Open the standalone better loan page
-  window.open('https://bcmilda.github.io/financeflow/lepsi-uver.html', '_blank');
+//  v12.92 (Milan – Google Play, Finanční funkce): stránka lepsi-uver.html (nabídky bank + formulář
+//  „náš poradce vám vyřídí refinancování“ = zprostředkování úvěru) zrušena. Tlačítka vedou do
+//  🧮 Kalkulačky → 📉 Nižší sazba; z okna „Kolik tě stojí odkládání“ s vybranou půjčkou.
+function openBetterLoanPage(debtId) {
+  if (debtId == null) { const sel = typeof document !== 'undefined' && document.getElementById('delayDebtId'); if (sel && sel.value && document.getElementById('modalDelayCost')?.classList.contains('open')) debtId = sel.value; }
+  if (typeof closeModal === 'function') { try { closeModal('modalDelayCost'); } catch (e) {} }
+  if (window._kalk) {
+    if (debtId != null && window._kalk.sazba) Object.assign(window._kalk.sazba, { dluhId: String(debtId), dluh: null, urok: null, splatka: null });
+    window._kalk.otevrena = null;
+  }
+  const nav = typeof document !== 'undefined' && document.querySelector(`.nav-item[onclick*="'kalkulacky'"]`);
+  if (typeof showPage === 'function') showPage('kalkulacky', nav || null);
+  if (typeof kalkOtevri === 'function') kalkOtevri('sazba');
 }
 
 // ══════════════════════════════════════════════════════

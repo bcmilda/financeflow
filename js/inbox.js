@@ -1,4 +1,4 @@
-// FinanceFlow · v12.80 · inbox.js · 2026-11-26
+// FinanceFlow · v12.92 · inbox.js · 2026-12-01
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -24,6 +24,14 @@ const INBOX_UCTENKA_KC = 1, INBOX_UCTENKA_DNI = 2;
 //  změně vydá znovu pod stejným jménem (release „nejnovejsi“), takže se odkaz v appce nemění.
 const INBOX_APK_URL = 'https://github.com/bcmilda/financeflow-inbox/releases/download/nejnovejsi/financeflow-inbox.apk';
 function _inboxStahnoutHTML(zar) {
+  //  v12.92 (Google Play): appka z Play nesmí nabízet instalaci jiné appky mimo Play (odkaz na APK
+  //  a návod obejít Play Protect). V ní jen text bez odkazu; propojení už nainstalovaného telefonu
+  //  funguje dál. Na webu beze změny. isPlayApp() viz premium.js (stejně jako nákup Premium).
+  if (typeof isPlayApp === 'function' && isPlayApp()) {
+    return `<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--surface2);border:1px dashed var(--border2);font-size:.76rem;color:#c2c7da;line-height:1.55">
+      📲 <b>FinanceFlow Inbox</b> (zápis plateb z notifikací banky) připravujeme pro Google Play.
+      Máš-li ho už v telefonu, propoj ho kódem níže.</div>`;
+  }
   const kroky = `<ol style="margin:6px 0 0 18px;padding:0;font-size:.74rem;color:#c2c7da;line-height:1.6">
       <li>Odkaz otevři <b>v telefonu</b> (Android) a stažený soubor otevři. Android se zeptá na povolení „Instalovat neznámé aplikace“ pro prohlížeč – povol ho. Google Play Protect může varovat, protože appka není z obchodu: zvol „Přesto nainstalovat“.</li>
       <li>V appce <b>Přístup k oznámením</b> přečti upozornění, dej „Souhlasím“ a v nastavení Androidu zapni FinanceFlow Inbox.</li>

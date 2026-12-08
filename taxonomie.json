@@ -1,7 +1,7 @@
 {
  "meta": {
   "nazev": "Taxonomie výrobků FinanceFlow",
-  "verze": "1.5",
+  "verze": "1.6",
   "session": "S24 (T1, návrh ke kontrole)",
   "model": "raw z účtenky → výrobek (Mapa položek) → obecný název → podkategorie → oblast; COICOP u podkategorie, výjimka u obecného názvu",
   "coicop": "CZ-COICOP 2018 v zápisu ČSÚ (kódy z data/product-groups.json, spotřební koš 2026)",
@@ -2987,6 +2987,7 @@
  ],
  "pasti": {
   "smet krem": "smetanový krém",
-  "nektarinky kos": "nektarinka"
+  "nektarinky kos": "nektarinka",
+  "pecen": "chléb"
  }
 }
