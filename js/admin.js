@@ -1,4 +1,4 @@
-// FinanceFlow · v13.02 · admin.js · 2026-12-09
+// FinanceFlow · v13.03 · admin.js · 2026-12-09
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,13 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.03', datum: '2026-12-09', zmeny: [
+    '✅ 🤖 AI rádce → chat: posílá 6 posledních zpráv rozhovoru místo 10 – delší rozhovor je levnější',
+    '✅ Import dat a Import z banky (audit A1): každá transakce má jiné id – dřív import stovek řádků dával stejná id a po synchronizaci část transakcí zmizela; synchronizace navíc dvě transakce se stejným id nepřepíše',
+    '✅ 🔒 PIN při spuštění (audit A2): tlačítko Zpět ho nezavře, obsah appky je pod ním zakrytý a PIN se ukáže hned (dřív po 0,8 s byla data vidět)',
+    '✅ 📅 Budoucí platby, 📡 Radar, Příští měsíc (audit A3): splátka půjčky se šablonou Dluh/Splátka už není 2× – v měsíci se šablonou se splátka z kalendáře půjčky vynechá',
+    '✅ Sentry (audit A6): chybová hlášení už neobsahují e-mail – v souladu se zásadami soukromí',
+  ] },
   { verze: 'v13.02', datum: '2026-12-09', zmeny: [
     '✅ Worker v13.02: 🤖 AI rádce – chat Free 5 zpráv měsíčně, trial a Premium 40 (dřív 20 / 80); AI komentář měsíčního reportu Premium 5 (dřív 15); text limitů na stránce AI rádce',
   ] },

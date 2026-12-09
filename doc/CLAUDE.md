@@ -750,3 +750,21 @@ TODO-374 (editor účtenky – varianta B, návrh čeká na Milana) · TODO-377 
 ## Pravidla pro práci (doplněk)
 - SKILL 139–142: komentář nesmí obsahovat text, který test zakazuje; nová závislost jádrové funkce = doplnit helpery do starých testů; hlavičky souborů přesnou náhradou; „volné peníze“ ověřit proti zůstatku peněženek.
 - Repo je veřejné: v dokumentaci ani testech žádné skutečné částky z Milanových účtů; review účet Google Play jen s vymyšlenými daty.
+
+---
+
+# Session 31 (2026-12-05 až 2026-12-09) · v12.96 → v13.03 **(Session 31)**
+
+## Stav
+- **Verze v13.03**, 60 JS modulů, **279 sad** `tools/smoke_*` + test pravidel 154/154 – vše prochází (`bash tools/spust_testy.sh`).
+- **Worker v13.02** – ⚠️ nasadit (obsahuje v12.99–v13.02: měření AI u všech volání, limity, prompt cache). Pravidla DB v12.92 – ⚠️ nasadit, pokud ještě nejsou.
+- Shrnutí, tabulka nákladů API a stav auditu S30: `doc/Summary_s31.md`.
+
+## Co se změnilo v jádře
+- **Nové logo** (`tools/logo_ikony.py` generuje ikony, og.jpg, grafiku Play).
+- **AI náklady:** `aiUsagePricti` + `recordTokens` u každého volání (i `ean_foto`, `ean_ai`, `coicop`, `report_ai`, `price_alert`), `volani_<typ>`; `eanAiZkusit` (AI zařazení výrobku 1× / 30 dní); limity `ean_ai`, `coicop` (i admin); `ean_foto` Free 0; chat 5 / 40; report_ai Premium 5; seznam názvů v `system` s `cache_control`. Admin karta `aiSpotrebaMesic`, `AI_TYPY_POPIS`, měsíc z appky.
+- **Audit A1–A3, A6:** `genTxId` monotónní + pojistka v `_dwTxObj`; zámek PINu `ffPinZamkni/Odemkni`, Zpět PIN nezavře; `budouciGetAll` vynechá splátku z kalendáře půjčky v měsíci se šablonou Dluh/Splátka (`sablonaDebtId`); Sentry bez e-mailu.
+- Do výplaty `radarVyplatyZOkna`, kreditka podle výpisu (`kartaVypisASplatnost`), sleva na celý nákup + 1+1, nákupní seznam podle výrobku (`nakupKatalogPolozky`), kalendář `kalPrizpusob`.
+
+## Pravidla pro práci (S31)
+- **SKILL 143: každé nové placené API volání ohlásit Milanovi (kdy, kolik tokenů, kolik Kč, limit), dát limit i adminovi, měřit tokeny; automatická volání s pojistkou proti opakování.** Do každého auditu bod „Náklady API“.

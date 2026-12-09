@@ -1,4 +1,4 @@
-// FinanceFlow · v12.61 · firebase.js · 2026-11-17
+// FinanceFlow · v13.03 · firebase.js · 2026-12-09
 // ══════════════════════════════════════════════════════
 //  S12.1e: EMAIL + HESLO PŘIHLÁŠENÍ
 // ══════════════════════════════════════════════════════
@@ -258,7 +258,7 @@ onAuthStateChanged(auth, async (user) => {
     // a vidět kolik unikátních uživatelů danou chybu zasáhla.
     try {
       if (typeof Sentry !== 'undefined' && Sentry.setUser) {
-        Sentry.setUser({ id: user.uid, email: user.email || undefined });
+        Sentry.setUser({ id: user.uid });   // v13.03 (audit A6): bez e-mailu (legal.html)
       }
     } catch(e) { /* Sentry nemusí být k dispozici */ }
     document.getElementById('loginScreen').style.display = 'none';
@@ -286,6 +286,7 @@ onAuthStateChanged(auth, async (user) => {
     window._currentUser = null;
     // FIX-075: Vymazat Sentry user při odhlášení
     try { if (typeof Sentry !== 'undefined' && Sentry.setUser) Sentry.setUser(null); } catch(e) {}
+    try { if (typeof ffPinOdemkni === 'function') ffPinOdemkni(); } catch(e) {}   // v13.03 (A2): odhlášení – přihlašovací obrazovka vidět
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('appShell').style.display = 'none';
     document.getElementById('mainFab').style.display = 'none';

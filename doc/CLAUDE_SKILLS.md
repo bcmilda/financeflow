@@ -1013,3 +1013,17 @@ Spustit i na předchozí verzi (soubory z `outputs/vX.YY/`, jinak `git show HEAD
 
 ### SKILL 142 · Výpočet „volných peněz“ ověřit proti zůstatku peněženek **(Session 30)**
 - Do výplaty počítalo jen příjem a výdaje cyklu; přesuny (nejsou výdaj) a schodek z minula unikly – Milan měl na účtu nulu a appka hlásila volné peníze. U každého „kolik zbývá“ projít: přesuny ven / dovnitř, přenos z minulého období a srovnání s reálným zůstatkem.
+
+## Session 31 (2026-12-05 až …) · v12.96 → v13.01
+
+### SKILL 143 · ⚠️ KAŽDÉ nové volání placeného API = upozornit Milana, změřit, dát limit **(Session 31, Milan: „tohle mohlo být hodně drahé“)**
+- **Co se stalo:** v S24–S30 přibylo 5 AI volání (zařazení výrobku z EAN, fotka obalu, COICOP, AI komentář reportu, cenový alert), z toho 2 bez měsíčního limitu a 5 bez měření tokenů. Zařazení výrobku (~6 000 tokenů, celý seznam názvů v zadání) se navíc opakovalo **při každém spuštění appky** u výrobků bez zařazení a u karet, které Open Food Facts nezná (obnova kv < 3 nikdy neskončila). Milanovi došel API kredit, admin karta ukazovala 2,25 Kč. Žádný audit (S28, S29, S30) to nenašel – audity kontrolovaly bezpečnost limitů, ne cenu a četnost volání.
+- **Pravidlo – před každým nasazením kódu, který volá AI (nebo jiné placené API):**
+  1. **Řekni to Milanovi výslovně** v hlášení verze: „nové AI volání: kdy se spouští, kolik tokenů, kolik Kč, jaký limit“.
+  2. **Limit v `AI_LIMITS`** pro Free / trial / Premium / **i admin** (automatická volání nesmí mít 9999).
+  3. **`recordTokens(uid, typ, usage, env)`** po každé odpovědi – i mimo hlavní POST větev; nový typ do `AI_TYPY_POPIS` v admin kartě.
+  4. **Kdo to spouští?** Uživatel klepnutím = OK. Appka sama (na pozadí, při otevření, při spuštění) = musí mít pojistku proti opakování (`aiKdy`/`aiPokus` + odstup, např. `eanAiZkusit` 30 dní) a test, že se při druhém spuštění AI nevolá.
+  5. **Neúspěch nesmí znamenat „zkus znovu hned“** – AI chyba / prázdná odpověď / data, která nikdy nepřijdou (OFF kód nezná), musí uložit pokus, jinak smyčka.
+  6. **Velké stálé zadání** (seznamy, pravidla) do `system` s `cache_control` a počítat, že cache vydrží jen 5 min.
+- **Audit:** do každého celkového auditu přidat bod „Náklady API“: seznam všech míst s `api.anthropic.com`, ke každému spouštěč, limit, měření, odhad Kč za volání a za měsíc. Tabulka je v `doc/Summary_s31.md`.
+- 🔗 SKILL 136 (nesdvojovat dotazy na server).

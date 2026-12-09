@@ -1,4 +1,4 @@
-// FinanceFlow · v12.98 · budouci.js · 2026-12-08
+// FinanceFlow · v13.03 · budouci.js · 2026-12-09
 //  S25 (v11.44): datum v MÍSTNÍM čase. Dřív toISOString() (UTC) → místní půlnoc vyšla jako
 //  předchozí den: „Zaznamenat“ zapsalo platbu o den dřív a platba splatná 1. se kontrolovala
 //  proti předchozímu měsíci. _bDen čte „RRRR-MM-DD“ jako místní den (ne UTC půlnoc).
@@ -60,6 +60,7 @@ function budouciGetAll(D, horizonDays, fromDate) {
         isTransfer: isTransfer,
         catId:    s.catId,
         auto:     s.auto,
+        ...(s.debtId ? { sablonaDebtId: s.debtId } : {}),   // v13.03 (audit A3): šablona Dluh/Splátka
       });
     });
   });
@@ -113,6 +114,10 @@ function budouciGetAll(D, horizonDays, fromDate) {
   });
 
   // ── 4. SPLÁTKY DLUHŮ ──
+  //  v13.03 (audit A3): splátka byla 2× – výskyt šablony Dluh/Splátka (s.debtId) i nezaplacená splátka z kalendáře
+  //  půjčky. Když má půjčka v daném měsíci výskyt šablony, splátka z kalendáře se v tom měsíci vynechá.
+  const _sablonaMesic = new Set(items.filter(i => i.sablonaDebtId).map(i => i.sablonaDebtId + '|' + i.dateStr.slice(0, 7)));
+  const _zdvojena = (debtId, date) => _sablonaMesic.has(debtId + '|' + _bIso(date).slice(0, 7));
   (D.debts || []).forEach(debt => {
     if (!debt.remaining || debt.remaining <= 0) return;
     const payment = debt.payment || 0;
@@ -123,7 +128,7 @@ function budouciGetAll(D, horizonDays, fromDate) {
       debt.schedule.forEach(sch => {
         if (sch.paid) return;
         const date = _bDen(sch.date); if (!date) return;
-        if (date >= today && date <= horizon) {
+        if (date >= today && date <= horizon && !_zdvojena(debt.id, date)) {
           items.push({
             id:     `debt-${debt.id}-${sch.date}`,
             source: 'debt',
@@ -143,6 +148,7 @@ function budouciGetAll(D, horizonDays, fromDate) {
       const freq = debt.freq || 'monthly';
       const den  = 1;
       budouciGetOccurrences(freq, den, today, horizon).forEach(date => {
+        if (_zdvojena(debt.id, date)) return;
         items.push({
           id:     `debt-${debt.id}-${_bIso(date)}`,
           source: 'debt',

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.99 · helpers.js · 2026-12-08
+// FinanceFlow · v13.03 · helpers.js · 2026-12-09
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -92,7 +92,10 @@ const uid=()=>'id'+Date.now()+Math.random().toString(36).slice(2,6);
 // Date.now() vrací ms-přesné timestampy → při batch importu nebo dvojkliku se může opakovat.
 // Přidáme 4-bit random suffix (0-15) → 16× nižší šance kolize ve stejné ms.
 // Číslo zůstane bezpečně v Number rangu (max ~5e16, JS limit 2^53 ≈ 9e15... ale skutečné Date.now()*16 ~2.7e13).
-function genTxId(){return Date.now()*16+Math.floor(Math.random()*16);}
+//  v13.03 (audit A1): id roste vždy aspoň o 1 – import stovek řádků v jedné milisekundě dával stejná id (ze 120 řádků
+//  jen 38 různých) a synchronizace pak část transakcí přepsala.
+let _genTxIdPosledni=0;
+function genTxId(){let id=Date.now()*16+Math.floor(Math.random()*16);if(id<=_genTxIdPosledni)id=_genTxIdPosledni+1;_genTxIdPosledni=id;return id;}
 function hexA(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},${a})`;}
 const getTx=(m,y,data)=>{const D=data||getData();return(D.transactions||[]).filter(t=>{const d=new Date(t.date);return d.getMonth()===(m!==undefined?m:S.curMonth)&&d.getFullYear()===(y!==undefined?y:S.curYear);});};
 // FIX-069 (Session 8): isBalancing transakce (EUR vyrovnávací úhrady) se nepočítají do příjmů/výdajů.
@@ -1191,6 +1194,8 @@ function ffZpetPopstate() {
     if (typeof showToast === 'function') showToast('⏳ Počkej prosím, analýza ještě běží');
     return hotovo();
   }
+  //  v13.03 (audit A2): okno PINu Zpět nezavře – dřív se zavřelo a pod ním byla otevřená appka
+  if (typeof ffPinOtevreny === 'function' && ffPinOtevreny()) return hotovo();
   if (ffZpetZavriVrchni()) return hotovo();
   let prev = _ffZpet.stack.pop();
   while (prev && prev === curPage) prev = _ffZpet.stack.pop();

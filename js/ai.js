@@ -1,4 +1,4 @@
-// FinanceFlow · v12.49 · ai.js · 2026-11-13
+// FinanceFlow · v13.03 · ai.js · 2026-12-09
 //  AI RÁDCE
 // ══════════════════════════════════════════════════════
 // Worker URL – sem doplňte URL po vytvoření Workeru
@@ -44,7 +44,7 @@ async function callClaude(userMessage, systemExtra='') {
   //  → každý dotaz platil dvojí vstup. Kontext jde do zprávy právě jednou.
   const _bezCtx = String(userMessage || '').split(ctx).join('').trim();
   const messages = [
-    ..._aiChatHistory.slice(-10),
+    ..._aiChatHistory.slice(-6),   // v13.03 (Milan): kratší historie – 3 poslední otázky a odpovědi (dřív 5), chat levnější
     { role: 'user', content: `${ctx}\n\n${_bezCtx}` }
   ];
   try {
