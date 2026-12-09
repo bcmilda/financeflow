@@ -51,3 +51,40 @@
 - **Benefitní karta:** dobití bodů od zaměstnavatele jako opakovaná šablona příjmu (měsíčně) – jen nápověda v okně peněženky.
 - **Zaplaceno více způsoby u importu z banky:** když notifikace platby kartou sedí na účtenku s Edenredem, nabídnout doplnění druhé platby.
 - **Do výplaty:** u schodku ukázat, ze kterých cyklů je (klik na řádek rozpisu).
+
+---
+
+# Aktualizace 2026-12-09 (po „Session 30 · pokračování“) – PLATÍ TENTO PLÁN
+
+> Výchozí stav: **v13.06** (lokálně commit c26361d + dokumentace). Milan nahrává sám – na začátku ověřit, že GitHub `dev` a web mají v13.06 (v12.96–v13.06 vznikly 2026-12-05 až 12-09). Worker **v13.02** nasazen 2026-12-09. Pravidla DB v12.92 – ověřit nasazení. Další verze: **v13.07**. Testy: 282 sad (`bash tools/spust_testy.sh`) + pravidla 154/154.
+> Shrnutí: `doc/Summary_s30.md` → „Session 30 · pokračování“ + Dodatky v13.05 a v13.06. Úkoly: `doc/todo.md` → TODO-417–428. Rozhodnutí ADR-313–318. Opravy FIX-561–578. Pravidlo **SKILL 143** (placené API).
+
+## A · Na začátku
+1. Přečíst `doc/CLAUDE.md` (sekce „Session 30 · pokračování“), konec `doc/Summary_s30.md`, tuto sekci, `doc/todo.md` (TODO-417–428), SKILL 143 v `doc/CLAUDE_SKILLS.md`.
+2. **API kredit:** Console hlásila „credit balance is too low“ – ověřit, že Milan dokoupil (limit 50 $ není kredit). Pak 🛡️ Admin → 🌍 Komunitní aktivita & spotřeba AI: měří se všechny typy volání?
+3. Hook: Bash na `js/admin.js`, `doc/CLAUDE.md`, `doc/todo.md`, `cloudflare-worker/worker.js` neprojde – Read/Edit + samostatný `cp`. Neobcházet.
+4. Sekce 1, 2 a otázka 10 výše jsou hotové nebo nahrazené (sleva na nákup v12.98, Google Play grafika a snímky nahrány, TODO-390 → TODO-417).
+
+## B · Pořadí práce (Milan)
+1. **⛽ Tankování** (TODO-417) – počátek vozidla (datum koupě + tachometr), první tankování = počátek, Čistý náklad Kč/km na stejném základu jako Cena za km. Nejdřív odpověď: počáteční tankování do Ceny za km, nebo jen do Zaplaceno celkem?
+2. **A5** ošetření textu (TODO-418) + běhový test s vloženým HTML; potom A23 (SRI).
+3. **🏷️ Pojmenování čísel účtů** (TODO-419).
+4. **A4** index transakcí (TODO-420).
+5. **A9 + cesta nováčka** (TODO-421) – nejdřív návrh obrazovky Milanovi.
+6. **A13** rozdělit administrační modul (TODO-422).
+7. **A15, A21, A22** (TODO-423).
+8. **App Check** (TODO-424).
+9. **💡 Rychlá kontrola zdarma** (TODO-425).
+10. Fronta: karta „Kolik jsem ušetřil“ (TODO-426), graf příjmy × výdaje (TODO-427, odloženo), kreditka podle výpisu (TODO-428, až pošle fotku).
+
+## C · Úkoly pro Milana
+- Nahrát v12.99–v13.06 (pokud ještě ne) a dokoupit API kredit.
+- Firebase: anonymní přihlášení může vypnout (appka ho nepoužívá).
+- Google Play: 12 testerů na 14 dní uzavřeného testování, pak žádost o produkci.
+- Poslat fotku výpisu kreditky (TODO-428).
+
+## D · Otázky (sekce 4 výše) stále otevřené
+Body 1–9 a 11 beze změny. Bod 10 → TODO-417, bod 12 → TODO-424.
+
+## E · Nedělat (Milan)
+A8 časová pásma, A12 angličtina (zatím), A18 přístupnost, zařazení výrobku podle kategorie Open Food Facts, levnější model pro chat (zůstává Sonnet).

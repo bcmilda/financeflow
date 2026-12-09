@@ -2167,3 +2167,13 @@ Modul `js/inbox.js` (za `sms-import.js`). Android appka: repo `financeflow-nativ
 - **Aktiva:** `detiSporeni(D, m, y)`, `detiSporeniHTML` (assets.js) – Dashboard (`renderTransferOverview`) i Finanční aktiva.
 - **Šablony:** `txOpakSablona` zná i `transfer` (`walletTo`).
 - Data: `data/taxonomie.json` **1.6** (v12.93, `TAX_URL ?v=1.6-20261202`). Pravidla DB **v12.92**: `leads/$leadId .write: false`. Stránka `lepsi-uver.html` smazána.
+
+## Session 30 · pokračování (v12.96 → v13.06) **(Session 30)**
+- **Worker v13.02:** `aiUsagePricti` (čistá), `recordTokens` s opakováním při 412, `eanAiZkusit`, `EAN_AI_ZNOVU`, `eanObohat(env, prod, uid)`, `coicopAiDotaz(env, polozky, uid)`; `AI_LIMITS` + `ean_ai`, `coicop`; `system` jako pole s `cache_control`.
+- **admin.js:** `AI_TYPY_POPIS`, `aiSpotrebaMesic`, `aiKartaPosun`, `loadCommunityActivity` (měsíc z `S.curYear/curMonth`); `changeMonth` (helpers.js) kartu překreslí.
+- **helpers.js:** `genTxId` monotónní (`_genTxIdPosledni`). **app.js:** `_dwTxObj` pojistka duplicitních id; `_ffFb` obaly Firebase; zámek PINu při přihlášení.
+- **settings.js:** `ffPinZamkni`, `ffPinOdemkni`, `ffPinOtevreny`. **budouci.js:** `sablonaDebtId`, vynechání splátky z kalendáře půjčky.
+- **ui.js:** `_txFiltrPenezenka`, `_txPodilFiltru`, `_txCzkFiltr`. **kalendar.js:** `kalVelikost`, `kalPrizpusob`. **ai.js:** `_aiTipTlacitkoHTML`, `aiProactiveCheck(vynutit)`.
+- **projects.js:** `radarVyplatyZOkna`, `detJePredplatne`, `detObdobiPlatby`, `detPalivoZdrazeni`. **premium.js:** `kartaVypisASplatnost`, `w.vypisDen/splatnostDen/urokPct/autoPlatba`, `updatePaywallCtas` + `#paywallZavrit`.
+- **receipts.js:** `rcptJeSlevaNakup`, `receiptSlevaNakup`, `rcptJednaPlusJedna`, `rpPridejSlevuNakup`. **nakup.js:** `nakupSkupinyNazvu`, `nakupKatalogPolozky`.
+- **tools/logo_ikony.py** – logo, ikony, og.jpg, grafika Play. Testy: 282 sad (`bash tools/spust_testy.sh`).

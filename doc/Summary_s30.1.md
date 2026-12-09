@@ -103,7 +103,7 @@ Plán `doc/PLAN-SESSION-31.md`.
 
 ---
 
-# Session 30 · pokračování (2026-12-05 až 2026-12-09) · v12.96 → v13.04
+# Session 30 · pokračování (2026-12-05 až 2026-12-09) · v12.96 → v13.06
 
 ## Verze
 | Verze | Co |
@@ -117,6 +117,8 @@ Plán `doc/PLAN-SESSION-31.md`.
 | v13.02 | Chat Free 5 / Premium 40, AI komentář reportu Premium 5 |
 | v13.03 | Chat posílá 6 posledních zpráv; audit A1 (id při importu), A2 (PIN a Zpět), A3 (splátka 2×), A6 (Sentry bez e-mailu) |
 | v13.04 | Tarify (A11 podle Milana): u Premium „Základ bez předplatného“ místo „Přejít na Free“, dole „✓ Pokračovat v Premium“ |
+| v13.05 | Rychlá kontrola AI jen tlačítkem; A10 štítek pod částkou, splátka kreditky = přesun; Dluhy skryty bez částky; A16 Firebase obaly; A17 SMS kurz ČNB |
+| v13.06 | A10 filtr peněženky = podíl u platby více způsoby; upozornění „⚡ spotřebuje 1 AI volání“ |
 
 Worker: v13.02 (Milan nasadil 2026-12-09; v13.03–v13.04 worker nemění). Všechny commity jen lokálně, push dělá Milan.
 
@@ -174,3 +176,8 @@ NutriDatabáze (/nutri, /nutri-upresni) AI nevolá. Skutečná útrata: Claude C
 - **Rychlá kontrola zdarma:** připravit tip bez AI (pravidla z dat: největší nárůst kategorie proti průměru, překročený limit, blízká splatnost) a AI nechat jen na tlačítko.
 - **⛽ Tankování – hlavní bod příští session (Milan):** počátek vozidla = **datum koupě + stav tachometru** (Milan: 63 030 km). První tankování v seznamu = počátek (cena a litry známe, km ne); km a spotřebu dává až další tankování (metoda plná–plná, Milan ji tak vedl v Excelu). Navázat na TODO-390: „Čistý náklad Kč/km“ dělí všechna tankování, ale km jen od prvního tachometru → sjednotit základ. Otázka pro Milana: má se náklad za první (počáteční) tankování počítat do Ceny za km, nebo jen do Zaplaceno celkem?
 - **Pořadí příští session:** ⛽ Tankování → A5 → 🏷️ pojmenování čísel účtů → A4 → A9 + cesta nováčka → A13 → A15, A21, A22 → App Check → tip zdarma.
+
+## Konec Session 30 (2026-12-09)
+- Celkem v pokračování **v12.96 → v13.06** (11 verzí) · 60 JS modulů · **282 sad** testů + pravidla 154/154 · worker **v13.02** (nasazen) · pravidla DB v12.92.
+- Dokumentace: CLAUDE.md (sekce „Session 30 · pokračování“), todo.md TODO-417–428, decisions.md ADR-313–318, bugs.md FIX-561–578, features.md, architecture.md, CLAUDE_SKILLS.md SKILL 143.
+- **Plán další session: `doc/PLAN-SESSION-31.md` → „Aktualizace 2026-12-09“.**

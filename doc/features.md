@@ -1813,3 +1813,18 @@ SVG sada (13 oblastí, 12 podkategorií, ikony karty výrobku a akcí). Ikona se
 | Transakce | ➕ Zaplaceno více způsoby | v12.95 | Transakce → + → Výdaj; účtenka → ✎ |
 | Peněženky | 💳 Kreditka: limit, poplatek, splatnost, upozornění | v12.95 | Peněženky a karty → ✎ kreditka; Dashboard; Budoucí platby |
 | Aktiva | 👶 Spoření pro děti | v12.95 | Dashboard → 💎 Moje úspory a investice; Finanční aktiva |
+
+## Session 30 · pokračování (v12.96 → v13.06) **(Session 30)**
+
+| Oblast | Funkce | Verze | Cesta v appce |
+|---|---|---|---|
+| Vzhled | Nové logo „Finanční zdraví“, ikony, og.jpg, grafika Google Play | v12.96 | ikona appky, O aplikaci |
+| Nákupy | Nákupní seznam a hlídání slev podle výrobku (všechny názvy) | v12.97 | 🛒 Nákupní seznam |
+| Detektor | Předplatné jen přehled, Alza ročně, ⛽ zdražení paliva a dopad | v12.97–v12.98 | Detektor úspor |
+| Radar | Do výplaty: karty Odloženo, Schodek z minula, Na účtech; strop zůstatkem | v12.98 | Finanční radar → 💸 Do výplaty |
+| Peněženky | 💳 Kreditka podle výpisu: výpis, splatnost, úrok, automatická platba | v12.98 | Peněženky a karty → ✎ kreditka |
+| Účtenky | 🎟️ Sleva na celý nákup, akce 1+1 | v12.98 | editor účtenky → rozdíl; Analýza účtenek → Slevy |
+| Admin | 🌍 Spotřeba AI po měsících a typech volání (Kč, tokeny) | v12.99 | 🛡️ Admin → Komunitní aktivita & spotřeba AI |
+| AI | Měsíční limity zařazení výrobku a COICOP; fotky obalu jen 💎; chat 5 / 40; AI report Premium 5 | v13.00–v13.02 | worker |
+| AI rádce | 💡 Rychlá kontrola financí jen tlačítkem | v13.05 | 🤖 AI rádce |
+| Tarify | „✓ Pokračovat v Premium“ | v13.04 | 💎 Tarify |

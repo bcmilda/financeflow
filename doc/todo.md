@@ -14,6 +14,7 @@
 > **Doplnění Session 25** (2026-10-09): na konci souboru nová sekce „Session 25 (2026-10-05 až 2026-10-10) · v11.30 → v11.61“ včetně dodatku v11.28–v11.30. Přehled v `doc/Summary_s25.md`.
 > **Doplnění Session 27** (2026-10-23): na konci souboru nová sekce „Session 27 · v11.90 → v12.10“ (TODO-358–371, dokončené TODO-354/355/356/301). Přehled v `doc/Summary_s27.md`.
 > **Doplnění Session 29** (2026-11-23): na konci souboru sekce „Dodatek Session 29 · v12.62–v12.69“ (starší v12.43–v12.61 v sekcích „Audit S29“, „v12.50“ … „Bezpečnostní kontrola S29“). Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`. Dokončeno v S29: ✅ TODO-374, 377, 380, 385, 386; nové TODO-395–399.
+> **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
 ---
 
@@ -2519,3 +2520,160 @@ Shrnutí: `doc/Summary_s29.md` · plán další session: `doc/PLAN-SESSION-30.md
 - 💡 **TODO-399 · NutriDatabáze – vlastní pár pro konkrétní výrobek** (nabídnuto v12.63).
 - ⏸ Dál otevřené: TODO-378, 379, 390, Stripe × body, bonus za partnera, 391–394.
 
+---
+
+# Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav) **(Session 30)**
+
+Shrnutí: `doc/Summary_s30.md` · Výživa: `doc/PLAN-VYZIVA.md`.
+
+### ✅ Dokončeno v Session 30
+- [x] v12.70–v12.71 Editor účtenky: datum povinné, typ platby (i hromadně u starších), zaokrouhlení, mezisoučty, našeptávač u ruční účtenky; sójové výrobky → Luštěniny – **(Session 30)**
+- [x] v12.72 Propojení hledá v poznámkách a tazích; splatnost opakované platby; podkategorie v Doručených; Simulace života v Kalkulačkách; Moje spojení kódů – **(Session 30)**
+- [x] v12.73 Platba šablony z notifikace (±7 dní) a v Podezřelých; `doc/` a `docs/` mimo hosting – **(Session 30)**
+- [x] v12.74 Import z Excelu: .xlsx, Peněženka, Typ platby, česká čísla (FIX-551) – **(Session 30)**
+- [x] v12.75 Megagraf: řazení celých sloupců, doplňkový graf (FIX-539) – **(Session 30)**
+- [x] v12.76 Predikce: pevné / pravidelné / občasné, kategorie = součet podkategorií, rychlost (FIX-540, ADR-297) – **(Session 30)**
+- [x] v12.77–v12.79 Sjednocení obchodů, EAN a druhy u sloučených obchodů, rychlý našeptávač (FIX-541, FIX-542, ADR-295) – **(Session 30)**
+- [x] v12.80 Druh zelený, paměť jen kategorie, Mysli ≠ myš, záruka do data, obchodník z notifikace, srovnání potravin, Kalkulačky v okně (FIX-543–545, ADR-296) – **(Session 30)**
+- [x] v12.81 + v12.84–v12.87 🥗 Výživa fáze 1–4 a vejce / káva / čaj (ADR-298–300) – **(Session 30)**
+- [x] v12.82 Report bar podle čerpání, témata u rozdělení, Použít na všechny + 🧠, Kam se zapíše, osiřelé aktivum (FIX-546–548, ADR-302, ADR-303) – **(Session 30)**
+- [x] v12.83 Souhrn výdajů: pevný první sloupec, rozdíl v Kč (FIX-549) – **(Session 30)**
+- [x] **TODO-396** Osa života – ~~nový vzhled z konceptu~~ ✅ uzavřeno: Milan „nechat současný“ – **(Session 30)**
+
+### Aktualizace existujících
+- **TODO-362 (Session 30 update):** v12.72 tlačítko „Stáhnout FinanceFlow Inbox“, v12.80 obchodník z notifikace se ukládá. Revolut 20 € (revtag) se nezachytil → TODO-404.
+- **TODO-388 (Session 30 update):** ⭐ téma u části ručně rozdělené platby hotovo (v12.82); téma pro celou účtenku najednou dál otevřené.
+- **TODO-395 (Session 30 update):** Finanční deník bude samostatná appka (nový projekt); Deník 3. část ve FinanceFlow zůstává otevřená.
+- TODO-397, TODO-398, TODO-399 beze změny (návrhy).
+
+### Nové úkoly
+### TODO-400 · Výživa fáze 5 – éčka a problematické složky **(Session 30)** · P2 · čeká na Milana
+- **Soubor:** `data/` (nová tabulka, vlastní `?v=`), `ean-sken.js`, `receipts.js`
+- **Akce:** tabulka éček (kód, název, závažnost 0/1/2, poznámka, zdroj) + seznam problematických složek; napojit na `p.aditiva` a `p.slozky` (worker v12.86).
+- **🔗 Cross-reference:** `doc/PLAN-VYZIVA.md` fáze 5
+
+### TODO-401 · Výživa fáze 6 – souhrn složení ve Výživě, body závažnosti, fotka složení **(Session 30)** · P3
+- **🔗 Cross-reference:** `doc/PLAN-VYZIVA.md` fáze 6, TODO-400
+
+### TODO-402 · Landing page – rámeček telefonu a zvětšené výřezy **(Session 30)** · P2 · čeká na screenshoty z mobilu
+- Plátno Design (landing demo), blok „Finanční slepota 20 000–35 000 Kč“ a procenta zůstávají.
+
+### TODO-403 · Převodník měn u částky = měny peněženek, bez SKK **(Session 30)** · P3 · nabídnuto
+- Dnes 8 měn vč. zrušené SKK, chybí NOK, SEK, DKK, JPY, CAD, AUD, UAH (peněženky jich umí 14).
+
+### TODO-404 · Inbox – upozornění „z telefonu X dní nic nepřišlo“ **(Session 30)** · P2 · čeká na Milana
+- Revolut příjem 20 € (revtag) se nezachytil; parser text zvládá. Čeká na screenshot karty „4. Poslední zachycené platby“ v Inboxu.
+- **🔗 Cross-reference:** TODO-362
+
+### TODO-405 · Reset hesla z vlastní domény **(Session 30)** · P3 · Milan
+- Zpráva z výchozího odesílatele Firebase chodí se zpožděním / do spamu → vlastní doména v šablonách Firebase (DNS).
+
+### TODO-406 · Kalkulačka neočekávaného výdaje **(Session 30)** · P4 · nabídnuto
+### TODO-407 · Obnova ze zálohy – výběr, co obnovit (ztracená účtenka) **(Session 30)** · P3 · nabídnuto
+- Kaufland 1 490,99 Kč (12. 9.) – kódy se neuložily; zálohy drží jen 5 dní.
+
+### TODO-408 · Nasadit worker v12.86 **(Session 30)** · P1 · Milan
+- v12.85 `nutrice.kj`, v12.86 `palma`, `slozky`, kv 3 (starší karty se obnoví při otevření, v12.87).
+
+**(Session 30 update, v12.88):** ✅ Testy: `tools/spust_testy.sh` (plochá složka), všech 263 sad prochází; opraven radar Do výplaty na mobilu (FIX-553).
+
+
+---
+
+# Session 30 · dokončení (2026-12-01 až 2026-12-04) · v12.89 → v12.95 **(Session 30)**
+
+Shrnutí: `doc/Summary_s30.md` → „Dodatek v12.89 → v12.95“ · plán další session `doc/PLAN-SESSION-31.md`.
+
+### ✅ Dokončeno
+- [x] v12.89 Dashboard pamatuje skrytí dluhů a aktiv; 🧮 Nečekaný výdaj (**TODO-406** ✅) – **(Session 30)**
+- [x] v12.90 Zdražování a Inflace z běžné ceny, 🏷️ Akce z regálu, Radar → 🛍️ Drobné nákupy, převodník bez SKK (**TODO-403** ✅, FIX-554) – **(Session 30)**
+- [x] v12.91 Angličtina – kostra (`i18n.js`), bez slovenštiny, úvodní nastavení Hotovo / Nechat na později, ☁️ Obnovit ze souboru, `tools/demo_data.js` (ADR-305) – **(Session 30)**
+- [x] v12.92 📉 Nižší sazba místo `lepsi-uver.html`, `leads` zavřené, APK Inboxu skrytý v Play appce (ADR-304) – **(Session 30)**
+- [x] `legal.html` provozovatel a zpracovatelé, `smazani-uctu.html#smazani-dat`, `tools/play_grafika.py` (**TODO-364** ✅ až na potvrzení odstavce Premium → TODO-413) – **(Session 30)**
+- [x] v12.93 Podezřelé – podobná částka a semafor; Výživa z názvu; pecen → chléb (FIX-555, FIX-556, ADR-308) – **(Session 30)**
+- [x] v12.94 Do výplaty – odloženo a schodek, stav s projekcí, uzavřený cyklus; Podezřelé – podkategorie; 🔁 u přesunu; Druh v kartě výrobku (FIX-557–560, ADR-307, ADR-312) – **(Session 30)**
+- [x] v12.95 Peněženky a karty – 🎁 benefitní karta, ➕ zaplaceno více způsoby, 💳 kreditka, 👶 spoření pro děti (ADR-309–311) – **(Session 30)**
+
+### Aktualizace existujících
+- **TODO-363 (Session 30 update):** Play Console – deklarace hotové (Zabezpečení údajů, Finanční funkce „Jiné“, Inzertní ID Ne, 18+), listing a grafika hotové, uzavřený test založený; zbývá TODO-413.
+- **TODO-384 (Session 30 update):** přesun do investic a spoření ubírá Volné v Do výplaty („odloženo“, v12.94); zůstatek peněženky ho odečítal už dřív.
+- **TODO-386 (Session 30 update):** 🔁 Opakovaná platba i u Přesunu (v12.94). Milan: každá opakovaná platba = šablona, funguje správně.
+- **TODO-407 (Session 30 update):** obnova ze staženého souboru hotová (v12.91); výběr, CO obnovit (jedna účtenka), dál otevřený.
+- **TODO-408:** dál čeká – nasadit worker v12.86. Navíc nasadit **pravidla v12.92**.
+
+### Nové úkoly
+### TODO-409 · Sleva na celý nákup jako řádek účtenky (varianta A) + 1+1 **(Session 30)** · P1 · Milan schválil
+- **Soubor:** `receipts.js` (editor, `lineAmt`, `rcptRozdelTx`), `chytre.js`, `inflace.js`, `vyziva.js`, worker (AI analyzér vrací slevu dokladu zvlášť)
+- **Akce:** řádek 🎟️ „Sleva na nákup“ (kupón, body, „nad 1 500 Kč“, % z nákupu) – mimo sledování cen, Inflaci, rozpětí a Výživu; v Slevách jako „Kupóny a slevy na nákup“; do kategorií poměrem. Výchozí není „na nejdražší položku“; přiřazení k položce jen u silného kandidáta. 1+1 na dvou řádcích → 50 % na oba.
+- **Milan:** vratné lahve beze změny; rozpis „hodnota / kupón / zaplaceno“ ve Statistice položek asi není potřeba (stačí poznámka „ceny z účtenky, bez slev na celý nákup“).
+
+### TODO-410 · Musím / Potřebuji / Chci **(Session 30)** · P3 · návrh, Milan promýšlí
+- Dnešní „charakter výdaje“ (`expenseChar`) = pravidelnost, ne nutnost. Návrh: výchozí podle kategorie, výjimka u podkategorie; podíly v Měsíčním reportu a Radaru, kolik jde reálně ušetřit (hlavně „chci“).
+- **🔗 Cross-reference:** TODO-414
+
+### TODO-411 · 🔍 Sesouhlasit s bankou **(Session 30)** · P2 · nabídnuto, bez odpovědi
+- U peněženky: zadáš skutečný zůstatek → rozdíl + kandidáti (duplicity, výběr z bankomatu jako výdaj, platba z jiné peněženky, přesun bez protistrany, chybějící přesun z kreditky).
+
+### TODO-412 · Plánovaný výdaj – vím, že koupím, nevím kdy a za kolik **(Session 30)** · P3 · Milan promýšlí
+- Pozor na záměnu: Radar → Měsíc → „Plánovaný výdej“ = utraceno + denní tempo × zbývající dny (jiná věc). Možná vazba na Přání a cíle.
+
+### TODO-413 · Google Play – uzavřený test a produkce **(Session 30)** · P1 · Milan
+- 12+ testerů na 14 dní (seznam „Test financeflow“), screenshoty z telefonu (nabídnuto zarámování 1080×1920 s popisky), potvrdit odstavec Premium (vrácení peněz) v `legal.html`, nový balík (minSdk 24, versionCode 2).
+- **🔗 Cross-reference:** TODO-363, `doc/google-play.md`, `doc/google-play-listing.md`
+
+### TODO-414 · Výchozí charakter výdaje u kategorií **(Session 30)** · P3 · návrh
+- Radar → Do výplaty → „Od výplaty k výplatě“ ukazuje u Milana skoro vše „Neurčeno“ – kategorie nemají `expenseChar`. Návrh: předvyplnit u výchozích kategorií (Bydlení, splátky = fixní…), uživatel změní v ✎ Upravit kategorii.
+
+### TODO-415 · NutriDatabáze – potvrdit návrhy a granátové jablko **(Session 30)** · P2 · Milan
+- Admin → 🥕 NutriDatabáze: potvrdit návrhy (paprika, chléb…), ručně namapovat granátové jablko.
+
+### TODO-416 · Kreditka – propojit s 💥 Nečekaným výdajem a Půjčkami **(Session 30)** · P4 · nápad
+- Kalkulačka Nečekaný výdaj by mohla vzít limit, poplatek a lhůtu ze skutečné kreditky; vyčerpaná částka jako krátkodobý dluh v Půjčkách / Čistém majetku.
+
+---
+
+## Session 30 · pokračování (2026-12-05 až 2026-12-09) · v12.96 → v13.06 **(Session 30)**
+
+**Hotovo:** TODO-409 sleva na celý nákup + 1+1 (v12.98) ✅ · TODO-408 worker nasazen (Milan, worker v13.02, 2026-12-09) ✅ · audit A1, A2, A3, A6, A10, A11, A16, A17 ✅ · A14 rozhodnuto (Úspory (Bank) zůstává) ✅ · logo + Google Play grafika a snímky nahrány ✅.
+
+### TODO-417 · ⛽ Tankování – počátek vozidla a Čistý náklad Kč/km **(Session 30)** · P1 · hlavní bod
+- Vozidlo: **datum koupě + stav tachometru** (Milan 63 030 km) jako počátek; „Najeto“ od koupě.
+- První tankování v seznamu = počátek (cena a litry známe, km ne), km a spotřebu dává až další (plná–plná, Milanův Excel).
+- Sjednotit základ „Čistý náklad Kč/km“ s „Cena za km“ (dnes dělí všechna tankování km od prvního tachometru, TODO-390).
+- **Otázka:** počáteční tankování do Ceny za km, nebo jen do Zaplaceno celkem? (návrh: jen Zaplaceno celkem)
+
+### TODO-418 · A5 – text s HTML v datech se vykoná **(Session 30)** · P1
+- `escHtml` v řádcích transakcí, kategoriích, peněženkách, dluzích, obchodech, Budoucích platbách (`item.name`), jméno a fotka partnera v menu; běhový test s vloženým `<img onerror>` přes všech 47 stránek. Potom A23 (SRI u skriptů z CDN).
+
+### TODO-419 · 🏷️ Pojmenování čísel účtů (protiúčet) **(Session 30)** · P1
+- „Pojmenovat účet“ v transakci → `S.uiCfg` (číslo → jméno), zobrazit místo čísla, použít i při importech.
+
+### TODO-420 · A4 – index transakcí (výkon) **(Session 30)** · P2 · Milan souhlasí
+- `getActual`: šuplíky podle měsíce × kategorie, přestavět po každé změně dat; test, že čísla sedí na korunu; měřit Predikci a první načtení.
+
+### TODO-421 · A9 – nový uživatel + „cesta nováčka“ **(Session 30)** · P2 · Milan souhlasí
+- Prvních 3 měsíců skutečně přijatý příjem místo ⅓ a ⅔; štítek „🌱 Sbírám data – měsíc X ze 3“ na Skóre, Finančním zdraví, Reportu.
+- Promyslet stránku „cesta nováčka“ v menu (průběh sběru a vyhodnocení dat), proklik z Dashboardu.
+
+### TODO-422 · A13 – rozdělit administrační modul **(Session 30)** · P2 · Milan souhlasí
+- Běžné funkce (rozdělení platby, tagy, filtry) z admin.js do vlastního modulu, admin načítat jen adminovi.
+
+### TODO-423 · A15 tiché chyby, A19 hosting, A21 mrtvý kód, A22 dokumentace **(Session 30)** · P3
+- A19: `firebase.json` `ignore` doplnit (`ai_memory/`, `Playwrite/`, `skills/`, `.agents`, `js/smoke.js`, `report-nahled-v3.html`), nebo složky z repa vyklidit.
+- A15: důležité `catch` zapisovat do Sentry. A21: ~41 funkcí bez volání – prověřit (admin) a smazat. A22: krátký soubor „Otevřené úkoly“, uzavřít staré sekce todo/bugs.
+
+### TODO-424 · Firebase App Check **(Session 30)** · P3
+- Registrace webové appky (reCAPTCHA v3) + kód v appce, teprve pak vynutit. Anonymní přihlášení appka nepoužívá – Milan může vypnout.
+
+### TODO-425 · 💡 Rychlá kontrola zdarma (bez AI) **(Session 30)** · P2
+- Tip z pravidel: největší nárůst kategorie proti průměru, překročený limit, blízká splatnost; AI jen na tlačítko.
+
+### TODO-426 · Karta „Kolik jsem ušetřil“ **(Session 30)** · P3
+- Doložené slevy + proti průměru.
+
+### TODO-427 · Graf příjmy × výdaje **(Session 30)** · P4 · odloženo (Milanův návrh)
+- Dva grafy nad sebou na jedné ose dní, výdaje schodovitě nahoru, schodek červeně do grafu příjmů.
+
+### TODO-428 · 💳 Kreditka – ověřit model na výpisu **(Session 30)** · P2 · Milan pošle fotku výpisu
+
+### Nedělat (Milan): A8 časová pásma, A12 angličtina (zatím), A18 přístupnost, zařazení výrobku podle kategorie OFF, levnější model pro chat.

@@ -2190,3 +2190,30 @@ Milan: „Proč bych porovnával výdaje s někým, kdo za danou věc neutrácí
 
 ### ADR-312 · Opakovaná platba = vždy nová šablona **(Session 30, v12.94)**
 - Milan: zaškrtnutí 🔁 u transakce vždy založí šablonu (víc šablon v jedné kategorii je v pořádku); stejná šablona (název + typ + frekvence + částka) se nezaloží dvakrát. U přesunu šablona typu `transfer` (obě peněženky), u investice výdaj v kategorii přesunu.
+
+---
+
+## Session 30 · pokračování (2026-12-05 až 2026-12-09) · v12.96 → v13.06
+
+### ADR-313 · Placené API: každé volání měřené a omezené **(Session 30, v12.99–v13.00)**
+- Po vyčerpání API kreditu (Milan: „tohle mohlo být hodně drahé“): každé volání Anthropic API zapisuje tokeny a odhad Kč (`recordTokens` → `aiUsage/{uid}/{měsíc}`, i `volani_<typ>`), i mimo hlavní větev workeru.
+- Automatická volání (běží bez klepnutí) mají limit i pro admina: `ean_ai` 20 / 100 / 300, `coicop` 10 / 30 / 60. Zařazení výrobku z čárového kódu nejvýš 1× za 30 dní na kód (`eanAiZkusit`, `aiPokus`).
+- Stálé dlouhé zadání (seznam názvů z taxonomie) v `system` s `cache_control` – cache drží 5 min, hlavní úspora je ale v jednorázovosti a limitech.
+- Pravidlo do budoucna: SKILL 143.
+
+### ADR-314 · Čtení fotky přes AI jen 💎 Premium / trial **(Session 30, v13.01)**
+- Fotka obalu, tabulky živin i českého popisku: Free 0 (zadává ručně, bez limitu), trial 30, Premium 100 měsíčně. Fotka se neukládá, jen přečtené údaje.
+
+### ADR-315 · Chat a AI report – limity, model **(Session 30, v13.02–v13.05)**
+- Chat Free 5 / trial a Premium 40 zpráv měsíčně, AI komentář reportu Premium 5. Chat posílá 6 posledních zpráv historie. Model zůstává Sonnet (Milan).
+- Rychlá kontrola financí jen tlačítkem s upozorněním na 1 AI volání (dřív sama 1× denně). Tip bez AI z pravidel – návrh na příště.
+
+### ADR-316 · Splátka kreditky = přesun; filtr peněženky = podíl **(Session 30, v13.05–v13.06)**
+- Příští měsíc: splátka kreditky patří do Spoření a přesunů (výdajem je nákup kartou).
+- Transakce s filtrem peněženky: platba zaplacená více způsoby ukazuje jen podíl té peněženky (ADR-309).
+
+### ADR-317 · Zařazení výrobku podle kategorie Open Food Facts – NE **(Session 30)**
+- Milan: „raději nedělat, nevím, jaký dopad by to mělo.“ AI zůstává u každého nového kódu jednou za komunitu.
+
+### ADR-318 · Session se jmenuje dál 30 **(Session 30)**
+- Práce 2026-12-05 až 2026-12-09 (v12.96 → v13.06) je „Session 30 · pokračování“, ne Session 31 (Milan). Další session = 31, plán `doc/PLAN-SESSION-31.md` (sekce Aktualizace 2026-12-09).

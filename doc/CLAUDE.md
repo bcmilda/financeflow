@@ -753,12 +753,13 @@ TODO-374 (editor účtenky – varianta B, návrh čeká na Milana) · TODO-377 
 
 ---
 
-# Session 30 · pokračování (2026-12-05 až 2026-12-09) · v12.96 → v13.04 **(Session 30)**
+# Session 30 · pokračování (2026-12-05 až 2026-12-09) · v12.96 → v13.06 **(Session 30)**
 
 ## Stav
-- **Verze v13.04**, 60 JS modulů, **280 sad** `tools/smoke_*` + test pravidel 154/154 – vše prochází (`bash tools/spust_testy.sh`).
-- **Worker v13.02** – nasazen 2026-12-09 (měření AI u všech volání, limity, prompt cache). Pravidla DB v12.92 – ověřit nasazení.
-- Shrnutí, tabulka nákladů API a stav auditu: `doc/Summary_s30.md` → „Session 30 · pokračování“. Session se pořád jmenuje 30 (Milan).
+- **Verze v13.06**, 60 JS modulů, **282 sad** `tools/smoke_*` + test pravidel 154/154 – vše prochází (`bash tools/spust_testy.sh`).
+- **Worker v13.02** – nasazen 2026-12-09 (měření AI u všech volání, limity, prompt cache). Pravidla DB v12.92 – ověřit nasazení. ⚠️ API kredit byl vyčerpaný – ověřit dokoupení.
+- Shrnutí, tabulka nákladů API a stav auditu: `doc/Summary_s30.md` → „Session 30 · pokračování“ + Dodatky v13.05, v13.06. Session se pořád jmenuje 30 (Milan, ADR-318).
+- **Plán další session (31):** `doc/PLAN-SESSION-31.md` → sekce „Aktualizace 2026-12-09“. Úkoly TODO-417–428, rozhodnutí ADR-313–318, opravy FIX-561–578.
 
 ## Co se změnilo v jádře
 - **Nové logo** (`tools/logo_ikony.py` generuje ikony, og.jpg, grafiku Play).
@@ -768,3 +769,5 @@ TODO-374 (editor účtenky – varianta B, návrh čeká na Milana) · TODO-377 
 
 ## Pravidla pro práci (S30 pokračování)
 - **SKILL 143: každé nové placené API volání ohlásit Milanovi (kdy, kolik tokenů, kolik Kč, limit), dát limit i adminovi, měřit tokeny; automatická volání s pojistkou proti opakování.** Do každého auditu bod „Náklady API“.
+- Hook blokuje Bash i na `doc/todo.md` (obsahuje e-mail) – připisovat přes Edit.
+- Audit S30 (Projekt `claude/AUDIT-celkovy-S30.md`): hotové A1–A3, A6, A10, A11, A16, A17; nedělat A8, A12 (zatím), A18; zbývá A4, A5, A9, A13, A15, A19, A21–A23 (TODO-418–424).

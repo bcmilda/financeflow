@@ -3115,3 +3115,26 @@ U skoro všech účtenek „Jídlo & Nákupy“. Teď podle kategorií položek.
 | FIX-560 | v12.94 | 📷 Skener → karta výrobku → Druh | „Ořechy“ nenabídlo kešu (v seznamu jsou jen konkrétní druhy) | návrh i podle názvu podkategorie a podle názvu výrobku / účtenky |
 
 > Pozn. S30: rozdíl zůstatku Milanova účtu proti bance je chyba v datech (výběry z bankomatu, duplicity, chybějící přesun), ne v kódu – nástroj navržen jako TODO-411.
+
+## Session 30 · pokračování (2026-12-05 až 2026-12-09) · v12.96 → v13.06 **(Session 30)**
+
+| FIX | Verze | Kde | Chyba | Oprava |
+|---|---|---|---|---|
+| FIX-561 | v12.97 | 🛒 Nákupní seznam, Hlídání slev | Kofila – sleva pod jiným názvem téhož výrobku se nenašla (katalog podle názvu) | `nakupKatalogPolozky` – všechny názvy výrobku z Mapy položek |
+| FIX-562 | v12.98 | Finanční radar → 💸 Do výplaty | cyklus od 4. 12. – cashback 1 800 Kč brán jako výplata (`jenHlavniPrijmy` vracel všechny příjmy) | `radarVyplatyZOkna`: s ⭐ jen hlavní, bez ⭐ ≥ 50 % mediánu výplat |
+| FIX-563 | v12.98 | Detektor úspor | předplatné podle částky (Alza 200 Kč/rok jako měsíční), částečná úspora | předplatné podle kategorie „Předplatné“, jen přehled; Alza ročně |
+| FIX-564 | v12.99 | 🛡️ Admin → Komunitní aktivita & spotřeba AI | 5 typů AI volání neměřilo tokeny, karta znala 6 typů, měsíc napevno | `recordTokens` všude, `aiSpotrebaMesic`, měsíc z appky + šipky |
+| FIX-565 | v12.99 | worker – zařazení výrobku z EAN | AI se ptala při každém spuštění appky (karty kv < 3, které OFF nezná, a výrobky bez zařazení) | `eanAiZkusit` 1× / 30 dní, `eanSlouc` dá kv 3 |
+| FIX-566 | v12.99 | 📅 Kalendář | čtyřmístná částka ve dni useknutá („−8 30…“) na 360 px | `kalVelikost` + `kalPrizpusob` (zmenšuje, dokud se nevejde) |
+| FIX-567 | v13.03 | Import dat, Import z banky (audit A1) | 120 řádků → 38 různých id, po synchronizaci část transakcí zmizela | `genTxId` monotónní, pojistka v `_dwTxObj` |
+| FIX-568 | v13.03 | PIN při spuštění (A2) | Zpět zavřel PIN, data 0,8 s vidět | `ffPinZamkni/Odemkni`, Zpět PIN nezavře, PIN hned |
+| FIX-569 | v13.03 | Budoucí platby, Radar, Příští měsíc (A3) | splátka půjčky 2× (šablona Dluh/Splátka + kalendář půjčky) | v měsíci se šablonou se splátka z kalendáře vynechá (`sablonaDebtId`) |
+| FIX-570 | v13.03 | Sentry (A6) | posílal e-mail, zásady tvrdí opak | `Sentry.setUser({ id })` |
+| FIX-571 | v13.04 | 💎 Tarify (A11) | u Premium „Přejít na Free“ a „Zavřít a pokračovat ve Free verzi“ | „Základ bez předplatného“, „✓ Pokračovat v Premium“ |
+| FIX-572 | v13.05 | 📅 Budoucí platby (A10) | štítek Nezaplaceno přetékal na telefonu | štítek pod částkou |
+| FIX-573 | v13.05 | 📅 Příští měsíc (A10) | splátka kreditky mezi výdaji (nákup kartou už výdajem byl) | mezi Spoření a přesuny |
+| FIX-574 | v13.05 | 📊 Dashboard → Hrubý majetek | „Dluhy skryty · celkový dluh: 390 000 Kč“ | jen „Dluhy skryty“ |
+| FIX-575 | v13.05 | načítání (A16) | bez Firebase nekonečná smyčka „Maximum call stack size exceeded“ | `_ffFb` – srozumitelné upozornění |
+| FIX-576 | v13.05 | Import z banky – SMS (A17) | cizí měna pevně EUR 25 / USD 23 / GBP 29 | kurz ČNB ke dni platby, částka v měně platby |
+| FIX-577 | v13.05 | 🤖 AI rádce | denní tip se spouštěl sám a bral 1 zprávu z limitu chatu | jen tlačítkem (upozornění na 1 AI volání v v13.06) |
+| FIX-578 | v13.06 | 💳 Transakce → filtr peněženky (A10) | platba více způsoby ukazovala celou částku | jen podíl peněženky, „z … celkem“, i součty |
