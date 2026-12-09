@@ -167,3 +167,10 @@ NutriDatabáze (/nutri, /nutri-upresni) AI nevolá. Skutečná útrata: Claude C
 - Dashboard: „Dluhy skryty“ bez částky (Milan). A16 Firebase obaly bez nekonečné smyčky. A17 SMS import kurzem ČNB dne.
 - **Příští session (Milan):** A5 ošetření textu, 🏷️ pojmenování čísel účtů, A13 rozdělit administrační modul (souhlas), A22 dokumentace, A15 tiché chyby, A4 index transakcí, A9 (návrh „🌱 sbírám data“), App Check.
 - Milan: API kredit doplnit (Console hlásí „credit balance is too low“ – limit 50 $ není kredit).
+
+### Dodatek v13.06 (2026-12-09) + plán příští session
+- v13.06: A10 filtr peněženky = jen podíl peněženky u platby více způsoby (řádek „z … celkem“, součty dne i seznamu); tlačítko AI kontroly s upozorněním „⚡ spotřebuje 1 AI volání“.
+- **Rozhodnutí Milana:** A4 index transakcí ✔ · A9 = štítek „🌱 Sbírám data – měsíc X ze 3“ + skutečně přijatý příjem; navíc promyslet **„cestu nováčka“ (journey)** – samostatná stránka v menu s průběhem sběru a vyhodnocení dat, proklik z Dashboardu · A18 přístupnost NEdělat · A23 až po A5 · A8, A12 nedělat.
+- **Rychlá kontrola zdarma:** připravit tip bez AI (pravidla z dat: největší nárůst kategorie proti průměru, překročený limit, blízká splatnost) a AI nechat jen na tlačítko.
+- **⛽ Tankování – hlavní bod příští session (Milan):** počátek vozidla = **datum koupě + stav tachometru** (Milan: 63 030 km). První tankování v seznamu = počátek (cena a litry známe, km ne); km a spotřebu dává až další tankování (metoda plná–plná, Milan ji tak vedl v Excelu). Navázat na TODO-390: „Čistý náklad Kč/km“ dělí všechna tankování, ale km jen od prvního tachometru → sjednotit základ. Otázka pro Milana: má se náklad za první (počáteční) tankování počítat do Ceny za km, nebo jen do Zaplaceno celkem?
+- **Pořadí příští session:** ⛽ Tankování → A5 → 🏷️ pojmenování čísel účtů → A4 → A9 + cesta nováčka → A13 → A15, A21, A22 → App Check → tip zdarma.

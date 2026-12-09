@@ -1,4 +1,4 @@
-// FinanceFlow · v12.95 · ui.js · 2026-12-04
+// FinanceFlow · v13.06 · ui.js · 2026-12-09
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -1807,6 +1807,15 @@ function _txBal(t) {
   const wf = (document.getElementById('txWalletFilter') || {}).value || '';
   return (wf && m[t.id + '@' + wf] !== undefined) ? m[t.id + '@' + wf] : m[t.id];
 }
+//  v13.06 (audit A10, Milan: „takový filtr by byl chybný“): s filtrem peněženky ukazuje platba zaplacená více způsoby
+//  jen podíl té peněženky (Edenred 400 z 1 000 Kč), ne celou částku – v řádku, v součtech dne i v součtu seznamu.
+function _txFiltrPenezenka() { return (document.getElementById('txWalletFilter') || {}).value || ''; }
+function _txPodilFiltru(t) {
+  const wf = _txFiltrPenezenka(), cela = t ? (t.amount || t.amt || 0) : 0;
+  if (!wf || !cela || typeof txDalsiPlatby !== 'function' || !txDalsiPlatby(t).length || typeof txPodilPenezenky !== 'function') return 1;
+  return txPodilPenezenky(t, wf) / cela;
+}
+function _txCzkFiltr(t, D) { return txCZK(t, D) * _txPodilFiltru(t); }
 function _txDalsiStitek(t, D) {
   const dp = typeof txDalsiPlatby === 'function' ? txDalsiPlatby(t) : [];
   if (!dp.length) return '';
@@ -1900,8 +1909,8 @@ function renderTx(){
   // Summary badge — v8.58 (TODO-146): součty v základní měně (txCZK)
   // v8.65 (FIX-178): bez PŘESUNŮ (převody peněženek i vklady do investic), split rodičů a vyrovnání
   const _statTx = t => !isTransferTx(t) && !t.splitParent && !t.isBalancing;
-  const totalInc = txs.filter(t=>t.type==='income'&&_statTx(t)).reduce((a,t)=>a+txCZK(t,D),0);
-  const totalExp = txs.filter(t=>t.type==='expense'&&_statTx(t)).reduce((a,t)=>a+txCZK(t,D),0);
+  const totalInc = txs.filter(t=>t.type==='income'&&_statTx(t)).reduce((a,t)=>a+_txCzkFiltr(t,D),0);
+  const totalExp = txs.filter(t=>t.type==='expense'&&_statTx(t)).reduce((a,t)=>a+_txCzkFiltr(t,D),0);
   const badge = document.getElementById('txSummaryBadge');
   if(badge) badge.innerHTML = txs.length ?
     `<span style="color:var(--income)">+${fmtB(totalInc)}</span> <span style="color:var(--text3)">·</span> <span style="color:var(--expense)">−${fmtB(totalExp)}</span> <span style="color:var(--text3)">· ${txs.filter(t=>!t.splitId||t.splitParent||(t.rcptCast&&!txs.some(x=>x.splitParent&&x.splitId===t.splitId))).length} záznamů</span>` : '';   // v12.35: rozdělená platba = 1 záznam
@@ -1962,8 +1971,8 @@ function renderTx(){
       const d = new Date(date+'T12:00:00');
       const dayTxs = byDate[date];
       // v8.58 (TODO-146): denní sumář v základní měně · v8.65 (FIX-178): bez přesunů
-      const dayInc = dayTxs.filter(t=>t.type==='income'&&_statTx(t)).reduce((a,t)=>a+txCZK(t,D),0);
-      const dayExp = dayTxs.filter(t=>t.type==='expense'&&_statTx(t)).reduce((a,t)=>a+txCZK(t,D),0);
+      const dayInc = dayTxs.filter(t=>t.type==='income'&&_statTx(t)).reduce((a,t)=>a+_txCzkFiltr(t,D),0);
+      const dayExp = dayTxs.filter(t=>t.type==='expense'&&_statTx(t)).reduce((a,t)=>a+_txCzkFiltr(t,D),0);
       const daySaldo = dayInc - dayExp;
       html += `<div class="tx-day-group">${CZ_D[d.getDay()]} ${d.getDate()}. ${CZ_M[d.getMonth()]}
         <span style="color:${daySaldo>=0?'var(--income)':'var(--expense)'};font-size:.76rem">${daySaldo>=0?'+':''}${fmtB(daySaldo)}</span>
@@ -2014,7 +2023,8 @@ function _txStitky(t) {
 }
 function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
   const cat = getCat(t.catId||t.category, D.categories);
-  const amt = t.amount || t.amt || 0;
+  const _cela = t.amount || t.amt || 0, _podil = _txPodilFiltru(t);
+  const amt = _podil !== 1 ? Math.round(_cela * _podil * 100) / 100 : _cela;   // v13.06: s filtrem peněženky jen její podíl
   const isTransfer = t.catId==='transfer'||t.category==='transfer';
   const isVirtualTransfer = cat && cat.name === 'Virtuální přesun';
   // Měna transakce dle peněženky (eurová peněženka → EUR, ne Kč)
@@ -2023,7 +2033,8 @@ function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
   const txCur = t.currency || _txWallet?.currency || 'CZK';
   const curLabel = txCur==='CZK' ? 'Kč' : txCur;
   // v8.58 (TODO-144) + v8.60 (TODO-150): u měny odlišné od základní ukaž hodnotu v ZÁKLADNÍ měně (z t.amtCZK; bez fixace orientačně živým kurzem)
-  const czkNote = txCur!==baseCur() ? `<div style="font-size:.64rem;color:#a8aec8;white-space:nowrap">≈ ${fmtBP(txCZK(t,D))}${(t.amtCZK!=null||txCur==='CZK')?'':' (orient.)'}</div>` : '';
+  const czkNote = (txCur!==baseCur() ? `<div style="font-size:.64rem;color:#a8aec8;white-space:nowrap">≈ ${fmtBP(_txCzkFiltr(t,D))}${(t.amtCZK!=null||txCur==='CZK')?'':' (orient.)'}</div>` : '')
+    + (_podil !== 1 ? `<div style="font-size:.64rem;color:#a8aec8;white-space:nowrap">z ${fmtP(_cela)} ${txCur==='CZK'?'Kč':txCur} celkem</div>` : '');
   // TODO-215 fáze 2: co si banka nechala navíc oproti kurzu ČNB
   const _fxL = (typeof fxLossOf==='function') ? fxLossOf(t) : null;
   const fxNote = (_fxL && Math.abs(_fxL.loss)>=1)

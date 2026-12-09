@@ -1,4 +1,4 @@
-// FinanceFlow · v13.05 · admin.js · 2026-12-09
+// FinanceFlow · v13.06 · admin.js · 2026-12-09
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.06', datum: '2026-12-09', zmeny: [
+    '✅ 💳 Transakce → filtr peněženky (audit A10): platba zaplacená více způsoby ukazuje jen podíl vybrané peněženky (např. Edenred −400 Kč „z 1 000 Kč celkem“) – v řádku, v součtu dne i v součtu seznamu',
+    '✅ 🤖 AI rádce: tlačítko Rychlá kontrola financí upozorňuje, že spotřebuje 1 AI volání',
+  ] },
   { verze: 'v13.05', datum: '2026-12-09', zmeny: [
     '✅ 🤖 AI rádce → rychlá kontrola financí: už se nespouští sama při otevření stránky (brala každý den 1 zprávu z limitu chatu) – nahoře je tlačítko „💡 Rychlá kontrola financí“',
     '✅ 📅 Budoucí platby (audit A10): štítek Zaplaceno / Nezaplaceno je pod částkou – na telefonu přetékal',
