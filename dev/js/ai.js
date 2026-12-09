@@ -1,4 +1,4 @@
-// FinanceFlow · v13.03 · ai.js · 2026-12-09
+// FinanceFlow · v13.05 · ai.js · 2026-12-09
 //  AI RÁDCE
 // ══════════════════════════════════════════════════════
 // Worker URL – sem doplňte URL po vytvoření Workeru
@@ -398,13 +398,20 @@ function _aiTipHTML(reply) {
         </div>
       </div>`;
 }
-async function aiProactiveCheck() {
+//  v13.05 (Milan: „pokud se spouští sám, je to chybné“): rychlá kontrola se už NEspouští sama při otevření AI rádce
+//  (stála 1 zprávu z měsíčního limitu chatu každý den). Bez dnešního tipu se ukáže jen tlačítko; AI se zeptá po klepnutí.
+function _aiTipTlacitkoHTML() {
+  return `<button class="btn btn-ghost btn-sm" onclick="aiProactiveCheck(true)" style="width:100%;justify-content:center">💡 Rychlá kontrola financí <span style="color:#a8aec8;font-weight:400">(AI, 1 zpráva z limitu chatu)</span></button>`;
+}
+async function aiProactiveCheck(vynutit) {
   const alertEl = document.getElementById('aiProactiveAlert');
   if(!alertEl) return;
   const dnes = (typeof ffDnes === 'function') ? ffDnes() : new Date().toISOString().slice(0, 10);
   const ulozeny = S.uiCfg && S.uiCfg.aiTip;
   if(ulozeny && ulozeny.den === dnes && ulozeny.text) { alertEl.innerHTML = _aiTipHTML(ulozeny.text); return; }   // dnes už se AI ptala
   if(typeof viewingUid !== 'undefined' && viewingUid) return;   // prohlížení partnera – AI se neptá a nic neukládá
+  if(vynutit !== true) { alertEl.innerHTML = _aiTipTlacitkoHTML(); return; }
+  alertEl.innerHTML = '<div style="font-size:.8rem;color:#a8aec8;padding:6px 0">⏳ AI kontroluje tvoje finance…</div>';
   if(window._aiTipBezi) return; window._aiTipBezi = true;
   try { await _aiProactiveZeptej(alertEl, dnes); } finally { window._aiTipBezi = false; }
 }
@@ -413,7 +420,7 @@ async function _aiProactiveZeptej(alertEl, dnes) {
   if(!token) return;
   const D = getData();
   const txs = getTx(S.curMonth, S.curYear, D);
-  if(txs.length < 3) return; // nedostatek dat
+  if(txs.length < 3) { if(alertEl) alertEl.innerHTML = '<div style="font-size:.8rem;color:#a8aec8;padding:6px 0">Na rychlou kontrolu jsou potřeba aspoň 3 transakce v měsíci.</div>'; return; } // nedostatek dat
 
   const ctx = buildFinanceContext();
   const score = computeFinancialScore(D);
@@ -427,8 +434,8 @@ async function _aiProactiveZeptej(alertEl, dnes) {
       S.uiCfg = S.uiCfg || {}; S.uiCfg.aiTip = { den: dnes, text: String(reply).slice(0, 600) };
       if(typeof save === 'function') save();
       alertEl.innerHTML = _aiTipHTML(reply);
-    }
-  } catch(e) { console.log('Proactive check failed:', e); }
+    } else if(alertEl) alertEl.innerHTML = _aiTipTlacitkoHTML();
+  } catch(e) { console.log('Proactive check failed:', e); if(alertEl) alertEl.innerHTML = _aiTipTlacitkoHTML(); }
 }
 async function aiCategorizeTx(){
   const name=document.getElementById('aiCatInput').value.trim();if(!name){alert('Zadej název transakce');return;}

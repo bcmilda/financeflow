@@ -1,4 +1,4 @@
-// FinanceFlow · v12.95 · i18n.js · 2026-12-04
+// FinanceFlow · v13.05 · i18n.js · 2026-12-09
 // ══════════════════════════════════════════════════════
 //  ANGLICKÁ KOSTRA APPKY (v12.91, Milan – Google Play review)
 // ══════════════════════════════════════════════════════
@@ -327,6 +327,7 @@ const I18N_EN = {
   "Dluhový stres index": "Debt stress index",
   "Dluhy k tomu dni dopočítané ze splátek navázaných na půjčku a ze 📜 Změn půjčky.": "Debts as of that day, calculated from repayments linked to the loan and from 📜 Loan changes.",
   "Dluhy skryty · celkový dluh": "Debts hidden · total debt",
+  "Dluhy skryty": "Debts hidden",
   "dní / měsíc": "days / month",
   "dní zbývá · klikni pro upgrade": "days left · click to upgrade",
   "do cíle": "to goal",

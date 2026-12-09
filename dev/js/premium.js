@@ -1,4 +1,4 @@
-// FinanceFlow · v12.98 · premium.js · 2026-12-08
+// FinanceFlow · v13.05 · premium.js · 2026-12-09
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -2879,7 +2879,7 @@ function renderNetWorth() {
     ${nw.kDni&&nw.totalDebt>0?`<div style="font-size:.68rem;color:var(--text3);margin-top:6px">Dluhy k tomu dni dopočítané ze splátek navázaných na půjčku a ze 📜 Změn půjčky.</div>`:''}
     ${_zaporne.map(z=>`<div style="font-size:.72rem;color:#fbbf24;background:#fbbf2414;border:1px solid #fbbf2444;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.4">⚠️ ${escHtml(z.name)} vychází ${_fmtDen(z.den)} v mínusu (${z.currency!=='CZK'?fmtP(z.min)+' '+z.currency:fmtB(z.min)}). Hotovost, spořák ani benefitní karta do mínusu jít nemůže – v appce asi chybí příjem nebo vklad (třeba výběr z bankomatu) nejpozději k tomuto dni.</div>`).join('')}
     ${(typeof kartyUpozorneni==='function'?kartyUpozorneni(D):[]).map(x=>`<div style="font-size:.72rem;color:#fbbf24;background:#fbbf2414;border:1px solid #fbbf2444;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.4">${x}</div>`).join('')}
-    ${nw.totalDebt>0&&!_networthShowDebt?`<div style="font-size:.7rem;color:var(--text3);margin-top:6px;text-align:center">Dluhy skryty · celkový dluh: <span style="color:var(--expense)">${fmtB(nw.totalDebt)}</span></div>`:''}
+    ${nw.totalDebt>0&&!_networthShowDebt?`<div style="font-size:.7rem;color:var(--text3);margin-top:6px;text-align:center">Dluhy skryty</div>`:''}
   </div>`;
 }
 
@@ -2951,9 +2951,19 @@ function updatePaywallCtas() {
   const canTrial = !isPaid && !isTrial && !st.trialUsed;
 
   // Free karta – „Aktuální plán" jen když uživatel opravdu na Free je
+  //  v13.04 (Milan): u Premium / trial ne „Přejít na Free“ – Free je základ, na který se přejde sám po skončení
+  //  předplatného. Tlačítko dole „Zavřít a pokračovat ve Free verzi“ u Premium nedávalo smysl → „Pokračovat v Premium“.
   if (freeCta) {
-    freeCta.textContent = (!isPaid && !isTrial) ? 'Aktuální plán' : 'Přejít na Free';
+    freeCta.textContent = (!isPaid && !isTrial) ? 'Aktuální plán' : 'Základ bez předplatného';
     freeCta.style.opacity = (!isPaid && !isTrial) ? '1' : '.6';
+  }
+  const zavrit = document.getElementById('paywallZavrit');
+  if (zavrit) {
+    const prem = isPaid || isTrial;
+    zavrit.textContent = prem ? '✓ Pokračovat v Premium' : 'Zavřít a pokračovat ve Free verzi';
+    zavrit.style.cssText = prem
+      ? 'background:linear-gradient(135deg,#f5b73a,#e08a1e);border:none;color:#1a1205;font-weight:700;font-size:.9rem;cursor:pointer;padding:11px 26px;border-radius:12px'
+      : 'background:none;border:none;color:var(--text3);font-size:.82rem;cursor:pointer;text-decoration:underline';
   }
 
   if (isPaid) {

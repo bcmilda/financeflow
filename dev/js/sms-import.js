@@ -1,4 +1,4 @@
-// FinanceFlow · v12.98 · sms-import.js · 2026-12-08
+// FinanceFlow · v13.05 · sms-import.js · 2026-12-09
 // ══════════════════════════════════════════════════════
 //  SMS / NOTIFIKACE IMPORT – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -638,7 +638,7 @@ function smsSelectAll() {
   });
 }
 
-function smsImportSelected() {
+async function smsImportSelected() {
   if (viewingUid) return;
   if (!_smsSelected.size) { alert('Vyber alespoň jednu transakci'); return; }
 
@@ -654,11 +654,15 @@ function smsImportSelected() {
     const catId = catEl?.value || r.catId || '';
     const name = nameEl?.value.trim() || r.merchant || 'Neznámý';
 
-    // Konverze měny pokud není CZK (hrubá konverze)
-    let amt = r.amount;
-    if (r.currency === 'EUR') amt = Math.round(amt * 25);
-    else if (r.currency === 'USD') amt = Math.round(amt * 23);
-    else if (r.currency === 'GBP') amt = Math.round(amt * 29);
+    //  v13.05 (audit A17): cizí měna kurzem ČNB ke dni platby jako Doručené a formulář transakce (ADR-273) –
+    //  dřív pevně EUR 25, USD 23, GBP 29. Částka zůstává v měně platby, Kč v amtCZK; bez lístku dnešní kurz appky.
+    let amt = r.amount, cur = (r.currency && r.currency !== 'CZK') ? r.currency : null, amtCZK = null, fxRef = null, fxRefDate = null;
+    if (cur) {
+      let h = null; try { h = typeof fxRatesForDate === 'function' ? await fxRatesForDate(r.date) : null; } catch (e) {}
+      const zListku = h && h.rates && h.rates[cur];
+      const k = zListku || (typeof _FX_RATES !== 'undefined' && _FX_RATES[cur]) || null;
+      if (k) { amtCZK = Math.round(amt * k * 100) / 100; if (zListku) { fxRef = zListku; fxRefDate = h.date || null; } }
+    }
 
     const tx = {
       id:     genTxId(),
@@ -671,6 +675,7 @@ function smsImportSelected() {
       date:   r.date,
       note:   `📱 Importováno z ${r.bank}`,
     };
+    if (cur) { tx.currency = cur; if (amtCZK != null) tx.amtCZK = amtCZK; if (fxRef) { tx.fxRef = fxRef; tx.fxRefDate = fxRefDate; } }
 
     if (!S.transactions) S.transactions = [];
     S.transactions.push(tx);
