@@ -1,4 +1,4 @@
-// FinanceFlow · v12.95 · app.js · 2026-12-04
+// FinanceFlow · v13.03 · app.js · 2026-12-09
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -668,6 +668,8 @@ window.resetAppState = resetAppState;
 //  FIREBASE INIT
 // ══════════════════════════════════════════════════════
 window.onUserSignedIn = async function(user) {
+  //  v13.03 (audit A2): je-li na zařízení PIN, obsah se zakryje hned – data nesmí být vidět ani chvíli před PINem
+  try { if (localStorage.getItem('ff_pin_hash') && typeof ffPinZamkni === 'function') ffPinZamkni(); } catch (e) {}
   // FIX (S13): tvrdý reset stavu na začátku – nový/přepnutý uživatel nikdy nezdědí data předchozího.
   // (Pokud běží migrace z lokálního režimu, ta si S nastaví hned vzápětí.)
   if(!window._pendingMigration && typeof resetAppState === 'function') resetAppState();
@@ -689,7 +691,7 @@ window.onUserSignedIn = async function(user) {
   // Sentry – nastav uživatele bezpečně (Sentry je async, nemusí být ještě načten)
   setTimeout(function() {
     if (typeof Sentry !== 'undefined' && typeof Sentry.setUser === 'function') {
-      Sentry.setUser({ id: user.uid, email: user.email || 'anon' });
+      Sentry.setUser({ id: user.uid });   // v13.03 (audit A6): bez e-mailu – zásady soukromí slibují, že Sentry e-mail nedostane
     }
   }, 3000);
   updateSidebarUser(user);
@@ -791,11 +793,9 @@ window.onUserSignedIn = async function(user) {
   // PIN ochrana - zkontroluj po přihlášení (Session 11: loadPin je async – Firebase sync)
   if (typeof loadPin === 'function') await loadPin();
   if (typeof _pin !== 'undefined' && _pin) {
-    // Zobraz PIN dialog - krátká pauza aby se UI načetlo
-    setTimeout(() => {
-      if (typeof openPinVerify === 'function') openPinVerify();
-    }, 800);
-  }
+    //  v13.03 (audit A2): PIN hned (dřív po 800 ms – data byla vidět), obsah pod ním zakrytý
+    if (typeof openPinVerify === 'function') openPinVerify();
+  } else if (typeof ffPinOdemkni === 'function') ffPinOdemkni();   // PIN mezitím zrušený na jiném zařízení
   //  S24 (v11.10, Milan: „Dashboard po prvním načtení ukazuje 0, po proklikání 202"):
   //  nastavení (_settings.hasDebts) a premium se načtou až PO prvním vykreslení
   //  z listeneru. Anti-flicker podpis dat (_dataSig) se jimi nezmění, takže
@@ -1977,7 +1977,10 @@ function _dwMetaVals(){
 }
 function _dwTxObj(){
   const o={};
-  (S.transactions||[]).forEach(t=>{ if(t && t.id!=null) o[String(t.id)]=t; });
+  //  v13.03 (audit A1): pojistka – dvě různé transakce se stejným id se nepřepíšou, druhá dostane nové id
+  (S.transactions||[]).forEach(t=>{ if(!t || t.id==null) return; let k=String(t.id);
+    if(o[k] && o[k]!==t && typeof genTxId==='function'){ t.id=genTxId(); k=String(t.id); }
+    o[k]=t; });
   return o;
 }
 // ── Výdejní okénko: tady filtr žije. Vrací PRÁZDNO pro vypnuté sekce,

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.62 · kalendar.js · 2026-11-19
+// FinanceFlow · v12.99 · kalendar.js · 2026-12-08
 // ══════════════════════════════════════════════════════
 //  KALENDÁŘ – FinanceFlow
 //  Režimy (window._calMode): 'finance' (transakce) | 'work' (pracovní kalendář).
@@ -12,6 +12,25 @@
 //  S24 (v11.10, Milan: „čísla v kalendáři jsou na mobilu smrsknutá, jsou tam 3 tečky"):
 //  buňka dne je na telefonu ~50 px široká. Od 10 000 se částka zkracuje
 //  (29 700 → 29,7k, 1 250 000 → 1,3M), celá částka je v bublině a v detailu dne.
+//  v12.99 (Milan: „−8 30…“ – čtyřmístná částka se na úzkém telefonu usekla): písmo podle délky textu,
+//  ne jen podle velikosti částky. „+850“ .82rem, „−8 300“ .7rem, „−12,4k“ .7rem.
+function kalVelikost(v) {
+  const t = ((Number(v) || 0) >= 0 ? '+' : '') + kalKratce(v);
+  const n = t.replace(/\s/g, '').length;
+  return n <= 4 ? '.82rem' : n === 5 ? '.72rem' : n === 6 ? '.68rem' : '.62rem';
+}
+//  Po vykreslení: částky, které se do buňky přesto nevejdou (úzký telefon, široká číslice), zmenšuje
+//  po kroku až na .5rem. Buňka má na 360 px jen ~27 px na text.
+function kalPrizpusob(el) {
+  try {
+    //  šířka samotného textu (Range) – scrollWidth bloku se při přetečení o zlomek pixelu nezmění
+    const sirka = d => { const r = document.createRange(); r.selectNodeContents(d); return r.getBoundingClientRect().width; };
+    (el || document).querySelectorAll('[data-kfit]').forEach(d => {
+      let f = parseFloat(d.style.fontSize) || .82;
+      while (sirka(d) > d.clientWidth - .5 && f > .46) { f = Math.round((f - .04) * 100) / 100; d.style.fontSize = f + 'rem'; }
+    });
+  } catch (e) {}
+}
 function kalKratce(v) {
   const n = Number(v) || 0, a = Math.abs(n);
   if (a < 10000) return fmt(n);
@@ -74,6 +93,7 @@ function renderKalendar() {
     return;
   }
   el.innerHTML = toggle + _renderKalFinance(D, m, y);
+  kalPrizpusob(el);   // v12.99: částka ve dni se zmenší, dokud se nevejde
 }
 
 // ══════════════════════════════════════════════════════
@@ -189,11 +209,11 @@ function _renderKalFinance(D, m, y) {
 
         ${hasTx ? `
           <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden">
-            <div title="${saldo >= 0 ? '+' : ''}${fmt(saldo)}" style="font-size:${Math.abs(saldo) >= 10000 ? '.76rem' : '.82rem'};font-weight:700;color:${saldo >= 0 ? '#4ade80' : '#f87171'};line-height:1.15;letter-spacing:-.02em;text-align:center;white-space:nowrap;max-width:100%;overflow:hidden">
+            <div data-kfit title="${saldo >= 0 ? '+' : ''}${fmt(saldo)}" style="font-size:${kalVelikost(saldo)};font-weight:700;color:${saldo >= 0 ? '#4ade80' : '#f87171'};line-height:1.15;letter-spacing:-.02em;text-align:center;white-space:nowrap;max-width:100%;overflow:hidden">
               ${saldo >= 0 ? '+' : ''}${kalKratce(saldo)}
             </div>
             ${data.exp > 0 && data.inc > 0
-        ? `<div style="font-size:.62rem;color:#a8aec8;text-align:center;line-height:1.25;width:100%;overflow:hidden;white-space:nowrap">▲${kalKratce(data.inc)}<br>▼${kalKratce(data.exp)}</div>`
+        ? `<div data-kfit style="font-size:.62rem;color:#a8aec8;text-align:center;line-height:1.25;width:100%;overflow:hidden;white-space:nowrap">▲${kalKratce(data.inc)}<br>▼${kalKratce(data.exp)}</div>`
         : ''}
           </div>
           ${(() => {

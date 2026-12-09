@@ -77,7 +77,7 @@ function konec() {
   // ── worker: zapojení ──
   t('akce „pole“ je napojená', wk.includes("if (body.akce === 'pole') return eanAkcePole(uid, ean, body, env, cors);"));
   t('obnova po 90 dnech slučuje místo přepisu', wk.includes('else if (produkt) produkt = eanSlouc(_eanStary, produkt);') && !wk.includes('EAN_ZACHOVAT.forEach'));
-  t('AI zařazení se nepřepisuje a volá se jen, když něco chybí', wk.includes("if (k && tax.nazvy[k] && !prod.obecnyId)") && wk.includes('!(produkt.aiKdy && produkt.obecnyId && (produkt.nazevCs || produkt.nazevCesky))'));
+  t('AI zařazení se nepřepisuje a volá se jen, když něco chybí', wk.includes("if (k && tax.nazvy[k] && !prod.obecnyId)") && wk.includes('if (p.aiKdy && p.obecnyId && (p.nazevCs || p.nazevCesky)) return false;')   /* v12.99: podmínka přesunuta do eanAiZkusit */);
   t('ruční karta a fotka obalu zamykají, co zapsal člověk', /zamkni\('znacka'\)/.test(wk) && /zamkni\('mnozstvi'\)/.test(wk) && /p\.znacka = eanStr\(j\.znacka, 60\); p\.rucne = /.test(wk));
   t('dotaz na Open Food Facts chce i výrobce, původ a obal', ['brand_owner', 'manufacturing_places', 'origins', 'packaging_tags'].every(f => kus('const EAN_POLE = [', '].join').includes("'" + f + "'")));
   t('admin „Načíst znovu“ kartu nemaže, jen ji označí k obnově', adm.includes("body: JSON.stringify({ kdy: 0 })") && !/mapaAdminEanZnovu[\s\S]{0,400}method: 'DELETE'/.test(adm.slice(adm.indexOf('async function mapaAdminEanZnovu'))));

@@ -101,6 +101,6 @@ ctx.ffKotvaVrat(k);
 t('po překreslení vrátí Souhrn na stejné místo (posun +180 px)',karty[2].getBoundingClientRect().top===300&&posun===680,[karty[2].getBoundingClientRect().top,posun]);
 ctx.window.scrollY=10;
 t('NEGATIVNÍ: nahoře stránky se nic nedrží',ctx.ffKotvaZapamatuj()===null);
-t('changeMonth: zapamatuj → překresli → drž',/updateMLabel\(\);\s*\/\/[^\n]*\n\s*const _k=ffKotvaZapamatuj\(\); _rp_force\(\); ffKotvaDrz\(_k\);\}/.test(R('helpers.js','../js/helpers.js')));
+t('changeMonth: zapamatuj → překresli → drž',/updateMLabel\(\);\s*\/\/[^\n]*\n\s*const _k=ffKotvaZapamatuj\(\); _rp_force\(\); ffKotvaDrz\(_k\);/.test(R('helpers.js','../js/helpers.js')));
 
 console.log(`\n${ok} OK, ${bad} chyb`);process.exit(bad?1:0);

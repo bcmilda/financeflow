@@ -1,4 +1,4 @@
-// FinanceFlow · v12.91 · settings.js · 2026-12-01
+// FinanceFlow · v13.03 · settings.js · 2026-12-09
 // ══════════════════════════════════════════════════════
 //  NASTAVENÍ – FinanceFlow v6.47
 //  Wallet-style sekce, PIN, Dark/Light mode,
@@ -234,8 +234,20 @@ function checkPinOnStart() {
   openPinVerify();
 }
 
+//  v13.03 (audit A2): zámek obsahu pod PINem – vše kromě okna PINu je skryté, dokud PIN neprojde.
+function ffPinZamkni() {
+  if (!document.getElementById('ffPinZamekStyl')) {
+    const st = document.createElement('style'); st.id = 'ffPinZamekStyl';
+    st.textContent = 'body.ffPinZamek > *:not(#modalPinVerify):not(script):not(style){visibility:hidden !important}';
+    document.head.appendChild(st);
+  }
+  document.body.classList.add('ffPinZamek');
+}
+function ffPinOdemkni() { document.body.classList.remove('ffPinZamek'); }
+function ffPinOtevreny() { const m = document.getElementById('modalPinVerify'); return !!(m && m.classList.contains('open')); }
 function openPinVerify() {
   const modal = document.getElementById('modalPinVerify'); if (!modal) return;
+  ffPinZamkni();
   document.getElementById('pinVerifyInput').value = '';
   document.getElementById('pinVerifyError').textContent = '';
   _pinAttempts = 0;
@@ -247,6 +259,7 @@ async function pinVerifySubmit() {
   const enteredHash = await _hashPin(entered);
   if (enteredHash === _pin) {
     _pinAttempts = 0;
+    ffPinOdemkni();
     closeModal('modalPinVerify');
     return;
   }
@@ -257,6 +270,7 @@ async function pinVerifySubmit() {
     errEl.textContent = '5 nesprávných pokusů – přihlaste se znovu';
     setTimeout(() => {
       closeModal('modalPinVerify');
+      ffPinOdemkni();   // přihlašovací obrazovka musí být vidět
       if (typeof signOut === 'function') signOut();
     }, 2000);
   } else {

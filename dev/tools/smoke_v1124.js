@@ -38,7 +38,7 @@ const odp=r=>JSON.parse(r.body);
  t('fotka živin: uloženo jako „podle obalu"',p2.nutriceObal.kcal===540&&p2.nutriceObal.cukry===48.2&&p2.slozeniObal==='cukr, kakaové máslo'&&p2.nazevCs==='Hořká čokoláda');
  t('fotka se neukládá',!JSON.stringify(db).includes(img));
  t('neplatná fotka = 400',(await w.eanAkceFoto('U1','8590000000005',{druh:'obal',obrazek:'xx'},env,{})).status===400);
- t('limit ean_foto Free 3',/free:\s*\{[^}]*ean_foto: 3/.test(R('worker.js','../cloudflare-worker/worker.js')));
+ t('limit ean_foto Free 0 (v13.01: jen Premium)',/free:\s*\{[^}]*ean_foto: 0/.test(R('worker.js','../cloudflare-worker/worker.js')));
  t('obnova po 90 dnech zachová doplněná data',/produkt = eanSlouc\(_eanStary, produkt\)/.test(R('worker.js','../cloudflare-worker/worker.js')));   // v11.61 (ADR-207)
  // klient
  const c={console,window:{},localStorage:{getItem:()=>null},document:{getElementById:()=>null,createElement:()=>({style:{}}),body:{appendChild(){}}},fetch:async()=>({ok:true,json:async()=>null}),setTimeout,URL,escHtml:s=>String(s).replace(/</g,'&lt;')};

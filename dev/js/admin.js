@@ -1,4 +1,4 @@
-// FinanceFlow · v12.98 · admin.js · 2026-12-08
+// FinanceFlow · v13.03 · admin.js · 2026-12-09
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,29 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.03', datum: '2026-12-09', zmeny: [
+    '✅ 🤖 AI rádce → chat: posílá 6 posledních zpráv rozhovoru místo 10 – delší rozhovor je levnější',
+    '✅ Import dat a Import z banky (audit A1): každá transakce má jiné id – dřív import stovek řádků dával stejná id a po synchronizaci část transakcí zmizela; synchronizace navíc dvě transakce se stejným id nepřepíše',
+    '✅ 🔒 PIN při spuštění (audit A2): tlačítko Zpět ho nezavře, obsah appky je pod ním zakrytý a PIN se ukáže hned (dřív po 0,8 s byla data vidět)',
+    '✅ 📅 Budoucí platby, 📡 Radar, Příští měsíc (audit A3): splátka půjčky se šablonou Dluh/Splátka už není 2× – v měsíci se šablonou se splátka z kalendáře půjčky vynechá',
+    '✅ Sentry (audit A6): chybová hlášení už neobsahují e-mail – v souladu se zásadami soukromí',
+  ] },
+  { verze: 'v13.02', datum: '2026-12-09', zmeny: [
+    '✅ Worker v13.02: 🤖 AI rádce – chat Free 5 zpráv měsíčně, trial a Premium 40 (dřív 20 / 80); AI komentář měsíčního reportu Premium 5 (dřív 15); text limitů na stránce AI rádce',
+  ] },
+  { verze: 'v13.01', datum: '2026-12-08', zmeny: [
+    '✅ 📷 Čárový kód → karta výrobku: čtení fotky obalu, tabulky živin a českého popisku přes AI jen 💎 Premium / trial (Free 0, Premium 100 měsíčně); Free zadává živiny a název ručně bez limitu, tlačítka fotek mají 💎',
+  ] },
+  { verze: 'v13.00', datum: '2026-12-08', zmeny: [
+    '✅ Worker v13.00: měsíční limity automatických AI volání – zařazení výrobku z čárového kódu (Free 20, Premium 100, admin 300) a zařazení kategorií COICOP (10 / 30 / 60); po vyčerpání se výrobek uloží bez AI a zkusí se příští měsíc',
+    '✅ Worker v13.00: seznam názvů výrobků (~6 000 tokenů) jde do prompt cache – opakované zařazení výrobku a fotka obalu do 5 minut platí za něj jen 10 %; odhad nákladů počítá i cache',
+  ] },
+  { verze: 'v12.99', datum: '2026-12-08', zmeny: [
+    '✅ 🛡️ Admin → karta 🌍 Komunitní aktivita & spotřeba AI: měsíc podle přepínače v appce + šipky ◀ ▶ v kartě; všechny druhy AI volání (fotka obalu, zařazení výrobku z EAN, výpis PDF, AI komentář reportu, COICOP) a u každého odhad nákladů',
+    '✅ Worker v12.99: tokeny a náklady se měří u všech AI volání (dřív chyběla fotka obalu, zařazení výrobku, COICOP, AI komentář reportu a cenové alerty); zápis čítače při souběhu zkusí znovu',
+    '✅ Worker v12.99: AI zařazení výrobku z čárového kódu nejvýš 1× za 30 dní na kód (dřív znovu při každé obnově karty bez zařazení); karta, kterou Open Food Facts nezná, se po obnově už neposílá při každém spuštění appky',
+    '✅ 📅 Kalendář: částka ve dni se na úzkém telefonu zmenší, dokud se nevejde celá (dřív „−8 30…“)',
+  ] },
   { verze: 'v12.98', datum: '2026-12-08', zmeny: [
     '✅ 📡 Finanční radar → 💸 Do výplaty: výplatu už nespustí cashback ani jiný menší příjem (s ⭐ hlavním zdrojem platí jen on, bez něj příjem aspoň poloviční proti obvyklé výplatě) – prosinec dřív začínal 4. 12. místo čekání na výplatu',
     '✅ 💸 Do výplaty: nové karty Odloženo (úspory, investice, penzijko, kreditka), Schodek z minula (i u uzavřeného cyklu) a Na účtech a v hotovosti; Volné do výplaty nesmí být víc, než opravdu máš na účtech po známých platbách',
@@ -8629,43 +8652,70 @@ async function saveLowConfRule(originalName) {
 // ══════════════════════════════════════════════════════
 //  ADMIN – STATISTIKY MAPOVÁNÍ
 // ══════════════════════════════════════════════════════
+//  v12.99 (S31, Milan: „spotřeba ukazuje jistě chybné číslo, navíc nereaguje na změnu měsíce“):
+//   • měsíc = měsíc vybraný v appce (◀ ▶ nahoře), v kartě jde přepnout šipkami,
+//   • všechny typy AI volání (dřív jen 6 – fotka obalu, výpis PDF, AI komentář reportu chyběly),
+//   • u každého typu i odhad nákladů; zařazení výrobku z EAN a COICOP nemají limit → počet z volani_<typ>.
+let _aiKartaMesic = null, _aiKartaApp = null;
+const AI_TYPY_POPIS = {receipt:'🧾 Účtenky', ean_foto:'📷 Fotka obalu výrobku', ean_ai:'🏷️ Zařazení výrobku (EAN)', bank_statement:'📄 Výpis PDF', bank_statement_text:'🏦 Výpis (text)',
+  chat:'💬 Chat', advisor_report:'📊 Rádce', report_ai:'🤖 AI komentář reportu', wish_url:'🔗 URL import', price_alert:'🔔 Cenové alerty', coicop:'🗂️ Zařazení kategorií (COICOP)'};
+//  Čistá funkce (testy): součty za měsíc ze záznamů aiUsage všech uživatelů.
+function aiSpotrebaMesic(users, mesic) {
+  const out = { aktivni: 0, volani: 0, tokeny: 0, kc: 0, typy: {}, uzivatele: [] };
+  (users || []).forEach(u => {
+    const m = ((u && u.aiUsage) || {})[mesic] || {};
+    let volani = 0;
+    Object.keys(AI_TYPY_POPIS).forEach(t => {
+      //  typy s limitem počítá checkAndIncrementQuota (m[t]); bez limitu jen recordTokens (volani_<t>)
+      const n = Math.max(m[t] || 0, m['volani_' + t] || 0), kc = m['cost_' + t] || 0;
+      if (!n && !kc) return;
+      const z = out.typy[t] || (out.typy[t] = { n: 0, kc: 0, tokeny: 0 });
+      z.n += n; z.kc += kc; z.tokeny += m['tokens_' + t] || 0; volani += n;
+    });
+    const kc = m.costCzk || 0;
+    if (volani || kc) {
+      out.aktivni++;
+      out.uzivatele.push({ name: u.displayName || u.email || String(u.uid || '').slice(0, 8), calls: volani, cost: kc });
+    }
+    out.volani += volani; out.tokeny += m.tokensTotal || 0; out.kc += kc;
+  });
+  out.uzivatele.sort((a, b) => b.cost - a.cost);
+  return out;
+}
+function aiKartaPosun(d) {
+  const [y, m] = (_aiKartaMesic || new Date().toISOString().slice(0, 7)).split('-').map(Number);
+  const x = new Date(y, m - 1 + d, 1);
+  _aiKartaMesic = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+  loadCommunityActivity();
+}
 async function loadCommunityActivity() {
   const el = document.getElementById('adminCommunityActivity');
   if (!el) return;
   try {
     if (!_cachedUsers || !_cachedUsers.length) { await loadUsersList(); }
     const users = _cachedUsers || [];
-    const curMonth = new Date().toISOString().slice(0,7);
+    //  měsíc z appky (horní přepínač), dokud ho admin nepřepne šipkami v kartě
+    const appMesic = (typeof S !== 'undefined' && S && S.curYear != null) ? `${S.curYear}-${String(S.curMonth + 1).padStart(2, '0')}` : new Date().toISOString().slice(0, 7);
+    if (!_aiKartaMesic || _aiKartaApp !== appMesic) { _aiKartaApp = appMesic; _aiKartaMesic = appMesic; }
+    const curMonth = _aiKartaMesic;
 
     // Agregace
     let totalUsers = users.length;
-    let activeThisMonth = 0;
     let totalTx = 0;
-    let totalCalls = 0, totalTokens = 0, totalCostCzk = 0;
-    const typeTotals = {};
-    const TYPE_LABELS = {receipt:'🧾 Účtenky', bank_statement_text:'🏦 Výpisy', chat:'💬 Chat', advisor_report:'📊 Rádce', wish_url:'🔗 URL import', price_alert:'🔔 Cenové alerty'};
-    const userCosts = [];
-
-    users.forEach(u=>{
-      totalTx += (u.transactionsCount||0);
-      const usage = u.aiUsage || {};
-      const m = usage[curMonth] || {};
-      if(m.total) activeThisMonth++;
-      totalCalls += (m.total||0);
-      totalTokens += (m.tokensTotal||0);
-      const uCost = m.costCzk||0;
-      totalCostCzk += uCost;
-      if(uCost>0 || m.total>0) userCosts.push({name:u.displayName||u.email||u.uid.slice(0,8), calls:m.total||0, cost:uCost});
-      Object.keys(TYPE_LABELS).forEach(t=>{ if(m[t]) typeTotals[t]=(typeTotals[t]||0)+m[t]; });
-    });
-    userCosts.sort((a,b)=>b.cost-a.cost);
+    users.forEach(u => { totalTx += (u.transactionsCount || 0); });
+    const A = aiSpotrebaMesic(users, curMonth);
+    const activeThisMonth = A.aktivni, totalCalls = A.volani, totalTokens = A.tokeny, totalCostCzk = A.kc;
+    const TYPE_LABELS = AI_TYPY_POPIS;
+    const typeTotals = {}; Object.keys(A.typy).forEach(t => { typeTotals[t] = A.typy[t].n; });
+    const userCosts = A.uzivatele;
 
     const maxTypeCalls = Math.max(1, ...Object.values(typeTotals));
-    const typeBars = Object.keys(TYPE_LABELS).filter(t=>typeTotals[t]).map(t=>{
+    const typeBars = Object.keys(TYPE_LABELS).filter(t=>typeTotals[t]||(A.typy[t]&&A.typy[t].kc)).sort((a,b)=>(A.typy[b].kc-A.typy[a].kc)||(typeTotals[b]-typeTotals[a])).map(t=>{
       const v=typeTotals[t]; const pct=Math.round(v/maxTypeCalls*100);
+      const kc=A.typy[t].kc;
       return `<div style="margin-bottom:8px">
         <div style="display:flex;justify-content:space-between;font-size:.74rem;margin-bottom:3px">
-          <span style="color:var(--text2)">${TYPE_LABELS[t]}</span><span style="color:var(--text3)">${v}× volání</span>
+          <span style="color:var(--text2)">${TYPE_LABELS[t]}</span><span style="color:var(--text3)">${v}× volání · ${kc.toFixed(2).replace('.',',')} Kč</span>
         </div>
         <div style="height:8px;background:var(--surface3);border-radius:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--bank);border-radius:4px"></div></div>
       </div>`;
@@ -8678,7 +8728,11 @@ async function loadCommunityActivity() {
       </div>`).join('') || '<div style="font-size:.74rem;color:var(--text3)">Žádní aktivní uživatelé tento měsíc.</div>';
 
     el.innerHTML = `
-      <div style="font-size:.7rem;color:var(--text3);margin-bottom:12px">Měsíc: ${curMonth} · agregace ze všech uživatelů</div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:.7rem;color:var(--text3);margin-bottom:12px">
+        <button onclick="aiKartaPosun(-1)" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text2);padding:2px 9px;cursor:pointer">◀</button>
+        <b style="color:var(--text2)">${curMonth}</b>
+        <button onclick="aiKartaPosun(1)" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text2);padding:2px 9px;cursor:pointer">▶</button>
+        <span>· agregace ze všech uživatelů</span></div>
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px">
         <div style="background:var(--surface2);border-radius:10px;padding:12px;text-align:center"><div style="font-size:1.3rem;font-weight:700;color:var(--bank)">${totalUsers}</div><div style="font-size:.66rem;color:#a8aec8">uživatelů celkem</div></div>
         <div style="background:var(--surface2);border-radius:10px;padding:12px;text-align:center"><div style="font-size:1.3rem;font-weight:700;color:var(--income)">${activeThisMonth}</div><div style="font-size:.66rem;color:#a8aec8">aktivních (AI) tento měsíc</div></div>
@@ -8694,7 +8748,9 @@ async function loadCommunityActivity() {
       ${typeBars}
       <div style="font-size:.78rem;font-weight:700;margin:16px 0 8px">Top uživatelé (náklady)</div>
       ${topUsers}
-      <div style="font-size:.66rem;color:#a8aec8;margin-top:12px;line-height:1.4">⚠️ Náklady jsou odhad (tokeny × cena Sonnet × kurz). Tracking funguje jen když má worker nastavené secrets FIREBASE_SERVICE_ACCOUNT + FIREBASE_DB_URL.</div>
+      <div style="font-size:.66rem;color:#a8aec8;margin-top:12px;line-height:1.4">⚠️ Náklady jsou odhad (tokeny × cena Sonnet × kurz). Tracking funguje jen když má worker nastavené secrets FIREBASE_SERVICE_ACCOUNT + FIREBASE_DB_URL.<br>
+        Fotka obalu, zařazení výrobku z EAN, COICOP, AI komentář reportu a cenové alerty se měří až od workeru v12.99 – dřívější měsíce je neobsahují.
+        Skutečnou útratu (i za jiné aplikace se stejným klíčem) ukazuje jen <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener" style="color:var(--bank)">Claude Console</a> (Billing a Usage).</div>
     `;
   } catch(e) {
     el.innerHTML = `<div style="font-size:.78rem;color:var(--expense)">Chyba: ${e.message}</div>`;

@@ -52,7 +52,7 @@ t('worker: známka sjednocená, neznámá se zahodí',o.vysledek.hodnoceni.znamk
 // tarif – OPRAVA polí
 const now=Date.now();
 t('worker: tarif čte premiumUntil/trialUntil (dřív validUntil/trialEnd → každý Free)',sw.tierZPremium({type:'premium',premiumUntil:now+1e7})==='premium'&&sw.tierZPremium({type:'pro',premiumUntil:now+1e7})==='premium'&&sw.tierZPremium({type:'trial',trialUntil:now+1e7})==='trial'&&sw.tierZPremium({type:'premium',premiumUntil:now-1})==='free'&&sw.tierZPremium(null)==='free');
-t('worker: /report-ai jen Premium, kvóta report_ai, uložení s otiskem, cache bez volání AI',w.includes("pathname === '/report-ai'")&&w.includes("if (tier === 'free') return json({ error: 'AI komentář reportu je součástí Premium.'")&&w.includes("checkAndIncrementQuota(uid, 'report_ai', env)")&&w.includes('ulozeny.otisk === otisk && !body.znovu')&&/report_ai: 0 }/.test(w)&&/report_ai: 15 }/.test(w));
+t('worker: /report-ai jen Premium, kvóta report_ai, uložení s otiskem, cache bez volání AI',w.includes("pathname === '/report-ai'")&&w.includes("if (tier === 'free') return json({ error: 'AI komentář reportu je součástí Premium.'")&&w.includes("checkAndIncrementQuota(uid, 'report_ai', env)")&&w.includes('ulozeny.otisk === otisk && !body.znovu')&&/report_ai: 0[,}]/.test(w)&&/premium:[^}]*report_ai: 5[,}]/.test(w));
 const rm=R('report-mesicni.js','../js/report-mesicni.js');
 t('appka: uzavřený měsíc se napíše sám, běžící jen tlačítkem, po chybě ne znovu sám',rm.includes('mesReportAIZajisti(rd, uzavreny && !bylaChyba)')&&rm.includes("✨ Napsat AI komentář"));
 t('appka: e-mailový report čeká na AI max. 25 s, jinak pravidla',rm.includes('setTimeout(() => r(null), 25000)'));

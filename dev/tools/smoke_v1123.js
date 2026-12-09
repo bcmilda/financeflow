@@ -10,7 +10,7 @@ let aiPrompt='';
 const w={console,Date,Math,JSON,Promise,URL,setTimeout,TextEncoder,atob,btoa,crypto:globalThis.crypto,Request:class{},Response:class{},caches:{default:{}},
  fetch:async(u,o)=>{u=String(u);
   if(u.includes('financeflow.cz/data/taxonomie.json')) return {ok:true,json:async()=>JSON.parse(TJ)};
-  if(u.includes('api.anthropic.com')){aiPrompt=JSON.parse(o.body).system;return {ok:true,json:async()=>({content:[{text:'{"nazev_cs":"Mléčná čokoláda s mandlemi","obecny":"mléčná čokoláda"}'}]})};}
+  if(u.includes('api.anthropic.com')){aiPrompt=JSON.stringify(JSON.parse(o.body).system);return {ok:true,json:async()=>({content:[{text:'{"nazev_cs":"Mléčná čokoláda s mandlemi","obecny":"mléčná čokoláda"}'}]})};}
   throw new Error(u);}};
 vm.createContext(w); vm.runInContext(wsrc,w);
 (async()=>{
@@ -20,7 +20,7 @@ vm.createContext(w); vm.runInContext(wsrc,w);
  t('worker: obecný název z taxonomie (ne Mandle)',o.obecnyId==='mlecna cokolada'&&o.obecny==='mléčná čokoláda',o);
  t('worker: prompt obsahuje taxonomii a pravidlo „ne podle přísady"',aiPrompt.includes('Čokoláda a sladkosti')&&aiPrompt.includes('ne podle přísady'));
  t('worker: český název z databáze se nepřepisuje',!(await w.eanObohat({ANTHROPIC_API_KEY:'k'},Object.assign({},prod,{nazevCesky:true,nazev:'Čokoláda'}))).nazevCs);
- t('worker: obohacení při prvním dotazu i u starších záznamů',/produkt = await eanObohat\(env, produkt\)/.test(wsrc)&&/!produkt\.aiKdy/.test(wsrc));
+ t('worker: obohacení při prvním dotazu i u starších záznamů',/produkt = await eanObohat\(env, produkt(, uid)?\)/.test(wsrc)&&/!produkt\.aiKdy/.test(wsrc));
  // ── klient ──
  const app=R('app.js','../js/app.js'); const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);return app.slice(i,j);};
  const S={categories:[{id:'cat1',name:'Jídlo',type:'expense'}],receipts:[]};
