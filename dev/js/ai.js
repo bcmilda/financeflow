@@ -1,4 +1,4 @@
-// FinanceFlow · v13.05 · ai.js · 2026-12-09
+// FinanceFlow · v13.06 · ai.js · 2026-12-09
 //  AI RÁDCE
 // ══════════════════════════════════════════════════════
 // Worker URL – sem doplňte URL po vytvoření Workeru
@@ -401,7 +401,7 @@ function _aiTipHTML(reply) {
 //  v13.05 (Milan: „pokud se spouští sám, je to chybné“): rychlá kontrola se už NEspouští sama při otevření AI rádce
 //  (stála 1 zprávu z měsíčního limitu chatu každý den). Bez dnešního tipu se ukáže jen tlačítko; AI se zeptá po klepnutí.
 function _aiTipTlacitkoHTML() {
-  return `<button class="btn btn-ghost btn-sm" onclick="aiProactiveCheck(true)" style="width:100%;justify-content:center">💡 Rychlá kontrola financí <span style="color:#a8aec8;font-weight:400">(AI, 1 zpráva z limitu chatu)</span></button>`;
+  return `<button class="btn btn-ghost btn-sm" onclick="aiProactiveCheck(true)" style="width:100%;justify-content:center">💡 Rychlá kontrola financí <span style="color:#fbbf24;font-weight:400">· ⚡ spotřebuje 1 AI volání (zprávu z měsíčního limitu chatu)</span></button>`;
 }
 async function aiProactiveCheck(vynutit) {
   const alertEl = document.getElementById('aiProactiveAlert');
