@@ -1,4 +1,4 @@
-// FinanceFlow · v13.03 · app.js · 2026-12-09
+// FinanceFlow · v13.05 · app.js · 2026-12-09
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -191,12 +191,23 @@ const DEFAULT_CATEGORIES = [
 
 
 
-function _ref(db, path) { return window._ref(db, path); }
-function _set(r, val) { return window._set(r, val); }
-function _get(r) { return window._get(r); }
-function _update(r, val) { return window._update ? window._update(r, val) : Promise.resolve(); }
-function _onValue(r, cb) { return window._onValue(r, cb); }
-function _off(r, ev, cb) { return window._off(r, ev, cb); }
+//  v13.05 (audit A16): tyhle obaly jsou zároveň window._ref… – dokud Firebase (firebase.js) svoje funkce nedosadí,
+//  window._ref ukazuje sám na sebe a volání skončilo nekonečnou smyčkou („Maximum call stack size exceeded“).
+//  Nastane, když se Firebase nenačte (blokátor, výpadek, offline bez cache). Teď srozumitelná chyba + jedno upozornění.
+let _ffFbHlaseno = false;
+function _ffFb(jmeno, vlastni) {
+  const f = window[jmeno];
+  if (typeof f === 'function' && f !== vlastni) return f;
+  const e = new Error('Firebase se nenačetlo – zkontroluj připojení nebo blokátor reklam a obnov stránku.');
+  if (!_ffFbHlaseno) { _ffFbHlaseno = true; try { if (typeof showToast === 'function') showToast('⚠️ ' + e.message); } catch (x) {} }
+  throw e;
+}
+function _ref(db, path) { return _ffFb('_ref', _ref)(db, path); }
+function _set(r, val) { return _ffFb('_set', _set)(r, val); }
+function _get(r) { return _ffFb('_get', _get)(r); }
+function _update(r, val) { return (window._update && window._update !== _update) ? window._update(r, val) : Promise.resolve(); }
+function _onValue(r, cb) { return _ffFb('_onValue', _onValue)(r, cb); }
+function _off(r, ev, cb) { return _ffFb('_off', _off)(r, ev, cb); }
 
 // Stubs overridden by module script once Firebase loads
 function signInGoogle() { if(window._signInGoogle) window._signInGoogle(); else alert('Firebase se načítá, zkuste za chvíli...'); }

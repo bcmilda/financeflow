@@ -58,15 +58,17 @@ const el = { innerHTML: '' }; c21.document = { getElementById: id => id === 'aiP
 c21.getAuthToken = async () => 'tok'; c21.getData = () => ({}); c21.getTx = () => [1, 2, 3]; c21.buildFinanceContext = () => ''; c21.computeFinancialScore = () => ({});
 c21.callClaude = async () => { c21.volano++; return 'Pozor <img src=x onerror=alert(1)> výdaje rostou'; }; c21.save = () => { c21.ulozeno++; };
 c21.escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-vm.createContext(c21); vm.runInContext(['_aiTipHTML', 'aiProactiveCheck', '_aiProactiveZeptej'].map(n => vyber(AI, n)).join('\n'), c21);
+vm.createContext(c21); vm.runInContext(['_aiTipHTML', '_aiTipTlacitkoHTML', 'aiProactiveCheck', '_aiProactiveZeptej'].map(n => vyber(AI, n)).join('\n'), c21);
 (async () => {
-  await c21.aiProactiveCheck(); const prvni = el.innerHTML;
-  await c21.aiProactiveCheck(); await c21.aiProactiveCheck();
+  await c21.aiProactiveCheck();
+  t('v13.05: bez klepnutí se AI neptá, jen tlačítko', c21.volano === 0 && /aiProactiveCheck\(true\)/.test(el.innerHTML));
+  await c21.aiProactiveCheck(true); const prvni = el.innerHTML;
+  await c21.aiProactiveCheck(true); await c21.aiProactiveCheck();
   t('za den se AI zeptá jen jednou, tip se uloží (uiCfg.aiTip) a další otevření ho jen ukáže', c21.volano === 1 && c21.ulozeno === 1 && c21.S.uiCfg.aiTip.den === '2026-11-06' && el.innerHTML === prvni, { volano: c21.volano });
   t('text od AI je text, ne HTML (<img onerror> se nespustí)', !/<img/.test(prvni) && /&lt;img/.test(prvni));
-  c21.ffDnes = () => '2026-11-07'; await c21.aiProactiveCheck();
+  c21.ffDnes = () => '2026-11-07'; await c21.aiProactiveCheck(true);
   t('další den nový tip', c21.volano === 2);
-  c21.ffDnes = () => '2026-11-08'; c21.viewingUid = 'partner'; await c21.aiProactiveCheck();
+  c21.ffDnes = () => '2026-11-08'; c21.viewingUid = 'partner'; await c21.aiProactiveCheck(true);
   t('při prohlížení partnera se AI neptá', c21.volano === 2);
   t('#aiProactiveAlert je v appce jen jednou (stránka AI rádce)', (HT.match(/id="aiProactiveAlert"/g) || []).length === 1 && HT.indexOf('id="aiProactiveAlert"') > HT.indexOf('id="page-ai"'));
   t('„AI poradce“ → „AI rádce“ (tip, banner, karta, chat)', /AI RÁDCE · DNEŠNÍ TIP/.test(AI) && !/AI poradce|AI PORADCE/.test(AI) && !/AI [Pp]oradce|AI poradcem/.test(HT));

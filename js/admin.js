@@ -1,4 +1,4 @@
-// FinanceFlow · v13.04 · admin.js · 2026-12-09
+// FinanceFlow · v13.05 · admin.js · 2026-12-09
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,14 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.05', datum: '2026-12-09', zmeny: [
+    '✅ 🤖 AI rádce → rychlá kontrola financí: už se nespouští sama při otevření stránky (brala každý den 1 zprávu z limitu chatu) – nahoře je tlačítko „💡 Rychlá kontrola financí“',
+    '✅ 📅 Budoucí platby (audit A10): štítek Zaplaceno / Nezaplaceno je pod částkou – na telefonu přetékal',
+    '✅ 📅 Příští měsíc (audit A10): splátka kreditky patří mezi „Spoření a přesuny“, ne mezi výdaje (výdajem byl už nákup kartou)',
+    '✅ 📊 Dashboard → Hrubý majetek: při skrytých dluzích jen „Dluhy skryty“ bez částky',
+    '✅ Načítání (audit A16): když se Firebase nenačte (blokátor, výpadek), appka ukáže srozumitelné upozornění místo pádu „Maximum call stack size exceeded“',
+    '✅ Import z banky – SMS (audit A17): cizí měna kurzem ČNB ke dni platby jako u Doručených (dřív pevně EUR 25, USD 23, GBP 29); částka zůstává v měně platby',
+  ] },
   { verze: 'v13.04', datum: '2026-12-09', zmeny: [
     '✅ 💎 Tarify (Vyber si plán FinanceFlow): u Premium a trialu má karta Free „Základ bez předplatného“ místo „Přejít na Free“ a dole je tlačítko „✓ Pokračovat v Premium“ místo „Zavřít a pokračovat ve Free verzi“',
   ] },

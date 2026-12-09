@@ -1,4 +1,4 @@
-// FinanceFlow · v13.03 · budouci.js · 2026-12-09
+// FinanceFlow · v13.05 · budouci.js · 2026-12-09
 //  S25 (v11.44): datum v MÍSTNÍM čase. Dřív toISOString() (UTC) → místní půlnoc vyšla jako
 //  předchozí den: „Zaznamenat“ zapsalo platbu o den dřív a platba splatná 1. se kontrolovala
 //  proti předchozímu měsíci. _bDen čte „RRRR-MM-DD“ jako místní den (ne UTC půlnoc).
@@ -376,9 +376,9 @@ function budouciRenderGroup(group) {
             ? `<div style="font-weight:700;font-size:.92rem;color:${item.color}">${item.isTransfer ? '↔ ' : (item.source === 'goal' ? '+' : '−')}${fmtB(item.amount)}</div>`
             : `<div style="font-size:.8rem;color:var(--text3)">bez odhadu</div>`}
           <div style="font-size:.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:.04em">${budouciSourceLabel(item.source)}</div>
+          ${(c => c ? `<div style="margin-top:4px;display:flex;justify-content:flex-end">${c}</div>` : '')(budouciPayControl(item, today))}
         </div>
-        ${budouciPayControl(item, today)}
-      </div>`;
+      </div>`;   // v13.05 (audit A10): štítek Zaplaceno / Nezaplaceno pod částkou – vpravo vedle ní na telefonu přetékal
   }).join('');
 
   const monthTotal = group.items.filter(i => i.source !== 'goal').reduce((s,i)=>s+i.amount,0);

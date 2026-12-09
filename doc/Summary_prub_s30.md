@@ -160,3 +160,10 @@ NutriDatabáze (/nutri, /nutri-upresni) AI nevolá. Skutečná útrata: Claude C
 - Nahrát v13.03 a v13.04; pravidla v12.92 (ověřit, že jsou nasazená)
 - Firebase konzole: anonymní přihlášení zatím zapnuté (appka ho nevolá – rozhodnout), App Check = samostatný úkol (vyžaduje reCAPTCHA a kód v appce, jinak zapnutí appku zablokuje)
 - Console Anthropic: 30 dní ≈ 4 $, limit 50 $/měsíc – útrata byla malá, kredit byl jen nízký
+
+### Dodatek v13.05 (2026-12-09)
+- Rychlá kontrola AI rádce jen tlačítkem (dřív sama 1× denně = 1 zpráva z limitu chatu).
+- A10: štítek Zaplaceno / Nezaplaceno pod částkou; splátka kreditky v Příštím měsíci mezi „Spoření a přesuny“ (Milan). Filtr peněženky u platby více způsoby – zbývá (vysvětleno, čeká na Milana).
+- Dashboard: „Dluhy skryty“ bez částky (Milan). A16 Firebase obaly bez nekonečné smyčky. A17 SMS import kurzem ČNB dne.
+- **Příští session (Milan):** A5 ošetření textu, 🏷️ pojmenování čísel účtů, A13 rozdělit administrační modul (souhlas), A22 dokumentace, A15 tiché chyby, A4 index transakcí, A9 (návrh „🌱 sbírám data“), App Check.
+- Milan: API kredit doplnit (Console hlásí „credit balance is too low“ – limit 50 $ není kredit).

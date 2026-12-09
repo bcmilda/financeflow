@@ -1,4 +1,4 @@
-// FinanceFlow · v12.54 · pristi.js · 2026-11-16
+// FinanceFlow · v13.05 · pristi.js · 2026-12-09
 // ══════════════════════════════════════════════════════
 //  PŘÍŠTÍ MĚSÍC (TODO-211) – predikce příjmů + kalendář jednoho měsíce dopředu.
 //  Tarif: FREE. Horizont: JEN příští měsíc (delší výhled řeší „Kam směřuju").
@@ -311,7 +311,8 @@ function pristiBuildData(D) {
           const sb = (D.sablony || []).find(s => s && String(it.id).startsWith('sablona-' + s.id + '-'));
           if (sb && _pristiNeMes(sb)) row.neMes = true;
         }
-        if (it.source === 'goal' || it.isTransfer) sav.push(row); else exp.push(row);
+        //  v13.05 (audit A10, Milan): splátka kreditky = přesun z účtu na kartu, ne výdaj – výdaj byl už nákup kartou
+        if (it.source === 'goal' || it.isTransfer || it.source === 'karta') sav.push(row); else exp.push(row);
       });
       planLoaded = true;
     } catch (e) { planLoaded = false; }
