@@ -1,4 +1,4 @@
-// FinanceFlow · v13.03 · admin.js · 2026-12-09
+// FinanceFlow · v13.04 · admin.js · 2026-12-09
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,9 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.04', datum: '2026-12-09', zmeny: [
+    '✅ 💎 Tarify (Vyber si plán FinanceFlow): u Premium a trialu má karta Free „Základ bez předplatného“ místo „Přejít na Free“ a dole je tlačítko „✓ Pokračovat v Premium“ místo „Zavřít a pokračovat ve Free verzi“',
+  ] },
   { verze: 'v13.03', datum: '2026-12-09', zmeny: [
     '✅ 🤖 AI rádce → chat: posílá 6 posledních zpráv rozhovoru místo 10 – delší rozhovor je levnější',
     '✅ Import dat a Import z banky (audit A1): každá transakce má jiné id – dřív import stovek řádků dával stejná id a po synchronizaci část transakcí zmizela; synchronizace navíc dvě transakce se stejným id nepřepíše',

@@ -1,0 +1,20 @@
+// FinanceFlow · smoke test · S30 pokr. · v13.04 tarify: u Premium / trialu „Základ bez předplatného“ a „✓ Pokračovat v Premium“
+const vm = require('vm'), fs = require('fs'), path = require('path');
+const najdi = (...c) => c.map(p => path.join(__dirname, p)).find(p => fs.existsSync(p));
+const R = (...c) => fs.readFileSync(najdi(...c), 'utf8');
+let ok = 0, bad = 0; const t = (n, c, i) => { c ? ok++ : (bad++, console.log('❌', n, i === undefined ? '' : JSON.stringify(i))); };
+const pr = R('premium.js', '../js/premium.js');
+const i = pr.indexOf('function updatePaywallCtas'), kus = pr.slice(i, pr.indexOf('\n}\n', i) + 2);
+const el = {}; const mk = id => (el[id] = el[id] || { id, textContent: '', style: {}, onclick: null });
+const ctx = { document: { getElementById: mk }, _premiumStatus: null, Date }; vm.createContext(ctx);
+vm.runInContext(kus, ctx);
+ctx._premiumStatus = { type: 'premium', until: Date.now() + 1e9 }; ctx.updatePaywallCtas();
+t('Premium: Free karta „Základ bez předplatného“', el.tierFreeCta.textContent === 'Základ bez předplatného');
+t('Premium: dole „✓ Pokračovat v Premium“', el.paywallZavrit.textContent === '✓ Pokračovat v Premium');
+ctx._premiumStatus = { type: 'trial' }; ctx.updatePaywallCtas();
+t('trial: dole „✓ Pokračovat v Premium“', el.paywallZavrit.textContent === '✓ Pokračovat v Premium');
+ctx._premiumStatus = { type: 'free', trialUsed: true }; ctx.updatePaywallCtas();
+t('Free: „Aktuální plán“ a „Zavřít a pokračovat ve Free verzi“', el.tierFreeCta.textContent === 'Aktuální plán' && el.paywallZavrit.textContent === 'Zavřít a pokračovat ve Free verzi');
+t('app.html: tlačítko dole má id paywallZavrit', R('app.html', '../app.html').includes('id="paywallZavrit"'));
+console.log(`smoke_v1304: ${ok} ok, ${bad} chyb`);
+process.exit(bad ? 1 : 0);

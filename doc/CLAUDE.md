@@ -753,12 +753,12 @@ TODO-374 (editor účtenky – varianta B, návrh čeká na Milana) · TODO-377 
 
 ---
 
-# Session 31 (2026-12-05 až 2026-12-09) · v12.96 → v13.03 **(Session 31)**
+# Session 30 · pokračování (2026-12-05 až 2026-12-09) · v12.96 → v13.04 **(Session 30)**
 
 ## Stav
-- **Verze v13.03**, 60 JS modulů, **279 sad** `tools/smoke_*` + test pravidel 154/154 – vše prochází (`bash tools/spust_testy.sh`).
-- **Worker v13.02** – ⚠️ nasadit (obsahuje v12.99–v13.02: měření AI u všech volání, limity, prompt cache). Pravidla DB v12.92 – ⚠️ nasadit, pokud ještě nejsou.
-- Shrnutí, tabulka nákladů API a stav auditu S30: `doc/Summary_s31.md`.
+- **Verze v13.04**, 60 JS modulů, **280 sad** `tools/smoke_*` + test pravidel 154/154 – vše prochází (`bash tools/spust_testy.sh`).
+- **Worker v13.02** – nasazen 2026-12-09 (měření AI u všech volání, limity, prompt cache). Pravidla DB v12.92 – ověřit nasazení.
+- Shrnutí, tabulka nákladů API a stav auditu: `doc/Summary_s30.md` → „Session 30 · pokračování“. Session se pořád jmenuje 30 (Milan).
 
 ## Co se změnilo v jádře
 - **Nové logo** (`tools/logo_ikony.py` generuje ikony, og.jpg, grafiku Play).
@@ -766,5 +766,5 @@ TODO-374 (editor účtenky – varianta B, návrh čeká na Milana) · TODO-377 
 - **Audit A1–A3, A6:** `genTxId` monotónní + pojistka v `_dwTxObj`; zámek PINu `ffPinZamkni/Odemkni`, Zpět PIN nezavře; `budouciGetAll` vynechá splátku z kalendáře půjčky v měsíci se šablonou Dluh/Splátka (`sablonaDebtId`); Sentry bez e-mailu.
 - Do výplaty `radarVyplatyZOkna`, kreditka podle výpisu (`kartaVypisASplatnost`), sleva na celý nákup + 1+1, nákupní seznam podle výrobku (`nakupKatalogPolozky`), kalendář `kalPrizpusob`.
 
-## Pravidla pro práci (S31)
+## Pravidla pro práci (S30 pokračování)
 - **SKILL 143: každé nové placené API volání ohlásit Milanovi (kdy, kolik tokenů, kolik Kč, limit), dát limit i adminovi, měřit tokeny; automatická volání s pojistkou proti opakování.** Do každého auditu bod „Náklady API“.

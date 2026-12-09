@@ -17,7 +17,7 @@
   });
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>FinanceFlow v13.03</title>
+<title>FinanceFlow v13.04</title>
 <meta name="description" content="Rodinné finance pod kontrolou – příjmy, výdaje, půjčky, projekty, AI analýzy">
 <meta name="theme-color" content="#0f1117">
 <meta name="mobile-web-app-capable" content="yes">
@@ -200,7 +200,7 @@
     </div>
 
     <div style="text-align:center;margin:28px 0 10px">
-      <button onclick="closePaywall()" style="background:none;border:none;color:var(--text3);font-size:.82rem;cursor:pointer;text-decoration:underline">Zavřít a pokračovat ve Free verzi</button>
+      <button id="paywallZavrit" onclick="closePaywall()" style="background:none;border:none;color:var(--text3);font-size:.82rem;cursor:pointer;text-decoration:underline">Zavřít a pokračovat ve Free verzi</button>
     </div>
   </div>
 </div>
@@ -265,7 +265,7 @@
 
 <!-- SIDEBAR -->
 <nav class="sidebar" id="sidebar">
-  <div class="sidebar-logo">Finance<span>Flow</span><small>v13.03 · <span id="sidebarTierLabel">Free</span></small></div>
+  <div class="sidebar-logo">Finance<span>Flow</span><small>v13.04 · <span id="sidebarTierLabel">Free</span></small></div>
   
   <!-- User info -->
   <!-- TODO-233 (Milan): spouštěčem účtu je celý blok se jménem a ikonou,
@@ -1122,7 +1122,7 @@
       <!-- v12.96: nové logo – zlaté srdce-mince s EKG (tools/logo_ikony.py) -->
       <img src="icons/icon-192.png?v=1298" alt="" width="96" height="96" style="display:block;margin:0 auto 12px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.35)">
       <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-.03em">Finance<span style="color:var(--income)">Flow</span></div>
-      <div style="font-size:.8rem;color:var(--text3);margin-top:4px">Verze 13.03</div>
+      <div style="font-size:.8rem;color:var(--text3);margin-top:4px">Verze 13.04</div>
       <div style="font-size:.75rem;color:var(--text3);margin-top:6px">Vytvořeno s ❤️ a AI</div>
     </div>
 
@@ -2294,7 +2294,7 @@ window.addEventListener('error', function(e){
 <script src="js/ai.js?v=fee88253f60c88b7" onerror="window._ffScriptFail&&window._ffScriptFail('js/ai.js')"></script>
 <script src="js/dotazy.js?v=3f240c078407c641" onerror="window._ffScriptFail&&window._ffScriptFail('js/dotazy.js')"></script>
 <script src="js/obchody.js?v=a4d06e28845fdee6" onerror="window._ffScriptFail&&window._ffScriptFail('js/obchody.js')"></script>
-<script src="js/premium.js?v=915a3e3856d8b266" onerror="window._ffScriptFail&&window._ffScriptFail('js/premium.js')"></script>
+<script src="js/premium.js?v=a3b189e5d9e5f931" onerror="window._ffScriptFail&&window._ffScriptFail('js/premium.js')"></script>
 <script src="js/i18n.js?v=3936ee2520ada2c7" onerror="window._ffScriptFail&&window._ffScriptFail('js/i18n.js')"></script>
 <script src="js/onboarding.js?v=1ca396ed6ccd56db" onerror="window._ffScriptFail&&window._ffScriptFail('js/onboarding.js')"></script>
 <script src="js/projects.js?v=7d1ed68180159986" onerror="window._ffScriptFail&&window._ffScriptFail('js/projects.js')"></script>
@@ -2334,7 +2334,7 @@ window.addEventListener('error', function(e){
 <script src="js/chytre.js?v=8de70fcca6a9c9e7" onerror="window._ffScriptFail&&window._ffScriptFail('js/chytre.js')"></script>
 <script src="js/vyziva.js?v=17c39af133a2606f" onerror="window._ffScriptFail&&window._ffScriptFail('js/vyziva.js')"></script>
 <script src="js/temata.js?v=63357b736d962690" onerror="window._ffScriptFail&&window._ffScriptFail('js/temata.js')"></script>
-<script src="js/admin.js?v=a426d70180ade74e" onerror="window._ffScriptFail&&window._ffScriptFail('js/admin.js')"></script>
+<script src="js/admin.js?v=13626b5b8c2db624" onerror="window._ffScriptFail&&window._ffScriptFail('js/admin.js')"></script>
 <script src="js/import.js?v=a40509bb024262b0" onerror="window._ffScriptFail&&window._ffScriptFail('js/import.js')"></script>
 <script src="js/push.js?v=1cf4653a3af13074" onerror="window._ffScriptFail&&window._ffScriptFail('js/push.js')"></script>
 <script src="js/kurzy.js?v=87e0b113e9521be8" onerror="window._ffScriptFail&&window._ffScriptFail('js/kurzy.js')"></script>
