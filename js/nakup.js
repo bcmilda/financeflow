@@ -1,4 +1,4 @@
-// FinanceFlow · v12.97 · nakup.js · 2026-12-07
+// FinanceFlow · v13.08 · nakup.js · 2026-12-10
 // ══════════════════════════════════════════════════════
 //  NÁKUPNÍ SEZNAM + HLÍDAČ CEN + PLÁNY A CÍLE – FinanceFlow v6.49
 // ══════════════════════════════════════════════════════
@@ -174,6 +174,77 @@ function nakupKatalogPolozky(item, katalog, skup) {
   return kand[0];
 }
 Object.assign(window, { nakupSkupinyNazvu, nakupKliceVyrobku, nakupKatalogZaznamy, nakupKatalogPolozky });
+
+// ══════════════════════════════════════════════════════
+//  v13.08 (S31, Milan: „hledal jsem oplatku Kofila, ale v kartě je ‚oplatka polomáčená s příchutí
+//  cappuccino‘“): našeptávač hledal jen v názvech komunitního katalogu (názvy z účtenek). Název
+//  z čárového kódu (it.eanNazev), značka a další názvy výrobku z karty (Open Food Facts) a výklad
+//  zkratky od AI (it.nazevAI) se neprohledávaly. Teď se hledá i ve vlastních účtenkách – po kartách
+//  výrobku (kód → 'ean:kód', jinak sjednocený název). Slova dotazu se hledají v libovolném pořadí,
+//  bez diakritiky („kofila oplatka“ = „Oplatka … Kofila“).
+// ══════════════════════════════════════════════════════
+function nakupHledText(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+//  receipts → [{karta, ean, nazvy:[názvy z účtenek], eanNazev, znacka, text}]
+//  produkt(ean) vrací kartu výrobku z cache (nebo null) – znalost značky a dalších názvů.
+function nakupVyrobkyZUctenek(receipts, produkt) {
+  const karty = new Map();
+  (receipts || []).forEach(r => ((r && r.items) || []).forEach(it => {
+    const nazev = String((it && it.name) || '').trim();
+    if (!nazev || nazev.length < 2) return;
+    const kod = String(it.ean || '').replace(/\D/g, '');
+    const karta = kod ? 'ean:' + kod : nakupNormKey(nazev);
+    if (!karta) return;
+    let k = karty.get(karta);
+    if (!k) karty.set(karta, k = { karta, ean: kod, nazvy: [], dalsi: new Set(), eanNazev: '', znacka: '', datum: '' });
+    if (!k.nazvy.includes(nazev)) k.nazvy.push(nazev);
+    if (it.nazevAI) k.dalsi.add(String(it.nazevAI));
+    const d = String((r && r.date) || '');
+    if (it.eanNazev && (!k.eanNazev || d >= k.datum)) k.eanNazev = String(it.eanNazev);
+    if (d >= k.datum) k.datum = d;
+  }));
+  return [...karty.values()].map(k => {
+    const p = k.ean && typeof produkt === 'function' ? produkt(k.ean) : null;
+    if (p && p.stav === 'nalezeno') {
+      if (p.znacka) k.znacka = String(p.znacka);
+      [p.nazev, p.nazevCs, p.nazevPopisek].concat(p.nazvyJine || []).forEach(x => { if (x) k.dalsi.add(String(x)); });
+      if (!k.eanNazev && typeof eanNazevVyrobku === 'function') k.eanNazev = eanNazevVyrobku(p, k.ean) || '';
+    }
+    k.text = nakupHledText([...k.nazvy, k.eanNazev, k.znacka, ...k.dalsi].join(' '));
+    delete k.dalsi;
+    return k;
+  });
+}
+//  Všechna slova dotazu musí být v textu karty (začátek slova stačí: „kof“ najde Kofila).
+function nakupHledejVyrobky(dotaz, vyrobky) {
+  const slova = nakupHledText(dotaz).split(' ').filter(s => s.length >= 2);
+  if (!slova.length) return [];
+  return (vyrobky || []).filter(k => { const t = ' ' + k.text; return slova.every(s => t.includes(' ' + s) || t.includes(s)); })
+    .sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
+}
+let _nakupVyrobky = null, _nakupVyrobkySig = '';
+function _nakupVlastniVyrobky() {
+  const D = typeof getData === 'function' ? getData() : null;
+  const rc = (D && D.receipts) || [];
+  const prod = typeof eanProduktZCache === 'function' ? eanProduktZCache : null;
+  const nacteno = prod ? rc.reduce((a, r) => a + ((r && r.items) || []).filter(it => it && it.ean && prod(it.ean)).length, 0) : 0;
+  const sig = rc.length + '|' + rc.reduce((a, r) => a + (((r && r.items) || []).length), 0) + '|' + nacteno;
+  if (!_nakupVyrobky || sig !== _nakupVyrobkySig) { _nakupVyrobky = nakupVyrobkyZUctenek(rc, prod); _nakupVyrobkySig = sig; }
+  return _nakupVyrobky;
+}
+//  Karty výrobků z čárových kódů (značka, další názvy) se dočtou na pozadí jednou za běh appky –
+//  napoprvé se hledá v názvech uložených u položek účtenek, po dočtení i ve značce.
+let _nakupEanNactenoKdy = 0;
+function _nakupDoctiKarty() {
+  if (Date.now() - _nakupEanNactenoKdy < 10 * 60000 || typeof eanNactiVse !== 'function') return;
+  _nakupEanNactenoKdy = Date.now();
+  const D = typeof getData === 'function' ? getData() : null;
+  const eany = [];
+  ((D && D.receipts) || []).forEach(r => ((r && r.items) || []).forEach(it => { if (it && it.ean) eany.push(String(it.ean)); }));
+  (async () => { for (let i = 0; i < 6; i++) { if (!(await eanNactiVse(eany))) break; } })().catch(() => {});
+}
+Object.assign(window, { nakupHledText, nakupVyrobkyZUctenek, nakupHledejVyrobky });
 
 async function nakupLoadPriceHistory(key) {
   if (_nakupCatalogCache[key]) return _nakupCatalogCache[key];
@@ -1050,7 +1121,21 @@ async function nakupShowCatalogSuggest(val) {
   //  v12.10: stejný výrobek jen jednou (nakupKatalogSkupiny); bez počtu skenů (Milan: „stačí mi cena“);
   //  název se zalomí a cena má vlastní místo vpravo – nepřekrývají se.
   const qn = nakupNormKey(val);
-  const matches = nakupKatalogSkupiny(_nakupCatalog.filter(c => c.name.toLowerCase().includes(q) || (qn && nakupNormKey(c.name).includes(qn)))).slice(0, 8);
+  //  v13.08: nejdřív vlastní výrobky z účtenek (i podle názvu z čárového kódu a značky), pak katalog komunity
+  _nakupDoctiKarty();
+  const ix = _nakupKatalogIndex(_nakupCatalog);
+  const vlastni = nakupHledejVyrobky(val, _nakupVlastniVyrobky()).slice(0, 6).map(k => {
+    const zaz = [];
+    k.nazvy.forEach(n => (ix.nazev.get(nakupNormKey(n)) || []).forEach(c => zaz.push(c)));
+    const g = zaz.length ? nakupKatalogSkupiny(zaz)[0] : null;
+    const jmeno = g ? g.name : k.nazvy[0];
+    const ean = [k.znacka && !nakupHledText(k.eanNazev).includes(nakupHledText(k.znacka)) ? k.znacka : '', k.eanNazev].filter(Boolean).join(' · ');
+    return { klic: g ? g.klic : nakupNormKey(jmeno), key: g ? g.key : '', name: jmeno, latestPrice: g ? g.latestPrice : null,
+      pod: ean && nakupHledText(ean) !== nakupHledText(jmeno) ? '📷 ' + ean : '' };
+  });
+  const komunita = nakupKatalogSkupiny(_nakupCatalog.filter(c => c.name.toLowerCase().includes(q) || (qn && nakupNormKey(c.name).includes(qn))));
+  const uz = new Set(vlastni.map(m => m.klic));
+  const matches = vlastni.concat(komunita.filter(c => !uz.has(c.klic))).slice(0, 8);
   if (!matches.length) { el.style.display = 'none'; return; }
   el.style.display = 'block';
   const esc = t => (typeof escHtml === 'function' ? escHtml(t) : String(t));
@@ -1058,7 +1143,7 @@ async function nakupShowCatalogSuggest(val) {
     <div onclick="nakupSelectCatalogItem('${esc(c.key).replace(/'/g,"&#39;")}','${esc(c.name).replace(/'/g,"&#39;")}')"
       style="padding:8px 12px;cursor:pointer;font-size:.82rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px"
       onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background=''">
-      <strong style="flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3">${esc(c.name)}</strong>
+      <span style="flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3"><strong>${esc(c.name)}</strong>${c.pod ? `<br><span style="font-size:.7rem;color:#a8aec8">${esc(c.pod)}</span>` : ''}</span>
       <span style="flex-shrink:0;white-space:nowrap;color:${c.latestPrice?'var(--income)':'var(--text3)'};font-size:.75rem">${c.latestPrice ? fmtP(c.latestPrice)+' Kč' : 'cena neznámá'}</span>
     </div>`).join('');
 }

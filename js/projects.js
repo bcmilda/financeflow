@@ -1,4 +1,4 @@
-// FinanceFlow · v12.98 · projects.js · 2026-12-08
+// FinanceFlow · v13.08 · projects.js · 2026-12-10
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -2954,10 +2954,19 @@ const RADAR_CHAR_GROUPS=[
   {key:'other',   label:'Jednoráz./nepravid.', color:'#a78bfa'},
   {key:'none',    label:'Neurčeno',            color:'#7e84a0'},
 ];
+//  v13.08: charakter výdaje transakce (podkategorie → kategorie). vydajCharakterFn je ve stats.js;
+//  bez něj (samostatný test modulu) aspoň charakter kategorie.
+function _radarVydajCh(D){
+  if(typeof vydajCharakterFn==='function') return vydajCharakterFn(D);
+  const by={}; (D.categories||[]).forEach(c=>{ if(c) by[c.id]=c.expenseChar||''; });
+  const f=t=>by[t.catId]||''; f.hasChar=Object.values(by).some(v=>v&&v!=='none'); return f;
+}
 function radarCharGroupOf(D){
-  const charBy={}; (D.categories||[]).forEach(c=>{ charBy[c.id]=c.expenseChar||''; });
-  const fn=t=>{ const ch=charBy[t.catId]||''; if(ch==='regular')return'regular'; if(ch==='variable')return'variable'; if(ch==='irregular'||ch==='onetime')return'other'; return'none'; };
-  fn.hasChar=Object.values(charBy).some(v=>v&&v!=='none');
+  //  v13.08 (Milan: „charakter výdaje u podkategorie, bude to lepší než pro celou kategorii“):
+  //  podkategorie může mít vlastní charakter, jinak platí charakter kategorie (vydajCharakterFn, stats.js)
+  const chOf=_radarVydajCh(D);
+  const fn=t=>{ const ch=chOf(t); if(ch==='regular')return'regular'; if(ch==='variable')return'variable'; if(ch==='irregular'||ch==='onetime')return'other'; return'none'; };
+  fn.hasChar=chOf.hasChar;
   return fn;
 }
 function radarMonthWeeks(D, m, y){
@@ -3687,14 +3696,14 @@ function renderRadarPayday(el, D){
   let status = free<0?'danger':(incomeBase>0&&spentPct>cyclePct+15?'warn':'safe');
 
   // ── Týdny od výplaty k výplatě – rozpad dle charakteru výdaje (expenseChar) ──
-  const charBy={}; (D.categories||[]).forEach(c=>{ charBy[c.id]=c.expenseChar||''; });
+  const _chOf=_radarVydajCh(D);   // v13.08: i charakter podkategorie
   const GROUPS=[
     {key:'regular', label:'Fixní',                color:'#60a5fa'},
     {key:'variable',label:'Variabilní',           color:'#fbbf24'},
     {key:'other',   label:'Jednoráz./nepravid.',  color:'#a78bfa'},
     {key:'none',    label:'Neurčeno',             color:'#7e84a0'},
   ];
-  const grpOf=t=>{ const ch=charBy[t.catId]||''; if(ch==='regular')return'regular'; if(ch==='variable')return'variable'; if(ch==='irregular'||ch==='onetime')return'other'; return'none'; };
+  const grpOf=t=>{ const ch=_chOf(t); if(ch==='regular')return'regular'; if(ch==='variable')return'variable'; if(ch==='irregular'||ch==='onetime')return'other'; return'none'; };
   //  S23 (TODO-286): přesuny mezi peněženkami nejsou výdaj – dřív je tu graf
   //  počítal, zatímco „Výdaje po týdnech" v Měsíci a souhrn cyklu ne.
   const cycAllExp=getTxByRange(P.lastPayday,P.nextPayday,D).filter(t=>t.type==='expense'&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t));
@@ -3714,7 +3723,7 @@ function renderRadarPayday(el, D){
     const c=(D.categories||[]).find(x=>x.id===id);
     return {name:c?`${c.icon||''} ${c.name}`.trim():'(neznámá)', val:Math.round(v)};
   });
-  const hasChar=Object.values(charBy).some(v=>v&&v!=='none');
+  const hasChar=_chOf.hasChar;
 
   // ── S12.1b: Minulý cyklus do stejného dne (férové srovnání tempa) ──
   const prevEnd=new Date(P.lastPayday); prevEnd.setDate(prevEnd.getDate()-1);

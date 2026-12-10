@@ -7,7 +7,7 @@ global._settings={firstDay:17,payFreq:'monthly'};
 global.isTransferTx=t=>!!t.transferId; global.txCZK=t=>t.amount; global.fmtB=v=>v+' Kč';
 global.radarAdjustWeekend=d=>d; global.radarDetectPaydayDay=()=>17;
 global.getTxByRange=(f,t,D)=>{const a=new Date(f),b=new Date(t);b.setHours(23,59,59);return D.transactions.filter(x=>{const d=new Date(x.date);return d>=a&&d<=b;});};
-['radarCharGroupOf','radarPaydayInfo','radarPaydayWindow','radarPaydayDailyCard','radarPdTipHTML','radarPaydayWeeksPlanCard'].forEach(g);   // v12.50: + popisek vybraného dne
+['_radarVydajCh','radarCharGroupOf','radarPaydayInfo','radarPaydayWindow','radarPaydayDailyCard','radarPdTipHTML','radarPaydayWeeksPlanCard'].forEach(g);   // v12.50: + popisek vybraného dne
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
 // ── Uzavřený měsíc (srpen 2025) – celé okno je skutečnost ──

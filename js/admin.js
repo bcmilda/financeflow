@@ -1,4 +1,4 @@
-// FinanceFlow · v13.07 · admin.js · 2026-12-10
+// FinanceFlow · v13.08 · admin.js · 2026-12-10
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.08', datum: '2026-12-10', zmeny: [
+    '✨ 🛒 Nákupní seznam → hledání: hledá i ve tvých účtenkách – podle názvu z čárového kódu, značky (např. Kofila) a rozepsané zkratky; slova v libovolném pořadí, bez diakritiky. Pod názvem je vidět 📷 název z kódu',
+    '✨ 🏷️ Kategorie → ✎ Upravit → Charakter výdaje: každá podkategorie může mít vlastní charakter (Auto: pojištění pravidelné, benzín variabilní, servis nepravidelný); bez volby platí charakter kategorie. V seznamu podkategorií ikonka 🔄 📊 🎲 1️⃣',
+    '✅ Finanční radar → Do výplaty (Od výplaty k výplatě, Top variabilní, projekce konce cyklu) a 🧮 Kalkulačky počítají s charakterem podkategorie',
+  ] },
   { verze: 'v13.07', datum: '2026-12-10', zmeny: [
     '✅ 🔐 Admin → 📈 Růst: ukazoval vždy „Žádní uživatelé“ (četl seznam, který se nikdy nenaplnil) – teď načte uživatele a ukáže registrace i předplatná',
     '✅ 🔐 Admin → Uživatelé a 💳 Audit plateb: e-mail účtu je zase vidět – ukládá se k evidenci aktivity (čte ji jen majitel a admin), objeví se po další návštěvě uživatele; do té doby jméno a začátek UID',

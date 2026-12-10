@@ -1,4 +1,4 @@
-// FinanceFlow · v12.20 · stats.js · 2026-10-28
+// FinanceFlow · v13.08 · stats.js · 2026-12-10
 
 // S19 (TODO-219, Milan): v maticích zůstávají HOLÁ čísla přepočtená do základní měny,
 //   symbol je jednou v popisku tabulky. Samostatné hodnoty (souhrny, karty rodiny)
@@ -603,7 +603,10 @@ function renderCatPage(){
                 : '';
               const sharedBdr = sharedCat ? `border:1px dashed ${hexA('#f5b942',.6)};` : `border:1px solid ${hexA(c.color,.4)};`;
               const aiMark = (!ro && typeof coicopAiZnacka==='function') ? coicopAiZnacka(c, s) : '';
-              return `<span style="font-size:.78rem;padding:4px 10px;background:${hexA(c.color,.18)};${sharedBdr}border-radius:12px;color:var(--text);font-weight:500;display:inline-flex;align-items:center;gap:4px">${s}${subCircle}${sharedMark}${aiMark}</span>`;
+              //  v13.08: vlastní charakter podkategorie – ikonka (🔄 📊 🎲 1️⃣ ⬜) s popisem
+              const subCh = isExpense ? (catSubCharMapa(c)[s]||'') : '';
+              const chMark = subCh ? `<span title="Charakter výdaje: ${EXPENSE_CHAR_LABELS[subCh]}" style="font-size:.72rem">${EXPENSE_CHAR_LABELS[subCh].split(' ')[0]}</span>` : '';
+              return `<span style="font-size:.78rem;padding:4px 10px;background:${hexA(c.color,.18)};${sharedBdr}border-radius:12px;color:var(--text);font-weight:500;display:inline-flex;align-items:center;gap:4px">${typeof escHtml==='function'?escHtml(s):s}${chMark}${subCircle}${sharedMark}${aiMark}</span>`;
             }).join('')}
           </div>
         </div>`:''}
@@ -805,13 +808,34 @@ function confirmCustomEmoji(){
 
 // ── TAGOVÝ EDITOR PODKATEGORIÍ ──
 let _catSubsList = []; // pracovní pole tagů
+let _catSubChar = {};   // v13.08: podkategorie → vlastní charakter výdaje (jen odlišné od kategorie)
 
 function catSubRender(){
   const wrap=document.getElementById('catSubTags'); if(!wrap) return;
   wrap.innerHTML=_catSubsList.map((s,i)=>`
     <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 10px;background:var(--surface3);border:1px solid var(--border);border-radius:12px;font-size:.78rem;color:var(--text)">
-      ${s}<button onclick="catSubRemove(${i})" style="background:none;border:none;cursor:pointer;color:#f87171;font-size:.8rem;padding:0 0 0 2px;line-height:1;font-weight:700" title="Odebrat">✕</button>
+      ${typeof escHtml==='function'?escHtml(s):s}<button onclick="catSubRemove(${i})" style="background:none;border:none;cursor:pointer;color:#f87171;font-size:.8rem;padding:0 0 0 2px;line-height:1;font-weight:700" title="Odebrat">✕</button>
     </span>`).join('');
+  catSubCharRender();
+}
+//  v13.08: charakter výdaje po podkategoriích (okno Upravit kategorii → Charakter výdaje)
+function catSubCharRender(){
+  const el=document.getElementById('catSubCharList'); if(!el) return;
+  if(!_catSubsList.length){ el.innerHTML=''; return; }
+  const e=t=>typeof escHtml==='function'?escHtml(t):String(t);
+  const opt=(v,lbl,sel)=>`<option value="${v}"${sel===v?' selected':''}>${lbl}</option>`;
+  el.innerHTML=`<div style="font-size:.74rem;color:var(--text2);margin:10px 0 6px;font-weight:600">Podkategorie – jiný charakter než kategorie <span style="font-weight:400;color:#a8aec8">(např. Auto: pojištění pravidelné, benzín variabilní, servis nepravidelný)</span></div>
+    <div style="display:flex;flex-direction:column;gap:6px">${_catSubsList.map((s,i)=>{ const v=_catSubChar[s]||'';
+      return `<div style="display:flex;align-items:center;gap:8px">
+        <span style="flex:1;min-width:0;font-size:.8rem;color:var(--text);overflow-wrap:anywhere">${e(s)}</span>
+        <select class="fs" style="flex:0 0 58%;max-width:58%;font-size:.78rem;padding:5px 8px" onchange="catSubCharSet(${i},this.value)">
+          ${opt('','↳ jako kategorie',v)}${Object.entries(EXPENSE_CHAR_LABELS).map(([k,l])=>opt(k,l,v)).join('')}
+        </select></div>`; }).join('')}</div>`;
+}
+function catSubCharSet(i,v){
+  const s=_catSubsList[i]; if(s==null) return;
+  if(v) _catSubChar[s]=v; else delete _catSubChar[s];
+  if(typeof ffOknoZmeneno==='function') ffOknoZmeneno('modalCat');
 }
 function catSubAdd(){
   const inp=document.getElementById('catSubInput'); if(!inp) return;
@@ -821,7 +845,7 @@ function catSubAdd(){
   inp.value=''; catSubRender();
   if(typeof ffOknoZmeneno==='function') ffOknoZmeneno('modalCat');   // S26 (v11.72): změna podkategorií = neuloženo
 }
-function catSubRemove(i){ _catSubsList.splice(i,1); catSubRender(); if(typeof ffOknoZmeneno==='function') ffOknoZmeneno('modalCat'); }
+function catSubRemove(i){ const s=_catSubsList[i]; if(s!=null) delete _catSubChar[s]; _catSubsList.splice(i,1); catSubRender(); if(typeof ffOknoZmeneno==='function') ffOknoZmeneno('modalCat'); }
 function catSubInputKey(e){ if(e.key==='Enter'||e.key===','){ e.preventDefault(); catSubAdd(); } }
 
 // ── VIDITELNOST POLÍ DLE TYPU ──
@@ -872,6 +896,27 @@ function catTypeChanged(){
 // ── CHARAKTER – popisky a výchozí váhy stability (ADR-044) ──
 const INCOME_CHAR_LABELS = {regular:'🔄 Pravidelný', irregular:'📊 Nepravidelný', onetime:'1️⃣ Jednorázový', passive:'🌱 Pasivní'};
 const EXPENSE_CHAR_LABELS = {regular:'🔄 Pravidelný', variable:'📊 Variabilní', irregular:'🎲 Nepravidelný', onetime:'1️⃣ Jednorázový', none:'⬜ Neurčeno'};
+
+//  v13.08 (S31, Milan: „charakter výdaje u podkategorie, bude to lepší než pro celou kategorii“):
+//  u Auta je pojištění pravidelné, benzín variabilní, servis nepravidelný – jeden štítek kategorie
+//  byl u části výdajů špatně (graf Od výplaty k výplatě, Top variabilní, projekce konce cyklu,
+//  kalkulačka). Podkategorie může mít vlastní charakter; bez něj platí charakter kategorie.
+//  Uloženo v kategorii jako pole c.subChar = [{s: název podkategorie, c: charakter}] – pole, ne objekt
+//  s názvem jako klíčem (tečka nebo lomítko v názvu podkategorie by Firebase odmítl).
+function catSubCharMapa(c){
+  const m={};
+  (Array.isArray(c&&c.subChar)?c.subChar:[]).forEach(x=>{ if(x&&x.s&&x.c&&EXPENSE_CHAR_LABELS[x.c]) m[x.s]=x.c; });
+  return m;
+}
+//  Charakter výdaje transakce: vlastní u podkategorie → kategorie → ''. fn.hasChar = aspoň něco je nastavené.
+function vydajCharakterFn(D){
+  const by={};
+  ((D&&D.categories)||[]).forEach(c=>{ if(c&&c.id) by[c.id]={c:c.expenseChar||'', s:catSubCharMapa(c)}; });
+  const fn=t=>{ const k=t&&by[t.catId||t.category]; if(!k) return ''; return (t.subcat&&k.s[t.subcat])||k.c||''; };
+  fn.hasChar=Object.values(by).some(k=>(k.c&&k.c!=='none')||Object.values(k.s).some(v=>v&&v!=='none'));
+  return fn;
+}
+Object.assign(window,{catSubCharMapa,vydajCharakterFn});
 
 // Výchozí váha stability pro každý charakter příjmu (ADR-044)
 // Neoznačené = 0 (dle Milanovy specifikace)
@@ -961,7 +1006,7 @@ function openCatModal(){
   const ec=document.getElementById('catExpenseChar'); if(ec) ec.value='';
   const sl=document.getElementById('catStabilitySlider'); if(sl) sl.value=0;
   const lb=document.getElementById('catStabilityLabel'); if(lb) lb.textContent='0%';
-  _catSubsList=[];
+  _catSubsList=[]; _catSubChar={};
   catSubRender();
   catTypeChanged();
   document.getElementById('catModalTitle').textContent='Přidat kategorii';
@@ -993,6 +1038,7 @@ function editCat(id){
   const sl=document.getElementById('catStabilitySlider'); if(sl) sl.value=Math.round(savedW*100);
   const lb=document.getElementById('catStabilityLabel'); if(lb) lb.textContent=Math.round(savedW*100)+'%';
   _catSubsList=[...(c.subs||[])];
+  _catSubChar=catSubCharMapa(c);   // v13.08
   catSubRender();
   catTypeChanged();
   document.getElementById('catModalTitle').textContent='Upravit kategorii';
@@ -1026,6 +1072,9 @@ function saveCat(){
 
   // Sestavení objektu – vyfiltruj null hodnoty které Firebase nechce
   const obj={name,icon,color,type,subs:[..._catSubsList],isSaving,isInvest,incomeChar,expenseChar,stable};
+  //  v13.08: vlastní charakter podkategorií – jen u výdajů, jen existující podkategorie, jen odlišný od kategorie
+  { const sc=(type==='expense'||type==='both')?_catSubsList.filter(x=>_catSubChar[x]&&_catSubChar[x]!==expenseChar).map(x=>({s:x,c:_catSubChar[x]})):[];
+    obj.subChar=sc.length?sc:null; }
   if(type==='transfer'){ const lq=document.getElementById('catLiq')?.value||''; obj.liq = lq||null; } else { obj.liq=null; }
   if(healthPct!==null && type!=='income') obj.healthPct=healthPct; else obj.healthPct=null;
   if(healthAmt!==null && type!=='income') obj.healthAmt=healthAmt; else obj.healthAmt=null;
