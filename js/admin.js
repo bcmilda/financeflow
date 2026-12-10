@@ -1,4 +1,4 @@
-// FinanceFlow · v13.09 · admin.js · 2026-12-10
+// FinanceFlow · v13.10 · admin.js · 2026-12-10
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,9 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.10', datum: '2026-12-10', zmeny: [
+    '✅ 🧾 Analýza účtenek → 📷 Skenovat: dlouhá účtenka na víc fotkách padala na „Analýza trvala déle než 60 sekund“ – AI ji ale ještě četla (limit účtenek se odečetl, výsledek se zahodil). Teď 90 s na fotku + 45 s na každou další (nejvýš 4 min); čekací okno ukazuje reálný odhad',
+  ] },
   { verze: 'v13.09', datum: '2026-12-10', zmeny: [
     '✅ 🧾 Analýza účtenek → 📷 Skenovat → K vyřízení: už neukazuje celou historii skenů s „načítám…“ – řádek mají jen kódy, které opravdu čekají (nepřiřazené, bez názvu); ostatní jsou v jednom řádku „⏳ Kontroluji N výrobků…“',
     '✅ K vyřízení a 📦 Moje výrobky načtou všechny naskenované kódy (dřív jen prvních 80, zbytek visel „načítám…“); kód, který se bez sítě nenačte, nevisí navždy',
