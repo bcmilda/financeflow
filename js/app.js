@@ -1,4 +1,4 @@
-// FinanceFlow · v13.05 · app.js · 2026-12-09
+// FinanceFlow · v13.07 · app.js · 2026-12-10
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -891,6 +891,10 @@ async function trackActivity(user) {
     let cur = null;
     try { const sn = await _get(aRef); cur = sn && sn.exists() ? sn.val() : null; } catch (e) {}
     const upd = { last: now, ver, pwa };
+    //  v13.07 (Milan: „u uživatelů se v admin panelu nezobrazují e-maily“): profil e-mail od v12.60 (B7)
+    //  nemá – čtou ho partneři a domácnost. activity čte jen majitel a admin (users/$uid .read),
+    //  takže adresa přihlášeného účtu se ukládá sem. Jen pro Uživatele a Audit plateb v admin panelu.
+    if (user.email && (!cur || cur.email !== user.email)) upd.email = String(user.email).slice(0, 200);
     upd['d/' + den] = 1;
     upd.visits = ((cur && cur.visits) || 0) + 1;
     if (!cur || !cur.firstSeen) upd.firstSeen = now;

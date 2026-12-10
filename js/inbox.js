@@ -1,4 +1,4 @@
-// FinanceFlow · v12.92 · inbox.js · 2026-12-01
+// FinanceFlow · v13.07 · inbox.js · 2026-12-10
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -62,6 +62,44 @@ async function inboxNacti() {
     _inbox = a || {}; _inboxZar = b || {};
   } catch (e) { _inbox = _inbox || {}; _inboxZar = _inboxZar || {}; }
   inboxUklid();
+  inboxOdznak();
+}
+
+//  v13.07 (Milan: „může u Importu z banky svítit kulička s počtem nových transakcí? Stejně jako
+//  mají Budoucí platby“): počet NEZPRACOVANÝCH notifikací (bez stavu, duplicity jednou – stejně jako
+//  seznam „čekají“ na stránce). Data se stahují při překreslení appky nejvýš 1× za 5 minut,
+//  a jen když je položka Import z banky v menu vidět (kdo Inbox nemá, nic se nestahuje).
+const INBOX_ODZNAK_MS = 5 * 60000;
+let _inboxOdznakCas = 0;
+function inboxPocetNovych(inbox) {
+  const vse = Object.entries(inbox || {}).filter(([, x]) => x && !x.stav);
+  return vse.length ? inboxDuplikaty(vse).drz.length : 0;
+}
+function inboxOdznak() {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  const nav = document.querySelector('.nav-item[onclick*="smsimport"]'); if (!nav) return;
+  const stary = nav.querySelector('.notif-badge'); if (stary) stary.remove();
+  if (typeof viewingUid !== 'undefined' && viewingUid) return;   // prohlížím partnera – jeho Inbox ne
+  const n = _inbox ? inboxPocetNovych(_inbox) : 0;
+  if (!n) return;
+  const b = document.createElement('span');
+  b.className = 'notif-badge';
+  b.title = n + ' nových plateb z notifikací';
+  b.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;border-radius:9px;'
+    + 'background:var(--debt);color:#fff;font-size:.66rem;font-weight:700;padding:0 4px;margin-left:6px;flex-shrink:0';
+  b.textContent = n > 99 ? '99+' : String(n);
+  nav.appendChild(b);
+}
+async function inboxOdznakObnov() {
+  const obal = document.getElementById('smsImportNavItem');
+  if (!obal || obal.style.display === 'none') return;
+  if (!window._currentUser?.uid || !navigator.onLine || _inboxNacitam) { inboxOdznak(); return; }
+  if (Date.now() - _inboxOdznakCas < INBOX_ODZNAK_MS) { inboxOdznak(); return; }
+  _inboxOdznakCas = Date.now();
+  _inboxNacitam = true;
+  try { await inboxNacti(); } finally { _inboxNacitam = false; }
+  //  stránka mohla čekat na stejné načtení („Načítám notifikace…“) – dokresli ji
+  if (document.getElementById('inboxBox')) inboxRender();
 }
 //  Zpracované položky (přijato / spojeno / zahozeno) starší než 60 dní se smažou.
 function inboxUklid() {
@@ -317,6 +355,7 @@ async function _inboxStav(id, zmena) {
   const uid = window._currentUser?.uid; if (!uid) return;
   const x = (_inbox || {})[id]; if (!x) return;
   Object.assign(x, zmena, { zpracovano: Date.now() });
+  inboxOdznak();   // v13.07: kulička v menu hned o jednu méně
   try { await _inboxFetch(`users/${uid}/inbox/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, zmena, { zpracovano: { '.sv': 'timestamp' } })) }); }
   catch (e) { if (typeof showToast === 'function') showToast('⚠️ Stav položky se neuložil – zkus znovu'); }
 }
@@ -583,4 +622,5 @@ function inboxRucne(id) {
   window._inboxPoUlozeni = async () => { await _inboxStav(id, { stav: 'prijato', rucne: true }); await _inboxDupyVyrid(id); if (document.getElementById('inboxBox')) inboxRender(); };
 }
 Object.assign(window, { inboxTypPlatby, inboxNavrh, inboxZapamatovane, inboxZapomen, inboxDuplikaty, inboxIdent, inboxBankaZAppky, inboxObchodnik, inboxProtiucet, inboxNacti, inboxRender, inboxParuj, inboxOdpoj, inboxOdpojVse, inboxPrijmout, inboxSpojitSUctenkou, inboxZahodit, inboxPrevzit, inboxRucne,
-  inboxRozpoznej, inboxUctenkaK, inboxMoznaZapsano, inboxPrevzetiUctenkou, inboxText, inboxOdhad });
+  inboxRozpoznej, inboxUctenkaK, inboxMoznaZapsano, inboxPrevzetiUctenkou, inboxText, inboxOdhad,
+  inboxPocetNovych, inboxOdznak, inboxOdznakObnov });

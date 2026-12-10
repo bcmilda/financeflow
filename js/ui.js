@@ -1,4 +1,4 @@
-// FinanceFlow · v13.06 · ui.js · 2026-12-09
+// FinanceFlow · v13.07 · ui.js · 2026-12-10
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -87,6 +87,8 @@ function renderPage(){
   updateReadonlyUI();
   // TODO-015: Aktualizuj notifikační badge po každém renderu
   updateNotificationBadge();
+  //  v13.07 (Milan): kulička s počtem nových plateb z notifikací i u 📱 Import z banky (nejvýš 1× za 5 min stahuje)
+  if(typeof inboxOdznakObnov==='function') inboxOdznakObnov().catch(()=>{});
   // S17.3 (TODO-186): automatický snímek predikce pro nový měsíc (základ trackingu Přesnost).
   // Jednorázově per session (guard uvnitř), ne při prohlížení partnera.
   if(typeof denikAutoSnapshot==='function') denikAutoSnapshot();

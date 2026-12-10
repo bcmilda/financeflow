@@ -34,6 +34,6 @@ T('lead: telefon v onclick prochází _onEsc',/writeText\('\$\{_onEsc\(l\.phone\
 T('lead: tel:/mailto: přes encodeURIComponent',/href="tel:\$\{encodeURIComponent\(l\.phone\)\}/.test(A)&&/href="mailto:\$\{encodeURIComponent\(l\.email\)\}/.test(A));
 T('recenze: jméno i text přes _vzEsc',/_vzEsc\(r\.name\|\|'Bez jména'\)/.test(A)&&/_vzEsc\(r\.text\)/.test(A));
 T('recenze: zrušena neúplná náhrada jen „<"',!/String\(r\.text\)\.replace\(\/<\/g/.test(A));
-T('audit plateb: e-mail v tabulce i v upozorněních přes _vzEsc',/_vzEsc\(r\.email\)/.test(A)&&(A.match(/warns\.push\(`⚠️ \$\{_vzEsc\(u\.profile\?\.email \|\| uid\)\}/g)||[]).length===2);
+T('audit plateb: e-mail v tabulce i v upozorněních přes _vzEsc',/_vzEsc\(r\.email\)/.test(A)&&(A.match(/warns\.push\(`⚠️ \$\{_vzEsc\(mail \|\| uid\)\}/g)||[]).length===2);   // v13.07: mail = profil || activity
 T('changelog (v10.92) je dál escapovaný',/_vzEsc\(z\)/.test(A));
 console.log(`Escapování adminu: ${ok} OK, ${bad} chyb`);process.exit(bad?1:0);
