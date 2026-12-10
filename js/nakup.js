@@ -1,4 +1,4 @@
-// FinanceFlow · v13.08 · nakup.js · 2026-12-10
+// FinanceFlow · v13.09 · nakup.js · 2026-12-10
 // ══════════════════════════════════════════════════════
 //  NÁKUPNÍ SEZNAM + HLÍDAČ CEN + PLÁNY A CÍLE – FinanceFlow v6.49
 // ══════════════════════════════════════════════════════
@@ -237,12 +237,14 @@ function _nakupVlastniVyrobky() {
 //  napoprvé se hledá v názvech uložených u položek účtenek, po dočtení i ve značce.
 let _nakupEanNactenoKdy = 0;
 function _nakupDoctiKarty() {
-  if (Date.now() - _nakupEanNactenoKdy < 10 * 60000 || typeof eanNactiVse !== 'function') return;
+  if (Date.now() - _nakupEanNactenoKdy < 10 * 60000 || typeof eanNactiVseDavky !== 'function') return;
   _nakupEanNactenoKdy = Date.now();
   const D = typeof getData === 'function' ? getData() : null;
   const eany = [];
   ((D && D.receipts) || []).forEach(r => ((r && r.items) || []).forEach(it => { if (it && it.ean) eany.push(String(it.ean)); }));
-  (async () => { for (let i = 0; i < 6; i++) { if (!(await eanNactiVse(eany))) break; } })().catch(() => {});
+  //  v13.09: jen čtení karet (eanNactiVseDavky) – v13.08 volalo eanNactiVse, které starší kartu bez
+  //  českého názvu poslalo přes worker k AI doplnění (placené volání ean_ai). Hledání nesmí platit.
+  eanNactiVseDavky(eany).catch(() => {});
 }
 Object.assign(window, { nakupHledText, nakupVyrobkyZUctenek, nakupHledejVyrobky });
 

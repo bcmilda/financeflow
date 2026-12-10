@@ -39,7 +39,7 @@ t('na přihlašovací obrazovce se Zpět chová normálně',hp.includes("if (!wi
 const D={receipts:[{store:'Lidl',date:'2026-10-08',items:[{name:'KOSTICI JOG.VAN',ean:'A'},{name:'JOGURT BILY 150G',ean:'B'}]}],
   uiCfg:{eanSken:[{e:'A',k:1},{e:'B',k:2},{e:'C',k:3},{e:'D',k:4}]}};
 const se={escHtml:s=>String(s),_eanProdukty:{A:{stav:'nalezeno',nazev:'Kostíci jogurt vanilka',nazevCesky:true,znacka:'Danone'},B:null,C:{stav:'nalezeno',nazev:'Kostíci barvíci',nazevCesky:true},D:null},_eanMojeNazvy:{},Date,Set,Object,String,S:D};
-vm.createContext(se);vm.runInContext(['eanProduktZCache','eanNazevVyrobku','eanNaskenovane','eanNazvyZUctenek','eanKVyrizeni','eanNaskenovaneHTML'].map(n=>pick(es,n)).join('\n'),se);
+vm.createContext(se);vm.runInContext(['eanProduktZCache','eanNazevVyrobku','eanNaskenovane','eanNazvyZUctenek','eanKVyrizeni','eanKVyrizeniStav','eanNaskenovaneHTML'].map(n=>pick(es,n)).join('\n'),se);
 const kv=se.eanKVyrizeni(D);
 t('vyřízený výrobek (název + přiřazený) zmizí, zůstanou 3',kv.length===3&&!kv.some(x=>x.ean==='A'),kv.map(x=>x.ean));
 const b=kv.find(x=>x.ean==='B'),c=kv.find(x=>x.ean==='C'),d=kv.find(x=>x.ean==='D');

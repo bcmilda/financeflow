@@ -1,4 +1,4 @@
-// FinanceFlow · v13.01 · ean-sken.js · 2026-12-08
+// FinanceFlow · v13.09 · ean-sken.js · 2026-12-10
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -22,6 +22,10 @@ const EAN_ZXING = ['https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min
 let _eanStav = { i: -1, cil: null, stream: null, bezi: false, detektor: null, zxing: null, vysledek: null };
 const EAN_DB = 'https://financeflow-a249c-default-rtdb.europe-west1.firebasedatabase.app';
 let _eanProdukty = {}, _eanAliasy = null;
+//  v13.09: kódy, které se nepodařilo načíst (bez sítě) – nezůstanou v seznamech „načítám…“ navždy
+//  a hromadné načítání je nezkouší dokola. Po návratu sítě se zkusí znovu.
+const _eanZkouseno = new Set();
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('online', () => _eanZkouseno.clear());
 
 // ── čistá logika (testuje tools/smoke_ean_sken.js) ──
 function eanKontrola(kod) {
@@ -65,14 +69,18 @@ async function eanDotaz(telo) {
 //  Výrobek čteme přímo z community/eanProdukty (číst smí každý přihlášený,
 //  zapisuje jen worker). Vlastní spojení „obchod + zkratka → EAN" leží
 //  v users/{uid}/eanAliasy (zapisuje worker při přiřazení).
-async function eanNactiProdukt(ean) {
+//  v13.09: jenCist = jen přečíst kartu z databáze, NIKDY ji neposílat přes worker (obnova karty, AI
+//  doplnění českého názvu = placené volání ean_ai). Pro hromadné seznamy – K vyřízení, Moje výrobky,
+//  hledání v Nákupním seznamu. Otevření jedné karty dál volá bez jenCist (doplnění názvu zůstává).
+async function eanNactiProdukt(ean, jenCist) {
   if (!ean) return null;
   if (_eanProdukty[ean] !== undefined) return _eanProdukty[ean];
   try {
     const t = await window._currentUser?.getIdToken?.(); if (!t) return null;
     const r = await fetch(`${EAN_DB}/community/eanProdukty/${ean}.json?auth=${t}`);
     _eanProdukty[ean] = (r.ok ? await r.json() : null) || null;
-  } catch (e) { return null; }
+  } catch (e) { if (typeof _eanZkouseno !== 'undefined') _eanZkouseno.add(ean); return null; }
+  if (jenCist) return _eanProdukty[ean];
   //  S24 (v11.25, Milan: „proč český název chybí, když je 5 zdrojů?"): výrobek
   //  uložený dřív, než worker uměl AI (bez aiKdy), se doplnil jen při novém
   //  skenu. Karta ho četla přímo z databáze, takže zůstal bez českého názvu.
@@ -110,10 +118,26 @@ async function eanNactiAliasy(vynutit) {
 //  S24 (v11.23): synchronní přístup k už načteným výrobkům (pro zařazení do taxonomie).
 function eanProduktZCache(ean) { return (ean && _eanProdukty[ean]) || null; }
 //  Načte výrobky pro víc kódů najednou (Mapa položek po otevření).
-async function eanNactiVse(eany) {
-  const u = [...new Set((eany || []).filter(e => e && _eanProdukty[e] === undefined))];
-  await Promise.all(u.slice(0, 80).map(e => eanNactiProdukt(e)));
+async function eanNactiVse(eany, jenCist) {
+  const zk = typeof _eanZkouseno !== 'undefined' ? _eanZkouseno : new Set();
+  const u = [...new Set((eany || []).filter(e => e && _eanProdukty[e] === undefined && !zk.has(e)))];
+  await Promise.all(u.slice(0, 80).map(e => eanNactiProdukt(e, jenCist)));
   return u.length;
+}
+//  v13.09 (Milan: „proč se mi při skenování účtenky vždy ukazuje taková velká tabulka?“): eanNactiVse
+//  načte najednou nejvýš 80 kódů a seznamy ho volaly jen jednou. Se stovkou naskenovaných kódů
+//  zbytek visel navždy „načítám…“ a v 📷 K vyřízení se ukázala celá historie skenů. Teď po dávkách
+//  do konce (nejvýš 10 × 80), po každé dávce se seznam překreslí. Jen čtení – bez workeru a AI.
+async function eanNactiVseDavky(eany, poDavce) {
+  let nacteno = 0;
+  for (let i = 0; i < 10; i++) {
+    const n = await eanNactiVse(eany, true);
+    if (!n) break;
+    nacteno += Math.min(n, 80);
+    if (typeof poDavce === 'function') poDavce();
+    if (n <= 80) break;
+  }
+  return nacteno;
 }
 //  Název výrobku pro zobrazení: český z databáze → český od AI → původní.
 //  v11.24: tvůj vlastní český název má přednost (platí jen pro tebe).
@@ -123,7 +147,7 @@ function eanNazevVyrobku(p, ean) {
   //  S25 (v11.57): název z českého popisku (fotka) má přednost – přesně tak výrobek v ČR prodávají
   return p ? (p.nazevPopisek || (p.nazevCesky ? p.nazev : (p.nazevCs || p.nazev || ''))) : '';
 }
-Object.assign(window, { eanProduktZCache, eanNactiVse, eanNazevVyrobku });
+Object.assign(window, { eanProduktZCache, eanNactiVse, eanNactiVseDavky, eanNazevVyrobku });
 
 function eanAliasPro(obchod, raw) {
   const zkus = o => { const k = eanAliasKlic(o, raw);
@@ -1214,18 +1238,30 @@ function eanKVyrizeni(D) {
     const zUct = (typeof eanNazvyZUctenek === 'function') ? eanNazvyZUctenek(x.ean, D) : [];
     //  S26 (v11.72): „chybí název“ až když jsou načtené i TVOJE názvy – dřív se seznam kreslil dřív,
     //  než se načetly (načítaly se až s otevřením skeneru), a vyplněný výrobek visel v K vyřízení.
-    const nacteno = (typeof _eanProdukty === 'undefined' || _eanProdukty[x.ean] !== undefined)
+    //  v13.09: kód, který se nepodařilo načíst (bez sítě), už se nenačítá – ale „chybí název“ to není
+    const selhalo = typeof _eanZkouseno !== 'undefined' && _eanZkouseno.has(x.ean) && _eanProdukty[x.ean] === undefined;
+    const nacteno = (typeof _eanProdukty === 'undefined' || _eanProdukty[x.ean] !== undefined || selhalo)
       && (typeof _eanMojeNazvy === 'undefined' || _eanMojeNazvy !== null
           || !(typeof window !== 'undefined' && window._currentUser && window._currentUser.uid && window._currentUser.uid !== 'local'));
-    return Object.assign(x, { p, nazev, zUct, nacteno, bezNazvu: nacteno && !nazev });
-  }).filter(x => !x.prirazeno || x.bezNazvu || !x.nacteno);   // S26: během načítání zůstane s „načítám…“ (seznam neposkakuje)
+    return Object.assign(x, { p, nazev, zUct, nacteno, bezNazvu: nacteno && !selhalo && !nazev });
+  }).filter(x => !x.prirazeno || x.bezNazvu || !x.nacteno);   // čeká na akci, nebo se ještě kontroluje
+}
+//  v13.09 (Milan: „proč se mi při skenování účtenky vždy ukazuje taková velká tabulka?“): dřív zůstal
+//  v seznamu každý ještě nenačtený kód („načítám…“, S26 – aby seznam neposkakoval). Přiřazené kódy
+//  se ale načítaly jen po 80, takže u stovky skenů visela celá historie. Řádek teď dostane jen to,
+//  co opravdu čeká na akci (nepřiřazený kód, výrobek bez názvu); přiřazené, které se ještě
+//  kontrolují, jsou jen v jednom řádku „⏳ Kontroluji N výrobků…“.
+function eanKVyrizeniStav(D) {
+  const vse = eanKVyrizeni(D);
+  return { radky: vse.filter(x => !x.prirazeno || x.bezNazvu), kontroluji: vse.filter(x => x.prirazeno && !x.nacteno).length };
 }
 function eanNaskenovaneHTML(D) {
   const vse = eanNaskenovane(D); if (!vse.length) return '';
-  const l = eanKVyrizeni(D);
+  const st = eanKVyrizeniStav(D), l = st.radky;
+  const kontroluji = st.kontroluji ? `<div style="font-size:.7rem;color:#8b93ad;margin-top:6px">⏳ Kontroluji ${st.kontroluji} ${st.kontroluji === 1 ? 'naskenovaný výrobek' : st.kontroluji < 5 ? 'naskenované výrobky' : 'naskenovaných výrobků'}…</div>` : '';
   const doMapy = `<a href="#" onclick="event.preventDefault();var b=document.getElementById('utab-vyrobky');if(b)switchUctenkyTab('vyrobky',b)" style="color:#60a5fa">📦 Moje výrobky</a>`;
   if (!l.length) return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.76rem;color:#a8aec8">
-    ✓ Naskenované výrobky jsou vyřízené (${vse.length}) – najdeš je v ${doMapy}.</div>`;
+    ${st.kontroluji ? '' : `✓ Naskenované výrobky jsou vyřízené (${vse.length}) – najdeš je v ${doMapy}.`}${kontroluji}</div>`;
   const fmtD = t => t ? new Date(t).toLocaleDateString('cs-CZ') : '';
   return `<details open style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:12px">
     <summary style="cursor:pointer;font-weight:700;font-size:.84rem;color:#fbbf24">📷 K vyřízení (${l.length})</summary>
@@ -1244,6 +1280,7 @@ function eanNaskenovaneHTML(D) {
         </div>
         <button class="btn btn-sm" title="Odebrat ze seznamu" style="font-size:.66rem;padding:2px 7px" onclick="eanNaskenovaneOdeber('${escHtml(x.ean)}')">✕</button>
       </div>`; }).join('')}
+    ${kontroluji}
   </details>`;
 }
 //  Vyplní všechny boxy .eanNaskBox (Skenovat i Mapa položek); názvy dotáhne z databáze.
@@ -1253,7 +1290,8 @@ async function eanNaskenovaneKresli() {
   const kresli = () => { const h = eanNaskenovaneHTML(S); boxy.forEach(b => { b.innerHTML = h; }); };
   kresli();
   const bezNazvu = typeof _eanMojeNazvy !== 'undefined' && _eanMojeNazvy === null;
-  try { const [n] = await Promise.all([eanNactiVse(eanNaskenovane(S).map(x => x.ean)), bezNazvu && typeof eanNactiMojeNazvy === 'function' ? eanNactiMojeNazvy() : null]);
+  //  v13.09: všechny kódy po dávkách (dřív jen prvních 80), jen čtení – bez workeru a AI
+  try { const [n] = await Promise.all([eanNactiVseDavky(eanNaskenovane(S).map(x => x.ean), kresli), bezNazvu && typeof eanNactiMojeNazvy === 'function' ? eanNactiMojeNazvy() : null]);
     if (n || bezNazvu) kresli(); } catch (e) {}
 }
 //  Otevře uložený výrobek v okně skeneru (bez kamery) – karta, živiny, složení, přiřazení.
@@ -1377,7 +1415,8 @@ async function eanMojeVyrobkyKresli() {
   const boxy = document.querySelectorAll('.eanMojeBox'); if (!boxy.length) return;
   const kresli = () => { boxy.forEach(b => { b.innerHTML = eanMojeVyrobkyHTML(S, b.dataset && b.dataset.samostatne === '1'); }); };
   kresli();
-  try { const n = await eanNactiVse(eanMojeVyrobky(S).map(z => z.ean)); if (n) kresli(); } catch (e) {}
+  //  v13.09: všechny kódy po dávkách (dřív jen prvních 80 – zbytek „načítám…“), jen čtení – bez workeru a AI
+  try { await eanNactiVseDavky(eanMojeVyrobky(S).map(z => z.ean), kresli); } catch (e) {}
 }
 function _eanMojeOtevreno(o) { _eanMoje.otevreno = !!o; }
 function eanMojeFiltr(f) { _eanMoje.f = f; _eanMoje.vic = false; eanMojeVyrobkyKresli(); }

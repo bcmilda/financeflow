@@ -1,4 +1,4 @@
-// FinanceFlow · v13.08 · admin.js · 2026-12-10
+// FinanceFlow · v13.09 · admin.js · 2026-12-10
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.09', datum: '2026-12-10', zmeny: [
+    '✅ 🧾 Analýza účtenek → 📷 Skenovat → K vyřízení: už neukazuje celou historii skenů s „načítám…“ – řádek mají jen kódy, které opravdu čekají (nepřiřazené, bez názvu); ostatní jsou v jednom řádku „⏳ Kontroluji N výrobků…“',
+    '✅ K vyřízení a 📦 Moje výrobky načtou všechny naskenované kódy (dřív jen prvních 80, zbytek visel „načítám…“); kód, který se bez sítě nenačte, nevisí navždy',
+    '✅ Hromadné načítání karet výrobků (seznamy, hledání v Nákupním seznamu) jen čte – nespouští AI doplnění názvu (placené volání); to zůstává při otevření jedné karty',
+  ] },
   { verze: 'v13.08', datum: '2026-12-10', zmeny: [
     '✨ 🛒 Nákupní seznam → hledání: hledá i ve tvých účtenkách – podle názvu z čárového kódu, značky (např. Kofila) a rozepsané zkratky; slova v libovolném pořadí, bez diakritiky. Pod názvem je vidět 📷 název z kódu',
     '✨ 🏷️ Kategorie → ✎ Upravit → Charakter výdaje: každá podkategorie může mít vlastní charakter (Auto: pojištění pravidelné, benzín variabilní, servis nepravidelný); bez volby platí charakter kategorie. V seznamu podkategorií ikonka 🔄 📊 🎲 1️⃣',
