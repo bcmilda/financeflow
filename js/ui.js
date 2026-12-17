@@ -1,4 +1,4 @@
-// FinanceFlow · v13.07 · ui.js · 2026-12-10
+// FinanceFlow · v13.14 · ui.js · 2026-12-16
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -672,7 +672,7 @@ function renderDashTreemap(D){
     const pctExact=(cat.total/totalAll*100).toFixed(1);
     const tip=`${cat.icon} ${cat.name}: ${fmtB(cat.total)} (${pctExact} % výdajů měsíce)`;
     return `<div title="${tip.replace(/"/g,'&quot;')}"
-      onclick="event.stopPropagation();showTreemapTip('${cat.id}','${(cat.icon+' '+cat.name).replace(/'/g,'')}',${cat.total},'${pctExact}','${cat.color}')"
+      onclick="event.stopPropagation();showTreemapTip('${ffJsArg(cat.id)}','${ffJsArg(cat.icon+' '+cat.name)}',${cat.total},'${pctExact}','${ffJsArg(cat.color)}')"
       style="flex:${Math.max(1,Math.round(cat.total/totalAll*100))};min-width:${minH>60?64:44}px;min-height:${minH}px;
       border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;
       background:${cat.color}18;border:1px solid ${cat.color}44;cursor:pointer;transition:background .15s,border-color .15s"
@@ -791,7 +791,9 @@ function bubbleBack(l){if(l===0){_bl1=null;_bl2=null;}else _bl2=null;renderBubbl
 function bRgba(hex,a){const r=parseInt(hex.slice(1,3),16)||96,g=parseInt(hex.slice(3,5),16)||165,b=parseInt(hex.slice(5,7),16)||250;return `rgba(${r},${g},${b},${a})`;}
 
 // ── Bubble tooltip (Session 10) ──
-function bEsc(s){return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+//  v13.14 (A5): text tooltipu jde do onmouseenter="bTip(this,'…')" – uvozovka v názvu kategorie
+//  atribut utrhla (onmouseover=…). Teď JS i HTML escapování (ffJsArg); bTip dostane původní text.
+function bEsc(s){return (typeof ffJsArg==='function')?ffJsArg(s||''):(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');}
 function _bubbleTipEl(){
   let el=document.getElementById('_bubbleTip');
   if(!el){

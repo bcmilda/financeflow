@@ -45,6 +45,7 @@ function mkSandbox(){
     isTransferTx:t=>!!(t&&t.transferId),
     fmtB:v=>Math.round(v)+' Kč',
     escHtml:s=>String(s==null?'':s).replace(/</g,'&lt;'),
+    ffFotoUrl:u=>/^https:\/\//.test(String(u||''))?String(u):'',   // v13.14 (A5)
     _initCatDnD:()=>{},
     requestAnimationFrame:(cb)=>cb(),
     setTimeout:(cb)=>cb(),

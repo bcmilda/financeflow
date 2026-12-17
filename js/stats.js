@@ -1,4 +1,4 @@
-// FinanceFlow · v13.08 · stats.js · 2026-12-10
+// FinanceFlow · v13.14 · stats.js · 2026-12-16
 
 // S19 (TODO-219, Milan): v maticích zůstávají HOLÁ čísla přepočtená do základní měny,
 //   symbol je jednou v popisku tabulky. Samostatné hodnoty (souhrny, karty rodiny)
@@ -547,7 +547,7 @@ function renderCatPage(){
         ? `border:1.5px dashed ${c.color}88;`
         : `border:1px solid var(--border);`;
       const sharedTitle = isShared && sharedNames.length
-        ? `title="Sdílené téma s: ${sharedNames.join(', ')}"`
+        ? `title="Sdílené téma s: ${escHtml(sharedNames.join(', '))}"`   // v13.14 (A5)
         : '';
 
       // Virtuální přesun = systémová kategorie. Pro ne-admina zamčená (gold border, bez úprav).
@@ -570,7 +570,7 @@ function renderCatPage(){
               <span style="font-size:.63rem;color:var(--text);font-weight:600;background:${c.type==='income'?'rgba(74,222,128,.18)':c.type==='both'?'rgba(96,165,250,.18)':c.type==='transfer'?'rgba(168,139,250,.18)':'rgba(248,113,113,.15)'};padding:2px 7px;border-radius:10px">${c.type==='income'?'💰 příjem':c.type==='both'?'↔️ příjem/výdaj':c.type==='transfer'?'🔄 přesun':'💸 výdaj'}</span>
               ${charLabel?`<span style="font-size:.63rem;color:var(--text2);background:var(--surface3);padding:2px 6px;border-radius:10px">${charLabel}</span>`:''}
               ${isIncome&&isStable?`<span style="font-size:.63rem;color:var(--income);background:rgba(74,222,128,.12);padding:2px 6px;border-radius:10px">✅ stabilní</span>`:''}
-              ${isShared?`<span style="font-size:.6rem;color:var(--text3);padding:1px 5px;border:1px dashed var(--border);border-radius:8px" title="${sharedTitle}">⟷ sdílené</span>`:''}
+              ${isShared?`<span style="font-size:.6rem;color:var(--text3);padding:1px 5px;border:1px dashed var(--border);border-radius:8px" ${sharedTitle}>⟷ sdílené</span>`:''}
             </div>
             ${hasSubs?`<div style="margin-top:3px">
               <button onclick="toggleCatExpand('${c.id}')" style="background:none;border:none;padding:0;cursor:pointer;font-size:.74rem;color:var(--text2);display:flex;align-items:center;gap:3px;font-weight:500">
@@ -1316,10 +1316,10 @@ function renderFamilySummary(){
         ${!topFamilyTxs.length?`<div style="font-size:.8rem;color:var(--text3);padding:8px 0">${escHtml(_famMember||'')} v tomhle měsíci žádný výdaj nemá.</div>`:''}
         ${topFamilyTxs.map(t=>`
           <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
-            <div style="width:22px;height:22px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:.62rem;overflow:hidden;flex-shrink:0" title="${t.memberName}">${t.memberPhoto?`<img src="${t.memberPhoto}" style="width:22px;height:22px;border-radius:50%;object-fit:cover">`:'👤'}</div>
+            <div style="width:22px;height:22px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:.62rem;overflow:hidden;flex-shrink:0" title="${escHtml(t.memberName)}">${ffFotoUrl(t.memberPhoto)?`<img src="${ffFotoUrl(t.memberPhoto)}" style="width:22px;height:22px;border-radius:50%;object-fit:cover">`:'👤'}</div>
             <div style="flex:1;min-width:0">
               <div style="font-size:.82rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.catIcon} ${escHtml(t.name)}</div>
-              <div style="font-size:.68rem;color:var(--text3)">${t.memberName} · ${t.catName} · ${(()=>{const d=new Date(t.date);return isNaN(d)?t.date:d.getDate()+'.'+(d.getMonth()+1)+'.';})()}</div>
+              <div style="font-size:.68rem;color:var(--text3)">${escHtml(t.memberName)} · ${escHtml(t.catName)} · ${(()=>{const d=new Date(t.date);return isNaN(d)?t.date:d.getDate()+'.'+(d.getMonth()+1)+'.';})()}</div>
             </div>
             <strong style="font-size:.85rem;color:var(--expense);white-space:nowrap">${fmtB(t.amt)}</strong>
           </div>`).join('')}
@@ -1340,8 +1340,8 @@ function renderFamilySummary(){
     const topCats=expCats.map(c=>({name:c.name,icon:c.icon,val:getActual(c.id,null,S.curMonth,S.curYear,D)})).filter(d=>d.val>0).sort((a,b)=>b.val-a.val).slice(0,4);
     html+=`<div class="family-member-col">
       <div class="family-member-head">
-        <div style="width:28px;height:28px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:.8rem;overflow:hidden">${m.photo?`<img src="${m.photo}" style="width:28px;height:28px;border-radius:50%;object-fit:cover">`:'👤'}</div>
-        ${m.name}
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:.8rem;overflow:hidden">${ffFotoUrl(m.photo)?`<img src="${ffFotoUrl(m.photo)}" style="width:28px;height:28px;border-radius:50%;object-fit:cover">`:'👤'}</div>
+        ${escHtml(m.name)}
       </div>
       <div class="family-member-body">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
@@ -1520,7 +1520,7 @@ function renderSdileni(){
         const p=partnerData[uid];
         html+=`<div style="display:flex;align-items:center;gap:9px;padding:8px 10px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);margin-bottom:7px">
           <div style="font-size:1.1rem">👤</div>
-          <div style="flex:1"><div style="font-size:.86rem;font-weight:600">${p.profile?.displayName||'Partner'}</div><div style="font-size:.68rem;color:var(--text3);font-family:monospace">${uid.slice(0,16)}...</div></div>
+          <div style="flex:1"><div style="font-size:.86rem;font-weight:600">${escHtml(p.profile?.displayName||'Partner')}</div><div style="font-size:.68rem;color:var(--text3);font-family:monospace">${uid.slice(0,16)}...</div></div>
           <button class="btn btn-danger btn-sm" onclick="removePartner('${uid}')">Odebrat</button>
         </div>`;
       });

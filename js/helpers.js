@@ -1,4 +1,4 @@
-// FinanceFlow · v13.03 · helpers.js · 2026-12-09
+// FinanceFlow · v13.14 · helpers.js · 2026-12-16
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -562,7 +562,19 @@ function sanitizeUserData(D){
   N(D.nakupList,['name','note']);
   (D.categories||[]).forEach(c=>{ if(!c)return; if(c.name!=null)c.name=_stripTags(c.name); if(Array.isArray(c.subs)) c.subs=c.subs.map(_stripTags); });
   if(D.calNotes&&typeof D.calNotes==='object') Object.keys(D.calNotes).forEach(k=>{ const n=D.calNotes[k]; if(n&&n.text!=null) n.text=_stripTags(n.text); });
+  //  v13.14 (audit S30 A5, TODO-418): seznam polí výše nepokrýval účtenky (obchod, položky, podkategorie
+  //  položky, štítek), popis projektu a cíle, poznámky aktiv… – běhový test (tools/xss_beh.py) v nich
+  //  spustil vložené <img onerror> na 15 stránkách. Teď se < > odstraní ze VŠECH textů v datech
+  //  (vlastních i partnera / domácnosti). Appka žádné HTML v datech neukládá, takže se nic neztratí.
+  _stripTagsVse(D, 0);
   return D;
+}
+function _stripTagsVse(o, h){
+  if(!o || typeof o!=='object' || h>12) return;
+  if(Array.isArray(o)){ for(let i=0;i<o.length;i++){ const v=o[i]; if(typeof v==='string'){ if(v.indexOf('<')>=0||v.indexOf('>')>=0) o[i]=_stripTags(v); } else if(v&&typeof v==='object') _stripTagsVse(v,h+1); } return; }
+  for(const k in o){ if(!Object.prototype.hasOwnProperty.call(o,k)) continue; const v=o[k];
+    if(typeof v==='string'){ if(v.indexOf('<')>=0||v.indexOf('>')>=0) o[k]=_stripTags(v); }
+    else if(v&&typeof v==='object') _stripTagsVse(v,h+1); }
 }
 
 //  S28 (v12.31, audit bod 8): měsíční splátka JEDNÉ půjčky k měsíci 'YYYY-MM' – rozpis splátek
@@ -1763,3 +1775,38 @@ function escHtml(s) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+//  v13.14 (A5): text jako JS řetězec uvnitř HTML atributu – onclick="fn('${ffJsArg(x)}')".
+//  Nejdřív JS (\ a '), pak HTML (& < > "). Uvozovka v názvu (Pivo "Plzeň") tak atribut neutrhne.
+function ffJsArg(s) {
+  return escHtml(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
+}
+window.ffJsArg = ffJsArg;
+//  v13.14 (A5): adresa fotky profilu (i partnera a člena domácnosti – profil si píše každý sám) jen
+//  https://, escapovaná. Jinak '' (místo fotky 👤). Brání „javascript:“ i utržení atributu src.
+function ffFotoUrl(u) { u = String(u == null ? '' : u).trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? escHtml(u) : ''; }
+window.ffFotoUrl = ffFotoUrl;
+
+//  v13.14 (audit S30 A23): KONTROLNÍ OTISKY (SRI) knihoven z cizích serverů. Když by někdo na CDN
+//  knihovnu podvrhl, prohlížeč ji nespustí. Otisk = SHA-384 přesného souboru z balíčku npm (jsdelivr
+//  i unpkg ho servírují beze změny). Při změně verze knihovny přepočítat:
+//    npm pack balicek@verze && openssl dgst -sha384 -binary soubor | openssl base64 -A
+//  Bez otisku zůstává: Google Analytics a Sentry (načítací skripty se mění na serveru, otisk nejde),
+//  Firebase SDK (ES moduly přes import – prohlížeč otisk u importu neumí spolehlivě).
+const FF_SRI = {
+  'https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js': 'sha384-ylLhng89kD62+PVK1cjm4rAYg69zDlGrbbSfAE2Eb8Xqf8RoAQCMcRoUXZh7pAPC',
+  'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js': 'sha384-ylLhng89kD62+PVK1cjm4rAYg69zDlGrbbSfAE2Eb8Xqf8RoAQCMcRoUXZh7pAPC',
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js': 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F',
+  'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js': 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F',
+  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js': 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+  'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js': 'sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU',
+};
+//  Načte skript z CDN s otiskem (je-li známý). Promise: resolve po načtení, reject při chybě i nesouhlasu otisku.
+function ffNactiSkript(url) {
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    if (FF_SRI[url]) { sc.integrity = FF_SRI[url]; sc.crossOrigin = 'anonymous'; }
+    sc.src = url; sc.onload = res; sc.onerror = rej;
+    document.head.appendChild(sc);
+  });
+}
+window.ffNactiSkript = ffNactiSkript;

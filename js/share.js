@@ -1,4 +1,4 @@
-// FinanceFlow · v12.61 · share.js · 2026-11-17
+// FinanceFlow · v13.14 · share.js · 2026-12-16
 // ══════════════════════════════════════════════════════
 //  SDÍLENÍ & REFERRAL SYSTÉM – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -667,6 +667,7 @@ function drawSimpleQR(canvas, text) {
   // Async load real QR library
   const script = document.createElement('script');
   script.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+  if (typeof FF_SRI !== 'undefined' && FF_SRI[script.src]) { script.integrity = FF_SRI[script.src]; script.crossOrigin = 'anonymous'; }   // v13.14 (A23)
   script.onload = () => {
     canvas.style.display = 'none';
     const div = document.getElementById('shareQRDiv');

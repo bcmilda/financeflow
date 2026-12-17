@@ -1,4 +1,4 @@
-// FinanceFlow · v13.07 · app.js · 2026-12-10
+// FinanceFlow · v13.14 · app.js · 2026-12-16
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -1223,11 +1223,12 @@ function renderPartnerSection(partnerUids) {
   if(!partnerUids.length) { sec.style.display='none'; return; }
   sec.style.display = 'block';
   const me = window._currentUser;
-  const myName = window._userProfile?.displayName || me?.displayName || 'Já';
-  const avatar = (prof, user) => prof?.avatar ? prof.avatar
-    : (prof?.photoURL || user?.photoURL)
-      ? `<img src="${prof?.photoURL || user.photoURL}" style="width:24px;height:24px;border-radius:50%">`
-      : '👤';
+  const myName = escHtml(window._userProfile?.displayName || me?.displayName || 'Já');
+  //  v13.14 (audit A5): jméno, emoji-avatar a fotku člena domácnosti si píše každý do svého profilu –
+  //  v menu se vykreslovaly bez ošetření každému členovi. Teď escHtml a fotka jen https:// (ffFotoUrl).
+  const avatar = (prof, user) => { const f = ffFotoUrl(prof?.photoURL || user?.photoURL);
+    return prof?.avatar ? escHtml(String(prof.avatar).slice(0, 8))
+      : f ? `<img src="${f}" style="width:24px;height:24px;border-radius:50%">` : '👤'; };
 
   // FIX-321 (S21): admin se musí umět vrátit ZPÁTKY. Ve v10.42 jsem dlaždice
   //   udělal neklikací pro všechny – jenže adminský náhled tím ztratil cestu
@@ -1244,10 +1245,10 @@ function renderPartnerSection(partnerUids) {
 
   for(const uid of partnerUids) {
     const p = partnerData[uid];
-    const name = p?.profile?.displayName || 'Člen domácnosti';
+    const name = escHtml(p?.profile?.displayName || 'Člen domácnosti');
     // Data buď dorazila, nebo ne – to je jediná informace, kterou tu potřebuje.
     const mam = !!(p && p.data);
-    html += `<div class="partner-btn ${viewingUid===uid?'active-partner':''}"${klik(`adminViewAs('${uid}')`)} title="${mam?'Data dorazila':'Zatím bez dat'}">
+    html += `<div class="partner-btn ${viewingUid===uid?'active-partner':''}"${klik(`adminViewAs('${ffJsArg(uid)}')`)} title="${mam?'Data dorazila':'Zatím bez dat'}">
       <div class="partner-avatar">${avatar(p?.profile, null)}</div>
       <span class="partner-pname">${name}</span>
       <span class="partner-badge badge-view">${viewingUid===uid?'Prohlíží':(mam?'✓':'…')}</span>

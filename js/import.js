@@ -1,4 +1,4 @@
-// FinanceFlow · v12.74 · import.js · 2026-11-25
+// FinanceFlow · v13.14 · import.js · 2026-12-16
 //  IMPORT DAT
 // ══════════════════════════════════════════════════════
 function renderImport() {
@@ -850,8 +850,10 @@ function createCategoryFromImport(name) {
 
 // ── PDF import přes Worker (s pdf.js text extraction + chunking) ──
 const PDF_PAGES_PER_BATCH = 15;
-const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-const PDFJS_WORKER_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+//  v13.14 (audit A23): pdf.js z jsdelivr (balíček npm pdfjs-dist beze změny) – u cdnjs nejde otisk SRI
+//  ověřit proti balíčku. Stejná verze 3.11.174. Worker se otiskem chránit nedá (spouští ho pdf.js).
+const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+const PDFJS_WORKER_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 
 let _pdfjsLoaded = false;
 function loadPdfJs() {
@@ -859,6 +861,7 @@ function loadPdfJs() {
     if (_pdfjsLoaded && window.pdfjsLib) { resolve(window.pdfjsLib); return; }
     if (window.pdfjsLib) { _pdfjsLoaded = true; resolve(window.pdfjsLib); return; }
     const script = document.createElement('script');
+    if (typeof FF_SRI !== 'undefined' && FF_SRI[PDFJS_CDN]) { script.integrity = FF_SRI[PDFJS_CDN]; script.crossOrigin = 'anonymous'; }   // v13.14 (A23)
     script.src = PDFJS_CDN;
     script.onload = () => {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_CDN;

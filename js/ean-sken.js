@@ -1,4 +1,4 @@
-// FinanceFlow · v13.11 · ean-sken.js · 2026-12-11
+// FinanceFlow · v13.14 · ean-sken.js · 2026-12-16
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -376,7 +376,7 @@ function eanNactiZxing() {
   (async () => {
     for (const url of EAN_ZXING) {
       try {
-        if (!window.ZXingBrowser) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = url; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+        if (!window.ZXingBrowser) await ffNactiSkript(url);   // v13.14 (A23): s otiskem SRI
         _eanStav.zxing = new window.ZXingBrowser.BrowserMultiFormatReader(); break;
       } catch (e) {}
     }
@@ -416,7 +416,7 @@ async function eanOcrPriprav() {
   _eanOcrNacitam = (async () => {
     for (const url of EAN_TESS_JS) {
       try {
-        if (!window.Tesseract) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = url; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+        if (!window.Tesseract) await ffNactiSkript(url);   // v13.14 (A23): s otiskem SRI
         const w = await window.Tesseract.createWorker('eng', 1, Object.assign({ logger: () => {} }, EAN_TESS_CESTY));
         await w.setParameters({ tessedit_char_whitelist: '0123456789 ', tessedit_pageseg_mode: '6' });
         _eanOcr = w; return w;
@@ -556,9 +556,7 @@ async function eanPripravCtecku() {
   }
   for (const url of EAN_ZXING) {
     try {
-      if (!window.ZXingBrowser) await new Promise((res, rej) => {
-        const sc = document.createElement('script'); sc.src = url; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
-      });
+      if (!window.ZXingBrowser) await ffNactiSkript(url);   // v13.14 (A23): s otiskem SRI
       _eanStav.zxing = new window.ZXingBrowser.BrowserMultiFormatReader();
       return true;
     } catch (e) {}

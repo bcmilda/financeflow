@@ -1,4 +1,4 @@
-// FinanceFlow · v11.89 · ucet.js · 2026-10-17
+// FinanceFlow · v13.14 · ucet.js · 2026-12-16
 // ══════════════════════════════════════════════════════════════════════
 //  MŮJ ÚČET (TODO-233, S21 – Milan)
 //  Nahrazuje modal „Upravit profil“. Spouštěčem je jméno a ikona úplně
@@ -47,10 +47,11 @@ function renderUcetPage() {
   const lokalni = (typeof _isLocalMode !== 'undefined' && _isLocalMode);
 
   // Avatar: vědomá volba přebíjí fotku z Google (FIX-314)
+  const _foto = ffFotoUrl(prof.photoURL || me?.photoURL);   // v13.14 (A5)
   const avatarHtml = prof.avatar
-    ? `<div style="font-size:2rem;line-height:1">${prof.avatar}</div>`
-    : (prof.photoURL || me?.photoURL)
-      ? `<img src="${prof.photoURL || me.photoURL}" style="width:100%;height:100%;object-fit:cover">`
+    ? `<div style="font-size:2rem;line-height:1">${escHtml(String(prof.avatar).slice(0, 8))}</div>`
+    : _foto
+      ? `<img src="${_foto}" style="width:100%;height:100%;object-fit:cover">`
       : '👤';
 
   let html = '';

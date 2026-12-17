@@ -1,4 +1,4 @@
-// FinanceFlow · v13.13 · admin.js · 2026-12-16
+// FinanceFlow · v13.14 · admin.js · 2026-12-16
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.14', datum: '2026-12-16', zmeny: [
+    '🔒 Bezpečnost (audit A5): znaky < > se odstraní ze všech textů v datech (i účtenky, položky, štítky, popisy, data partnera a domácnosti) – vložené HTML se už nikde nevykoná',
+    '🔒 Bezpečnost (audit A5): uvozovka v názvu kategorie nebo štítku už neutrhne atribut (Dashboard – bubliny a mapa výdajů, Kategorie, Měsíční report, Tagy); jméno, avatar a fotka člena domácnosti v menu, Rodinném souhrnu, Sdílení a Můj účet ošetřené',
+    '🔒 Bezpečnost (audit A23): knihovny z cizích serverů (čtečka kódů, OCR, pdf.js, QR kód) s kontrolním otiskem SRI – podvrženou prohlížeč nespustí; pdf.js nově z jsdelivr',
+  ] },
   { verze: 'v13.13', datum: '2026-12-16', zmeny: [
     '✨ 🚗 Vozidla → Spravovat vozidla: 🏁 počátek – datum koupě a stav tachometru (i u existujícího vozidla tlačítkem ✎ Počátek). Najeto, Cena za km a Spotřeba se pak počítají od koupě',
     '✅ 🚗 Vozidla: bez počátku je počátkem první tankování se stavem tachometru – jeho cena jde jen do Zaplaceno celkem, Cena za km a Spotřeba od dalšího (v tabulce „🏁 počátek sledování“)',
@@ -10928,7 +10933,7 @@ function renderTagy() {
           return `<div style="margin-bottom:12px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
               <div style="display:flex;align-items:center;gap:8px">
-                ${tagChipHTML(tag.name, tag.druhN * 2 > tag.count, true, `filterByTag('${String(tag.name).replace(/'/g, "\\'")}')`)}
+                ${tagChipHTML(tag.name, tag.druhN * 2 > tag.count, true, `filterByTag('${ffJsArg(tag.name)}')`)}
                 <span style="font-size:.76rem;color:var(--text2)">${tag.count} transakcí</span>
               </div>
               <span style="font-size:.82rem;font-weight:700;color:var(--expense)">−${fmtB(Math.round(tag.total))}</span>
