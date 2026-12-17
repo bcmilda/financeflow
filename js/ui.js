@@ -1,4 +1,4 @@
-// FinanceFlow · v13.15 · ui.js · 2026-12-16
+// FinanceFlow · v13.16 · ui.js · 2026-12-17
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -9,6 +9,7 @@ let _renderForce = true; // true = příští renderPage proběhne vždy (uživa
 // Vynutí plný render (přepnutí stránky, změna měsíce, save) – obejde anti-flicker guard.
 function forceRender(){ _renderForce = true; renderPage(); }
 function renderPage(){
+  if (typeof ffTxIndexZrus === 'function') ffTxIndexZrus();   // v13.16 (TODO-420): vykreslení vždy nad čerstvým indexem
   // Session 10: anti-flicker guard. renderPage se volá i z Firebase listeneru při
   // každé synchronizaci; pokud se stránka ani data nezměnily, plný re-render (vč.
   // async fetchů na admin/komunita) způsoboval problikávání při scrollu. Přeskočíme.

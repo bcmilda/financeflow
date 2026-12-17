@@ -1,4 +1,4 @@
-// FinanceFlow · v13.14 · app.js · 2026-12-16
+// FinanceFlow · v13.16 · app.js · 2026-12-17
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -2336,6 +2336,7 @@ async function saveToFirebase() {
 }
 
 function save() {
+  if (typeof ffTxIndexZrus === 'function') ffTxIndexZrus();   // v13.16 (TODO-420): data se změnila → index transakcí znovu
   if(viewingUid) return;
   if(typeof syncInvestmentAssets === 'function') syncInvestmentAssets(); // S14: přesuny → finanční aktiva (idempotentní, mění S.assets in-place)
   //  S28 (v12.30, audit body 1 a 20): Zbývá u půjček dopočítat ze splátek (idempotentní) – jakákoli změna
@@ -2345,6 +2346,7 @@ function save() {
   if(typeof rcptOpravVazby === 'function') { try { rcptOpravVazby(); } catch(e) { console.warn(e); } }
   //  S28 (v12.35): transakce účtenky rozdělená podle kategorií a podkategorií položek (staré i nové účtenky)
   if(typeof rcptRozdelVse === 'function') { try { rcptRozdelVse(); } catch(e) { console.warn(e); } }
+  if (typeof ffTxIndexZrus === 'function') ffTxIndexZrus();   // v13.16: opravy vazeb účtenek mění data a části na místě
   // FIX (S11): každé uložení = uživatelská akce → vynuť příští render (anti-flicker
   // guard v renderPage by jinak přeskočil změny které _dataSig nezachytí: wallet
   // balance, virtuální cíle, tagy, podkategorie, receipt edity).

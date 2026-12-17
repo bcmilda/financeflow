@@ -28,7 +28,7 @@ let ok = 0, bad = 0; const t = (n, c, i) => { c ? ok++ : (bad++, console.log('�
   t('A17: žádný pevný kurz 25 / 23 / 29', !/amt \* 25|amt \* 23|amt \* 29/.test(sms));
   // ── AI tip ──
   const ai = R('ai.js', '../js/ai.js');
-  t('Rychlá kontrola: bez klepnutí jen tlačítko', /if\(vynutit !== true\) \{ alertEl\.innerHTML = _aiTipTlacitkoHTML\(\); return; \}/.test(ai) && ai.includes('onclick="aiProactiveCheck(true)"'));
+  t('Rychlá kontrola: bez klepnutí jen tlačítko', /if\(vynutit !== true\) \{ alertEl\.innerHTML = (zdarma \+ )?_aiTipTlacitkoHTML\(\); return; \}/.test(ai) && ai.includes('onclick="aiProactiveCheck(true)"'));
   // ── Dashboard, Budoucí, Příští měsíc ──
   const pr = R('premium.js', '../js/premium.js');
   t('Dashboard: Dluhy skryty bez částky', pr.includes('Dluhy skryty</div>') && !pr.includes('Dluhy skryty · celkový dluh'));

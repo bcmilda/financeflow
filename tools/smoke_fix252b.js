@@ -4,7 +4,7 @@ const src=fs.readFileSync('helpers.js','utf8');
 const pick=(n,k)=>{const i=src.indexOf(k+n);let d=0,j=src.indexOf('{',i);
   for(let x=j;x<src.length;x++){if(src[x]==='{')d++;else if(src[x]==='}'){d--;if(!d)return src.slice(i,x+1)+(k.startsWith('const')?';':'')}}};
 let DATA=null;
-const sb={console,Date,Math,Set,Object,Array,Number,isNaN,isFinite,get S(){return{curMonth:7,curYear:2026}},
+const sb={console,Date,Math,Set,Map,WeakMap,setTimeout,Object,Array,Number,isNaN,isFinite,get S(){return{curMonth:7,curYear:2026}},
   SEASON:Object.fromEntries([...Array(12)].map((_,i)=>[i,{mult:1}])),
   getData:()=>DATA,
   getTx:(m,y,D)=>((D||DATA).transactions||[]).filter(t=>{const d=new Date(t.date);return d.getMonth()===m&&d.getFullYear()===y}),
@@ -12,6 +12,7 @@ const sb={console,Date,Math,Set,Object,Array,Number,isNaN,isFinite,get S(){retur
 sb.window=sb;vm.createContext(sb);
 vm.runInContext(src.match(/const isTransferTx=[^\n]*/)[0],sb);
 vm.runInContext(src.match(/const txCZK=[\s\S]*?\n};/)[0],sb);
+vm.runInContext(src.slice(src.indexOf('let _ffMesIdx'),src.indexOf('// FIX-069')),sb);   // v13.16 (TODO-420): index transakcí pro getActual
 vm.runInContext(pick('getActual','const '),sb);
 vm.runInContext(pick('getHistAvg','function '),sb);
 vm.runInContext(pick('predictCat','function '),sb);

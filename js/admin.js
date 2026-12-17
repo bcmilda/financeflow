@@ -1,4 +1,4 @@
-// FinanceFlow · v13.15 · admin.js · 2026-12-16
+// FinanceFlow · v13.16 · admin.js · 2026-12-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.16', datum: '2026-12-17', zmeny: [
+    '⚡ Rychlejší výpočty (audit A4): transakce se jednou roztřídí podle měsíců a karty sahají rovnou do „šuplíku“ – s 8 lety dat se Dashboard, Měsíční report, Banka nebo Finanční obraz vykreslí desetkrát až padesátkrát rychleji. Čísla se nemění (ověřeno na všech stránkách proti v13.15)',
+    '💡 AI rádce → Rychlá kontrola zdarma: appka sama (bez AI a bez limitu) ukáže překročený nebo skoro vyčerpaný limit kategorie, největší nárůst proti průměru 3 předchozích měsíců a nejbližší splatnost do 7 dní. Klepnutím otevřeš stránku. AI jen na tlačítko „🤖 Vysvětli víc s AI“ a dostane tyhle nálezy jako podklad',
+  ] },
   { verze: 'v13.15', datum: '2026-12-16', zmeny: [
     '🏷️ Pojmenované účty: číslo účtu protistrany jde pojmenovat (Plyn innogy, Jana…) – v okně transakce pod Názvem (🏷️ Pojmenovat účet), v Importu z banky u notifikace a v seznamu 🏷️ Pojmenované účty. Jméno se ukáže místo čísla v Transakcích, na Dashboardu i v Doručených a použije se při importu notifikací i CSV výpisu',
     '🏷️ Při pojmenování appka nabídne přepsat i názvy dřívějších transakcí s tímto účtem; číslo účtu u nich zůstane uložené',

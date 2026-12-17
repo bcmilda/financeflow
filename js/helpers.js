@@ -1,4 +1,4 @@
-// FinanceFlow · v13.15 · helpers.js · 2026-12-16
+// FinanceFlow · v13.16 · helpers.js · 2026-12-17
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -97,7 +97,50 @@ const uid=()=>'id'+Date.now()+Math.random().toString(36).slice(2,6);
 let _genTxIdPosledni=0;
 function genTxId(){let id=Date.now()*16+Math.floor(Math.random()*16);if(id<=_genTxIdPosledni)id=_genTxIdPosledni+1;_genTxIdPosledni=id;return id;}
 function hexA(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},${a})`;}
-const getTx=(m,y,data)=>{const D=data||getData();return(D.transactions||[]).filter(t=>{const d=new Date(t.date);return d.getMonth()===(m!==undefined?m:S.curMonth)&&d.getFullYear()===(y!==undefined?y:S.curYear);});};
+// ══════════════════════════════════════════════════════
+//  v13.16 (TODO-420, audit S30 A4): INDEX TRANSAKCÍ – „šuplíky“ podle měsíce.
+//  getTx a getActual dřív při KAŽDÉM volání procházely všechny transakce (a getActual navíc hledal
+//  rozdělené platby O(n²)). Predikce, Obraz, Skóre a Report je volají stovky až tisíce krát za jedno
+//  vykreslení → s několika lety dat sekundy na telefonu.
+//  Teď se transakce jednou roztřídí podle měsíce (stejně jako dřív: new Date(t.date) → getMonth/getFullYear)
+//  a volání sáhne rovnou do šuplíku. Pořadí v šuplíku = pořadí v datech (výsledky beze změny).
+//  Platnost indexu (bezpečně krátká):
+//   · klíč = pole transakcí (WeakMap) + jeho délka → jiné pole (sync, partner, filtr) = nový index;
+//   · ffTxIndexZrus() – volá save() a renderPage() (úprava na místě, pak uložení a vykreslení);
+//   · sám se zahodí na konci úlohy (setTimeout 0) – nic neleží v paměti mezi kliknutími.
+//  getTx vrací KOPII šuplíku (volající ji smí řadit / měnit).
+// ══════════════════════════════════════════════════════
+let _ffMesIdx = new WeakMap(), _ffMesIdxCas = null;
+function ffTxIndexZrus() { _ffMesIdx = new WeakMap(); }
+if (typeof window !== 'undefined') window.ffTxIndexZrus = ffTxIndexZrus;
+function _ffTxIndex(txs) {
+  let ix = _ffMesIdx.get(txs);
+  if (ix && ix.n === txs.length) return ix;
+  const mes = new Map(), splitRodice = new Set(), splitDeti = new Set();
+  for (let i = 0; i < txs.length; i++) {
+    const t = txs[i]; if (!t) continue;
+    const d = new Date(t.date), k = d.getFullYear() * 12 + d.getMonth();
+    if (k === k) { let b = mes.get(k); if (!b) mes.set(k, b = []); b.push(t); }   // k === k: bez neplatných dat (NaN)
+    if (t.splitId) (t.splitParent ? splitRodice : splitDeti).add(t.splitId);
+  }
+  //  rozdělené platby, které mají části (rodič se pak nepočítá – části pokrývají celou sumu)
+  const splitSDetmi = new Set([...splitRodice].filter(sid => splitDeti.has(sid)));
+  ix = { n: txs.length, mes, splitSDetmi };
+  _ffMesIdx.set(txs, ix);
+  if (!_ffMesIdxCas && typeof setTimeout === 'function') _ffMesIdxCas = setTimeout(() => { _ffMesIdxCas = null; ffTxIndexZrus(); }, 0);
+  return ix;
+}
+//  šuplík jen pro platný měsíc 0–11 a celý rok – jinak (12, −1, '3') původní chování (prázdno / 0)
+function _ffMesOk(m, y) { return Number.isInteger(m) && m >= 0 && m <= 11 && Number.isInteger(y); }
+function _ffTxMesic(txs, m, y) {
+  const b = _ffTxIndex(txs).mes.get(y * 12 + m);
+  return b || [];
+}
+const getTx=(m,y,data)=>{const D=data||getData();const txs=D.transactions||[];
+  const mm=(m!==undefined?m:S.curMonth), yy=(y!==undefined?y:S.curYear);
+  //  nečíselný měsíc/rok (staré volání) → původní cesta, ať se nic nezmění
+  if(!_ffMesOk(mm,yy)) return txs.filter(t=>{const d=new Date(t.date);return d.getMonth()===mm&&d.getFullYear()===yy;});   // původní cesta
+  return _ffTxMesic(txs,mm,yy).slice();};
 // FIX-069 (Session 8): isBalancing transakce (EUR vyrovnávací úhrady) se nepočítají do příjmů/výdajů.
 // Jsou evidovány v databázi pro úplnost výpisu, ale nesmí ovlivnit finanční statistiky.
 // S12.1h: PŘESUNY mezi peněženkami (spoření, banka…) NEJSOU příjem ani výdaj – jen pohyb majetku.
@@ -375,10 +418,20 @@ const getActual=(catId,sub,m,y,data,type)=>{
   type = type || 'expense';
   const D=data||getData();
   const txs=D.transactions||[];
+  //  v13.16 (TODO-420): jen šuplík měsíce + rozdělené platby s částmi z indexu (dřív celé pole a O(n²))
+  if(!_ffMesOk(m,y)) return 0;   // dřív: getMonth()===m nikdy nesedělo (12, −1, '3', undefined) → 0
+  const ix=_ffTxIndex(txs), b=ix.mes.get(y*12+m); if(!b) return 0;
   // Split parents s children → exclude (children už pokrývají celou sumu ve svých kategoriích)
-  const splitIdsWithChildren=new Set(txs.filter(t=>t.splitId&&t.splitParent).map(t=>t.splitId).filter(sid=>txs.some(c=>c.splitId===sid&&!c.splitParent)));
+  const splitIdsWithChildren=ix.splitSDetmi;
   const askedForTransferCat=!!(window._transferCatIds&&window._transferCatIds.has(catId));
-  return txs.filter(t=>t.type===type&&!t.isBalancing&&t.catId===catId&&(!sub||t.subcat===sub)).filter(t=>askedForTransferCat||!isTransferTx(t)).filter(t=>{const d=new Date(t.date);return d.getMonth()===m&&d.getFullYear()===y;}).filter(t=>!(t.splitId&&t.splitParent&&splitIdsWithChildren.has(t.splitId))).reduce((a,t)=>a+txCZK(t,D),0);};
+  let a=0;
+  for(const t of b){
+    if(t.type!==type||t.isBalancing||t.catId!==catId||(sub&&t.subcat!==sub)) continue;
+    if(!askedForTransferCat&&isTransferTx(t)) continue;
+    if(t.splitId&&t.splitParent&&splitIdsWithChildren.has(t.splitId)) continue;
+    a+=txCZK(t,D);
+  }
+  return a;};
 // ══════════════════════════════════════════════════════
 //  v8.73 (TODO-158): MILANOVY BODOVACÍ TABULKY (dashboard_body.xlsx 1:1)
 //  S1 Cash flow 0–75 · DTI 0–60 · DSTI 0–40 · S3 Rezerva 0–50 · S4 Aktivní spoření 0–35.
