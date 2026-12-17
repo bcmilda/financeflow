@@ -1,4 +1,4 @@
-// FinanceFlow · v13.07 · inbox.js · 2026-12-10
+// FinanceFlow · v13.11 · inbox.js · 2026-12-11
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -381,6 +381,14 @@ async function inboxPrijmout(id) {
     const r = zListku || (typeof _FX_RATES !== 'undefined' && _FX_RATES[cur]) || null;
     if (r) { amtCZK = Math.round(amt * r * 100) / 100; if (zListku) { fxRef = zListku; fxRefDate = h.date || null; } }
   }
+  //  v13.11 (Milan: „když jsem změnil peněženku na EUR, změna se propsala do nastavení všech transakcí“):
+  //  korunová platba v eurové peněžence by se počítala jako eura (1 235 Kč → 1 235 €, txCZK bere měnu
+  //  peněženky). Zeptá se. Přesun mezi peněženkami se zapisuje v Kč a řeší se zvlášť.
+  const _wObj = wallet ? ((typeof getWallets === 'function' ? getWallets() : (getData().wallets || [])) || []).find(w => w && w.id === wallet) : null;
+  const _wCur = (_wObj && _wObj.currency) || 'CZK', _pCur = p.currency || 'CZK';
+  const _jinaMena = !!_wObj && _wCur !== 'CZK' && _wCur !== _pCur;
+  if (_jinaMena && !catId.startsWith('presun:') && typeof confirm === 'function'
+    && !confirm(`Platba je v ${_pCur}, ale peněženka „${_wObj.name || ''}“ je v ${_wCur}.\n\nČástka ${p.amount} by se v ní počítala jako ${p.amount} ${_wCur}. Opravdu zapsat do téhle peněženky?`)) return;
   const novyId = () => (typeof genTxId === 'function') ? genTxId() : (typeof uid === 'function' ? uid() : String(Date.now() * 16 + Math.floor(Math.random() * 16)));
   //  v12.80: obchodník z notifikace se uloží zvlášť – 🏪 Obchody v měsíci ho ukážou, i když transakci přejmenuješ
   const zN = { id, bank: p.bank, postedAt: x.postedAt || 0 };
@@ -413,7 +421,11 @@ async function inboxPrijmout(id) {
   //  zapamatovat kartu / vlastní účet → peněženka
   const ident = inboxIdent(x, p);
   S.uiCfg = S.uiCfg || {};
-  if (ident && wallet) S.uiCfg.inboxPenezenky = Object.assign({}, S.uiCfg.inboxPenezenky, { [ident]: wallet });
+  //  v13.11 (Milan): zapamatuje se jen PRVNÍ volba pro kartu / účet. Jednorázová změna peněženky u jedné
+  //  platby už nepřepíše zapamatované pro všechny další (dřív ano). Změnit natrvalo: ✕ zapomenout
+  //  v přehledu „Zapamatované“ a příští Přidat si zapamatuje novou. Peněženka v jiné měně se nepamatuje.
+  const _pam = S.uiCfg.inboxPenezenky || {};
+  if (ident && wallet && !_pam[ident] && !_jinaMena) S.uiCfg.inboxPenezenky = Object.assign({}, S.uiCfg.inboxPenezenky, { [ident]: wallet });
   //  S28 (v12.15): protiúčet → převod na vlastní účet (= vlastní účet té peněženky), nebo kategorie + název.
   //  Výběr z bankomatu se nepamatuje (nemá protiúčet). Název jen když ho uživatel přepsal.
   const proti = !p.vyber && inboxProtiucet(x, p);

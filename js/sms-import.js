@@ -1,4 +1,4 @@
-// FinanceFlow · v13.05 · sms-import.js · 2026-12-09
+// FinanceFlow · v13.11 · sms-import.js · 2026-12-11
 // ══════════════════════════════════════════════════════
 //  SMS / NOTIFIKACE IMPORT – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -52,6 +52,30 @@ const BANK_PARSERS = [
     bank: 'Revolut',
     icon: '🔵',
     patterns: [
+      //  v13.11 (Milan, notifikace 10. 12.: „Revolut: Claude 🛍️ Zaplaceno 6,70 € (7,26 US$) u Claude Zůstatek
+      //  EUR: 69,75 €“ – nerozpoznáno): Revolut dnes píše měnu ZA částku a v závorce přepočet. Dřívější vzor
+      //  chtěl měnu před číslem (€6.70). Obchodník končí před „Zůstatek“ / „Balance“.
+      {
+        re: /(?:You spent|Zaplaceno|Utraceno)\s+([\d\s,.]*\d)\s*(€|\$|£|CZK|Kč|EUR|USD|GBP)(?![A-Za-z])(?:\s*\([^)]*\))?\s+(?:at|v|u|na)\s+(.+?)(?:\s+(?:Zůstatek|Balance)\b|\.\s|\.$|$)/i,
+        parse: m => ({
+          type: 'expense',
+          amount: parseCzNum(m[1]),
+          currency: normCurrency(m[2]),
+          merchant: m[3].trim(),
+        })
+      },
+      //  v13.11 (Milan: „Revolut: Převod byl odeslán ✅ Poslali jste 8 € uživateli Milan Migdal. Dorazí během pár
+      //  sekund.“ – nerozpoznáno): odeslaný převod člověku (i sobě na jiný účet) – výdaj, v Doručených jde
+      //  přepnout na ↔️ přesun. Měna před i za částkou, česky i anglicky („You sent €8 to …“).
+      {
+        re: /(?:Poslali jste|Odeslali jste|Poslal jste|Poslala jste|You sent)\s+(?:([€$£])\s*)?([\d\s,.]*\d)\s*(€|\$|£|CZK|Kč|EUR|USD|GBP)?(?![A-Za-z])\s+(?:uživateli|uživatelce|na účet|to)\s+(.+?)(?:\.\s|\.$|$)/i,
+        parse: m => (m[1] || m[3]) ? ({
+          type: 'expense',
+          amount: parseCzNum(m[2]),
+          currency: normCurrency(m[1] || m[3]),
+          merchant: m[4].trim(),
+        }) : null
+      },
       {
         re: /(?:You spent|Platba|Zaplaceno)\s+([€$£]|CZK|Kč|EUR|USD)\s*([\d\s,.]+)\s+(?:at|v|u|na)\s+(.+?)(?:\.|$)/i,
         parse: m => ({

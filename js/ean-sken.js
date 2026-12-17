@@ -1,4 +1,4 @@
-// FinanceFlow · v13.09 · ean-sken.js · 2026-12-10
+// FinanceFlow · v13.11 · ean-sken.js · 2026-12-11
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -141,11 +141,21 @@ async function eanNactiVseDavky(eany, poDavce) {
 }
 //  Název výrobku pro zobrazení: český z databáze → český od AI → původní.
 //  v11.24: tvůj vlastní český název má přednost (platí jen pro tebe).
+//  v13.11 (Milan: „název karty = Obal – CZ popisek, přitom názvy z českého popisku bývají krkolomné –
+//  ‚ovocný nápoj z koncentrátu jahodový‘, a na přední straně je ‚Jahodový džus‘ nebo ‚Relax jahoda‘. Název
+//  karty bych prohodil, a když je výrobek napárovaný přes Open Food Facts, nechal název podle nich česky“).
+//  Pořadí: 1) český název z Open Food Facts, 2) přední strana obalu (tvůj opis, pak z fotky komunity),
+//  3) tvůj opis CZ popisku, 4) fotka CZ popisku, 5) český návrh / původní název.
+//  (Dřív S25 v11.57: tvůj opis → CZ popisek → databáze.)
 function eanNazevVyrobku(p, ean) {
+  if (p && p.nazevCesky && p.nazev && p.zdroj !== 'fotka obalu') return p.nazev;
+  const kl = ean ? 'e' + String(ean).replace(/\D/g, '') : '';
+  const lok = kl && typeof S !== 'undefined' && S && S.uiCfg && S.uiCfg.karty ? S.uiCfg.karty[kl] : null;
+  const obal = (lok && typeof lok === 'object' && lok.nazevObal) || (p && p.nazevObal) || '';
+  if (obal) return String(obal);
   const moje = ean && _eanMojeNazvy && _eanMojeNazvy[ean] && _eanMojeNazvy[ean].nazev;
   if (moje) return moje;
-  //  S25 (v11.57): název z českého popisku (fotka) má přednost – přesně tak výrobek v ČR prodávají
-  return p ? (p.nazevPopisek || (p.nazevCesky ? p.nazev : (p.nazevCs || p.nazev || ''))) : '';
+  return p ? (p.nazevPopisek || p.nazevCs || p.nazev || '') : '';
 }
 Object.assign(window, { eanProduktZCache, eanNactiVse, eanNactiVseDavky, eanNazevVyrobku });
 
@@ -805,9 +815,35 @@ async function eanNalezen(kod) {
   }
 }
 
+//  v13.11 (Milan: „omylem naskenuju špatný EAN k položce – máme nějakou ochranu z historických dat, že
+//  tenhle kód patří k jinému názvu?“ – KLC Fazole 450 g dostala kód červené čočky): kód už máš u JINÉ
+//  zkratky ve STEJNÉM obchodě (i sloučené názvy obchodu). V jiném obchodě se zkratky liší právem, tam se
+//  nehlídá. Vrací nejčastější takovou zkratku {zkratka, n, nazev, obchod}, nebo null.
+function eanKodJinde(ean, obchod, raw, D) {
+  ean = String(ean || ''); if (!ean || !raw || typeof eanAliasKlic !== 'function') return null;
+  D = D || ((typeof S !== 'undefined' && S) ? S : (typeof getData === 'function' ? getData() : {}));
+  const nObch = o => typeof normalizeStoreName === 'function' ? normalizeStoreName(o || '') : String(o || '').toLowerCase().trim();
+  const cilObchod = nObch(obchod), cilKlic = eanAliasKlic(obchod || '', raw);
+  const jine = {};
+  const zapocti = (store, it, datum) => {
+    if (!it || !it.name || String(it.ean || '') !== ean || nObch(store) !== cilObchod) return;
+    const k = eanAliasKlic(store || '', it.name); if (!k || k === cilKlic) return;
+    const j = jine[k] = jine[k] || { zkratka: it.name, n: 0, nazev: it.eanNazev || '', obchod: store || '', datum: '' };
+    j.n++; if (!j.nazev && it.eanNazev) j.nazev = it.eanNazev; if (String(datum || '') > j.datum) j.datum = String(datum || '');
+  };
+  (D.receipts || []).forEach(r => ((r && r.items) || []).forEach(it => zapocti(r.store, it, r.date)));
+  const vse = Object.values(jine).sort((a, b) => b.n - a.n);
+  return vse[0] || null;
+}
+Object.assign(window, { eanKodJinde });
+
 async function eanPrirad() {
   const cil = _eanStav.cil || {}; const v = _eanStav.vysledek;
   if (!v) return;
+  {
+    const j = typeof eanKodJinde === 'function' ? eanKodJinde(v.ean, cil.obchod, cil.raw) : null;
+    if (j && typeof confirm === 'function' && !confirm(`Pozor – tenhle kód už máš ${j.n}× u jiné položky v ${j.obchod || 'tomto obchodě'}:\n„${j.zkratka}“${j.nazev ? ' (' + j.nazev + ')' : ''}\n\nPatří opravdu k „${cil.raw}“?\n\nOK = přiřadit\nZrušit = naskenovat znovu`)) return;
+  }
   const p = v.produkt && v.produkt.stav === 'nalezeno' ? v.produkt : null;
   //  V editoru se kód zapíše i k položce účtenky (uloží se s účtenkou).
   const r = window._editReceipt; const it = (cil.i >= 0) ? r?.items?.[cil.i] : null;
@@ -1094,7 +1130,7 @@ function eanZivinyForm(ean, hotovo) {
   const lokal = eanZivinyLokalni(ean);
   const lk = lokal && typeof S !== 'undefined' && S.uiCfg && S.uiCfg.karty ? (S.uiCfg.karty[ean] || {}) : {};
   const p = lokal ? { nutriceObal: lk.nutrice || null, slozeniObal: lk.slozeni || '' } : (_eanProdukty[ean] || {});
-  const nazevL = lokal ? (lk.nazevPopisek || lk.nazevObal || lk.zkratka
+  const nazevL = lokal ? (lk.nazevObal || lk.nazevPopisek || lk.zkratka
     || (typeof _mapaUziv !== 'undefined' && typeof _mapaKartaI !== 'undefined' && _mapaUziv[_mapaKartaI] ? _mapaUziv[_mapaKartaI].nazev : '') || 'Položka bez kódu') : '';
   const zdroj = p.nutriceObal ? p.nutriceObal : (p.nutrice || {});
   const odkud = p.nutriceObal ? eanZivinyZdroj(p.nutriceObal) : (p.nutrice && Object.keys(p.nutrice).length ? 'databáze Open Food Facts' : '');

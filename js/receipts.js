@@ -1,4 +1,4 @@
-// FinanceFlow · v13.10 · receipts.js · 2026-12-10
+// FinanceFlow · v13.11 · receipts.js · 2026-12-11
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -3229,7 +3229,7 @@ function mapaUzivSeznamHTML() {
   const radky = vyber.slice(0, MAPA_UZIV_LIMIT).map(z => {
     const i = _mapaUziv.indexOf(z);
     const _lk = mapaKartaLok(z);   // v11.60: název opsaný z obalu má přednost
-    const titul = z.hlavniNazev || _lk.nazevPopisek || _lk.nazevObal || (z.tax ? _mapaVelke(z.tax.nazev) : z.nazev);   // v12.12: hlavní název spojené karty
+    const titul = z.hlavniNazev || _lk.nazevObal || _lk.nazevPopisek || (z.tax ? _mapaVelke(z.tax.nazev) : z.nazev);   // v13.11: přední strana před CZ popiskem   // v12.12: hlavní název spojené karty
     const podtitul = z.tax
       ? escHtml(typeof ffIkonaDlazdice === 'function' ? [z.tax.oblastNazev, z.tax.podNazev, z.tax.nazev].join(' › ') : rpTaxRetez(z.mapa)) + (z.mapa.zdrojTax==='nazev' ? ' <span style="font-size:.64rem;color:#8b93ad">(podle názvu)</span>' : z.mapa.zdrojTax==='ean' ? ' <span style="font-size:.64rem;color:#8b93ad">(podle kódu)</span>' : '')
       : (z.mapa && (z.mapa.obecny || z.mapa.konkretni)) ? '🗺️ ' + escHtml([z.mapa.obecny, z.mapa.konkretni].filter(Boolean).join(' → '))
@@ -3973,7 +3973,7 @@ function mapaUzivKartaHTML(i, produkt) {
   const q = p && p.mnozstvi ? p.mnozstvi : (z.baleni ? { hodnota: z.baleni.m, jednotka: z.baleni.j } : ((typeof normQty === 'function') ? normQty(z.nazev) : null));
   const gram = q ? (q.hodnota >= 1000 && (q.jednotka==='g'||q.jednotka==='ml') ? (q.hodnota/1000).toLocaleString('cs-CZ') + (q.jednotka==='g'?' kg':' l') : q.hodnota + ' ' + q.jednotka) : '';
   const lok = mapaKartaLok(z);   // v11.60: osobní údaje karty (bez kódu / opsané ručně)
-  const titul = z.hlavniNazev || (p && typeof eanNazevVyrobku === 'function' ? eanNazevVyrobku(p, z.ean) : (p && p.nazev)) || lok.nazevPopisek || lok.nazevObal || z.mapa?.konkretni || (z.tax ? _mapaVelke(z.tax.nazev) : (typeof nazevBezGramaze === 'function' ? nazevBezGramaze(z.nazev) : z.nazev));
+  const titul = z.hlavniNazev || (p && typeof eanNazevVyrobku === 'function' ? eanNazevVyrobku(p, z.ean) : (p && p.nazev)) || lok.nazevObal || lok.nazevPopisek || z.mapa?.konkretni || (z.tax ? _mapaVelke(z.tax.nazev) : (typeof nazevBezGramaze === 'function' ? nazevBezGramaze(z.nazev) : z.nazev));
   const NB = { a:'#038141', b:'#85bb2f', c:'#fecb02', d:'#ee8100', e:'#e63e11' };
   const znacky = p ? [
     //  v11.56: Nutri-Score jen jednou – v bloku Balení a složení
@@ -4030,7 +4030,7 @@ function mapaUzivKartaHTML(i, produkt) {
     const telo = h.html || (h.t ? e(h.t) : MK_PRAZDNE);
     const tlacitka = pole === 'nutriscore' ? (h.t ? '' : offOdkaz)
       : (!h.t && z.ean && MK_POLE_OFF.includes(pole)) ? offOdkaz : upr(pole, !!h.t);
-    return `<div class="mk-r"><span class="l">${MK_POLE[pole][0]}</span><span class="v" id="mkp_${pole}" data-hodnota="${e(h.t || '')}">${telo}${h.zd ? `<span class="mk-sub">${cip(h.zd)}</span>` : ''}${sub ? `<span class="mk-sub">${sub}</span>` : ''}${offJinak(h)}${lzeUpravit ? akce(...tl, tlacitka) : ''}</span></div>`;
+    return `<div class="mk-r"><span class="l">${MK_POLE[pole][0]}</span><span class="v" id="mkp_${pole}" data-hodnota="${e(h.t || '')}">${telo}${h.zd ? `<span class="mk-sub">${cip(h.zd)}</span>` : ''}${sub ? `<span class="mk-sub">${sub}</span>` : ''}${offJinak(h)}${lzeUpravit ? akce(tlacitka, ...tl) : ''}</span></div>`;
   };
   if (z.ean && !produkt) vyr += mkR('Název z EAN', MK_PRAZDNE, '⏳ načítám z databáze…');
   else if (z.ean) {
@@ -4045,7 +4045,9 @@ function mapaUzivKartaHTML(i, produkt) {
   } else vyr += mkR('Název z EAN', MK_PRAZDNE, 'až po naskenování čárového kódu');
   //  Obal – přední strana: tvůj opis → fotka obalu. U kódu i fotka, vždy i ruční opis (Milan).
   const obal = lok.nazevObal || (p && p.nazevObal) || '';
-  vyr += pRadek('nazevObal', obal, lok.nazevObal ? '✍️ opsáno ručně' : obal ? '📸 z fotky obalu' : '',
+  //  v13.11: název karty bere nejdřív přední stranu obalu (eanNazevVyrobku) – štítek „používá se v appce“ i tady
+  const _obalVAppce = obal && obal === titul ? ' · používá se v appce' : '';
+  vyr += pRadek('nazevObal', obal, lok.nazevObal ? '✍️ opsáno ručně' + _obalVAppce : obal ? '📸 z fotky obalu' + _obalVAppce : '',
     z.ean && produkt ? fotoBtn('obal', obal ? '📸 Vyfotit znovu' : '📸 Vyfotit') : '');
   //  Obal – CZ popisek. S kódem: fotka popisku → tvůj (opsaný, i pro komunitu) → český z přední strany →
   //  český z databáze → návrh AI. Bez kódu: jen tvůj opis.

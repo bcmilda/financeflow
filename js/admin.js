@@ -1,4 +1,4 @@
-// FinanceFlow · v13.10 · admin.js · 2026-12-10
+// FinanceFlow · v13.11 · admin.js · 2026-12-11
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,12 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.11', datum: '2026-12-11', zmeny: [
+    '✅ 📱 Import z banky: Revolut „Zaplaceno 6,70 € (7,26 US$) u …“ a „Poslali jste 8 € uživateli …“ se rozpoznají (dřív „nerozpoznáno“ jen se Zapsat ručně)',
+    '✅ 📱 Import z banky: změna peněženky u jedné platby už nepřepíše zapamatovanou peněženku karty / účtu pro všechny další; korunová platba do eurové peněženky se nejdřív zeptá',
+    '✨ 🧾 Karta výrobku: název karty = český název z Open Food Facts, jinak Obal – přední strana, až potom CZ popisek; „používá se v appce“ u řádku, ze kterého název je; tlačítka ✎ Opravit vždy první',
+    '✨ 🧾 Editor účtenky → 📷 sken kódu k položce: když kód už máš u jiné položky ve stejném obchodě (např. kód čočky u „KLC Fazole“), appka se zeptá, jestli patří opravdu sem',
+  ] },
   { verze: 'v13.10', datum: '2026-12-10', zmeny: [
     '✅ 🧾 Analýza účtenek → 📷 Skenovat: dlouhá účtenka na víc fotkách padala na „Analýza trvala déle než 60 sekund“ – AI ji ale ještě četla (limit účtenek se odečetl, výsledek se zahodil). Teď 90 s na fotku + 45 s na každou další (nejvýš 4 min); čekací okno ukazuje reálný odhad',
   ] },
