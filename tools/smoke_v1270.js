@@ -93,7 +93,7 @@ try {
 // 6) Vozidla: po měsících + úprava příspěvku
 try {
   const C = {}; vm.createContext(C);
-  vm.runInContext(grab(vz, 'tankUseky') + grab(vz, 'tankMesice') + 'this.u = tankUseky; this.m = tankMesice;', C);
+  vm.runInContext('const _vozCislo = v => { const n = parseFloat(String(v == null ? \'\' : v).replace(\',\', \'.\').replace(/\\s/g, \'\')); return isFinite(n) ? n : null; };' + grab(vz, '_tankSPocatkem') + grab(vz, 'tankUseky') + grab(vz, 'tankMesice') + 'this.u = tankUseky; this.m = tankMesice;', C);   // v13.13: úseky s počátkem
   const z = [
     { datum: '2026-06-03', tachometr: 80000, litry: 40, zaplaceno: 1600 },
     { datum: '2026-06-20', tachometr: 80600, litry: 38, zaplaceno: 1520 },

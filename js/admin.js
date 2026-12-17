@@ -1,4 +1,4 @@
-// FinanceFlow · v13.12 · admin.js · 2026-12-15
+// FinanceFlow · v13.13 · admin.js · 2026-12-16
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.13', datum: '2026-12-16', zmeny: [
+    '✨ 🚗 Vozidla → Spravovat vozidla: 🏁 počátek – datum koupě a stav tachometru (i u existujícího vozidla tlačítkem ✎ Počátek). Najeto, Cena za km a Spotřeba se pak počítají od koupě',
+    '✅ 🚗 Vozidla: bez počátku je počátkem první tankování se stavem tachometru – jeho cena jde jen do Zaplaceno celkem, Cena za km a Spotřeba od dalšího (v tabulce „🏁 počátek sledování“)',
+    '✅ 🚗 Vozidla → Detail → Čistý náklad Kč/km: stejný základ jako Cena za km (dřív i počáteční tankování a všechny příspěvky)',
+  ] },
   { verze: 'v13.12', datum: '2026-12-15', zmeny: [
     '🌍 Angličtina: slovník +660 textů (≈ 1 820) – menu, Dashboard, Transakce, Kategorie, Peněženky, Šablony, Nastavení, Můj účet, Sdílení a domácnost, Predikce, tarify, výchozí podkategorie, nápověda a podmínky',
     '🌍 Angličtina: text s číslem na konci nebo na začátku („Celkové saldo: 12 340 Kč“, „5 transakcí“) se přeloží, číslo zůstane',
