@@ -32,7 +32,7 @@ K.S.workCal.days['2026-10-01'] = { type: 'smena', shift: 'odpoledni' };
 t('kdo má v kalendáři odpolední: ranní → odpolední → noční → zrušit', [klik(), klik(), klik(), klik()].join() === 'ranni,odpoledni,nocni,');
 
 console.log('── tagy, čísla v dlaždicích, menu ──');
-const ad = R('admin.js', '../js/admin.js'), hp = R('helpers.js', '../js/helpers.js');
+const ad = R('spolecne.js', '../js/spolecne.js') + '\n' + R('admin.js', '../js/admin.js'), hp = R('helpers.js', '../js/helpers.js');
 const T = { escHtml: x => String(x), Set, Array }; vm.createContext(T); vm.runInContext(grab(ad, 'tagyDruhyTx') + grab(ad, 'tagChipHTML') + grab(hp, 'ffCisloStyl'), T);
 t('druh položky z účtenky = zelený štítek 🏷️, ostatní modrý #tag', /🏷️ Pečivo/.test(T.tagChipHTML('Pečivo', true)) && /rgba\(74,222,128/.test(T.tagChipHTML('Pečivo', true)) && /#dovolená/.test(T.tagChipHTML('dovolená', false)) && /var\(--bank\)/.test(T.tagChipHTML('dovolená', false)));
 t('druhy transakce = it.tag položek', [...T.tagyDruhyTx({ receiptItems: [{ tag: 'Pečivo' }, { tag: 'Máslo', tagy: ['akce'] }, {}] })].join() === 'Pečivo,Máslo');

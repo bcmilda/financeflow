@@ -1,4 +1,4 @@
-// FinanceFlow · v13.07 · app.js · 2026-12-10
+// FinanceFlow · v13.16 · app.js · 2026-12-17
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -1223,11 +1223,12 @@ function renderPartnerSection(partnerUids) {
   if(!partnerUids.length) { sec.style.display='none'; return; }
   sec.style.display = 'block';
   const me = window._currentUser;
-  const myName = window._userProfile?.displayName || me?.displayName || 'Já';
-  const avatar = (prof, user) => prof?.avatar ? prof.avatar
-    : (prof?.photoURL || user?.photoURL)
-      ? `<img src="${prof?.photoURL || user.photoURL}" style="width:24px;height:24px;border-radius:50%">`
-      : '👤';
+  const myName = escHtml(window._userProfile?.displayName || me?.displayName || 'Já');
+  //  v13.14 (audit A5): jméno, emoji-avatar a fotku člena domácnosti si píše každý do svého profilu –
+  //  v menu se vykreslovaly bez ošetření každému členovi. Teď escHtml a fotka jen https:// (ffFotoUrl).
+  const avatar = (prof, user) => { const f = ffFotoUrl(prof?.photoURL || user?.photoURL);
+    return prof?.avatar ? escHtml(String(prof.avatar).slice(0, 8))
+      : f ? `<img src="${f}" style="width:24px;height:24px;border-radius:50%">` : '👤'; };
 
   // FIX-321 (S21): admin se musí umět vrátit ZPÁTKY. Ve v10.42 jsem dlaždice
   //   udělal neklikací pro všechny – jenže adminský náhled tím ztratil cestu
@@ -1244,10 +1245,10 @@ function renderPartnerSection(partnerUids) {
 
   for(const uid of partnerUids) {
     const p = partnerData[uid];
-    const name = p?.profile?.displayName || 'Člen domácnosti';
+    const name = escHtml(p?.profile?.displayName || 'Člen domácnosti');
     // Data buď dorazila, nebo ne – to je jediná informace, kterou tu potřebuje.
     const mam = !!(p && p.data);
-    html += `<div class="partner-btn ${viewingUid===uid?'active-partner':''}"${klik(`adminViewAs('${uid}')`)} title="${mam?'Data dorazila':'Zatím bez dat'}">
+    html += `<div class="partner-btn ${viewingUid===uid?'active-partner':''}"${klik(`adminViewAs('${ffJsArg(uid)}')`)} title="${mam?'Data dorazila':'Zatím bez dat'}">
       <div class="partner-avatar">${avatar(p?.profile, null)}</div>
       <span class="partner-pname">${name}</span>
       <span class="partner-badge badge-view">${viewingUid===uid?'Prohlíží':(mam?'✓':'…')}</span>
@@ -2335,6 +2336,7 @@ async function saveToFirebase() {
 }
 
 function save() {
+  if (typeof ffTxIndexZrus === 'function') ffTxIndexZrus();   // v13.16 (TODO-420): data se změnila → index transakcí znovu
   if(viewingUid) return;
   if(typeof syncInvestmentAssets === 'function') syncInvestmentAssets(); // S14: přesuny → finanční aktiva (idempotentní, mění S.assets in-place)
   //  S28 (v12.30, audit body 1 a 20): Zbývá u půjček dopočítat ze splátek (idempotentní) – jakákoli změna
@@ -2344,6 +2346,7 @@ function save() {
   if(typeof rcptOpravVazby === 'function') { try { rcptOpravVazby(); } catch(e) { console.warn(e); } }
   //  S28 (v12.35): transakce účtenky rozdělená podle kategorií a podkategorií položek (staré i nové účtenky)
   if(typeof rcptRozdelVse === 'function') { try { rcptRozdelVse(); } catch(e) { console.warn(e); } }
+  if (typeof ffTxIndexZrus === 'function') ffTxIndexZrus();   // v13.16: opravy vazeb účtenek mění data a části na místě
   // FIX (S11): každé uložení = uživatelská akce → vynuť příští render (anti-flicker
   // guard v renderPage by jinak přeskočil změny které _dataSig nezachytí: wallet
   // balance, virtuální cíle, tagy, podkategorie, receipt edity).

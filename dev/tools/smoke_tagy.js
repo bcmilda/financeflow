@@ -8,7 +8,7 @@ let fails=0;
 const check=(n,f)=>{try{f();console.log('  ✅',n);}catch(e){fails++;console.log('  ❌',n,'→',e.message);}};
 const assert=(c,m)=>{if(!c)throw new Error(m);};
 const blizko=(a,b,t)=>Math.abs(a-b)<=(t||0.01);
-const src=fs.readFileSync('admin.js','utf8');
+const src=fs.readFileSync('spolecne.js','utf8');   // v13.15 (A13): tagy jsou v spolecne.js
 function vytahni(n){const i=src.indexOf('function '+n);assert(i>=0,'chybi '+n);let d=0;
   for(let k=src.indexOf('{',i);k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)return src.slice(i,k+1);}}}
 

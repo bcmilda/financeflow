@@ -21,6 +21,8 @@ const D={categories:[{id:'e1',name:'Jídlo',type:'expense'},{id:'i1',name:'Výpl
     {date:'2026-08-15',type:'expense',catId:'e1',amount:6000},   // v12.36: průměr dělí všemi sledovanými měsíci
   ]};
 global.getData=()=>D;
+//  v13.16 (TODO-420): index transakcí pro getActual (let → global přes eval v globálním rozsahu)
+(0,eval)(H.slice(H.indexOf('let _ffMesIdx'),H.indexOf('// FIX-069')).replace(/^let _ffMesIdx = new WeakMap\(\), _ffMesIdxCas = null;/m,'var _ffMesIdx = new WeakMap(), _ffMesIdxCas = null;').replace(/^function /gm,'global.ZZ=function ').replace(/global\.ZZ=function (\w+)/g,'global.$1=function $1'));
 eval(cut(H,'getActual','const ').replace('const getActual','global.getActual'));
 eval(cut(H,'getHistAvg').replace('function getHistAvg','global.getHistAvg=function')); eval(cut(H,'predictCat').replace('function predictCat','global.predictCat=function'));
 global.isPast=(m,y)=>y<2026||(y===2026&&m<8); global.isCur=(m,y)=>y===2026&&m===8;

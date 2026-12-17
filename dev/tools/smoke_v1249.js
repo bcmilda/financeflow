@@ -105,7 +105,7 @@ t('I7: Finanční obraz volá _inflCompute(_inflCollect().obs)', (R('projects.js
   t('K3: rozumný záznam projde', W.communityZaznamOk({ income: 40000, totalExp: 30000, savingRate: 25, cats: { 1: 9000, 4: 12000 } }));
   t('K3: nesmysly neprojdou (příjem 50 mil., záporná kategorie, kategorie nad výdaje)', !W.communityZaznamOk({ income: 5e7, totalExp: 1 }) && !W.communityZaznamOk({ income: 40000, totalExp: 30000, cats: { 1: -5 } }) && !W.communityZaznamOk({ income: 40000, totalExp: 1000, cats: { 1: 90000 } }));
   t('K3: ořezaný průměr – jeden extrém z 10 průměr nestrhne', W.communityOrezanyPrumer([5000, 5100, 5200, 5300, 5400, 5500, 5600, 5700, 5800, 900000]) === 5450 && W.communityOrezanyPrumer([100, 300]) === 200);
-  t('K2: agregát nese medián na spotřební jednotku a appka ho přepočte na domácnost', /incomeMedianJ: incomesJ\.length/.test(w) && /expenseMedianJ/.test(w) && /communityData\.avgIncomeJ \* _eqM/.test(R('admin.js', '../js/admin.js')));
+  t('K2: agregát nese medián na spotřební jednotku a appka ho přepočte na domácnost', /incomeMedianJ: incomesJ\.length/.test(w) && /expenseMedianJ/.test(w) && /communityData\.avgIncomeJ \* _eqM/.test(R('spolecne.js', '../js/spolecne.js')));   // v13.15 (A13)
   const bz = W.csuBazeZRadku([{ typ: 'IZ2025', kod: '0', obd: '2026-10', hod: 102.3 }, { typ: 'IZ2025', kod: '0', obd: '2026-09', hod: 102 }, { typ: 'IZ2025', kod: '01', obd: '2026-10', hod: 105 }, { typ: 'IR', kod: '0', obd: '2026-10', hod: 102.5 }]);
   t('ČSÚ: bazický index úhrnu po měsících (radaBaze)', JSON.stringify(bz) === JSON.stringify([{ obd: '2026-09', index: 102 }, { obd: '2026-10', index: 102.3 }]) && /radaBaze: bazeRows\.length/.test(w) && /cnbInflaceBaze = Array\.isArray\(d\.radaBaze\)/.test(R('projects.js', '../js/projects.js')), bz);
 

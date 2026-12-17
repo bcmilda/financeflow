@@ -1,4 +1,4 @@
-// FinanceFlow · v12.95 · debts.js · 2026-12-04
+// FinanceFlow · v13.15 · debts.js · 2026-12-16
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
@@ -13,6 +13,7 @@ function openAddTx(){
   document.getElementById('txAmt').value='';
   document.getElementById('txDate').value=(typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10));
   document.getElementById('txNote').value='';
+  window._txUcetProti = ''; if (typeof txUcetBoxRender === 'function') txUcetBoxRender();   // v13.15 (TODO-419)
   // TODO-231: zavřít případně otevřené našeptávače z předchozí editace
   { const ns=document.getElementById('txNameSuggest'); if(ns) ns.style.display='none'; }
   { const ts=document.getElementById('txNoteSuggest'); if(ts) ts.style.display='none'; }

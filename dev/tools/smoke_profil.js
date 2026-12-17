@@ -30,9 +30,9 @@ console.log('smoke_profil.js');
   // FIX-320: obě dlaždice teď kreslí sdílený helper `avatar()`, ne dva
   //   samostatné výrazy – priorita se tím drží na jednom místě (SKILL 17).
   ok('FIX-314 · seznam členů používá sdílený helper avatar()',
-     /const avatar = \(prof, user\) => prof\?\.avatar \? prof\.avatar/.test(app));
+     /const avatar = \(prof, user\) => \{ const f = ffFotoUrl\(prof\?\.photoURL \|\| user\?\.photoURL\);/.test(app));   // v13.14 (A5): ošetřený
   ok('FIX-314 · helper dává přednost avataru před fotkou',
-     app.indexOf('prof?.avatar ? prof.avatar') < app.indexOf('prof?.photoURL || user?.photoURL'));
+     /return prof\?\.avatar \? escHtml\(String\(prof\.avatar\)\.slice\(0, 8\)\)\s*: f \?/.test(app));
   // TODO-233: ukládání profilu se přesunulo do ucet.js spolu se stránkou
   ok('FIX-314 · uložení profilu dá zpětnou vazbu',
      /showToast\('✅ Profil uložen'\)/.test(R('ucet.js')));

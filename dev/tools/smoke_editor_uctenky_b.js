@@ -5,7 +5,7 @@
 const vm=require('vm'),fs=require('fs'),path=require('path');
 const najdi=(...c)=>c.map(p=>path.join(__dirname,p)).find(p=>fs.existsSync(p));
 const R=(...c)=>fs.readFileSync(najdi(...c),'utf8');
-const rc=R('receipts.js','../js/receipts.js'), hp=R('helpers.js','../js/helpers.js'), adm=R('admin.js','../js/admin.js'), ui=R('ui.js','../js/ui.js');
+const rc=R('receipts.js','../js/receipts.js'), hp=R('helpers.js','../js/helpers.js'), adm=R('spolecne.js','../js/spolecne.js')+'\n'+R('admin.js','../js/admin.js'), ui=R('ui.js','../js/ui.js');
 const pick=(s,n)=>{let i=s.indexOf('function '+n+'(');if(i<0)throw new Error('chybí '+n);let d=0,j=s.indexOf('{',i);for(let k=j;k<s.length;k++){if(s[k]==='{')d++;else if(s[k]==='}'){d--;if(!d)return s.slice(i,k+1)}}};
 let ok=0,bad=0;const t=(n,c,i)=>{if(c){ok++;console.log('  ✅',n)}else{bad++;console.log('  ❌',n,i===undefined?'':JSON.stringify(i).slice(0,300))}};
 

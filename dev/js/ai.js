@@ -1,4 +1,4 @@
-// FinanceFlow · v13.06 · ai.js · 2026-12-09
+// FinanceFlow · v13.16 · ai.js · 2026-12-17
 //  AI RÁDCE
 // ══════════════════════════════════════════════════════
 // Worker URL – sem doplňte URL po vytvoření Workeru
@@ -21,6 +21,9 @@ function renderAiPage() {
       <span style="font-size:1.1rem">⚠️</span>
       <span>AI rádce vyžaduje přihlášení přes Google. <strong>Přihlaste se</strong> v Nastavení.</span>
     </div>`;
+    //  v13.16 (TODO-425): rychlá kontrola z pravidel nepotřebuje AI ani přihlášení
+    const _al = document.getElementById('aiProactiveAlert');
+    if (_al && typeof rychlaKontrolaHTML === 'function') _al.innerHTML = rychlaKontrolaHTML(getData(), S.curMonth, S.curYear);
   }
 }
 
@@ -401,17 +404,101 @@ function _aiTipHTML(reply) {
 //  v13.05 (Milan: „pokud se spouští sám, je to chybné“): rychlá kontrola se už NEspouští sama při otevření AI rádce
 //  (stála 1 zprávu z měsíčního limitu chatu každý den). Bez dnešního tipu se ukáže jen tlačítko; AI se zeptá po klepnutí.
 function _aiTipTlacitkoHTML() {
-  return `<button class="btn btn-ghost btn-sm" onclick="aiProactiveCheck(true)" style="width:100%;justify-content:center">💡 Rychlá kontrola financí <span style="color:#fbbf24;font-weight:400">· ⚡ spotřebuje 1 AI volání (zprávu z měsíčního limitu chatu)</span></button>`;
+  return `<button class="btn btn-ghost btn-sm" onclick="aiProactiveCheck(true)" style="width:100%;justify-content:center;flex-wrap:wrap;gap:2px 6px;text-align:center">🤖 Vysvětli víc s AI <span style="color:#fbbf24;font-weight:400">· ⚡ spotřebuje 1 AI volání (zprávu z měsíčního limitu chatu)</span></button>`;
+}
+// ══════════════════════════════════════════════════════
+//  v13.16 (TODO-425, Milan S30): 💡 RYCHLÁ KONTROLA ZDARMA – tipy z pravidel, bez AI.
+//  Appka sama najde: ① překročený (nebo skoro vyčerpaný) limit kategorie, ② největší nárůst kategorie
+//  proti průměru 3 předchozích měsíců s daty, ③ nejbližší splatnost do 7 dní. Žádné AI volání, žádný limit.
+//  AI zůstává jen na tlačítko „🤖 Vysvětli víc“ a dostane tyhle nálezy jako podklad.
+//  Čísla: getActual (stejně jako Kategorie a Predikce – bez přesunů, rozdělená platba jen v částech),
+//  limit = catLimitVydaju (Kategorie → ✎ → Limit finančního zdraví, % ze základu příjmu nebo Kč).
+// ══════════════════════════════════════════════════════
+function rychlaKontrolaTipy(D, m, y, dnesD) {
+  D = D || getData();
+  m = Number.isInteger(m) ? m : S.curMonth; y = Number.isInteger(y) ? y : S.curYear;
+  const dnes = dnesD instanceof Date ? dnesD : new Date();
+  const probiha = dnes.getMonth() === m && dnes.getFullYear() === y;
+  const dniVMesici = new Date(y, m + 1, 0).getDate(), zbyvaDni = probiha ? dniVMesici - dnes.getDate() : 0;
+  const kc = v => (typeof fmt === 'function' ? fmt(Math.round(v)) : String(Math.round(v))) + ' Kč';
+  const cats = (D.categories || []).filter(c => c && (c.type === 'expense' || c.type === 'both') && !c.archived);
+  const utr = c => (typeof getActual === 'function' ? getActual(c.id, null, m, y, D) : 0) || 0;
+  const tipy = [];
+  //  ① limity kategorií
+  const base = typeof computeBaseIncome === 'function' ? computeBaseIncome(D, m, y) : 0;
+  const lim = cats.map(c => ({ c, limit: typeof catLimitVydaju === 'function' ? catLimitVydaju(c, base) : 0 })).filter(x => x.limit > 0)
+    .map(x => Object.assign(x, { u: utr(x.c) }));
+  const pres = lim.filter(x => x.u > x.limit).sort((a, b) => (b.u - b.limit) - (a.u - a.limit));
+  if (pres.length) {
+    const x = pres[0];
+    tipy.push({ druh: 'limit', uroven: 'varovani', ikona: '🎯', text: `${x.c.icon || ''} ${x.c.name}: utraceno ${kc(x.u)}, limit ${kc(x.limit)} – o ${kc(x.u - x.limit)} víc.`
+      + (pres.length > 1 ? ` Přes limit je i ${pres.slice(1, 4).map(z => z.c.name).join(', ')}${pres.length > 4 ? '…' : ''}.` : ''), stranka: 'kategorie' });
+  } else if (probiha) {
+    const skoro = lim.filter(x => x.u >= x.limit * 0.9).sort((a, b) => b.u / b.limit - a.u / a.limit)[0];
+    if (skoro) tipy.push({ druh: 'limit', uroven: 'pozor', ikona: '🎯', text: `${skoro.c.icon || ''} ${skoro.c.name}: vyčerpáno ${Math.round(skoro.u / skoro.limit * 100)} % limitu (${kc(skoro.u)} z ${kc(skoro.limit)}), do konce měsíce zbývá ${zbyvaDni} ${zbyvaDni === 1 ? 'den' : zbyvaDni < 5 ? 'dny' : 'dní'}.`, stranka: 'kategorie' });
+  }
+  //  ② nárůst proti průměru 3 předchozích měsíců, které mají nějaké transakce
+  const pred = [];
+  for (let i = 1; i <= 12 && pred.length < 3; i++) {
+    let mm = m - i, yy = y; while (mm < 0) { mm += 12; yy--; }
+    if ((getTx(mm, yy, D) || []).length) pred.push([mm, yy]);
+  }
+  if (pred.length) {
+    const kandidati = cats.map(c => {
+      const prum = pred.reduce((a, [mm, yy]) => a + ((typeof getActual === 'function' ? getActual(c.id, null, mm, yy, D) : 0) || 0), 0) / pred.length;
+      const ted = utr(c), rozdil = ted - prum;
+      return { c, prum, ted, rozdil, pct: prum > 0 ? rozdil / prum * 100 : 0 };
+    }).filter(x => x.prum >= 200 && x.rozdil >= Math.max(500, x.prum * 0.25));   // probíhající měsíc: už teď nad průměrem celého měsíce
+    kandidati.sort((a, b) => b.rozdil - a.rozdil);
+    const x = kandidati[0];
+    if (x) tipy.push({ druh: 'narust', uroven: 'pozor', ikona: '📈', text: `${x.c.icon || ''} ${x.c.name}: ${kc(x.ted)} – o ${kc(x.rozdil)} (${Math.round(x.pct)} %) víc než průměr ${pred.length === 1 ? 'předchozího měsíce' : pred.length + ' předchozích měsíců'} (${kc(x.prum)})${probiha ? ', a měsíc ještě neskončil' : ''}.`, stranka: 'statistiky' });
+  }
+  //  ③ nejbližší splatnost (vždy od dneška, nezávisle na zobrazeném měsíci)
+  const spl = typeof getUpcomingNotifications === 'function' ? (getUpcomingNotifications(7) || []) : [];
+  if (spl.length) {
+    const p = spl[0], kdy = p.daysTo === 0 ? 'dnes' : p.daysTo === 1 ? 'zítra' : `za ${p.daysTo} ${p.daysTo < 5 ? 'dny' : 'dní'}`;
+    const d = new Date(p.date), dat = isNaN(d) ? '' : ` (${d.getDate()}. ${d.getMonth() + 1}.)`;
+    const vse = spl.reduce((a, i) => a + (i.amount || 0), 0);
+    tipy.push({ druh: 'splatnost', uroven: p.daysTo <= 1 ? 'varovani' : 'info', ikona: '📅', text: `${kdy[0].toUpperCase() + kdy.slice(1)}${dat} splatnost: ${p.name || 'platba'} ${kc(p.amount || 0)}.`
+      + (spl.length > 1 ? ` Do 7 dní celkem ${spl.length} platby za ${kc(vse)}.` : ''), stranka: 'budouci' });
+  }
+  return { tipy, probiha, mesicu: pred.length };
+}
+function rychlaKontrolaHTML(D, m, y) {
+  const e = s => (typeof escHtml === 'function') ? escHtml(String(s)) : String(s);
+  let r;
+  try { r = rychlaKontrolaTipy(D, m, y); } catch (err) { console.warn('rychlaKontrola', err); return ''; }
+  const barva = { varovani: 'var(--expense)', pozor: '#fbbf24', info: 'var(--bank)' };
+  const radky = r.tipy.length
+    ? r.tipy.map(t => `<div onclick="showPage('${t.stranka}')" style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--border);cursor:pointer">
+        <span style="font-size:1rem;flex-shrink:0">${t.ikona}</span>
+        <span style="font-size:.8rem;color:var(--text2);line-height:1.45;flex:1;min-width:0;overflow-wrap:anywhere;border-left:3px solid ${barva[t.uroven] || 'var(--border)'};padding-left:8px">${e(t.text.replace(/\s+/g, ' ').trim())}</span>
+        <span style="color:var(--text3);font-size:.8rem">›</span></div>`).join('')
+    : `<div style="font-size:.8rem;color:var(--income);padding:7px 0;border-top:1px solid var(--border)">✅ ${r.mesicu ? 'Žádný překročený limit, nečekaný nárůst ani splatnost do 7 dní.' : 'Žádný překročený limit ani splatnost do 7 dní. Srovnání s průměrem začne, až budeš mít data aspoň za jeden předchozí měsíc.'}</div>`;
+  return `<div class="card" style="margin-bottom:10px"><div class="card-body" style="padding:12px 14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+      <span style="font-weight:700;font-size:.86rem">💡 Rychlá kontrola</span>
+      <span style="font-size:.66rem;color:var(--income);background:var(--income-bg);border-radius:8px;padding:2px 7px">zdarma · bez AI</span>
+    </div>
+    <div style="font-size:.68rem;color:#a8aec8;margin-bottom:2px">${e((typeof CZ_M !== 'undefined' ? CZ_M[Number.isInteger(m) ? m : S.curMonth] + ' ' : '') + (Number.isInteger(y) ? y : S.curYear))}${r.probiha ? ' · měsíc probíhá' : ''} · klepnutím otevřeš stránku</div>
+    ${radky}
+  </div></div>`;
+}
+//  nálezy jako text pro AI (aby AI vysvětlovala, ne počítala)
+function rychlaKontrolaProAI(D) {
+  try { const r = rychlaKontrolaTipy(D, S.curMonth, S.curYear); return r.tipy.length ? 'Appka už spočítala (čísla jsou správně, nepřepočítávej je):\n- ' + r.tipy.map(t => t.text.replace(/\s+/g, ' ').trim()).join('\n- ') : 'Appka nenašla překročený limit, nečekaný nárůst ani splatnost do 7 dní.'; }
+  catch (e) { return ''; }
 }
 async function aiProactiveCheck(vynutit) {
   const alertEl = document.getElementById('aiProactiveAlert');
   if(!alertEl) return;
   const dnes = (typeof ffDnes === 'function') ? ffDnes() : new Date().toISOString().slice(0, 10);
   const ulozeny = S.uiCfg && S.uiCfg.aiTip;
-  if(ulozeny && ulozeny.den === dnes && ulozeny.text) { alertEl.innerHTML = _aiTipHTML(ulozeny.text); return; }   // dnes už se AI ptala
-  if(typeof viewingUid !== 'undefined' && viewingUid) return;   // prohlížení partnera – AI se neptá a nic neukládá
-  if(vynutit !== true) { alertEl.innerHTML = _aiTipTlacitkoHTML(); return; }
-  alertEl.innerHTML = '<div style="font-size:.8rem;color:#a8aec8;padding:6px 0">⏳ AI kontroluje tvoje finance…</div>';
+  const zdarma = typeof rychlaKontrolaHTML === 'function' ? rychlaKontrolaHTML(getData(), S.curMonth, S.curYear) : '';   // v13.16 (TODO-425)
+  if(ulozeny && ulozeny.den === dnes && ulozeny.text) { alertEl.innerHTML = zdarma + _aiTipHTML(ulozeny.text); return; }   // dnes už se AI ptala
+  if(typeof viewingUid !== 'undefined' && viewingUid) { alertEl.innerHTML = zdarma; return; }   // prohlížení partnera – AI se neptá a nic neukládá
+  if(vynutit !== true) { alertEl.innerHTML = zdarma + _aiTipTlacitkoHTML(); return; }
+  alertEl.innerHTML = zdarma + '<div style="font-size:.8rem;color:#a8aec8;padding:6px 0">⏳ AI kontroluje tvoje finance…</div>';
   if(window._aiTipBezi) return; window._aiTipBezi = true;
   try { await _aiProactiveZeptej(alertEl, dnes); } finally { window._aiTipBezi = false; }
 }
@@ -420,22 +507,23 @@ async function _aiProactiveZeptej(alertEl, dnes) {
   if(!token) return;
   const D = getData();
   const txs = getTx(S.curMonth, S.curYear, D);
-  if(txs.length < 3) { if(alertEl) alertEl.innerHTML = '<div style="font-size:.8rem;color:#a8aec8;padding:6px 0">Na rychlou kontrolu jsou potřeba aspoň 3 transakce v měsíci.</div>'; return; } // nedostatek dat
+  const _zdarma = () => typeof rychlaKontrolaHTML === 'function' ? rychlaKontrolaHTML(D, S.curMonth, S.curYear) : '';   // v13.16
+  if(txs.length < 3) { if(alertEl) alertEl.innerHTML = _zdarma() + '<div style="font-size:.8rem;color:#a8aec8;padding:6px 0">Na kontrolu s AI jsou potřeba aspoň 3 transakce v měsíci.</div>'; return; } // nedostatek dat
 
   const ctx = buildFinanceContext();
   const score = computeFinancialScore(D);
 
   try {
     const reply = await callClaude(
-      `${ctx}\n\nProvéď rychlou kontrolu (max 2 věty). Identifikuj JEDINÝ nejdůležitější poznatek nebo varování. Začni přímo poznatkem bez úvodu. Formát: jedna věta co je problém/pozitivum, druhá věta co udělat.`,
+      `${ctx}\n\n${typeof rychlaKontrolaProAI === 'function' ? rychlaKontrolaProAI(D) + '\n\n' : ''}Provéď rychlou kontrolu (max 2 věty). Identifikuj JEDINÝ nejdůležitější poznatek nebo varování. Začni přímo poznatkem bez úvodu. Formát: jedna věta co je problém/pozitivum, druhá věta co udělat.`,
       'Odpověz maximálně 2 větami. Buď velmi konkrétní s čísly.'
     );
     if(reply && alertEl) {
       S.uiCfg = S.uiCfg || {}; S.uiCfg.aiTip = { den: dnes, text: String(reply).slice(0, 600) };
       if(typeof save === 'function') save();
-      alertEl.innerHTML = _aiTipHTML(reply);
-    } else if(alertEl) alertEl.innerHTML = _aiTipTlacitkoHTML();
-  } catch(e) { console.log('Proactive check failed:', e); if(alertEl) alertEl.innerHTML = _aiTipTlacitkoHTML(); }
+      alertEl.innerHTML = _zdarma() + _aiTipHTML(reply);
+    } else if(alertEl) alertEl.innerHTML = _zdarma() + _aiTipTlacitkoHTML();
+  } catch(e) { console.log('Proactive check failed:', e); if(alertEl) alertEl.innerHTML = _zdarma() + _aiTipTlacitkoHTML(); }
 }
 async function aiCategorizeTx(){
   const name=document.getElementById('aiCatInput').value.trim();if(!name){alert('Zadej název transakce');return;}
@@ -532,3 +620,5 @@ function applyAiCat(catId, subcat, txName){
 }
 
 // ══════════════════════════════════════════════════════
+
+if (typeof window !== 'undefined') Object.assign(window, { rychlaKontrolaTipy, rychlaKontrolaHTML, rychlaKontrolaProAI });

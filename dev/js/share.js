@@ -1,4 +1,4 @@
-// FinanceFlow · v12.61 · share.js · 2026-11-17
+// FinanceFlow · v13.15 · share.js · 2026-12-16
 // ══════════════════════════════════════════════════════
 //  SDÍLENÍ & REFERRAL SYSTÉM – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -447,12 +447,20 @@ async function copyShareLinkDirect() {
   }
 }
 
-// Poznámky k vydání z VERZE_LOG (admin.js) – zobrazí v O aplikaci
+// Poznámky k vydání z VERZE_LOG (admin.js, načítá se líně přes ffNactiAdmin) – zobrazí v O aplikaci
 //  S23: texty changelogu escapovat – záznam v10.62 obsahuje `<img src=x onerror=…>`
 //  a bez escapování by ho prohlížeč spustil (viz loadVerze v admin.js).
 function renderReleaseNotes() {
   const el = document.getElementById('releaseNotesBody'); if(!el) return;
   if(typeof VERZE_LOG === 'undefined' || !VERZE_LOG?.length) {
+    //  v13.15 (A13): VERZE_LOG je v administračním modulu, který se načítá líně – stáhnout a vykreslit znovu
+    if (typeof ffNactiAdmin === 'function' && !renderReleaseNotes._zkouseno) {
+      renderReleaseNotes._zkouseno = true;
+      el.innerHTML = '<div style="font-size:.78rem;color:var(--text3)">⏳ Načítám poznámky k vydání…</div>';
+      ffNactiAdmin().then(() => { renderReleaseNotes(); renderReleaseNotes._zkouseno = false; })
+        .catch(() => { el.innerHTML = '<div style="font-size:.78rem;color:var(--text3)">Poznámky k vydání se nenačetly – zkus to znovu.</div>'; renderReleaseNotes._zkouseno = false; });
+      return;
+    }
     el.innerHTML = '<div style="font-size:.78rem;color:var(--text3)">Poznámky k vydání nejsou dostupné.</div>';
     return;
   }
@@ -667,6 +675,7 @@ function drawSimpleQR(canvas, text) {
   // Async load real QR library
   const script = document.createElement('script');
   script.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+  if (typeof FF_SRI !== 'undefined' && FF_SRI[script.src]) { script.integrity = FF_SRI[script.src]; script.crossOrigin = 'anonymous'; }   // v13.14 (A23)
   script.onload = () => {
     canvas.style.display = 'none';
     const div = document.getElementById('shareQRDiv');

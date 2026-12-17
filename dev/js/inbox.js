@@ -1,4 +1,4 @@
-// FinanceFlow · v13.11 · inbox.js · 2026-12-11
+// FinanceFlow · v13.15 · inbox.js · 2026-12-16
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -143,7 +143,9 @@ function inboxRozpoznej(x) {
   const p = typeof parseBankNotification === 'function' ? parseBankNotification(inboxText(x)) : null;
   if (!p) return null;
   const b = inboxBankaZAppky(x.app || x.pkg);
-  return Object.assign({}, p, { date: _inboxDatum(x.postedAt), merchant: inboxObchodnik(p.merchant) },   // datum z času notifikace, ne „dnes“
+  //  v13.15 (TODO-419): pojmenovaný účet protistrany → jméno místo „Převod na účet 35-…/0100“
+  const _ob = inboxObchodnik(p.merchant), _obJ = typeof ucetZobraz === 'function' ? ucetZobraz(_ob) : _ob;
+  return Object.assign({}, p, { date: _inboxDatum(x.postedAt), merchant: _obJ },   // datum z času notifikace, ne „dnes“
     b ? { bank: b.bank, bankIcon: b.icon } : {});
 }
 //  v12.06: jedna platba = jedna položka. Banka (KB+) pošle notifikaci a hned ji doplní (krátký
@@ -230,7 +232,20 @@ function inboxZapomen(druh, klic) {
   if (typeof save === 'function') save();
   if (typeof inboxRender === 'function' && typeof document !== 'undefined' && document.getElementById('inboxBox')) inboxRender();
 }
-const _inboxKlicText = k => String(k || '').replace('karta:', 'karta ****').replace('ucet:', 'účet ');
+const _inboxKlicText = k => { const t = String(k || '').replace('karta:', 'karta ****').replace('ucet:', 'účet ');
+  const j = String(k || '').startsWith('ucet:') && typeof ucetJmeno === 'function' ? ucetJmeno(String(k).slice(5)) : '';   // v13.15 (TODO-419)
+  return j ? t + ' (' + j + ')' : t; };
+//  v13.15 (TODO-419): 🏷️ pojmenovat účet z Doručených / ze seznamu; bez čísla se zeptá na číslo
+function inboxUcetPojmenuj(cislo) {
+  if (typeof ucetPojmenuj !== 'function') return;
+  if (!cislo) {
+    const c = typeof prompt === 'function' ? prompt('Číslo účtu (např. 35-4567890/0100):', '') : null;
+    if (c === null) return;
+    cislo = typeof ucetNorm === 'function' ? ucetNorm(c) : '';
+    if (!cislo) { alert('Tohle nevypadá jako číslo účtu. Zadej ho ve tvaru předčíslí-číslo/kód banky, např. 35-4567890/0100.'); return; }
+  }
+  ucetPojmenuj(cislo, () => inboxRender());
+}
 //  Naskenovaná účtenka ke stejné platbě: transakce z účtenky, výdaj, částka ± 1 Kč, datum ± 2 dny.
 function inboxUctenkaK(p, D) {
   if (!p || p.type !== 'expense' || typeof dupUctenkaPro !== 'function') return null;
@@ -406,6 +421,7 @@ async function inboxPrijmout(id) {
     const transferId = typeof uid === 'function' ? uid() : String(Date.now());
     const kc = amtCZK != null ? amtCZK : amt;
     const out = { id: novyId(), name, amount: kc, amt: kc, type: 'expense', date: p.date, wallet: z, note, transferId, category: 'transfer', catId: 'transfer', zNotifikace: zN };
+    { const _pu = !p.vyber && inboxProtiucet(x, p); if (_pu && typeof ucetNorm === 'function' && ucetNorm(_pu.slice(5))) out.protiucet = ucetNorm(_pu.slice(5)); }   // v13.15
     const inn = { id: novyId(), name, amount: kc, amt: kc, type: 'income', date: p.date, wallet: na, note, transferId, category: 'transfer', catId: 'transfer' };
     if (inn.id === out.id) inn.id = out.id + '1';
     if (payType) { out.payType = payType; inn.payType = payType; }
@@ -416,6 +432,7 @@ async function inboxPrijmout(id) {
     if (wallet) tx.wallet = wallet;
     if (payType) tx.payType = payType;
     if (subcat) tx.subcat = subcat;   // v12.72
+    { const _pu = !p.vyber && inboxProtiucet(x, p); if (_pu && typeof ucetNorm === 'function' && ucetNorm(_pu.slice(5))) tx.protiucet = ucetNorm(_pu.slice(5)); }   // v13.15 (TODO-419): číslo protiúčtu zůstane u transakce
     S.transactions.push(tx); txId = tx.id;
   }
   //  zapamatovat kartu / vlastní účet → peněženka
@@ -547,6 +564,8 @@ function inboxRender() {
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin:4px 0">
         <span style="font-weight:700;color:var(--text)">${esc(p.merchant)}</span>
         <span style="font-weight:800;color:${p.type === 'income' ? 'var(--income)' : 'var(--expense)'}">${p.type === 'income' ? '+' : '−'}${esc(String(p.amount))} ${esc(p.currency === 'CZK' ? 'Kč' : p.currency)}</span></div>
+      ${nav.proti && !p.vyber && typeof ucetNorm === 'function' && ucetNorm(nav.proti.slice(5)) ? (() => { const _c = ucetNorm(nav.proti.slice(5)), _j = ucetJmeno(_c);
+        return `<button type="button" class="btn btn-ghost btn-sm" style="font-size:.7rem;margin:2px 0" onclick="inboxUcetPojmenuj('${esc(_c)}')">🏦 ${esc(_c)} ${_j ? `= <b>${esc(_j)}</b> ✎` : '· 🏷️ Pojmenovat účet'}</button>`; })() : ''}
       ${u ? `<div style="font-size:.76rem;color:#93c5fd;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.3);border-radius:8px;padding:6px 8px;margin:6px 0">🧾 K téhle platbě máš naskenovanou účtenku <b>${esc(u.name || '')}</b> ${esc(kc(u.amount || u.amt))} (${esc(u.date)}) – je podrobnější, spoj je a nová transakce nevznikne.</div>` : ''}
       ${nDup ? `<div style="font-size:.7rem;color:#8b93ad;margin:2px 0">📎 Banka poslala tutéž platbu ${nDup + 1}× – ukazuji jednou (ostatní se označí jako duplikát).</div>` : ''}
       ${nav.duvod.map(_duvodHTML).join('')}
@@ -596,6 +615,13 @@ function inboxRender() {
       return `<details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700;font-size:.84rem;color:var(--text)">🧠 Zapamatované karty a účty (${z.length})</summary>
         <div style="font-size:.7rem;color:#a8aec8;margin:6px 0 2px;line-height:1.5">Appka si to pamatuje při ✅ Přidat: karta nebo tvůj účet → peněženka, účet příjemce / odesílatele → kategorie a název, převod na tvůj účet → přesun. ✕ zapomene.</div>
         ${z.map(radek).join('')}</details>`; })()}
+    ${(() => { const jm = typeof ucetJmena === 'function' ? Object.entries(ucetJmena()) : [];   // v13.15 (TODO-419)
+      return `<details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700;font-size:.84rem;color:var(--text)">🏷️ Pojmenované účty (${jm.length})</summary>
+        <div style="font-size:.7rem;color:#a8aec8;margin:6px 0 2px;line-height:1.5">Jméno se ukáže místo čísla účtu v Transakcích i tady v Doručených a použije se při importu výpisu. Pojmenovat jde i v okně transakce (🏷️ pod Názvem).</div>
+        ${jm.sort((a, b) => a[1].localeCompare(b[1], 'cs')).map(([k, j]) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.76rem;padding:5px 0;border-top:1px solid var(--border)">
+          <span style="min-width:0">🏦 ${esc(k)} → <b>${esc(j)}</b></span>
+          <button class="btn btn-ghost btn-sm" style="font-size:.7rem;flex-shrink:0" title="Změnit jméno (prázdné = zrušit)" onclick="inboxUcetPojmenuj('${esc(k)}')">✎</button></div>`).join('')}
+        <button class="btn btn-sm" style="margin-top:6px;font-size:.74rem" onclick="inboxUcetPojmenuj('')">➕ Pojmenovat účet</button></details>`; })()}
     <div style="font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#a8aec8;margin:4px 0 8px">📥 Doručené (${cekaji.length})</div>
     ${cekaji.length ? cekaji.map(karta).join('') : `<div style="font-size:.78rem;color:#8b93ad;margin-bottom:12px">${zar.length ? 'Zatím nic nového z telefonu.' : 'Propoj telefon – v appce FinanceFlow Inbox klepni na „Propojit s FinanceFlow“ a kód opiš sem.'}</div>`}`;
 }
@@ -633,6 +659,6 @@ function inboxRucne(id) {
   if (typeof _txNactiKurzDne === 'function') _txNactiKurzDne();   // v12.40: kurz ČNB ke dni notifikace
   window._inboxPoUlozeni = async () => { await _inboxStav(id, { stav: 'prijato', rucne: true }); await _inboxDupyVyrid(id); if (document.getElementById('inboxBox')) inboxRender(); };
 }
-Object.assign(window, { inboxTypPlatby, inboxNavrh, inboxZapamatovane, inboxZapomen, inboxDuplikaty, inboxIdent, inboxBankaZAppky, inboxObchodnik, inboxProtiucet, inboxNacti, inboxRender, inboxParuj, inboxOdpoj, inboxOdpojVse, inboxPrijmout, inboxSpojitSUctenkou, inboxZahodit, inboxPrevzit, inboxRucne,
+Object.assign(window, { inboxUcetPojmenuj, inboxTypPlatby, inboxNavrh, inboxZapamatovane, inboxZapomen, inboxDuplikaty, inboxIdent, inboxBankaZAppky, inboxObchodnik, inboxProtiucet, inboxNacti, inboxRender, inboxParuj, inboxOdpoj, inboxOdpojVse, inboxPrijmout, inboxSpojitSUctenkou, inboxZahodit, inboxPrevzit, inboxRucne,
   inboxRozpoznej, inboxUctenkaK, inboxMoznaZapsano, inboxPrevzetiUctenkou, inboxText, inboxOdhad,
   inboxPocetNovych, inboxOdznak, inboxOdznakObnov });

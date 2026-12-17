@@ -4,7 +4,8 @@ const src=fs.readFileSync('helpers.js','utf8');
 // vytáhni jen potřebné funkce (zbytek helpers.js závisí na dalších modulech)
 const pick=(name,kind)=>{const i=src.indexOf(kind+name); if(i<0) throw new Error('nenalezeno '+name);
   let d=0,j=src.indexOf('{',i); for(let k=j;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d){return src.slice(i,k+1)+(kind.startsWith('const')?';':'');}}}};
-const code=[pick('getActual','const '),pick('getHistAvg','function '),pick('predictCat','function ')].join('\n');
+//  v13.16 (TODO-420): getActual sahá do indexu transakcí – přibalit ho
+const code=[src.slice(src.indexOf('let _ffMesIdx'),src.indexOf('// FIX-069')),pick('getActual','const '),pick('getHistAvg','function '),pick('predictCat','function ')].join('\n');
 
 let DATA=null, S={curMonth:7,curYear:2026};
 const sb={console,Date,Math,JSON,Object,Array,Set,Number,isNaN,get S(){return S},

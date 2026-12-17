@@ -11,7 +11,7 @@ const t = (n, p, x) => { if (p) { ok++; console.log('  ✓ ' + n); } else { bad+
 const vyber = (src, n) => { const i = src.indexOf('function ' + n + '('); if (i < 0) return ''; let d = 0, k = src.indexOf('{', i);
   for (; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}') { d--; if (!d) break; } } return src.slice(i, k + 1); };
 const blok = (src, z, konec) => { const i = src.indexOf(z); return i < 0 ? '' : src.slice(i, src.indexOf(konec, i) + konec.length); };
-const VY = R('vyplatnice.js', '../js/vyplatnice.js'), AD = R('admin.js', '../js/admin.js'), WK = R('worker.js', '../cloudflare-worker/worker.js'),
+const VY = R('vyplatnice.js', '../js/vyplatnice.js'), AD = R('spolecne.js', '../js/spolecne.js') + '\n' + R('admin.js', '../js/admin.js'), WK = R('worker.js', '../cloudflare-worker/worker.js'),
   UI = R('ui.js', '../js/ui.js'), DU = R('duplicates.js', '../js/duplicates.js'), HT = R('app.html', '../app.html'), PJ = R('projects.js', '../js/projects.js');
 
 console.log('── 11) záloha na daň ze mzdy ──');

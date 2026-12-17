@@ -14,7 +14,7 @@ const radek = (src, z) => { const i = src.indexOf(z); return i < 0 ? '' : src.sl
 const RC = R('receipts.js', '../js/receipts.js'), UI = R('ui.js', '../js/ui.js'), DU = R('duplicates.js', '../js/duplicates.js'),
   AP = R('app.js', '../js/app.js'), PR = R('premium.js', '../js/premium.js'), IB = R('inbox.js', '../js/inbox.js'),
   VZ = R('vozidla.js', '../js/vozidla.js'), KA = R('kalkulacky.js', '../js/kalkulacky.js'), DO = R('dotazy.js', '../js/dotazy.js'),
-  TE = R('temata.js', '../js/temata.js'), AD = R('admin.js', '../js/admin.js'), PJ = R('projects.js', '../js/projects.js');
+  TE = R('temata.js', '../js/temata.js'), AD = R('spolecne.js', '../js/spolecne.js') + '\n' + R('admin.js', '../js/admin.js'), PJ = R('projects.js', '../js/projects.js');
 
 const kontext = () => {
   const c = { S: {}, Math, JSON, Object, Array, String, Number, Set, Map, isFinite, viewingUid: null, rpDefaultWalletId: () => 'wk' };

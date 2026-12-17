@@ -53,7 +53,7 @@ ok('FIX-321 · dlaždice jsou klikací jen pro admina',
    /const jsemAdmin = \(typeof isAdmin === 'function' && isAdmin\(\)\)/.test(app) &&
    /jsemAdmin \? ` onclick="\$\{akce\}"/.test(app));
 ok('FIX-321 · vlastní dlaždice vrací zpět k mým datům', /klik\('switchToOwnData\(\)'\)/.test(app));
-ok('FIX-321 · dlaždice člena přepne náhled', /klik\(`adminViewAs\('\$\{uid\}'\)`\)/.test(app));
+ok('FIX-321 · dlaždice člena přepne náhled', /klik\(`adminViewAs\('\$\{ffJsArg\(uid\)\}'\)`\)/.test(app));
 ok('FIX-321 · při náhledu se u vlastní dlaždice ukáže „← zpět“', /'← zpět' : 'Já'/.test(app));
 ok('FIX-321 · aktivní dlaždice se zvýrazní', /viewingUid===uid\?'active-partner':''/.test(app));
 ok('FIX-321 · po přepnutí se seznam překreslí', /renderPartnerSection\(Object\.keys\(partnerData\)\); \} catch\(_\) \{\}\s*\n\s*renderPage\(\);/.test(app));

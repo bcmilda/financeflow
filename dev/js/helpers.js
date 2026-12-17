@@ -1,4 +1,4 @@
-// FinanceFlow · v13.03 · helpers.js · 2026-12-09
+// FinanceFlow · v13.16 · helpers.js · 2026-12-17
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -97,7 +97,50 @@ const uid=()=>'id'+Date.now()+Math.random().toString(36).slice(2,6);
 let _genTxIdPosledni=0;
 function genTxId(){let id=Date.now()*16+Math.floor(Math.random()*16);if(id<=_genTxIdPosledni)id=_genTxIdPosledni+1;_genTxIdPosledni=id;return id;}
 function hexA(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},${a})`;}
-const getTx=(m,y,data)=>{const D=data||getData();return(D.transactions||[]).filter(t=>{const d=new Date(t.date);return d.getMonth()===(m!==undefined?m:S.curMonth)&&d.getFullYear()===(y!==undefined?y:S.curYear);});};
+// ══════════════════════════════════════════════════════
+//  v13.16 (TODO-420, audit S30 A4): INDEX TRANSAKCÍ – „šuplíky“ podle měsíce.
+//  getTx a getActual dřív při KAŽDÉM volání procházely všechny transakce (a getActual navíc hledal
+//  rozdělené platby O(n²)). Predikce, Obraz, Skóre a Report je volají stovky až tisíce krát za jedno
+//  vykreslení → s několika lety dat sekundy na telefonu.
+//  Teď se transakce jednou roztřídí podle měsíce (stejně jako dřív: new Date(t.date) → getMonth/getFullYear)
+//  a volání sáhne rovnou do šuplíku. Pořadí v šuplíku = pořadí v datech (výsledky beze změny).
+//  Platnost indexu (bezpečně krátká):
+//   · klíč = pole transakcí (WeakMap) + jeho délka → jiné pole (sync, partner, filtr) = nový index;
+//   · ffTxIndexZrus() – volá save() a renderPage() (úprava na místě, pak uložení a vykreslení);
+//   · sám se zahodí na konci úlohy (setTimeout 0) – nic neleží v paměti mezi kliknutími.
+//  getTx vrací KOPII šuplíku (volající ji smí řadit / měnit).
+// ══════════════════════════════════════════════════════
+let _ffMesIdx = new WeakMap(), _ffMesIdxCas = null;
+function ffTxIndexZrus() { _ffMesIdx = new WeakMap(); }
+if (typeof window !== 'undefined') window.ffTxIndexZrus = ffTxIndexZrus;
+function _ffTxIndex(txs) {
+  let ix = _ffMesIdx.get(txs);
+  if (ix && ix.n === txs.length) return ix;
+  const mes = new Map(), splitRodice = new Set(), splitDeti = new Set();
+  for (let i = 0; i < txs.length; i++) {
+    const t = txs[i]; if (!t) continue;
+    const d = new Date(t.date), k = d.getFullYear() * 12 + d.getMonth();
+    if (k === k) { let b = mes.get(k); if (!b) mes.set(k, b = []); b.push(t); }   // k === k: bez neplatných dat (NaN)
+    if (t.splitId) (t.splitParent ? splitRodice : splitDeti).add(t.splitId);
+  }
+  //  rozdělené platby, které mají části (rodič se pak nepočítá – části pokrývají celou sumu)
+  const splitSDetmi = new Set([...splitRodice].filter(sid => splitDeti.has(sid)));
+  ix = { n: txs.length, mes, splitSDetmi };
+  _ffMesIdx.set(txs, ix);
+  if (!_ffMesIdxCas && typeof setTimeout === 'function') _ffMesIdxCas = setTimeout(() => { _ffMesIdxCas = null; ffTxIndexZrus(); }, 0);
+  return ix;
+}
+//  šuplík jen pro platný měsíc 0–11 a celý rok – jinak (12, −1, '3') původní chování (prázdno / 0)
+function _ffMesOk(m, y) { return Number.isInteger(m) && m >= 0 && m <= 11 && Number.isInteger(y); }
+function _ffTxMesic(txs, m, y) {
+  const b = _ffTxIndex(txs).mes.get(y * 12 + m);
+  return b || [];
+}
+const getTx=(m,y,data)=>{const D=data||getData();const txs=D.transactions||[];
+  const mm=(m!==undefined?m:S.curMonth), yy=(y!==undefined?y:S.curYear);
+  //  nečíselný měsíc/rok (staré volání) → původní cesta, ať se nic nezmění
+  if(!_ffMesOk(mm,yy)) return txs.filter(t=>{const d=new Date(t.date);return d.getMonth()===mm&&d.getFullYear()===yy;});   // původní cesta
+  return _ffTxMesic(txs,mm,yy).slice();};
 // FIX-069 (Session 8): isBalancing transakce (EUR vyrovnávací úhrady) se nepočítají do příjmů/výdajů.
 // Jsou evidovány v databázi pro úplnost výpisu, ale nesmí ovlivnit finanční statistiky.
 // S12.1h: PŘESUNY mezi peněženkami (spoření, banka…) NEJSOU příjem ani výdaj – jen pohyb majetku.
@@ -375,10 +418,20 @@ const getActual=(catId,sub,m,y,data,type)=>{
   type = type || 'expense';
   const D=data||getData();
   const txs=D.transactions||[];
+  //  v13.16 (TODO-420): jen šuplík měsíce + rozdělené platby s částmi z indexu (dřív celé pole a O(n²))
+  if(!_ffMesOk(m,y)) return 0;   // dřív: getMonth()===m nikdy nesedělo (12, −1, '3', undefined) → 0
+  const ix=_ffTxIndex(txs), b=ix.mes.get(y*12+m); if(!b) return 0;
   // Split parents s children → exclude (children už pokrývají celou sumu ve svých kategoriích)
-  const splitIdsWithChildren=new Set(txs.filter(t=>t.splitId&&t.splitParent).map(t=>t.splitId).filter(sid=>txs.some(c=>c.splitId===sid&&!c.splitParent)));
+  const splitIdsWithChildren=ix.splitSDetmi;
   const askedForTransferCat=!!(window._transferCatIds&&window._transferCatIds.has(catId));
-  return txs.filter(t=>t.type===type&&!t.isBalancing&&t.catId===catId&&(!sub||t.subcat===sub)).filter(t=>askedForTransferCat||!isTransferTx(t)).filter(t=>{const d=new Date(t.date);return d.getMonth()===m&&d.getFullYear()===y;}).filter(t=>!(t.splitId&&t.splitParent&&splitIdsWithChildren.has(t.splitId))).reduce((a,t)=>a+txCZK(t,D),0);};
+  let a=0;
+  for(const t of b){
+    if(t.type!==type||t.isBalancing||t.catId!==catId||(sub&&t.subcat!==sub)) continue;
+    if(!askedForTransferCat&&isTransferTx(t)) continue;
+    if(t.splitId&&t.splitParent&&splitIdsWithChildren.has(t.splitId)) continue;
+    a+=txCZK(t,D);
+  }
+  return a;};
 // ══════════════════════════════════════════════════════
 //  v8.73 (TODO-158): MILANOVY BODOVACÍ TABULKY (dashboard_body.xlsx 1:1)
 //  S1 Cash flow 0–75 · DTI 0–60 · DSTI 0–40 · S3 Rezerva 0–50 · S4 Aktivní spoření 0–35.
@@ -562,7 +615,19 @@ function sanitizeUserData(D){
   N(D.nakupList,['name','note']);
   (D.categories||[]).forEach(c=>{ if(!c)return; if(c.name!=null)c.name=_stripTags(c.name); if(Array.isArray(c.subs)) c.subs=c.subs.map(_stripTags); });
   if(D.calNotes&&typeof D.calNotes==='object') Object.keys(D.calNotes).forEach(k=>{ const n=D.calNotes[k]; if(n&&n.text!=null) n.text=_stripTags(n.text); });
+  //  v13.14 (audit S30 A5, TODO-418): seznam polí výše nepokrýval účtenky (obchod, položky, podkategorie
+  //  položky, štítek), popis projektu a cíle, poznámky aktiv… – běhový test (tools/xss_beh.py) v nich
+  //  spustil vložené <img onerror> na 15 stránkách. Teď se < > odstraní ze VŠECH textů v datech
+  //  (vlastních i partnera / domácnosti). Appka žádné HTML v datech neukládá, takže se nic neztratí.
+  _stripTagsVse(D, 0);
   return D;
+}
+function _stripTagsVse(o, h){
+  if(!o || typeof o!=='object' || h>12) return;
+  if(Array.isArray(o)){ for(let i=0;i<o.length;i++){ const v=o[i]; if(typeof v==='string'){ if(v.indexOf('<')>=0||v.indexOf('>')>=0) o[i]=_stripTags(v); } else if(v&&typeof v==='object') _stripTagsVse(v,h+1); } return; }
+  for(const k in o){ if(!Object.prototype.hasOwnProperty.call(o,k)) continue; const v=o[k];
+    if(typeof v==='string'){ if(v.indexOf('<')>=0||v.indexOf('>')>=0) o[k]=_stripTags(v); }
+    else if(v&&typeof v==='object') _stripTagsVse(v,h+1); }
 }
 
 //  S28 (v12.31, audit bod 8): měsíční splátka JEDNÉ půjčky k měsíci 'YYYY-MM' – rozpis splátek
@@ -1763,3 +1828,109 @@ function escHtml(s) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+//  v13.14 (A5): text jako JS řetězec uvnitř HTML atributu – onclick="fn('${ffJsArg(x)}')".
+//  Nejdřív JS (\ a '), pak HTML (& < > "). Uvozovka v názvu (Pivo "Plzeň") tak atribut neutrhne.
+function ffJsArg(s) {
+  return escHtml(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
+}
+window.ffJsArg = ffJsArg;
+//  v13.14 (A5): adresa fotky profilu (i partnera a člena domácnosti – profil si píše každý sám) jen
+//  https://, escapovaná. Jinak '' (místo fotky 👤). Brání „javascript:“ i utržení atributu src.
+function ffFotoUrl(u) { u = String(u == null ? '' : u).trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? escHtml(u) : ''; }
+window.ffFotoUrl = ffFotoUrl;
+
+//  v13.14 (audit S30 A23): KONTROLNÍ OTISKY (SRI) knihoven z cizích serverů. Když by někdo na CDN
+//  knihovnu podvrhl, prohlížeč ji nespustí. Otisk = SHA-384 přesného souboru z balíčku npm (jsdelivr
+//  i unpkg ho servírují beze změny). Při změně verze knihovny přepočítat:
+//    npm pack balicek@verze && openssl dgst -sha384 -binary soubor | openssl base64 -A
+//  Bez otisku zůstává: Google Analytics a Sentry (načítací skripty se mění na serveru, otisk nejde),
+//  Firebase SDK (ES moduly přes import – prohlížeč otisk u importu neumí spolehlivě).
+const FF_SRI = {
+  'https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js': 'sha384-ylLhng89kD62+PVK1cjm4rAYg69zDlGrbbSfAE2Eb8Xqf8RoAQCMcRoUXZh7pAPC',
+  'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js': 'sha384-ylLhng89kD62+PVK1cjm4rAYg69zDlGrbbSfAE2Eb8Xqf8RoAQCMcRoUXZh7pAPC',
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js': 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F',
+  'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js': 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F',
+  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js': 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+  'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js': 'sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU',
+};
+//  Načte skript z CDN s otiskem (je-li známý). Promise: resolve po načtení, reject při chybě i nesouhlasu otisku.
+function ffNactiSkript(url) {
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    if (FF_SRI[url]) { sc.integrity = FF_SRI[url]; sc.crossOrigin = 'anonymous'; }
+    sc.src = url; sc.onload = res; sc.onerror = rej;
+    document.head.appendChild(sc);
+  });
+}
+window.ffNactiSkript = ffNactiSkript;
+
+// ══════════════════════════════════════════════════════
+//  v13.15 (TODO-419, Milan S30): 🏷️ POJMENOVANÉ ÚČTY PROTISTRANY
+//  Číslo účtu → jméno (S.uiCfg.ucetJmena { '35-4567890/0100': 'Plyn innogy' }). Jméno se ukáže místo
+//  čísla v Transakcích a v Doručených a použije se i při importu (notifikace, CSV výpis).
+//  Klíč je normalizovaný: bez mezer a úvodních nul („000035-0004567890/0100“ = „35-4567890/0100“).
+//  Číslo v textu: předčíslí-číslo/kód (číslo 2–10 číslic) nebo bez předčíslí aspoň 5 číslic –
+//  „Nájem 12/2026“ ani „2024/2025“ za účet nepovažuje. Bez lookbehind (starší Safari by spadl).
+// ══════════════════════════════════════════════════════
+const FF_UCET_RE = /(^|[^\d\-\/])(?:(\d{1,6})-(\d{2,10})|(\d{5,10}))\/(\d{4})(?!\d)/g;
+function _ucetNul(s) { return String(s || '').replace(/^0+(?=\d)/, ''); }
+function ucetNorm(s) {
+  const m = String(s == null ? '' : s).replace(/[\s ]+/g, '').match(/^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/);
+  if (!m) return '';
+  const pre = m[1] ? _ucetNul(m[1]) : '';
+  return (pre && pre !== '0' ? pre + '-' : '') + _ucetNul(m[2]) + '/' + m[3];
+}
+function ucetJmena() { return (typeof S !== 'undefined' && S && S.uiCfg && S.uiCfg.ucetJmena) || {}; }
+function ucetJmeno(cislo) { const k = ucetNorm(cislo); return (k && ucetJmena()[k]) || ''; }
+//  všechna čísla účtů v textu → [{ raw: '35-4567890/0100', cislo: '35-4567890/0100' }] (bez opakování)
+function ucetyVTextu(text) {
+  const out = [], s = String(text == null ? '' : text);
+  FF_UCET_RE.lastIndex = 0; let m;
+  while ((m = FF_UCET_RE.exec(s))) {
+    const raw = (m[2] ? m[2] + '-' + m[3] : m[4]) + '/' + m[5], cislo = ucetNorm(raw);
+    if (cislo && !out.some(o => o.cislo === cislo)) out.push({ raw, cislo });
+  }
+  return out;
+}
+//  text k zobrazení: pojmenované číslo → jméno. „Převod na účet 35-…/0100“ / „Platba z účtu …“ → jen „Plyn innogy“.
+function ucetZobraz(text) {
+  const s = String(text == null ? '' : text); if (!s || !/\/\d{4}/.test(s)) return s;
+  const jm = ucetJmena(); if (!Object.keys(jm).length) return s;
+  let jen = '';
+  const v = s.replace(FF_UCET_RE, (cele, pred, pre, cis, bez, kod) => {
+    const j = jm[ucetNorm((pre ? pre + '-' + cis : bez) + '/' + kod)];
+    if (!j) return cele;
+    jen = j; return pred + j;
+  });
+  if (!jen) return s;
+  const zbytek = s.replace(FF_UCET_RE, '$1').replace(/[\s.,:;–-]+$/, '').trim();
+  return /^(?:(?:převod|platba|příchozí\s+platba|odchozí\s+platba)\s+)?(?:(?:na|z)\s+)?(?:účet|účtu)?$/i.test(zbytek) ? jen : v;
+}
+//  Pojmenovat / přejmenovat / zrušit jméno účtu. Nabídne přepsat i názvy transakcí s tímto číslem
+//  (číslo se uloží do t.protiucet, ať jde jméno později změnit i u nich).
+function ucetPojmenuj(cislo, poUlozeni) {
+  if (typeof viewingUid !== 'undefined' && viewingUid) return;
+  const k = ucetNorm(cislo); if (!k) return;
+  const stare = ucetJmena()[k] || '';
+  const nove = (typeof prompt === 'function') ? prompt(`🏷️ Jméno pro účet ${k}\n(např. Plyn innogy, Spořák Air Bank, Jana)\nPrázdné = zrušit jméno.`, stare) : null;
+  if (nove === null) return;
+  const j = String(nove).replace(/<[^>]*>/g, '').replace(/[<>]/g, '').trim().slice(0, 60);
+  if (j === stare) return;
+  S.uiCfg = S.uiCfg || {};
+  const m = Object.assign({}, S.uiCfg.ucetJmena);
+  if (j) m[k] = j; else delete m[k];
+  S.uiCfg.ucetJmena = m;
+  //  transakce s tímto číslem v názvu (nebo s uloženým protiúčtem a starým jménem)
+  const txs = (S.transactions || []).filter(t => t && (ucetyVTextu(t.name).some(u => u.cislo === k) || (stare && ucetNorm(t.protiucet) === k && String(t.name || '').includes(stare))));
+  if (j && txs.length && typeof confirm === 'function' && confirm(`Přepsat název i u ${txs.length} ${txs.length === 1 ? 'transakce' : 'transakcí'} s tímto účtem na „${j}“?\n\n(Číslo účtu u nich zůstane uložené.)`)) {
+    txs.forEach(t => {
+      if (!t.protiucet) t.protiucet = k;
+      t.name = stare && String(t.name || '').includes(stare) && !ucetyVTextu(t.name).length ? String(t.name).split(stare).join(j) : ucetZobraz(t.name);
+    });
+  }
+  if (typeof save === 'function') save();
+  if (typeof showToast === 'function') showToast(j ? `🏷️ Účet ${k} = ${j}` : `🏷️ Jméno účtu ${k} zrušeno`);
+  if (typeof poUlozeni === 'function') poUlozeni(k, j);
+  else if (typeof renderPage === 'function') { try { renderPage(); } catch (e) {} }
+}
+if (typeof window !== 'undefined') Object.assign(window, { ucetNorm, ucetJmena, ucetJmeno, ucetyVTextu, ucetZobraz, ucetPojmenuj });

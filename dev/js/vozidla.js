@@ -1,4 +1,4 @@
-// FinanceFlow · v12.70 · vozidla.js · 2026-11-24
+// FinanceFlow · v13.13 · vozidla.js · 2026-12-16
 // ══════════════════════════════════════════════════════
 //  S24 (E1, Milan): VOZIDLA A TANKOVÁNÍ
 //  cesta: Majetek → 🚗 Vozidla  ·  formulář transakce → Auto › Palivo → ⛽ Tankování
@@ -113,9 +113,25 @@ function tankNormalizuj(f) {
 
 // ── výpočty (čisté funkce, testuje tools/smoke_vozidla.js) ──
 //  zaznamy = [{datum, zaplaceno, litry?, tachometr?, cenaStojan?, plna?}]
-function tankStatistiky(zaznamy) {
-  const z = (zaznamy || []).filter(x => x && (x.litry > 0 || x.tachometr > 0))
-    .sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || (a.tachometr || 0) - (b.tachometr || 0));
+//
+//  v13.13 (S31, Milan – TODO-417, TODO-390): POČÁTEK SLEDOVÁNÍ
+//   • Nové nebo nově koupené vozidlo: počátek = datum koupě + stav tachometru (vozidlo.pocatek), bez
+//     ceny za tankování. Najeto, Cena za km i Spotřeba se počítají od něj – všechna tankování po koupi.
+//   • Starší vozidlo bez zadaného počátku: počátek = PRVNÍ tankování se stavem tachometru. Jeho cena jde
+//     jen do „Zaplaceno celkem“ (pokrylo km před začátkem sledování), Cena za km a Spotřeba začínají
+//     od druhého tankování (metoda plná–plná, jak to Milan vedl v Excelu).
+//   • Čistý náklad Kč/km má stejný základ jako Cena za km (dřív dělil i počáteční tankování a všechny
+//     příspěvky – TODO-390).
+//  pocatek = {datum, tachometr} nebo null; vrací i kcUsek (Kč na úseku Ceny za km) a startDatum.
+function _tankSPocatkem(zaznamy, pocatek) {
+  const z = (zaznamy || []).filter(x => x && (x.litry > 0 || x.tachometr > 0));
+  const pt = pocatek && _vozCislo(pocatek.tachometr);
+  if (pt > 0) z.push({ id: '_pocatek', datum: String(pocatek.datum || ''), zaplaceno: 0, litry: 0, tachometr: Math.round(pt), pocatek: true });
+  //  počátek je vždy první (i když má tankování ze stejného dne)
+  return z.sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || (b.pocatek ? 1 : 0) - (a.pocatek ? 1 : 0) || (a.tachometr || 0) - (b.tachometr || 0));
+}
+function tankStatistiky(zaznamy, pocatek) {
+  const z = _tankSPocatkem(zaznamy, pocatek);
   const litryCelkem = z.reduce((a, x) => a + (x.litry || 0), 0);
   const kcCelkem = z.reduce((a, x) => a + (x.zaplaceno || 0), 0);
   const sLitry = z.filter(x => x.litry > 0);
@@ -126,7 +142,9 @@ function tankStatistiky(zaznamy) {
   //  Klouzavá spotřeba: litry natankované PO prvním stavu tachometru až do
   //  posledního (první tankování pokrylo km před prvním zápisem).
   const sTach = z.filter(x => x.tachometr > 0);
-  let km = null, spotreba = null, cenaZaKm = null, spolehliva = false;
+  let km = null, spotreba = null, cenaZaKm = null, spolehliva = false, kcUsek = null;
+  const startDatum = sTach.length ? sTach[0].datum || '' : '';
+  const odKoupe = !!(sTach.length && sTach[0].pocatek);
   if (sTach.length >= 2) {
     const prvni = sTach[0], posl = sTach[sTach.length - 1];
     km = posl.tachometr - prvni.tachometr;
@@ -136,24 +154,39 @@ function tankStatistiky(zaznamy) {
       const l = usek.reduce((a, x) => a + (x.litry || 0), 0);
       const kc = usek.reduce((a, x) => a + (x.zaplaceno || 0), 0);
       if (l > 0) spotreba = l / km * 100;
-      cenaZaKm = kc / km;
+      cenaZaKm = kc / km; kcUsek = kc;
       spolehliva = usek.filter(x => x.litry > 0).length >= 3 || !!(prvni.plna && posl.plna);
     } else km = null;
   }
   const mesice = {};
   z.forEach(x => {
+    if (x.pocatek) return;
     const m = (x.datum || '').slice(0, 7); if (!m) return;
     const o = mesice[m] || (mesice[m] = { mesic: m, litry: 0, kc: 0, pocet: 0 });
     o.litry += x.litry || 0; o.kc += x.zaplaceno || 0; o.pocet++;
   });
   return {
-    pocet: z.length, litryCelkem, kcCelkem, cenaEfektivni, usetreno, km, spotreba, cenaZaKm, spolehliva,
+    pocet: z.filter(x => !x.pocatek).length, litryCelkem, kcCelkem, cenaEfektivni, usetreno, km, spotreba, cenaZaKm, spolehliva,
+    kcUsek, startDatum, odKoupe,
     posledniTachometr: sTach.length ? sTach[sTach.length - 1].tachometr : null,
     mesice: Object.values(mesice).sort((a, b) => a.mesic.localeCompare(b.mesic)),
-    zaznamy: z,
+    zaznamy: z.filter(x => !x.pocatek),
   };
 }
 window.tankStatistiky = tankStatistiky;
+//  v13.13: počátek vozidla {datum, tachometr} z vozidla (nebo null)
+function vozPocatek(v) {
+  const t = v && v.pocatek && _vozCislo(v.pocatek.tachometr);
+  return t > 0 ? { datum: String(v.pocatek.datum || ''), tachometr: Math.round(t) } : null;
+}
+//  v13.13: čistý náklad na km na stejném základu jako Cena za km – jen příspěvky od počátku sledování
+function vozCistyKm(st, prispevky) {
+  if (!st || !(st.km > 0) || st.kcUsek == null) return null;
+  const pr = (prispevky || []).filter(p => p && (!st.startDatum || String(p.datum || '') >= st.startDatum))
+    .reduce((a, p) => a + (p.castka || 0), 0);
+  return (st.kcUsek - pr) / st.km;
+}
+Object.assign(window, { vozPocatek, vozCistyKm });
 
 //  Záznamy tankování z transakcí (volitelně pro jedno vozidlo).
 function tankZaznamy(D, vozidloId) {
@@ -409,28 +442,66 @@ function vozidlaSprava() {
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <div style="font-weight:800;font-size:1rem;color:var(--text)">🚗 Moje vozidla</div>
         <button onclick="vozidlaZavri()" style="background:none;border:none;color:#a8aec8;font-size:1.3rem;cursor:pointer">✕</button></div>
-      ${voz.length ? voz.map(v => `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      ${voz.length ? voz.map(v => { const poc = vozPocatek(v); return `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:8px">
           <span style="font-size:1.2rem">${_vozIkona(v)}</span>
           <div style="flex:1"><div style="font-weight:700;font-size:.86rem">${_vozEsc(v.nazev)}</div>
-            <div style="font-size:.7rem;color:#a8aec8">${_vozEsc((VOZ_TYPY[v.typ] || '').replace(/^\S+\s/, ''))}${v.palivo ? ' · ' + _vozEsc(VOZ_PALIVA[v.palivo] || '') : ''}</div></div>
-          <button class="btn btn-sm" style="font-size:.7rem;color:var(--expense)" onclick="vozidloSmaz('${_vozEsc(v.id)}')">Smazat</button>
-        </div>`).join('') : '<div style="font-size:.78rem;color:#a8aec8;margin-bottom:8px">Zatím žádné vozidlo.</div>'}
+            <div style="font-size:.7rem;color:#a8aec8">${_vozEsc((VOZ_TYPY[v.typ] || '').replace(/^\S+\s/, ''))}${v.palivo ? ' · ' + _vozEsc(VOZ_PALIVA[v.palivo] || '') : ''}</div>
+            <div style="font-size:.7rem;color:${poc ? '#8b93ad' : '#fbbf24'}">${poc ? `🏁 počátek ${_vozEsc(poc.datum ? poc.datum.split('-').reverse().join('. ') + ' · ' : '')}${poc.tachometr.toLocaleString('cs-CZ')} km` : '🏁 bez počátku – počítá se od 1. tankování'}</div></div>
+          <button class="btn btn-sm" style="font-size:.7rem" onclick="vozPocatekUprav('${_vozEsc(v.id)}')">✎ Počátek</button>
+          <button class="btn btn-sm" style="font-size:.7rem;color:var(--expense)" onclick="vozidloSmaz('${_vozEsc(v.id)}')">Smazat</button></div>
+          ${_vozPocUpravId === v.id ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;font-size:.78rem;margin-top:8px">
+            <label>Datum koupě<br><input class="fi" type="date" id="vozPocDatum" value="${_vozEsc(poc ? poc.datum : '')}" style="width:150px"></label>
+            <label>Tachometr při koupi (km)<br><input class="fi" id="vozPocTach" inputmode="numeric" value="${poc ? poc.tachometr : ''}" style="width:130px"></label>
+            <button class="btn btn-sm btn-primary" onclick="vozPocatekUloz('${_vozEsc(v.id)}')">💾 Uložit</button>
+            ${poc ? `<button class="btn btn-sm" style="color:var(--expense)" onclick="vozPocatekUloz('${_vozEsc(v.id)}', true)">Zrušit počátek</button>` : ''}</div>` : ''}
+        </div>`; }).join('') : '<div style="font-size:.78rem;color:#a8aec8;margin-bottom:8px">Zatím žádné vozidlo.</div>'}
       <div style="margin-top:12px;font-size:.72rem;color:#8b93ad;text-transform:uppercase;letter-spacing:.04em">Přidat vozidlo</div>
       <input class="fi" id="vozNazev" placeholder="Název (Octavia, Honda…)" maxlength="40" style="margin-top:6px;font-size:.84rem">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
         <select class="fi" id="vozTyp" style="font-size:.82rem">${Object.entries(VOZ_TYPY).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
         <select class="fi" id="vozPalivo" style="font-size:.82rem">${Object.entries(VOZ_PALIVA).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
       </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+        <label style="font-size:.72rem;color:#a8aec8">Datum koupě<input class="fi" type="date" id="vozPocDatumN" style="font-size:.82rem;margin-top:3px"></label>
+        <label style="font-size:.72rem;color:#a8aec8">Tachometr při koupi (km)<input class="fi" id="vozPocTachN" inputmode="numeric" placeholder="např. 63030" style="font-size:.82rem;margin-top:3px"></label>
+      </div>
+      <div style="font-size:.7rem;color:#8b93ad;margin-top:6px;line-height:1.45">🏁 Nové nebo právě koupené vozidlo: zadej datum koupě a stav tachometru – najeté km, cena za km i spotřeba se počítají od koupě. Necháš-li prázdné, počátkem bude první tankování se stavem tachometru (jeho cena jde jen do Zaplaceno celkem).</div>
       <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="vozidloPridej()">➕ Přidat</button>
     </div>`;
   });
 }
-function vozidlaZavri() { const o = document.getElementById('vozOkno'); if (o) o.remove(); }
+function vozidlaZavri() { _vozPocUpravId = null; const o = document.getElementById('vozOkno'); if (o) o.remove(); }
+//  v13.13: úprava počátku u existujícího vozidla (Milan: Octavia koupená s 63 030 km)
+let _vozPocUpravId = null;
+function vozPocatekUprav(id) { _vozPocUpravId = _vozPocUpravId === id ? null : id; vozidlaSprava(); }
+async function vozPocatekUloz(id, zrusit) {
+  const v = (_vozidla || {})[id]; if (!v) return;
+  const n = Object.assign({}, v);
+  if (zrusit) delete n.pocatek;
+  else {
+    const t = _vozCislo(document.getElementById('vozPocTach')?.value), d = document.getElementById('vozPocDatum')?.value || '';
+    if (!(t > 0)) { if (typeof showToast === 'function') showToast('Zadej stav tachometru při koupi'); return; }
+    const okD = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+    //  tankování před koupí by nedávalo smysl – upozorni
+    const pred = okD ? tankZaznamy(null, id).filter(z => z.datum && z.datum < okD).length : 0;
+    if (pred && !confirm(`${pred} tankování je zapsaných PŘED datem koupě. Do Zaplaceno celkem se dál počítají, do ceny za km ne. Pokračovat?`)) return;
+    n.pocatek = { tachometr: Math.round(t), datum: okD };
+  }
+  const ok = await _vozUloz(id, n);
+  if (typeof showToast === 'function') showToast(ok ? (zrusit ? '🏁 Počátek zrušen' : '🏁 Počátek uložen') : '⚠️ Uložení se nepovedlo');
+  _vozPocUpravId = null; vozidlaSprava();
+  if (typeof curPage !== 'undefined' && curPage === 'vozidla') renderVozidlaPage();
+  if (_vozDetailId !== null && _vozDetailId !== undefined && document.getElementById('vozDetailOkno')) vozidloDetail(_vozDetailId);
+}
 async function vozidloPridej() {
   const nazev = (document.getElementById('vozNazev')?.value || '').trim().slice(0, 40);
   if (!nazev) { if (typeof showToast === 'function') showToast('Zadej název vozidla'); return; }
   const id = 'v' + Date.now().toString(36);
   const v = { id, nazev, typ: document.getElementById('vozTyp')?.value || 'auto', palivo: document.getElementById('vozPalivo')?.value || '', kdy: Date.now() };
+  //  v13.13: počátek – datum koupě + tachometr
+  const pT = _vozCislo(document.getElementById('vozPocTachN')?.value), pD = document.getElementById('vozPocDatumN')?.value || '';
+  if (pT > 0) v.pocatek = { tachometr: Math.round(pT), datum: /^\d{4}-\d{2}-\d{2}$/.test(pD) ? pD : '' };
   const ok = await _vozUloz(id, v);
   if (typeof showToast === 'function') showToast(ok ? '🚗 Vozidlo přidáno' : '⚠️ Uložení se nepovedlo');
   try { localStorage.setItem('ff_vozidloPosl', id); } catch (e) {}
@@ -443,7 +514,7 @@ async function vozidloSmaz(id) {
   await _vozUloz(id, null);
   vozidlaSprava(); tankObnov(); if (typeof curPage !== 'undefined' && curPage === 'vozidla') renderVozidlaPage();
 }
-Object.assign(window, { vozidlaSprava, vozidlaZavri, vozidloPridej, vozidloSmaz, loadVozidla, vozidlaSeznam });
+Object.assign(window, { vozidlaSprava, vozidlaZavri, vozidloPridej, vozidloSmaz, loadVozidla, vozidlaSeznam, vozPocatekUprav, vozPocatekUloz });
 
 // ── stránka 🚗 Vozidla ──
 const _vozKc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
@@ -467,7 +538,7 @@ function vozidlaKartaHTML(nazev, ikona, st, jed, id) {
       <button class="btn btn-sm" onclick="vozidloDetail('${_vozEsc(id || '')}')">📊 Detail</button></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">
       ${dl('Spotřeba', st.spotreba != null ? _vozDes(st.spotreba, 1) + ' ' + jed + '/100 km' : '—', st.spotreba != null ? (st.spolehliva ? 'klouzavý průměr' : 'přibližná – zpřesní se dalším tankováním') : 'potřebuje 2 stavy tachometru')}
-      ${dl('Cena za km', st.cenaZaKm != null ? _vozDes(st.cenaZaKm, 2) + ' Kč' : '—', st.km ? 'ujeto ' + st.km.toLocaleString('cs-CZ') + ' km' : '')}
+      ${dl('Cena za km', st.cenaZaKm != null ? _vozDes(st.cenaZaKm, 2) + ' Kč' : '—', st.km ? 'ujeto ' + st.km.toLocaleString('cs-CZ') + ' km ' + (st.odKoupe ? 'od koupě' : 'od 1. tankování') : '')}
       ${dl('Průměrná cena', st.cenaEfektivni != null ? _vozDes(st.cenaEfektivni, 2) + ' Kč/' + jed : '—', 'co jsi opravdu zaplatil')}
       ${dl('Natankováno', _vozDes(st.litryCelkem, 1) + ' ' + jed, _vozKc(st.kcCelkem))}
       ${st.usetreno > 0 ? dl('Ušetřeno na kuponech', '<span style="color:var(--income)">' + _vozKc(st.usetreno) + '</span>', 'proti ceně u stojanu') : ''}
@@ -483,7 +554,7 @@ function renderVozidlaPage() {
   const voz = vozidlaSeznam();
   const intro = (typeof tabIntro === 'function') ? tabIntro('vozidla', '🚗', 'Vozidla a tankování',
     'Kolik litrů jsi natankoval, za kolik, kolik jsi najel a jaká je skutečná spotřeba. Údaje zapisuješ přímo u transakce v kategorii <strong>Auto › Palivo</strong> (blok ⛽ Tankování) – nic se nezapisuje dvakrát a peníze se nepočítají dvakrát.') : '';
-  const karty = voz.map(v => vozidlaKartaHTML(v.nazev, _vozIkona(v), tankStatistiky(tankZaznamy(D, v.id)), v.palivo === 'elektrina' ? 'kWh' : 'l', v.id)).join('');
+  const karty = voz.map(v => vozidlaKartaHTML(v.nazev, _vozIkona(v), tankStatistiky(tankZaznamy(D, v.id), vozPocatek(v)), v.palivo === 'elektrina' ? 'kWh' : 'l', v.id)).join('');
   const bez = tankZaznamy(D, '');
   const kartaBez = bez.length ? vozidlaKartaHTML('Bez přiřazeného vozidla', '⛽', tankStatistiky(bez), 'l', '') : '';
   el.innerHTML = intro + `
@@ -571,14 +642,16 @@ function ffGrafCara(body, o) {
 window.ffGrafSloupce = ffGrafSloupce; window.ffGrafCara = ffGrafCara;
 
 //  Úseky mezi tankováními (čistá funkce).
-function tankUseky(zaznamy) {
-  const z = (zaznamy || []).slice().sort((a, b) => (a.datum || '').localeCompare(b.datum || '') || (a.tachometr || 0) - (b.tachometr || 0));
-  let predTach = null;
+function tankUseky(zaznamy, pocatek) {
+  const z = _tankSPocatkem(zaznamy, pocatek);   // v13.13: i řádek 🏁 počátku (koupě)
+  let predTach = null, prvniTach = true;
   return z.map(x => {
+    //  v13.13: první stav tachometru = počátek sledování (bez koupě je to první tankování)
+    const zacatek = x.tachometr > 0 && prvniTach; if (x.tachometr > 0) prvniTach = false;
     const ujeto = (x.tachometr > 0 && predTach != null && x.tachometr > predTach) ? x.tachometr - predTach : null;
     if (x.tachometr > 0) predTach = x.tachometr;
     return Object.assign({}, x, {
-      ujeto,
+      ujeto, zacatek,
       cenaZaplacenoL: x.litry > 0 ? x.zaplaceno / x.litry : null,
       spotrebaUseku: (ujeto && x.litry > 0) ? x.litry / ujeto * 100 : null,
     });
@@ -597,6 +670,7 @@ function tankMesice(useky) {
   const m = {};
   (useky || []).forEach(x => {
     const k = String((x && x.datum) || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(k)) return;
+    if (x.pocatek) return;   // v13.13: řádek koupě není tankování
     const o = m[k] || (m[k] = { mesic: k, km: 0, litry: 0, kc: 0, pocet: 0 });
     o.litry += x.litry || 0; o.kc += x.zaplaceno || 0; o.pocet++;
     if (x.ujeto > 0) o.km += x.ujeto;
@@ -686,11 +760,13 @@ function vozidloDetail(id) {
   const nazev = v ? v.nazev : 'Bez přiřazeného vozidla';
   const jed = v && v.palivo === 'elektrina' ? 'kWh' : 'l';
   const zazn = tankZaznamy(D, id || '');
-  const st = tankStatistiky(zazn);
-  const us = tankUseky(zazn);
+  const poc = vozPocatek(v);   // v13.13
+  const st = tankStatistiky(zazn, poc);
+  const us = tankUseky(zazn, poc);
   const pr = id ? prispevkyZaznamy(D, id) : [];
   const prSum = pr.reduce((a, p) => a + p.castka, 0);
   const cisty = st.kcCelkem - prSum;
+  const cistyKm = vozCistyKm(st, pr);   // v13.13 (TODO-390): stejný základ jako Cena za km
   const fmtKc = x => x == null ? '—' : _vozDes(x, 2).replace(/,00$/, '') + ' Kč';
   const dl = (l, h, p) => `<div style="background:var(--bg);border-radius:10px;padding:9px 11px"><div style="font-size:.82rem;color:#a8aec8">${l}</div>
       <div style="font-size:1.02rem;font-weight:800;color:var(--text)">${h}</div>${p ? `<div style="font-size:.78rem;color:#8b93ad">${p}</div>` : ''}</div>`;
@@ -698,8 +774,12 @@ function vozidloDetail(id) {
   const td = (t, l) => `<td style="text-align:${l ? 'left' : 'right'};padding:6px 8px;font-size:.92rem;white-space:nowrap">${t}</td>`;
   const tab = us.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
       <thead><tr style="border-bottom:1px solid var(--border)">${th('Datum').replace('right', 'left')}${th('Tachometr')}${th('Ujeto')}${th('Natankováno')}${th('Cena/' + jed)}${th('Zaplaceno')}${st.usetreno > 0 ? th('Ušetřeno') : ''}${th('Spotřeba')}${th('')}</tr></thead>
-      <tbody>${us.slice().reverse().map(x => `<tr style="border-bottom:1px solid var(--border)${x.cenaZaplacenoL && (x.cenaZaplacenoL < 15 || x.cenaZaplacenoL > 90) ? ';background:rgba(251,191,36,.08)' : ''}">
-        ${td(_vozEsc(x.datum.split('-').reverse().join('. ')), true)}
+      <tbody>${us.slice().reverse().map(x => x.pocatek ? `<tr style="border-bottom:1px solid var(--border);background:rgba(96,165,250,.07)">
+        ${td(_vozEsc(x.datum ? x.datum.split('-').reverse().join('. ') : '—') + '<div style="font-size:.76rem;color:#60a5fa">🏁 koupě vozidla</div>', true)}
+        ${td(x.tachometr.toLocaleString('cs-CZ') + ' km')}${td('—')}${td('—')}${td('—')}${td('—')}${st.usetreno > 0 ? td('—') : ''}${td('—')}
+        ${td(`<button onclick="vozidlaSprava();vozPocatekUprav('${_vozEsc(id || '')}')" title="Upravit počátek" style="background:none;border:1px solid var(--border);border-radius:7px;color:var(--text);cursor:pointer;padding:3px 8px">✏️</button>`)}</tr>`
+      : `<tr style="border-bottom:1px solid var(--border)${x.cenaZaplacenoL && (x.cenaZaplacenoL < 15 || x.cenaZaplacenoL > 90) ? ';background:rgba(251,191,36,.08)' : ''}">
+        ${td(_vozEsc(x.datum.split('-').reverse().join('. ')) + (x.zacatek ? '<div style="font-size:.76rem;color:#60a5fa" title="Cena jde jen do Zaplaceno celkem – km před ním appka nezná">🏁 počátek sledování</div>' : ''), true)}
         ${td(x.tachometr ? x.tachometr.toLocaleString('cs-CZ') + ' km' : '—')}
         ${td(x.ujeto ? x.ujeto.toLocaleString('cs-CZ') + ' km' : '—')}
         ${td(x.litry ? _vozDes(x.litry, 2) + ' ' + jed : '—')}
@@ -720,7 +800,8 @@ function vozidloDetail(id) {
             <button class="btn btn-sm btn-ghost" onclick="tankUpravit('${_vozEsc(x.id)}')">Zrušit</button></div></td></tr>` : ''}`).join('')}
       <tr style="font-weight:800">${td('Celkem', true)}${td('')}${td(st.km ? st.km.toLocaleString('cs-CZ') + ' km' : '—')}${td(_vozDes(st.litryCelkem, 2) + ' ' + jed)}${td(st.cenaEfektivni ? _vozDes(st.cenaEfektivni, 2) : '—')}${td(fmtKc(st.kcCelkem))}${st.usetreno > 0 ? td('<span style="color:var(--income)">' + fmtKc(st.usetreno) + '</span>') : ''}${td(st.spotreba ? _vozDes(st.spotreba, 1) : '—')}${td('')}</tr>
       </tbody></table></div>
-      <div style="font-size:.8rem;color:#8b93ad;margin-top:4px">Spotřeba úseku = natankováno ÷ ujeto od minula. Bez plné nádrže kolísá – spolehlivý je klouzavý průměr v souhrnu.</div>`
+      <div style="font-size:.8rem;color:#8b93ad;margin-top:4px">Spotřeba úseku = natankováno ÷ ujeto od minula. Bez plné nádrže kolísá – spolehlivý je klouzavý průměr v souhrnu.
+        ${st.odKoupe ? '🏁 Najeto, Cena za km a Spotřeba se počítají od koupě vozidla.' : '🏁 Počátkem je první tankování se stavem tachometru – jeho cena je jen v Zaplaceno celkem, Cena za km a Spotřeba začínají od dalšího. Datum koupě a tachometr zadáš v 🚗 Spravovat vozidla → ✎ Počátek.'}</div>`
     : '<div style="font-size:.92rem;color:#a8aec8">Zatím žádné tankování.</div>';
   const ceny = us.filter(x => x.cenaZaplacenoL).map(x => ({ y: x.cenaZaplacenoL, titul: `${x.datum}: ${_vozDes(x.cenaZaplacenoL, 2)} Kč/${jed}` }));
   const prHTML = id ? `<div style="margin-top:16px">
@@ -754,12 +835,12 @@ function vozidloDetail(id) {
       <button onclick="vozidloDetailZavri()" style="background:none;border:none;color:#a8aec8;font-size:1.3rem;cursor:pointer">✕</button></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">
       ${dl('Zaplaceno celkem', _vozKc(st.kcCelkem), st.pocet + ' tankování')}
-      ${dl('Najeto', st.km ? st.km.toLocaleString('cs-CZ') + ' km' : '—', st.posledniTachometr ? 'tachometr ' + st.posledniTachometr.toLocaleString('cs-CZ') : '')}
+      ${dl('Najeto', st.km ? st.km.toLocaleString('cs-CZ') + ' km' : '—', (st.posledniTachometr ? 'tachometr ' + st.posledniTachometr.toLocaleString('cs-CZ') : '') + (st.km ? (st.odKoupe ? ' · od koupě' : ' · od 1. tankování') : ''))}
       ${dl('Natankováno', _vozDes(st.litryCelkem, 1) + ' ' + jed, st.cenaEfektivni ? 'Ø ' + _vozDes(st.cenaEfektivni, 2) + ' Kč/' + jed : '')}
       ${dl('Spotřeba', st.spotreba != null ? _vozDes(st.spotreba, 1) + ' ' + jed + '/100 km' : '—', st.spolehliva ? 'klouzavý průměr' : 'přibližná')}
       ${dl('Cena za km', st.cenaZaKm != null ? _vozDes(st.cenaZaKm, 2) + ' Kč' : '—', '')}
       ${id ? dl('Příspěvky', '<span style="color:var(--income)">' + _vozKc(prSum) + '</span>', pr.length + '×') : ''}
-      ${id && prSum ? dl('Čistý náklad', _vozKc(cisty), st.km ? _vozDes(cisty / st.km, 2) + ' Kč/km' : '') : ''}
+      ${id && prSum ? dl('Čistý náklad', _vozKc(cisty), cistyKm != null ? _vozDes(cistyKm, 2) + ' Kč/km · jako Cena za km' : '') : ''}
       ${st.usetreno > 0 ? dl('Ušetřeno na kuponech', '<span style="color:var(--income)">' + _vozKc(st.usetreno) + '</span>', 'cena u stojanu × litry − zaplaceno · ' + us.filter(x => x.cenaStojan > 0 && x.litry > 0 && x.litry * x.cenaStojan > (x.zaplaceno || 0)).length + '× (sloupec Ušetřeno)') : ''}
     </div>
     ${tankMesiceHTML(us, jed, 'tankMesGraf')}${/* v12.70: nahradilo graf „Útrata za palivo po měsících“ (je v něm jako Zaplaceno) */''}

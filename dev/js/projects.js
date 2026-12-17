@@ -1,4 +1,4 @@
-// FinanceFlow · v13.08 · projects.js · 2026-12-10
+// FinanceFlow · v13.14 · projects.js · 2026-12-16
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -1295,7 +1295,7 @@ function renderReport() {
              `<span style="color:#a8aec8;font-size:.66rem"${tip}>↔</span>`;
     })();
     // S16 (TODO-163): kompaktní dlaždice – tenký bar s částkou/plánem uvnitř, bez podkategorií, trend oranžově
-    return `<div class="cat-tile" title="${cat.name}: ${fmtB(spent)}${noLimit?'':' / plán '+planAmt+' ('+limitPct+')'}">
+    return `<div class="cat-tile" title="${escHtml(cat.name)}: ${fmtB(spent)}${noLimit?'':' / plán '+planAmt+' ('+limitPct+')'}">
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">
         <span style="font-size:.95rem;flex-shrink:0">${cat.icon}</span>
         <span style="flex:1;min-width:0;font-weight:600;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cat.name}</span>

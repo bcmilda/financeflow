@@ -1,4 +1,4 @@
-// FinanceFlow · v13.07 · ui.js · 2026-12-10
+// FinanceFlow · v13.16 · ui.js · 2026-12-17
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -9,6 +9,7 @@ let _renderForce = true; // true = příští renderPage proběhne vždy (uživa
 // Vynutí plný render (přepnutí stránky, změna měsíce, save) – obejde anti-flicker guard.
 function forceRender(){ _renderForce = true; renderPage(); }
 function renderPage(){
+  if (typeof ffTxIndexZrus === 'function') ffTxIndexZrus();   // v13.16 (TODO-420): vykreslení vždy nad čerstvým indexem
   // Session 10: anti-flicker guard. renderPage se volá i z Firebase listeneru při
   // každé synchronizaci; pokud se stránka ani data nezměnily, plný re-render (vč.
   // async fetchů na admin/komunita) způsoboval problikávání při scrollu. Přeskočíme.
@@ -64,7 +65,8 @@ function renderPage(){
   if(curPage==='tracker'&&typeof renderTrackerPage==='function')renderTrackerPage();  // v12.48 (S29): 📍 Tracker
   if(curPage==='aktiva')renderAssets();
   if(curPage==='smsimport')renderSmsImport();
-  if(curPage==='admin')renderAdmin();
+  //  v13.15 (A13): administrační modul se načítá líně – stránka Admin si ho stáhne při prvním otevření
+  if(curPage==='admin'){ if(typeof renderAdmin==='function') renderAdmin(); else if(typeof ffNactiAdmin==='function') ffNactiAdmin().then(()=>{ if(curPage==='admin' && typeof renderAdmin==='function') renderAdmin(); }).catch(()=>{ if(typeof showToast==='function') showToast('⚠️ Administrace se nenačetla – zkus to znovu'); }); }
   if(curPage==='tagy')renderTagy();
   if(curPage==='import')renderImport();
   if(curPage==='kalendar')renderKalendar();
@@ -628,7 +630,7 @@ function renderDashboard(){
   if(rEl){
     const txs=getTx(S.curMonth,S.curYear,D).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
     if(!txs.length)rEl.innerHTML='<div class="empty"><div class="et">Žádné transakce</div></div>';
-    else rEl.innerHTML=txs.map(t=>{const cat=getCat(t.catId,D.categories);return`<div class="tx-row"><div style="font-size:.9rem">${cat.icon}</div><div class="tx-info"><div class="tx-name">${t.name}</div><div class="tx-meta">${fmtD(t.date)} · ${cat.name}</div></div><div class="tx-amt ${t.type==='income'?'inc':'exp'}">${t.type==='income'?'+':'-'}${fmtP(t.amount||t.amt||0)}</div></div>`;}).join('');
+    else rEl.innerHTML=txs.map(t=>{const cat=getCat(t.catId,D.categories);return`<div class="tx-row"><div style="font-size:.9rem">${cat.icon}</div><div class="tx-info"><div class="tx-name">${escHtml(typeof ucetZobraz==='function'?ucetZobraz(t.name):t.name)}</div><div class="tx-meta">${fmtD(t.date)} · ${cat.name}</div></div><div class="tx-amt ${t.type==='income'?'inc':'exp'}">${t.type==='income'?'+':'-'}${fmtP(t.amount||t.amt||0)}</div></div>`;}).join('');
   }
   // Treemap nahoře (kompaktní)
   renderDashTreemap(D);
@@ -672,7 +674,7 @@ function renderDashTreemap(D){
     const pctExact=(cat.total/totalAll*100).toFixed(1);
     const tip=`${cat.icon} ${cat.name}: ${fmtB(cat.total)} (${pctExact} % výdajů měsíce)`;
     return `<div title="${tip.replace(/"/g,'&quot;')}"
-      onclick="event.stopPropagation();showTreemapTip('${cat.id}','${(cat.icon+' '+cat.name).replace(/'/g,'')}',${cat.total},'${pctExact}','${cat.color}')"
+      onclick="event.stopPropagation();showTreemapTip('${ffJsArg(cat.id)}','${ffJsArg(cat.icon+' '+cat.name)}',${cat.total},'${pctExact}','${ffJsArg(cat.color)}')"
       style="flex:${Math.max(1,Math.round(cat.total/totalAll*100))};min-width:${minH>60?64:44}px;min-height:${minH}px;
       border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;
       background:${cat.color}18;border:1px solid ${cat.color}44;cursor:pointer;transition:background .15s,border-color .15s"
@@ -791,7 +793,9 @@ function bubbleBack(l){if(l===0){_bl1=null;_bl2=null;}else _bl2=null;renderBubbl
 function bRgba(hex,a){const r=parseInt(hex.slice(1,3),16)||96,g=parseInt(hex.slice(3,5),16)||165,b=parseInt(hex.slice(5,7),16)||250;return `rgba(${r},${g},${b},${a})`;}
 
 // ── Bubble tooltip (Session 10) ──
-function bEsc(s){return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+//  v13.14 (A5): text tooltipu jde do onmouseenter="bTip(this,'…')" – uvozovka v názvu kategorie
+//  atribut utrhla (onmouseover=…). Teď JS i HTML escapování (ffJsArg); bTip dostane původní text.
+function bEsc(s){return (typeof ffJsArg==='function')?ffJsArg(s||''):(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');}
 function _bubbleTipEl(){
   let el=document.getElementById('_bubbleTip');
   if(!el){
@@ -2024,6 +2028,8 @@ function _txStitky(t) {
   return { modre, zelene };
 }
 function buildTxRow(t, D, ro, dupMap={}, samostatne=false) {
+  //  v13.15 (TODO-419): pojmenovaný účet protistrany → jméno místo čísla (jen zobrazení, uložená data beze změny)
+  if (t && t.name && typeof ucetZobraz === 'function') { const _un = ucetZobraz(t.name); if (_un !== t.name) t = Object.assign({}, t, { name: _un }); }
   const cat = getCat(t.catId||t.category, D.categories);
   const _cela = t.amount || t.amt || 0, _podil = _txPodilFiltru(t);
   const amt = _podil !== 1 ? Math.round(_cela * _podil * 100) / 100 : _cela;   // v13.06: s filtrem peněženky jen její podíl
@@ -2305,6 +2311,8 @@ function editTx(id, bezUctenky){
   document.getElementById('txAmt').value=t.amount||t.amt||'';
   document.getElementById('txDate').value=t.date;
   document.getElementById('txNote').value=t.note||'';
+  window._txUcetProti = t.protiucet || '';   // v13.15 (TODO-419)
+  if (typeof txUcetBoxRender === 'function') txUcetBoxRender();
   // TODO-231: zavřít případně otevřené našeptávače z předchozí editace
   { const ns=document.getElementById('txNameSuggest'); if(ns) ns.style.display='none'; }
   { const ts=document.getElementById('txNoteSuggest'); if(ts) ts.style.display='none'; }
@@ -2589,3 +2597,30 @@ document.addEventListener('click', function(e){
   //  Klepnutí jen zavře menu – neaktivuje to, co je pod ním (překlik na stránku).
   e.preventDefault(); e.stopPropagation();
 }, true);
+
+//  v13.15 (TODO-419, Milan: „Pojmenovat účet v transakci“): v okně transakce pod Názvem – čísla účtů
+//  z názvu, poznámky a uloženého protiúčtu. 🏷️ Pojmenovat / ✎ změnit jméno. Po pojmenování se název
+//  ve formuláři přepíše na jméno (jinak by Uložit vrátilo číslo zpět).
+function txUcetBoxRender() {
+  const box = document.getElementById('txUcetBox'); if (!box) return;
+  if (typeof ucetyVTextu !== 'function') { box.innerHTML = ''; return; }
+  const nm = document.getElementById('txName'), nt = document.getElementById('txNote');
+  const ucty = ucetyVTextu([window._txUcetProti || '', nm ? nm.value : '', nt ? nt.value : ''].join(' '));
+  if (!ucty.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  box.style.display = '';
+  box.innerHTML = ucty.map(u => {
+    const j = ucetJmeno(u.cislo);
+    return `<button type="button" class="btn btn-ghost btn-sm" style="font-size:.72rem;margin:4px 6px 0 0" onclick="txUcetPojmenuj('${ffJsArg(u.cislo)}')">🏦 ${escHtml(u.cislo)} ${j ? `= <b>${escHtml(j)}</b> ✎` : '· 🏷️ Pojmenovat účet'}</button>`;
+  }).join('');
+}
+function txUcetPojmenuj(cislo) {
+  if (typeof ucetPojmenuj !== 'function') return;
+  ucetPojmenuj(cislo, (k) => {
+    if (k && !window._txUcetProti) window._txUcetProti = k;   // číslo zmizí z Názvu → chip zůstane (✎ změnit jméno)
+    const nm = document.getElementById('txName');
+    if (nm && nm.value && typeof ucetZobraz === 'function') nm.value = ucetZobraz(nm.value);
+    txUcetBoxRender();
+    if (typeof renderPage === 'function') { try { renderPage(); } catch (e) {} }
+  });
+}
+if (typeof window !== 'undefined') Object.assign(window, { txUcetBoxRender, txUcetPojmenuj });
