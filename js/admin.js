@@ -1,4 +1,4 @@
-// FinanceFlow · v13.11 · admin.js · 2026-12-11
+// FinanceFlow · v13.12 · admin.js · 2026-12-15
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.12', datum: '2026-12-15', zmeny: [
+    '🌍 Angličtina: slovník +660 textů (≈ 1 820) – menu, Dashboard, Transakce, Kategorie, Peněženky, Šablony, Nastavení, Můj účet, Sdílení a domácnost, Predikce, tarify, výchozí podkategorie, nápověda a podmínky',
+    '🌍 Angličtina: text s číslem na konci nebo na začátku („Celkové saldo: 12 340 Kč“, „5 transakcí“) se přeloží, číslo zůstane',
+  ] },
   { verze: 'v13.11', datum: '2026-12-11', zmeny: [
     '✅ 📱 Import z banky: Revolut „Zaplaceno 6,70 € (7,26 US$) u …“ a „Poslali jste 8 € uživateli …“ se rozpoznají (dřív „nerozpoznáno“ jen se Zapsat ručně)',
     '✅ 📱 Import z banky: změna peněženky u jedné platby už nepřepíše zapamatovanou peněženku karty / účtu pro všechny další; korunová platba do eurové peněženky se nejdřív zeptá',
