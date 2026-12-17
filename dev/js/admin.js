@@ -1,4 +1,4 @@
-// FinanceFlow · v13.06 · admin.js · 2026-12-09
+// FinanceFlow · v13.12 · admin.js · 2026-12-15
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 const ADMIN_UIDS = ['LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'];
@@ -636,6 +636,34 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.12', datum: '2026-12-15', zmeny: [
+    '🌍 Angličtina: slovník +660 textů (≈ 1 820) – menu, Dashboard, Transakce, Kategorie, Peněženky, Šablony, Nastavení, Můj účet, Sdílení a domácnost, Predikce, tarify, výchozí podkategorie, nápověda a podmínky',
+    '🌍 Angličtina: text s číslem na konci nebo na začátku („Celkové saldo: 12 340 Kč“, „5 transakcí“) se přeloží, číslo zůstane',
+  ] },
+  { verze: 'v13.11', datum: '2026-12-11', zmeny: [
+    '✅ 📱 Import z banky: Revolut „Zaplaceno 6,70 € (7,26 US$) u …“ a „Poslali jste 8 € uživateli …“ se rozpoznají (dřív „nerozpoznáno“ jen se Zapsat ručně)',
+    '✅ 📱 Import z banky: změna peněženky u jedné platby už nepřepíše zapamatovanou peněženku karty / účtu pro všechny další; korunová platba do eurové peněženky se nejdřív zeptá',
+    '✨ 🧾 Karta výrobku: název karty = český název z Open Food Facts, jinak Obal – přední strana, až potom CZ popisek; „používá se v appce“ u řádku, ze kterého název je; tlačítka ✎ Opravit vždy první',
+    '✨ 🧾 Editor účtenky → 📷 sken kódu k položce: když kód už máš u jiné položky ve stejném obchodě (např. kód čočky u „KLC Fazole“), appka se zeptá, jestli patří opravdu sem',
+  ] },
+  { verze: 'v13.10', datum: '2026-12-10', zmeny: [
+    '✅ 🧾 Analýza účtenek → 📷 Skenovat: dlouhá účtenka na víc fotkách padala na „Analýza trvala déle než 60 sekund“ – AI ji ale ještě četla (limit účtenek se odečetl, výsledek se zahodil). Teď 90 s na fotku + 45 s na každou další (nejvýš 4 min); čekací okno ukazuje reálný odhad',
+  ] },
+  { verze: 'v13.09', datum: '2026-12-10', zmeny: [
+    '✅ 🧾 Analýza účtenek → 📷 Skenovat → K vyřízení: už neukazuje celou historii skenů s „načítám…“ – řádek mají jen kódy, které opravdu čekají (nepřiřazené, bez názvu); ostatní jsou v jednom řádku „⏳ Kontroluji N výrobků…“',
+    '✅ K vyřízení a 📦 Moje výrobky načtou všechny naskenované kódy (dřív jen prvních 80, zbytek visel „načítám…“); kód, který se bez sítě nenačte, nevisí navždy',
+    '✅ Hromadné načítání karet výrobků (seznamy, hledání v Nákupním seznamu) jen čte – nespouští AI doplnění názvu (placené volání); to zůstává při otevření jedné karty',
+  ] },
+  { verze: 'v13.08', datum: '2026-12-10', zmeny: [
+    '✨ 🛒 Nákupní seznam → hledání: hledá i ve tvých účtenkách – podle názvu z čárového kódu, značky (např. Kofila) a rozepsané zkratky; slova v libovolném pořadí, bez diakritiky. Pod názvem je vidět 📷 název z kódu',
+    '✨ 🏷️ Kategorie → ✎ Upravit → Charakter výdaje: každá podkategorie může mít vlastní charakter (Auto: pojištění pravidelné, benzín variabilní, servis nepravidelný); bez volby platí charakter kategorie. V seznamu podkategorií ikonka 🔄 📊 🎲 1️⃣',
+    '✅ Finanční radar → Do výplaty (Od výplaty k výplatě, Top variabilní, projekce konce cyklu) a 🧮 Kalkulačky počítají s charakterem podkategorie',
+  ] },
+  { verze: 'v13.07', datum: '2026-12-10', zmeny: [
+    '✅ 🔐 Admin → 📈 Růst: ukazoval vždy „Žádní uživatelé“ (četl seznam, který se nikdy nenaplnil) – teď načte uživatele a ukáže registrace i předplatná',
+    '✅ 🔐 Admin → Uživatelé a 💳 Audit plateb: e-mail účtu je zase vidět – ukládá se k evidenci aktivity (čte ji jen majitel a admin), objeví se po další návštěvě uživatele; do té doby jméno a začátek UID',
+    '✨ 📱 Import z banky: kulička s počtem nových plateb z notifikací v menu, stejně jako u Budoucích plateb',
+  ] },
   { verze: 'v13.06', datum: '2026-12-09', zmeny: [
     '✅ 💳 Transakce → filtr peněženky (audit A10): platba zaplacená více způsoby ukazuje jen podíl vybrané peněženky (např. Edenred −400 Kč „z 1 000 Kč celkem“) – v řádku, v součtu dne i v součtu seznamu',
     '✅ 🤖 AI rádce: tlačítko Rychlá kontrola financí upozorňuje, že spotřebuje 1 AI volání',
@@ -7647,7 +7675,9 @@ async function loadUsersList() {
         out.push({
           uid,
           displayName: prof?.displayName || '',
-          email: prof?.email || '',
+          //  v13.07 (Milan: „nezobrazují se e-maily“): profil e-mail od v12.60 (B7) nemá – čtou ho
+          //  partneři a domácnost. Adresa se nově ukládá do users/{uid}/activity (čte jen majitel a admin).
+          email: prof?.email || act?.email || '',
           newsletter: nast?.newsletter === true,
           newsletterAt: nast?.newsletterAt || 0,
           photoURL: prof?.photoURL || '',
@@ -11316,8 +11346,10 @@ async function renderGrowthTab() {
   el.innerHTML = '<div class="empty"><div class="et">⏳ Načítám data uživatelů...</div></div>';
   try {
     // Znovupoužijeme _cachedUsers pokud existují, jinak načteme
-    if (!window._cachedUsers || !window._cachedUsers.length) await loadUsersList();
-    const users = window._cachedUsers || [];
+    //  v13.07 (Milan: „nefunguje Růst – Žádní uživatelé“): četlo se window._cachedUsers, jenže
+    //  seznam je `let _cachedUsers` v tomto souboru – na window není nikdy. Růst tak vždy viděl prázdno.
+    if (!_cachedUsers.length) await loadUsersList();
+    const users = _cachedUsers || [];
     if (!users.length) { el.innerHTML = '<div class="empty"><div class="et">Žádní uživatelé</div></div>'; return; }
     el.innerHTML = _buildGrowthHTML(users);
   } catch(e) {
@@ -11505,13 +11537,16 @@ async function runPaymentAudit() {
     Object.entries(users).forEach(([uid, u]) => {
       const p = u && u.premium; if (!p) return;
       const t = p.type;
+      //  v13.07: e-mail z users/{uid}/activity (profil ho od v12.60 nemá); bez něj aspoň jméno a začátek UID
+      const mail = u.profile?.email || u.activity?.email || '';
+      const kdo = mail || `${u.profile?.displayName || 'bez jména'} · ${uid.slice(0, 6)}…`;
       const active = (t === 'premium' || t === 'pro') && (p.premiumUntil || 0) > now;
       const trialActive = t === 'trial' && (p.trialUntil || 0) > now;
 
       // anomálie u trialu – delší než 32 dní bez ručního prodloužení
       if (trialActive && !p.extended && !p.manuallySet) {
         const span = (p.trialUntil || 0) - (p.createdAt || p.trialUntil || 0);
-        if (span > D32) warns.push(`⚠️ ${_vzEsc(u.profile?.email || uid)}: trial na ${Math.round(span/86400000)} dní (limit 30)`);
+        if (span > D32) warns.push(`⚠️ ${_vzEsc(mail || uid)}: trial na ${Math.round(span/86400000)} dní (limit 30)`);
       }
       if (!active) return;
 
@@ -11527,9 +11562,9 @@ async function runPaymentAudit() {
       else { status = '🔴 PODEZŘELÉ'; color = 'var(--expense)'; suspicious++; }
 
       if ((p.premiumUntil||0) > now + YEAR)
-        warns.push(`⚠️ ${_vzEsc(u.profile?.email || uid)}: premium platné do ${new Date(p.premiumUntil).toLocaleDateString('cs-CZ')} (víc než rok)`);
+        warns.push(`⚠️ ${_vzEsc(mail || uid)}: premium platné do ${new Date(p.premiumUntil).toLocaleDateString('cs-CZ')} (víc než rok)`);
 
-      rows.push({ uid, email: u.profile?.email || '(bez e-mailu)', type: t, status, color,
+      rows.push({ uid, email: mail || `(bez e-mailu · ${kdo})`, type: t, status, color,
         until: p.premiumUntil, events: logs[uid] ? Object.keys(logs[uid]).length : 0 });
     });
 

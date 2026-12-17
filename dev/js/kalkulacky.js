@@ -1,4 +1,4 @@
-// FinanceFlow · v12.92 · kalkulacky.js · 2026-12-01
+// FinanceFlow · v13.08 · kalkulacky.js · 2026-12-10
 // ══════════════════════════════════════════════════════════════════════
 //  🧮 KALKULAČKY (TODO-356 + TODO-355, Session 27)
 //  cesta: menu → Nástroje → 🧮 Kalkulačky
@@ -282,14 +282,15 @@ function kalkDoVyplatyData(D, dnes) {
     .filter(b => { const bd = _kalkDen(b.date); return bd < P.nextPayday; });
   const budouci = Math.round(bud.reduce((a, b) => a + (b.amount || 0), 0));
   const minRez = (typeof _settings !== 'undefined' && _settings) ? Math.max(0, parseInt(_settings.minReserve) || 0) : 0;
-  const charBy = {}; (D.categories || []).forEach(c => { charBy[c.id] = c.expenseChar || ''; });
+  const chOf = typeof vydajCharakterFn === 'function' ? vydajCharakterFn(D)
+    : (t => ((D.categories || []).find(c => c && c.id === (t.catId || t.category)) || {}).expenseChar || '');   // v13.08: i charakter podkategorie
   const od = new Date(dnes); od.setDate(od.getDate() - 90);
   let prvni = null; const sumy = {};
   (D.transactions || []).forEach(t => {
     const d = _kalkDen(t.date); if (isNaN(d)) return;
     if (!prvni || d < prvni) prvni = d;
     if (t.type !== 'expense' || !_kalkStat(t) || d < od || d >= dnes) return;
-    if (charBy[t.catId || t.category] === 'regular') return;
+    if (chOf(t) === 'regular') return;
     const k = _kalkDenKlic(d); sumy[k] = (sumy[k] || 0) + _kalkCZK(t, D);
   });
   const denni = [];

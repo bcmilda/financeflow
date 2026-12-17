@@ -1,4 +1,4 @@
-// FinanceFlow · v12.98 · receipts.js · 2026-12-08
+// FinanceFlow · v13.11 · receipts.js · 2026-12-11
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -3229,7 +3229,7 @@ function mapaUzivSeznamHTML() {
   const radky = vyber.slice(0, MAPA_UZIV_LIMIT).map(z => {
     const i = _mapaUziv.indexOf(z);
     const _lk = mapaKartaLok(z);   // v11.60: název opsaný z obalu má přednost
-    const titul = z.hlavniNazev || _lk.nazevPopisek || _lk.nazevObal || (z.tax ? _mapaVelke(z.tax.nazev) : z.nazev);   // v12.12: hlavní název spojené karty
+    const titul = z.hlavniNazev || _lk.nazevObal || _lk.nazevPopisek || (z.tax ? _mapaVelke(z.tax.nazev) : z.nazev);   // v13.11: přední strana před CZ popiskem   // v12.12: hlavní název spojené karty
     const podtitul = z.tax
       ? escHtml(typeof ffIkonaDlazdice === 'function' ? [z.tax.oblastNazev, z.tax.podNazev, z.tax.nazev].join(' › ') : rpTaxRetez(z.mapa)) + (z.mapa.zdrojTax==='nazev' ? ' <span style="font-size:.64rem;color:#8b93ad">(podle názvu)</span>' : z.mapa.zdrojTax==='ean' ? ' <span style="font-size:.64rem;color:#8b93ad">(podle kódu)</span>' : '')
       : (z.mapa && (z.mapa.obecny || z.mapa.konkretni)) ? '🗺️ ' + escHtml([z.mapa.obecny, z.mapa.konkretni].filter(Boolean).join(' → '))
@@ -3973,7 +3973,7 @@ function mapaUzivKartaHTML(i, produkt) {
   const q = p && p.mnozstvi ? p.mnozstvi : (z.baleni ? { hodnota: z.baleni.m, jednotka: z.baleni.j } : ((typeof normQty === 'function') ? normQty(z.nazev) : null));
   const gram = q ? (q.hodnota >= 1000 && (q.jednotka==='g'||q.jednotka==='ml') ? (q.hodnota/1000).toLocaleString('cs-CZ') + (q.jednotka==='g'?' kg':' l') : q.hodnota + ' ' + q.jednotka) : '';
   const lok = mapaKartaLok(z);   // v11.60: osobní údaje karty (bez kódu / opsané ručně)
-  const titul = z.hlavniNazev || (p && typeof eanNazevVyrobku === 'function' ? eanNazevVyrobku(p, z.ean) : (p && p.nazev)) || lok.nazevPopisek || lok.nazevObal || z.mapa?.konkretni || (z.tax ? _mapaVelke(z.tax.nazev) : (typeof nazevBezGramaze === 'function' ? nazevBezGramaze(z.nazev) : z.nazev));
+  const titul = z.hlavniNazev || (p && typeof eanNazevVyrobku === 'function' ? eanNazevVyrobku(p, z.ean) : (p && p.nazev)) || lok.nazevObal || lok.nazevPopisek || z.mapa?.konkretni || (z.tax ? _mapaVelke(z.tax.nazev) : (typeof nazevBezGramaze === 'function' ? nazevBezGramaze(z.nazev) : z.nazev));
   const NB = { a:'#038141', b:'#85bb2f', c:'#fecb02', d:'#ee8100', e:'#e63e11' };
   const znacky = p ? [
     //  v11.56: Nutri-Score jen jednou – v bloku Balení a složení
@@ -4030,7 +4030,7 @@ function mapaUzivKartaHTML(i, produkt) {
     const telo = h.html || (h.t ? e(h.t) : MK_PRAZDNE);
     const tlacitka = pole === 'nutriscore' ? (h.t ? '' : offOdkaz)
       : (!h.t && z.ean && MK_POLE_OFF.includes(pole)) ? offOdkaz : upr(pole, !!h.t);
-    return `<div class="mk-r"><span class="l">${MK_POLE[pole][0]}</span><span class="v" id="mkp_${pole}" data-hodnota="${e(h.t || '')}">${telo}${h.zd ? `<span class="mk-sub">${cip(h.zd)}</span>` : ''}${sub ? `<span class="mk-sub">${sub}</span>` : ''}${offJinak(h)}${lzeUpravit ? akce(...tl, tlacitka) : ''}</span></div>`;
+    return `<div class="mk-r"><span class="l">${MK_POLE[pole][0]}</span><span class="v" id="mkp_${pole}" data-hodnota="${e(h.t || '')}">${telo}${h.zd ? `<span class="mk-sub">${cip(h.zd)}</span>` : ''}${sub ? `<span class="mk-sub">${sub}</span>` : ''}${offJinak(h)}${lzeUpravit ? akce(tlacitka, ...tl) : ''}</span></div>`;
   };
   if (z.ean && !produkt) vyr += mkR('Název z EAN', MK_PRAZDNE, '⏳ načítám z databáze…');
   else if (z.ean) {
@@ -4045,7 +4045,9 @@ function mapaUzivKartaHTML(i, produkt) {
   } else vyr += mkR('Název z EAN', MK_PRAZDNE, 'až po naskenování čárového kódu');
   //  Obal – přední strana: tvůj opis → fotka obalu. U kódu i fotka, vždy i ruční opis (Milan).
   const obal = lok.nazevObal || (p && p.nazevObal) || '';
-  vyr += pRadek('nazevObal', obal, lok.nazevObal ? '✍️ opsáno ručně' : obal ? '📸 z fotky obalu' : '',
+  //  v13.11: název karty bere nejdřív přední stranu obalu (eanNazevVyrobku) – štítek „používá se v appce“ i tady
+  const _obalVAppce = obal && obal === titul ? ' · používá se v appce' : '';
+  vyr += pRadek('nazevObal', obal, lok.nazevObal ? '✍️ opsáno ručně' + _obalVAppce : obal ? '📸 z fotky obalu' + _obalVAppce : '',
     z.ean && produkt ? fotoBtn('obal', obal ? '📸 Vyfotit znovu' : '📸 Vyfotit') : '');
   //  Obal – CZ popisek. S kódem: fotka popisku → tvůj (opsaný, i pro komunitu) → český z přední strany →
   //  český z databáze → návrh AI. Bez kódu: jen tvůj opis.
@@ -5345,15 +5347,22 @@ async function _analyzeMultiReceipt() {
       titulek: n === 1 ? 'Analyzuji účtenku' : `Analyzuji účtenku (${n} fotky)`,
       podtitulek: 'Nezavírej aplikaci a nikam neodcházej, výsledek se otevře sám.',
       kroky: ['Připravuji ' + (n === 1 ? 'fotku' : 'fotky'), 'Posílám účtenku ke čtení', 'AI čte obchod, položky a ceny', 'Kontroluji výsledek'],
-      odhadS: 20 + 8 * (n - 1), odhadText: n === 1 ? '10–30 s' : '20–50 s',
+      //  v13.10: odhad podle skutečnosti – 3 fotky dlouhé účtenky čte AI i přes minutu
+      odhadS: n === 1 ? 20 : 30 + 25 * (n - 1), odhadText: n === 1 ? '10–40 s' : n === 2 ? '30–80 s' : '1–2 min',
       zrusit: () => { zruseno = true; ctrl.abort(); },
     });
     ffCekaniKrok(1); krokTimer = setTimeout(() => ffCekaniKrok(2), 2000);   // fotky jsou ve frontě už zmenšené
   }
 
   try {
-    // FIX-061 (Session 8): 60s timeout – ochrana před viseními Worker volánímami.
-    const timeoutId = setTimeout(() => ctrl.abort(), 60000);
+    // FIX-061 (Session 8): timeout – ochrana před viseními Worker volánímami.
+    //  v13.10 (Milan: „zjisti, proč se nenačetla účtenka“ – 3 fotky dlouhé účtenky, „déle než 60 sekund“):
+    //  AI vypisuje každou položku jako JSON (název, výklad, cena, množství, sleva…). U dlouhé účtenky
+    //  je to tisíce tokenů a samotné psaní trvá přes minutu. Appka po 60 s spojení zavřela, i když
+    //  worker pořád pracoval – limit účtenek se odečetl (kvóta se počítá před voláním), přečtení fotek
+    //  se zaplatilo a výsledek se zahodil. Teď 90 s na jednu fotku + 45 s na každou další (nejvýš 4 min).
+    const limitMs = Math.min(240000, 90000 + 45000 * (n - 1));
+    const timeoutId = setTimeout(() => ctrl.abort(), limitMs);
     let res;
     try {
       res = await fetch(WORKER_URL, {
@@ -5370,7 +5379,7 @@ async function _analyzeMultiReceipt() {
     } catch (fetchErr) {
       clearTimeout(timeoutId);
       if (fetchErr.name === 'AbortError') {
-        throw new Error(zruseno ? 'Analýza zrušena.' : 'Analýza trvala déle než 60 sekund. Zkuste znovu nebo s menším počtem fotek.');
+        throw new Error(zruseno ? 'Analýza zrušena.' : `Analýza trvala déle než ${Math.round(limitMs / 1000)} sekund. Zkuste to prosím za chvíli znovu.`);
       }
       throw fetchErr;
     }
@@ -7560,7 +7569,7 @@ async function _analyzeReceipt(file) {
     titulek: 'Analyzuji účtenku',
     podtitulek: 'Nezavírej aplikaci a nikam neodcházej, výsledek se otevře sám.',
     kroky: ['Připravuji fotku', 'Posílám účtenku ke čtení', 'AI čte obchod, položky a ceny', 'Kontroluji výsledek'],
-    odhadS: 20, odhadText: '10–30 s',
+    odhadS: 20, odhadText: '10–40 s',
     zrusit: () => { zruseno = true; ctrl.abort(); },
   });
 
@@ -7592,9 +7601,10 @@ async function _analyzeReceipt(file) {
     if(zruseno) throw new Error('Analýza zrušena.');
     if(typeof ffCekaniKrok==='function'){ ffCekaniKrok(1); krokTimer = setTimeout(() => ffCekaniKrok(2), 2000); }
 
-    // FIX-061 (Session 8): 60s timeout – pokud Worker nereaguje, neblokovat UI navěky.
+    // FIX-061 (Session 8): timeout – pokud Worker nereaguje, neblokovat UI navěky.
     // AbortController odpojí fetch a vyhodí chybu, kterou catch zachytí jako "timeout".
-    const timeoutId = setTimeout(() => ctrl.abort(), 60000);
+    //  v13.10: 90 s (dřív 60 s) – dlouhou účtenku na jedné fotce AI vypisuje i přes minutu
+    const timeoutId = setTimeout(() => ctrl.abort(), 90000);
     let response;
     try {
       response = await fetch(WORKER_URL, {
@@ -7612,7 +7622,7 @@ async function _analyzeReceipt(file) {
     } catch (fetchErr) {
       clearTimeout(timeoutId);
       if (fetchErr.name === 'AbortError') {
-        throw new Error(zruseno ? 'Analýza zrušena.' : 'Analýza trvala déle než 60 sekund. Zkuste foto znovu nebo později.');
+        throw new Error(zruseno ? 'Analýza zrušena.' : 'Analýza trvala déle než 90 sekund. Zkuste foto znovu nebo později.');
       }
       throw fetchErr;
     }

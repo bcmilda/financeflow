@@ -3,7 +3,7 @@ let ok=0,bad=0;const T=(n,c)=>{c?ok++:(bad++,console.log('❌',n));};
 const cut=n=>{const a=PJ.indexOf('function '+n+'(');let i=PJ.indexOf('{',a),d=0;for(;i<PJ.length;i++){if(PJ[i]==='{')d++;else if(PJ[i]==='}'){d--;if(!d)break;}}return PJ.slice(a,i+1);};
 const g=(n)=>eval(cut(n).replace('function '+n,'global.'+n+'=function'));
 eval(PJ.slice(PJ.indexOf('const RADAR_CHAR_GROUPS'),PJ.indexOf('];',PJ.indexOf('const RADAR_CHAR_GROUPS'))+2).replace('const RADAR_CHAR_GROUPS','global.RADAR_CHAR_GROUPS'));
-['radarCharGroupOf','radarMonthWeeks','renderMonthWeeks'].forEach(g);
+['_radarVydajCh','radarCharGroupOf','radarMonthWeeks','renderMonthWeeks'].forEach(g);
 global.txCZK=t=>t.amount; global.isTransferTx=t=>!!t.transferId; global.fmtB=v=>v+' Kč'; global.curSym=()=>'Kč';
 global.getTx=(m,y,D)=>D.transactions.filter(t=>{const d=new Date(t.date);return d.getMonth()===m&&d.getFullYear()===y;});
 const D={categories:[{id:'n',name:'Nájem',expenseChar:'regular'},{id:'j',name:'Jídlo',expenseChar:'variable'},{id:'x',name:'Ostatní'}],
