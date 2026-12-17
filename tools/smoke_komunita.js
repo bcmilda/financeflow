@@ -11,7 +11,7 @@ const pick=(src,n)=>{
   let d=0,j=src.indexOf('{',i);
   for(let k=j;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)return src.slice(i,k+1)}}};
 
-const admSrc=fs.readFileSync('admin.js','utf8');
+const admSrc=fs.readFileSync('spolecne.js','utf8');   // v13.15 (A13): Komunita je v spolecne.js
 const setSrc=fs.readFileSync('settings.js','utf8');
 
 function mkSandbox(settings){

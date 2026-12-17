@@ -1,4 +1,4 @@
-// FinanceFlow · v13.14 · helpers.js · 2026-12-16
+// FinanceFlow · v13.15 · helpers.js · 2026-12-16
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -1810,3 +1810,74 @@ function ffNactiSkript(url) {
   });
 }
 window.ffNactiSkript = ffNactiSkript;
+
+// ══════════════════════════════════════════════════════
+//  v13.15 (TODO-419, Milan S30): 🏷️ POJMENOVANÉ ÚČTY PROTISTRANY
+//  Číslo účtu → jméno (S.uiCfg.ucetJmena { '35-4567890/0100': 'Plyn innogy' }). Jméno se ukáže místo
+//  čísla v Transakcích a v Doručených a použije se i při importu (notifikace, CSV výpis).
+//  Klíč je normalizovaný: bez mezer a úvodních nul („000035-0004567890/0100“ = „35-4567890/0100“).
+//  Číslo v textu: předčíslí-číslo/kód (číslo 2–10 číslic) nebo bez předčíslí aspoň 5 číslic –
+//  „Nájem 12/2026“ ani „2024/2025“ za účet nepovažuje. Bez lookbehind (starší Safari by spadl).
+// ══════════════════════════════════════════════════════
+const FF_UCET_RE = /(^|[^\d\-\/])(?:(\d{1,6})-(\d{2,10})|(\d{5,10}))\/(\d{4})(?!\d)/g;
+function _ucetNul(s) { return String(s || '').replace(/^0+(?=\d)/, ''); }
+function ucetNorm(s) {
+  const m = String(s == null ? '' : s).replace(/[\s ]+/g, '').match(/^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/);
+  if (!m) return '';
+  const pre = m[1] ? _ucetNul(m[1]) : '';
+  return (pre && pre !== '0' ? pre + '-' : '') + _ucetNul(m[2]) + '/' + m[3];
+}
+function ucetJmena() { return (typeof S !== 'undefined' && S && S.uiCfg && S.uiCfg.ucetJmena) || {}; }
+function ucetJmeno(cislo) { const k = ucetNorm(cislo); return (k && ucetJmena()[k]) || ''; }
+//  všechna čísla účtů v textu → [{ raw: '35-4567890/0100', cislo: '35-4567890/0100' }] (bez opakování)
+function ucetyVTextu(text) {
+  const out = [], s = String(text == null ? '' : text);
+  FF_UCET_RE.lastIndex = 0; let m;
+  while ((m = FF_UCET_RE.exec(s))) {
+    const raw = (m[2] ? m[2] + '-' + m[3] : m[4]) + '/' + m[5], cislo = ucetNorm(raw);
+    if (cislo && !out.some(o => o.cislo === cislo)) out.push({ raw, cislo });
+  }
+  return out;
+}
+//  text k zobrazení: pojmenované číslo → jméno. „Převod na účet 35-…/0100“ / „Platba z účtu …“ → jen „Plyn innogy“.
+function ucetZobraz(text) {
+  const s = String(text == null ? '' : text); if (!s || !/\/\d{4}/.test(s)) return s;
+  const jm = ucetJmena(); if (!Object.keys(jm).length) return s;
+  let jen = '';
+  const v = s.replace(FF_UCET_RE, (cele, pred, pre, cis, bez, kod) => {
+    const j = jm[ucetNorm((pre ? pre + '-' + cis : bez) + '/' + kod)];
+    if (!j) return cele;
+    jen = j; return pred + j;
+  });
+  if (!jen) return s;
+  const zbytek = s.replace(FF_UCET_RE, '$1').replace(/[\s.,:;–-]+$/, '').trim();
+  return /^(?:(?:převod|platba|příchozí\s+platba|odchozí\s+platba)\s+)?(?:(?:na|z)\s+)?(?:účet|účtu)?$/i.test(zbytek) ? jen : v;
+}
+//  Pojmenovat / přejmenovat / zrušit jméno účtu. Nabídne přepsat i názvy transakcí s tímto číslem
+//  (číslo se uloží do t.protiucet, ať jde jméno později změnit i u nich).
+function ucetPojmenuj(cislo, poUlozeni) {
+  if (typeof viewingUid !== 'undefined' && viewingUid) return;
+  const k = ucetNorm(cislo); if (!k) return;
+  const stare = ucetJmena()[k] || '';
+  const nove = (typeof prompt === 'function') ? prompt(`🏷️ Jméno pro účet ${k}\n(např. Plyn innogy, Spořák Air Bank, Jana)\nPrázdné = zrušit jméno.`, stare) : null;
+  if (nove === null) return;
+  const j = String(nove).replace(/<[^>]*>/g, '').replace(/[<>]/g, '').trim().slice(0, 60);
+  if (j === stare) return;
+  S.uiCfg = S.uiCfg || {};
+  const m = Object.assign({}, S.uiCfg.ucetJmena);
+  if (j) m[k] = j; else delete m[k];
+  S.uiCfg.ucetJmena = m;
+  //  transakce s tímto číslem v názvu (nebo s uloženým protiúčtem a starým jménem)
+  const txs = (S.transactions || []).filter(t => t && (ucetyVTextu(t.name).some(u => u.cislo === k) || (stare && ucetNorm(t.protiucet) === k && String(t.name || '').includes(stare))));
+  if (j && txs.length && typeof confirm === 'function' && confirm(`Přepsat název i u ${txs.length} ${txs.length === 1 ? 'transakce' : 'transakcí'} s tímto účtem na „${j}“?\n\n(Číslo účtu u nich zůstane uložené.)`)) {
+    txs.forEach(t => {
+      if (!t.protiucet) t.protiucet = k;
+      t.name = stare && String(t.name || '').includes(stare) && !ucetyVTextu(t.name).length ? String(t.name).split(stare).join(j) : ucetZobraz(t.name);
+    });
+  }
+  if (typeof save === 'function') save();
+  if (typeof showToast === 'function') showToast(j ? `🏷️ Účet ${k} = ${j}` : `🏷️ Jméno účtu ${k} zrušeno`);
+  if (typeof poUlozeni === 'function') poUlozeni(k, j);
+  else if (typeof renderPage === 'function') { try { renderPage(); } catch (e) {} }
+}
+if (typeof window !== 'undefined') Object.assign(window, { ucetNorm, ucetJmena, ucetJmeno, ucetyVTextu, ucetZobraz, ucetPojmenuj });

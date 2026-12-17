@@ -14,7 +14,7 @@ const t = (n, p, x) => { if (p) { ok++; console.log('  ✓ ' + n); } else { bad+
 const vyber = (src, n) => { const i = src.indexOf('function ' + n + '('); if (i < 0) return ''; let d = 0, k = src.indexOf('{', i);
   for (; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}') { d--; if (!d) break; } } return src.slice(i, k + 1); };
 const RC = R('receipts.js', '../js/receipts.js'), UI = R('ui.js', '../js/ui.js'), DU = R('duplicates.js', '../js/duplicates.js'),
-  AD = R('admin.js', '../js/admin.js'), PJ = R('projects.js', '../js/projects.js'), RM = R('report-mesicni.js', '../js/report-mesicni.js');
+  AD = R('spolecne.js', '../js/spolecne.js') + '\n' + R('admin.js', '../js/admin.js'), PJ = R('projects.js', '../js/projects.js'), RM = R('report-mesicni.js', '../js/report-mesicni.js');
 
 console.log('── 1) úprava transakce z účtenky ──');
 const c1 = { S: { transactions: [{ id: 'r1', receiptAddedAt: 1700, receiptItems: [{ name: 'X' }], receiptDate: '2026-01-10', receiptStore: 'Lidl' }, { id: 'n', name: 'Kafe' }],

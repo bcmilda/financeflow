@@ -112,12 +112,12 @@ sekce('6) COICOP: kde chybí', () => {
   t('výběr oddílu se uloží ke kategorii a AI se už neptá', S.D.categories[0].coicop === 9 && S.D.categories[0].coicopAi.kat === 'potvrzeno' && S.ulozeno === 1);
   C2.coicopPriradit('moje', '0');
   t('„mimo spotřebu“', S.D.categories[0].coicopMimo === true && S.D.categories[0].coicop === undefined);
-  const ad = R('admin.js', '../js/admin.js');
+  const ad = R('spolecne.js', '../js/spolecne.js');   // v13.15 (A13): Komunita je v spolecne.js
   t('seznam pod hláškou v Komunitním přehledu', /coicopChybiHTML\(getData\(\), \(V && V\.mesice\) \|\| \[\], \(V && V\.n\) \|\| 1\)/.test(ad));
 });
 
 sekce('7) Modré tagy: čárka', () => {
-  const ad = R('admin.js', '../js/admin.js'), html = R('app.html', '../app.html');
+  const ad = R('spolecne.js', '../js/spolecne.js'), html = R('app.html', '../app.html');   // v13.15 (A13): tagy v spolecne.js
   const C = { document: { getElementById: () => ({ style: {} }) } }; vm.createContext(C);
   vm.runInContext(grab(ad, 'tagsKeyHandler'), C);
   let zabrano = false; C.tagsKeyHandler({ key: ',', preventDefault: () => { zabrano = true; } });

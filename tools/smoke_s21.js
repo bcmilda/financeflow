@@ -81,7 +81,7 @@ console.log('smoke_s21.js');
 
 // ── FIX-307 · pseudonym místo uid ─────────────────────────────────
 {
-  const h=R('helpers.js'), a=R('admin.js'), st=R('settings.js'), rules=R('database_rules.json');
+  const h=R('helpers.js'), a=R('spolecne.js')+'\n'+R('admin.js'), st=R('settings.js'), rules=R('database_rules.json');
   ok('FIX-307 · existuje getCommunityId s cache', /function getCommunityId\(\)/.test(h) && /_communityIdCache/.test(h));
   ok('FIX-307 · pseudonym je náhodný, neodvozený z uid',
      /crypto\?\.randomUUID/.test(h) && !/communityId.*=.*uid/.test(h));

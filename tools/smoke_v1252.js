@@ -35,7 +35,7 @@ const s2 = Rr._rpProPredikce({ m: 9, y: 2026, _stran: 5, pred: { vydaje: mnoho, 
 t('Report: tabulka výdajů nejvýš 30 řádků (podkategorie jen kam se vejdou) – strana nepřeteče', (s2.match(/<tr/g) || []).length - 2 <= 30 && /↳ P0\.0/.test(s2), (s2.match(/<tr/g) || []).length);
 
 console.log('── Deník pro všechny, životní styl ──');
-t('Deník bez omezení na admina (stránka i menu)', !/Deník je zatím dostupný jen pro administrátora/.test(pj) && /if\(denikNav\) denikNav\.style\.display = 'block';/.test(R('admin.js', '../js/admin.js')) && /<div id="denikNavItem">/.test(R('app.html', '../app.html')));
+t('Deník bez omezení na admina (stránka i menu)', !/Deník je zatím dostupný jen pro administrátora/.test(pj) && /if\(denikNav\) denikNav\.style\.display = 'block';/.test(R('spolecne.js', '../js/spolecne.js')) && /<div id="denikNavItem">/.test(R('app.html', '../app.html')));
 const cesta = grab(pj, '_denikCestaHTML');
 t('„Životní styl spotřebuje X % příjmu“ počítá výdaje podle typu (incSum/expSum), ne podle znaménka', /const inc = incSum\(_tx, D\), exp = expSum\(_tx, D\);/.test(cesta) && !/if\(a>0\) inc\+=a; else exp\+=Math\.abs\(a\);/.test(cesta));
 const Z = { S: { curMonth: 9, curYear: 2026 }, Date: FD, Math, getData: () => ({ debts: [], transactions: [] }), getTx: (m) => m, isTransferTx: () => false, txCZK: () => 0,

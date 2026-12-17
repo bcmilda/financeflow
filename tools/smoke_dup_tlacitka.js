@@ -16,7 +16,7 @@ c.volano=[]; vm.runInContext(klik('Zachovat tento'),c);
 t('„✅ Zachovat tento“ nechá tenhle řádek a smaže ten druhý',JSON.stringify(c.volano)==='[["RUCNI","UCTENKA"]]',JSON.stringify(c.volano));
 t('okno Detail beze změny: tlačítka u shody se týkají shody',/dupMerge\('\$\{txId\}','\$\{dup\.otherId\}'\)">\s*🗑 Smazat tuto shodu/.test(src)&&/dupMerge\('\$\{dup\.otherId\}','\$\{txId\}'\)">\s*✅ Zachovat tuto shodu/.test(src));
 console.log('── FIX-489 filtr Podezřelé po smazání (v12.04) ──');
-const ui=fs.readFileSync(najdi('ui.js','../js/ui.js'),'utf8'), ad=fs.readFileSync(najdi('admin.js','../js/admin.js'),'utf8');
+const ui=fs.readFileSync(najdi('ui.js','../js/ui.js'),'utf8'), ad=fs.readFileSync(najdi('spolecne.js','../js/spolecne.js'),'utf8')+'\n'+fs.readFileSync(najdi('admin.js','../js/admin.js'),'utf8');   // v13.15: split/tagy v spolecne.js
 const c2={document:{getElementById:id=>c2.el[id]||null},el:{}}; c2.window=c2; vm.createContext(c2);
 const tl=()=>({classList:{_a:false,toggle(n,v){this._a=v}},style:{}});
 c2.el['filt-dup']=tl(); c2.el['dupFilterBtn']=tl();

@@ -5,7 +5,7 @@ const check=(n,f)=>{try{f();console.log('  ✅',n)}catch(e){fails++;console.log(
 const assert=(c,m)=>{if(!c)throw new Error(m)};
 
 console.log('── FIX-266 · Komunitní přehled ──');
-const adm=fs.readFileSync('admin.js','utf8').split('\n');
+const adm=fs.readFileSync('spolecne.js','utf8').split('\n');   // v13.15 (A13): Komunita je v spolecne.js
 check('myExp počítá přes txCZK a vylučuje splity i přesuny',()=>{
   const i=adm.findIndex(l=>l.includes('const myExp = myExpTxs.reduce'));
   assert(i>0,'řádek nenalezen');

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.14 · import.js · 2026-12-16
+// FinanceFlow · v13.15 · import.js · 2026-12-16
 //  IMPORT DAT
 // ══════════════════════════════════════════════════════
 function renderImport() {
@@ -365,6 +365,11 @@ function mapImportRows(rows, bank) {
   });
 
   if(idx.date === undefined || idx.amount === undefined) return [];
+  //  v13.15 (TODO-419): číslo protiúčtu (Fio „Protiúčet“ + „Kód banky“, KB „Protiucet/Kod banky“, Air Bank,
+  //  ČSOB, RB „číslo účtu protistrany“ …) → pojmenovaný účet dá transakci své jméno, číslo zůstane v t.protiucet.
+  const _bezDia = h => h.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const idxProti = format === 'template' ? -1 : header.findIndex(h => { const b = _bezDia(h); return /protiuc(et|tu)|uctu protistrany|cislo uctu/.test(b) && !/nazev|jmeno|majitel/.test(b); });
+  const idxKod = idxProti < 0 ? -1 : header.findIndex((h, i) => i !== idxProti && /kod banky/.test(_bezDia(h)));
 
   // Parsuj řádky (přeskoč header)
   const D = getData();
@@ -378,6 +383,14 @@ function mapImportRows(rows, bank) {
     const tags    = row[idx.tags||-1]||'';
     const walletNm = idx.wallet !== undefined ? String(row[idx.wallet]||'').trim() : '';   // v12.74
     const payNm    = idx.pay !== undefined ? String(row[idx.pay]||'').trim() : '';
+    let protiucet = '';
+    if (idxProti >= 0 && typeof ucetNorm === 'function') {
+      let u = String(row[idxProti] || '').replace(/\s+/g, '');
+      const kod = idxKod >= 0 ? String(row[idxKod] || '').replace(/\D/g, '') : '';
+      if (u && !u.includes('/') && /^\d{4}$/.test(kod)) u += '/' + kod;
+      protiucet = ucetNorm(u);
+    }
+    const _ucetJm = protiucet && typeof ucetJmeno === 'function' ? ucetJmeno(protiucet) : '';
 
     // Parsuj datum
     const date = parseImportDate(rawDate);
@@ -410,7 +423,8 @@ function mapImportRows(rows, bank) {
       ...(pay ? { payType: pay.id } : {}), ...(payNm && !pay ? { _payNeznamy: payNm } : {}),
       amount: Math.abs(amt),
       type: amt < 0 ? 'expense' : 'income',
-      name: name || (amt < 0 ? 'Výdaj' : 'Příjem'),
+      name: _ucetJm || name || (protiucet ? (amt < 0 ? 'Platba na účet ' : 'Platba z účtu ') + protiucet : (amt < 0 ? 'Výdaj' : 'Příjem')),
+      ...(protiucet ? { protiucet } : {}),
       note,
       catId: cat?.id || '',
       subcat,
@@ -802,6 +816,7 @@ function confirmImportInner(filename, openEditor) {
       tags: r.tags||[],
       isBalancing: r.isBalancing || false, // FIX-069: vyrovnávací transakce se nezapočítávají
       ...(r.payType ? { payType: r.payType } : {}),   // v12.74: sloupec Typ platby
+      ...(r.protiucet ? { protiucet: r.protiucet } : {}),   // v13.15 (TODO-419)
     }, D, genTxId).forEach(tx => S.transactions.push(tx));   // S25 (v11.30): peněženka + bankomat = přesun
     imported++;
   });
