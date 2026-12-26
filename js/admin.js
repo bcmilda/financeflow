@@ -1,4 +1,4 @@
-// FinanceFlow · v13.20 · admin.js · 2026-12-19
+// FinanceFlow · v13.21 · admin.js · 2026-12-21
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,9 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.21', datum: '2026-12-21', zmeny: [
+    '🪙 Analýza účtenek → ✍️ Zapsat účtenku ručně: když má součet haléře, je pod Celkem tlačítko „🪙 Zaokrouhlit na 29 Kč (+0,20 Kč)“ – přidá položku Zaokrouhlení do Poplatky › Zaokrouhlení, jako u pokladny při placení hotově (do 0,49 dolů, od 0,50 nahoru). Když pak změníš ceny, nabídne „Upravit zaokrouhlení“, a když položky dají celou korunu, „Odebrat zaokrouhlení“',
+  ] },
   { verze: 'v13.20', datum: '2026-12-19', zmeny: [
     '✅ Analýza účtenek → ✍️ Zapsat účtenku ručně: zvolená „🏷️ Kategorie všem položkám“ (i s podkategorií) platí i pro nové položky z ➕ Přidat položku a 📷 Přidat skenem a pro prázdné řádky – dřív dostaly 🛍️ Nákup. Přednost má jen 🧠 tvoje dřívější volba pro stejný výrobek',
     '✏️ Analýza účtenek → editor účtenky: pole s cenou je prázdné se šedou 0, nemusíš nulu mazat',

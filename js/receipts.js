@@ -1,4 +1,4 @@
-// FinanceFlow · v13.20 · receipts.js · 2026-12-19
+// FinanceFlow · v13.21 · receipts.js · 2026-12-21
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -5656,16 +5656,43 @@ function rcptZaokrKat(D) {
   const sub = c ? ((c.subs || []).find(s => /zaokrouhl/i.test(String(s))) || '') : '';
   return { catId: c ? c.id : '', catName: c ? c.name : 'Poplatky', subcat: sub };
 }
+//  v13.21 (Milan: „udělej to pro ruční účtenku“): ručně zapsaná účtenka nemá natištěné „zaplaceno“,
+//  takže se porovná s nejbližší celou korunou – jako u pokladny při placení hotově: do 0,49 dolů,
+//  od 0,50 nahoru. Jen nabídka pod Celkem, částka se sama nemění.
+function rcptZaokrRucne(r) {
+  if (!r || !r.rucne || !Array.isArray(r.items) || !r.items.length || r._totalLocked) return null;
+  //  zaokrouhlení přidané tímhle tlačítkem se po změně cen přepočítá; vlastní (ručně napsané) se nechá být
+  const zk = r.items.filter(rcptJeZaokrouhleni);
+  if (zk.length > 1 || (zk.length === 1 && !zk[0]._zaokrRucne)) return null;
+  const stare = zk[0] || null;
+  const s = Math.round(r.items.reduce((a, it) => a + (it === stare ? 0 : lineAmt(it)), 0) * 100) / 100;
+  if (!(s > 0)) return null;
+  const cil = Math.round(s), d = Math.round((cil - s) * 100) / 100;
+  if (stare) return Math.abs(d - (parseFloat(stare.price) || 0)) >= 0.005 ? { d, cil, stare } : null;
+  return Math.abs(d) >= 0.01 ? { d, cil } : null;
+}
+function rpZaokrRucneHTML(r) {
+  const z = rcptZaokrRucne(r); if (!z) return '';
+  if (z.stare && Math.abs(z.d) < 0.01) return `<button class="btn btn-ghost btn-sm" style="font-size:.7rem;padding:3px 9px;margin-top:5px" onclick="rpPridejZaokrouhleni()">🪙 Odebrat zaokrouhlení (položky už dávají ${fmtP(z.cil)} Kč)</button>`;
+  const znak = (z.d > 0 ? '+' : '−') + fmtP(Math.abs(z.d)) + ' Kč';
+  return `<button class="btn btn-ghost btn-sm" style="font-size:.7rem;padding:3px 9px;margin-top:5px" onclick="rpPridejZaokrouhleni()" title="Přidá položku Zaokrouhlení ${znak} – jako u pokladny při placení hotově">🪙 ${z.stare ? 'Upravit zaokrouhlení' : 'Zaokrouhlit'} na ${fmtP(z.cil)} Kč (${znak})</button>`;
+}
 function rpPridejZaokrouhleni() {
   const r = typeof rpEditor === 'function' ? rpEditor() : window._editReceipt; if (!r) return;
-  const d = rcptZaokrRozdil(r); if (d == null) return;
+  let d = rcptZaokrRozdil(r), rucne = false;
+  if (d == null) { const z = rcptZaokrRucne(r); d = z ? z.d : null; rucne = !!z;   // v13.21: ruční účtenka
+    if (z && z.stare) { const i = r.items.indexOf(z.stare);
+      if (Math.abs(z.d) < 0.01) r.items.splice(i, 1); else Object.assign(z.stare, { price: z.d, lineTotal: z.d });
+      if (typeof rpRender === 'function') rpRender(); else rpUpdateTotal();
+      if (typeof showToast === 'function') showToast(`🪙 Zaokrouhlení upraveno na ${fmtP(z.cil)} Kč`); return; } }
+  if (d == null) return;
   const k = rcptZaokrKat();
-  r.items.push({ name: 'Zaokrouhlení', price: d, qty: 1, lineTotal: d, itemCatId: k.catId, itemCat: k.catName, itemSubcat: k.subcat, _rucne: true });
+  r.items.push(Object.assign({ name: 'Zaokrouhlení', price: d, qty: 1, lineTotal: d, itemCatId: k.catId, itemCat: k.catName, itemSubcat: k.subcat, _rucne: true }, rucne ? { _zaokrRucne: true } : {}));
   if (typeof rpRender === 'function') rpRender(); else rpUpdateTotal();
   if (typeof showToast === 'function') showToast(`🪙 Přidáno zaokrouhlení ${d > 0 ? '+' : '−'}${fmtP(Math.abs(d))} Kč`);
 }
 Object.assign(window, { rcptDatumPlatne, rcptObchodyNaseptavac, rcptNazvyNaseptavac, rcptTypPlatbyVychozi, rpTypPlatby,
-  rcptZaokrRozdil, rcptZaokrKat, rpPridejZaokrouhleni, rcptJeZaokrouhleni });
+  rcptZaokrRozdil, rcptZaokrKat, rpPridejZaokrouhleni, rcptJeZaokrouhleni, rcptZaokrRucne, rpZaokrRucneHTML });
 
 // ══════════════════════════════════════════════════════
 //  v12.98 · TODO-409 / ADR-306 · 🎟️ SLEVA NA CELÝ NÁKUP + 1+1 (Milan schválil variantu A)
@@ -5821,6 +5848,7 @@ function buildReceiptPreviewHTML(receipt, n) {
       <div style="font-size:.78rem;color:var(--text2)">Celkem</div>
       <div style="text-align:right">
         <div id="rp_total_display" style="font-family:Syne,sans-serif;font-size:1.4rem;font-weight:800;color:var(--expense);white-space:nowrap">−${fmtP(r.total||0)} Kč</div>
+        <div id="rp_zaokr_r">${r.rucne ? rpZaokrRucneHTML(r) : ''}</div>
         <div id="rp_usetreno" style="font-size:.74rem;color:var(--income);margin-top:2px;${receiptSavings(r) > 0 ? '' : 'display:none'}">🏷️ ušetřeno na slevách ${fmtP(receiptSavings(r))} Kč</div>
         ${(()=>{ const nv = rcptZaokrouhleniNavrh(r);
           if(nv != null) return `<div id="rp_zaokr" style="font-size:.7rem;color:var(--text2);margin-top:4px">Na účtence je i <b>${fmtP(r.subtotal)} Kč</b>.
@@ -7266,6 +7294,7 @@ function rpUpdateTotal() {
   });
   const el = document.getElementById('rp_total_display');
   if(el) el.textContent = '−' + fmtP(r.total||0) + ' Kč';
+  { const zr = document.getElementById('rp_zaokr_r'); if (zr) zr.innerHTML = r.rucne ? rpZaokrRucneHTML(r) : ''; }   // v13.21
   //  v12.42: sleva u položky (zaplaceno, přeškrtnutá původní cena), „ušetřeno“ a Kam se účtenka zapíše
   (r.items || []).forEach((it, i) => { const a = lineAmt(it), d = parseFloat(it.discount) || 0;
     const z = document.getElementById('rp_uset_' + i); if (z) z.textContent = rpKc(d);
