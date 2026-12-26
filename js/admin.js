@@ -1,4 +1,4 @@
-// FinanceFlow · v13.18 · admin.js · 2026-12-17
+// FinanceFlow · v13.19 · admin.js · 2026-12-18
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.19', datum: '2026-12-18', zmeny: [
+    '⚠️ Podezřelé: nový druh „↔️ Přesun zapsaný víckrát“ – stejný přesun (den, částka, z → do) uložený víckrát. Smazání z Podezřelých smaže obě jeho nohy',
+    '📲 Import z banky → Přidat do Transakcí: u platby v cizí měně appka čeká na kurz ČNB – tlačítko teď ukáže „⏳ Přidávám…“ a další klepnutí nic nezapíšou (dřív každé klepnutí přidalo další přesun). Už přijatá platba se znovu nepřidá',
+  ] },
   { verze: 'v13.18', datum: '2026-12-17', zmeny: [
     '⚡ Transakce se vykreslí asi 3,5× rychleji: hledání podezřelých duplicit (položka účtenky = jiná transakce) porovnává jen platby ze stejného a vedlejšího dne, ne každou účtenku se všemi transakcemi. Výsledek stejný (ověřeno na 8 letech dat)',
   ] },

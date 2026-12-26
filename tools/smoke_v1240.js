@@ -20,7 +20,7 @@ const c={S,console,Date,Math,JSON,Object,String,Number,parseFloat,isFinite,Promi
   document:{getElementById:id=>DOM[id]||null},window:{},save:()=>ulozene.push(1),showToast:()=>{},alert:()=>{},
   getData:()=>S, inboxRender:()=>{}, uid:()=>'u'+Math.random().toString(36).slice(2)};
 vm.createContext(c);
-vm.runInContext(['inboxPrijmout'].map(n=>pick(ib,n)).join('\n')+`
+vm.runInContext('const _inboxBezi = new Set();'+['inboxPrijmout','_inboxPrijmoutJednou'].map(n=>pick(ib,n)).join('\n')+`   // v13.19: zámek proti dvojímu klepnutí
 var S=this.S; var _inbox={};
 function _inboxStav(){return Promise.resolve()} function _inboxDupyVyrid(){return Promise.resolve()}
 function inboxIdent(){return ''} function inboxProtiucet(){return ''} function inboxTypPlatby(){return ''}

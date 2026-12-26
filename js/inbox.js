@@ -1,4 +1,4 @@
-// FinanceFlow · v13.15 · inbox.js · 2026-12-16
+// FinanceFlow · v13.19 · inbox.js · 2026-12-18
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -374,9 +374,22 @@ async function _inboxStav(id, zmena) {
   try { await _inboxFetch(`users/${uid}/inbox/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, zmena, { zpracovano: { '.sv': 'timestamp' } })) }); }
   catch (e) { if (typeof showToast === 'function') showToast('⚠️ Stav položky se neuložil – zkus znovu'); }
 }
+//  v13.19 (Milan: „objevily se mi přesuny 195,76 EUR, nereálné“): u platby v cizí měně čeká Přidat na kurz ČNB
+//  (síť) – mezitím tlačítko reagovalo dál a každé klepnutí zapsalo další přesun. Teď jedno zpracování naráz
+//  a položka už přijatá (stav) se znovu nepřidá.
+const _inboxBezi = new Set();
 async function inboxPrijmout(id) {
+  if (_inboxBezi.has(id)) return;
+  _inboxBezi.add(id);
+  const _btn = typeof document !== 'undefined' && document.querySelector ? document.querySelector(`[onclick="inboxPrijmout('${String(id).replace(/["'\\]/g, '')}')"]`) : null;
+  if (_btn) { _btn.disabled = true; _btn.textContent = '⏳ Přidávám…'; }
+  try { await _inboxPrijmoutJednou(id); }
+  finally { _inboxBezi.delete(id); if (_btn && _btn.isConnected) { _btn.disabled = false; _btn.textContent = '✅ Přidat do Transakcí'; } }
+}
+async function _inboxPrijmoutJednou(id) {
   if (typeof viewingUid !== 'undefined' && viewingUid) return;
   const x = (_inbox || {})[id]; const p = x && inboxRozpoznej(x); if (!p) return;
+  if (x.stav === 'prijato') { if (typeof showToast === 'function') showToast('Tahle platba už je v Transakcích'); return; }
   const catId = document.getElementById('ib_cat_' + id)?.value || p.catId || '';
   const subcat = catId.startsWith('presun:') ? '' : (document.getElementById('ib_sub_' + id)?.value || '');   // v12.72
   const name = (document.getElementById('ib_name_' + id)?.value || '').trim() || p.merchant || 'Platba';

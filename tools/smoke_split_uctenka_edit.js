@@ -41,7 +41,7 @@ t('části se čtou podle id řádku (po odebrání řádku se neztratí)', /row
 const c3 = { S: { uiCfg: {} }, _dupIgnored: {}, DUP_CONFIG: { IGNORE_CATS: [], FUZZY_DAYS: 3, NAME_SIM_THR: 0.9 }, fmt: x => x, Math, Date, String, Object, Number };
 c3.window = c3; vm.createContext(c3);
 vm.runInContext(['dupZastupuje', 'dupNeniKlic', 'dupJeNeni', 'dupCastka', 'dupPorovnej', 'dupPodkatUprava', 'dupPary', 'dupPridano', 'nameSim', 'jaroWinkler'].map(n => vyber(DU, n)).join('\n')
-  + '\nfunction dupParyPolozka(){return [];}', c3);
+  + '\nfunction dupParyPolozka(){return [];}\nfunction dupParyPresuny(){return [];}', c3);   // v13.19
 const txs = [{ id: 'p', type: 'expense', amount: 20, date: '2026-10-18', catId: 'cat23', splitId: 's1', splitParent: true, name: 'Dárek' },
   { id: 'c1', type: 'expense', amount: 10, date: '2026-10-18', catId: 'cat23', splitId: 's1', name: 'Dárek' },
   { id: 'c2', type: 'expense', amount: 10, date: '2026-10-18', catId: 'cat23', splitId: 's1', name: 'Dárek' },
