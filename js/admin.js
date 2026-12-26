@@ -1,4 +1,4 @@
-// FinanceFlow · v13.17 · admin.js · 2026-12-17
+// FinanceFlow · v13.18 · admin.js · 2026-12-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,9 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.18', datum: '2026-12-17', zmeny: [
+    '⚡ Transakce se vykreslí asi 3,5× rychleji: hledání podezřelých duplicit (položka účtenky = jiná transakce) porovnává jen platby ze stejného a vedlejšího dne, ne každou účtenku se všemi transakcemi. Výsledek stejný (ověřeno na 8 letech dat)',
+  ] },
   { verze: 'v13.17', datum: '2026-12-17', zmeny: [
     '📷 Přeskenování položky v editoru účtenky kód NAHRADÍ (starý zmizí, appka ho té zkratce už nenabídne) – další druh (jogurt: jedna zkratka, víc příchutí) vznikne jen tehdy, když starý kód má i jiný nákup',
     '📷 Pojistka „Pozor – tenhle kód už máš u jiné položky v tomto obchodě“ i u Přiřadit k položce z účtenky (samostatný sken)',

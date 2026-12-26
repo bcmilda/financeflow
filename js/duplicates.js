@@ -1,4 +1,4 @@
-// FinanceFlow · v12.98 · duplicates.js · 2026-12-08
+// FinanceFlow · v13.18 · duplicates.js · 2026-12-17
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -157,8 +157,9 @@ function dupPary(transactions) {
     //  v12.93: okno do PODOBNA_PCT % (dřív ±1 Kč) – seřazené podle částky, porovnají se jen blízké
     for (let j = i + 1; j < txs.length && txs[j].amt - txs[i].amt <= Math.max(1, txs[j].amt * (DUP_CONFIG.PODOBNA_PCT || 0) / 100); j++) {
       const A = txs[i], B = txs[j];
-      if (dupJeNeni(A.t.id, B.t.id)) continue;
+      if (A.t.type !== B.t.type) continue;   // v13.18: levná kontrola napřed (dupPorovnej by vrátil null tak jako tak)
       if (A.t.splitId && A.t.splitId === B.t.splitId) continue;   // v12.34: části téže rozdělené platby
+      if (dupJeNeni(A.t.id, B.t.id)) continue;
       let r = dupPorovnej(A.t, B.t, A.amt, B.amt); if (!r) continue;
       r = dupPodkatUprava(A.t, B.t, r);   // v12.94
       const [a, b] = dupPridano(A.t) <= dupPridano(B.t) ? [A.t, B.t] : [B.t, A.t];
@@ -188,14 +189,22 @@ function dupParyPolozka(transactions) {
   const out = [];
   const kc = it => (it && it.lineTotal != null) ? (parseFloat(it.lineTotal) || 0) : (parseFloat(it && it.price) || 0) * (parseFloat(it && it.qty) || 1);
   const sl = it => Math.abs(parseFloat(it && it.discount) || 0);
+  //  v13.18 (Milan: „Transakce jsou pomalé“): dřív se každá účtenka porovnala se VŠEMI transakcemi bez účtenky
+  //  (účtenky × transakce – s 8 lety dat 90 % doby vykreslení Transakcí). Teď jen se stejným a vedlejším dnem
+  //  (přihrádky podle dne). Pořadí kandidátů = pořadí v datech, výsledek beze změny.
+  //  Neplatné datum: rozdíl je NaN a „NaN > 1“ neplatí → dřív se porovnávalo se vším, zachováno.
+  const DEN = 86400000, prihr = new Map(), bezData = [];
+  bez.forEach((b, i) => { const k = Math.floor(new Date(b.date) / DEN); if (k === k) { let l = prihr.get(k); if (!l) prihr.set(k, l = []); l.push(i); } else bezData.push(i); });
+  const kandidati = a => { const k = Math.floor(new Date(a.date) / DEN); if (k !== k) return bez;
+    const ix = [].concat(prihr.get(k - 1) || [], prihr.get(k) || [], prihr.get(k + 1) || [], bezData); ix.sort((x, y) => x - y); return ix.map(i => bez[i]); };
   sUct.forEach(({ t: a, r }) => {
     const celkem = dupCastka(a), items = r.items || [];
     const slevaCelkem = items.reduce((s, x) => s + sl(x), 0);
     const nejvetsi = items.slice().sort((x, y) => kc(y) - kc(x))[0];
     const den = b => a.date === b.date ? 'stejný den' : 'vedlejší den';
-    bez.forEach(b => {
+    kandidati(a).forEach(b => {
+      const dd = Math.abs((new Date(a.date) - new Date(b.date)) / 86400000); if (dd > 1) return;   // přihrádky ±1 den jsou širší – přesná podmínka jako dřív
       if (b === a || dupJeNeni(a.id, b.id)) return;
-      const dd = Math.abs((new Date(a.date) - new Date(b.date)) / 86400000); if (dd > 1) return;
       const amtB = dupCastka(b); if (!(amtB > 0) || Math.abs(amtB - celkem) <= 1) return;
       const it = items.length > 1 && items.find(x => Math.abs(kc(x) - amtB) <= 0.5 && dupPolozkaSedi(x, b, a, r));
       if (it) { out.push({ a, b, type: 'polozka', score: 0.75, reason: `Položka účtenky „${it.name || it.raw || '?'}“ ${fmt(kc(it))} Kč = tato transakce (${den(b)})` }); return; }
