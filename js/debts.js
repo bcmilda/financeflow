@@ -1,9 +1,13 @@
-// FinanceFlow · v13.15 · debts.js · 2026-12-16
+// FinanceFlow · v13.19 · debts.js · 2026-12-18
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
 //  až po uložení – zavřený formulář ji nechá v Doručených). Každé nové otevření formuláře ji zruší.
-function _txPoUlozeni(){ const f = window._inboxPoUlozeni; window._inboxPoUlozeni = null; if(typeof f === 'function') { try { f(); } catch(e) {} } }
+function _txPoUlozeni(){ const f = window._inboxPoUlozeni; window._inboxPoUlozeni = null; if(typeof f === 'function') { try { f(); } catch(e) {} }
+  //  v13.19: strana přesunu změněná na příjem / výdaj / investici → druhá strana přesunu zmizí, z téhle je obyčejná transakce
+  const z = window._txZrusPresun; window._txZrusPresun = null;
+  if (z) { const t = (S.transactions || []).find(x => x && x.id == z.id);
+    if (t && t.transferId === z.tid) { S.transactions = S.transactions.filter(x => !(x && x.transferId === z.tid && x.id != z.id && !x.poplatekK)); delete t.transferId; if (typeof save === 'function') save(); } } }
 function openAddTx(){
   if(viewingUid)return;
   window._inboxPoUlozeni = null;
@@ -546,6 +550,8 @@ function saveTx(){
   if(viewingUid)return;
   const eid=document.getElementById('editTxId').value;
   const name=document.getElementById('txName').value.trim();
+  { const _pp=eid?(S.transactions||[]).find(x=>x&&x.id==eid):null;   // v13.19: úprava strany přesunu na jiný typ
+    window._txZrusPresun=(_pp&&_pp.transferId&&!_pp.poplatekK&&!(curTxType==='transfer'&&_transferMode==='wallets'))?{tid:_pp.transferId,id:_pp.id}:null; }
   const amt=parseFloat(document.getElementById('txAmt').value);
   const date=document.getElementById('txDate').value;
   const note=document.getElementById('txNote').value.trim();
@@ -597,9 +603,24 @@ function saveTx(){
     }
     // zafixovaná hodnota přesunu v Kč (pro ≈ Kč popisek; přesuny jsou mimo statistiky)
     const _tCzk=(curF!=='CZK'||curT!=='CZK')?Math.round(amt*_fxToCzk(curF)*100)/100:null;
+    if(!S.transactions)S.transactions=[];
+    //  v13.19 (Milan: „objevily se mi přesuny 195,76 EUR, sám jsem je nepřidával“): Uložit u UPRAVOVANÉHO
+    //  přesunu dřív editaci ignorovalo a založilo NOVÝ pár – původní zůstal, každé uložení = další přesun.
+    //  Teď se opraví oba řádky původního přesunu na místě (id, vazba na notifikaci i poplatek zůstávají).
+    //  Úprava jiné transakce na přesun ji nahradí (dřív zůstala i ona).
+    const _pred=eid?S.transactions.find(x=>x.id==eid):null;
+    if(_pred&&_pred.transferId){
+      const _nohy=S.transactions.filter(x=>x&&x.transferId===_pred.transferId&&!x.poplatekK);
+      const spol={name:txName,date,note:note||'Přesun',transferId:_pred.transferId,category:'transfer',catId:'transfer',payType:_tPay||undefined,projectId:projectId||undefined,amtCZK:_tCzk};
+      const _o=_nohy.find(x=>x.type==='expense'), _i=_nohy.find(x=>x.type==='income');
+      if(_o) Object.assign(_o,spol,{amount:amt,amt,wallet:from}); else S.transactions.push(Object.assign({id:uid(),type:'expense'},spol,{amount:amt,amt,wallet:from}));
+      if(_i) Object.assign(_i,spol,{amount:inAmt,amt:inAmt,wallet:to}); else S.transactions.push(Object.assign({id:uid(),type:'income'},spol,{amount:inAmt,amt:inAmt,wallet:to}));
+      save();_txPoUlozeni();closeModal('modalAdd');{ const pid=selProjectId; selProjectId=''; if(pid&&curPage==='projektDetail'){renderProjectDetail(pid);}else{renderPage();} }
+      return;
+    }
+    if(_pred) S.transactions=S.transactions.filter(x=>x!==_pred);
     const txOut={id:uid(),name:txName,amount:amt,amt,type:'expense',date,wallet:from,note:note||'Přesun',transferId,category:'transfer',catId:'transfer',payType:_tPay||undefined,projectId:projectId||undefined,amtCZK:_tCzk};
     const txIn={id:uid(),name:txName,amount:inAmt,amt:inAmt,type:'income',date,wallet:to,note:note||'Přesun',transferId,category:'transfer',catId:'transfer',payType:_tPay||undefined,projectId:projectId||undefined,amtCZK:_tCzk};
-    if(!S.transactions)S.transactions=[];
     S.transactions.push(txOut,txIn);
     { const _f=typeof kartaPoplatekTx==='function'?kartaPoplatekTx(from, amt, date, transferId):null; if(_f){ S.transactions.push(_f); if(typeof showToast==='function') showToast('💳 Poplatek za čerpání '+fmtB(_f.amount)+' zapsán'); } }   // v12.95: čerpání z kreditky
     if(typeof txOpakZaloz==='function') txOpakZaloz({ type:'transfer', name:txName, amount:amt, date, walletId:from, walletTo:to, payTypeId:_tPay, note });   // v12.94

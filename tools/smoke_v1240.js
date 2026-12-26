@@ -22,7 +22,7 @@ const c={S,console,Date,Math,JSON,Object,String,Number,parseFloat,isFinite,Promi
 vm.createContext(c);
 vm.runInContext('const _inboxBezi = new Set();'+['inboxPrijmout','_inboxPrijmoutJednou'].map(n=>pick(ib,n)).join('\n')+`   // v13.19: zámek proti dvojímu klepnutí
 var S=this.S; var _inbox={};
-function _inboxStav(){return Promise.resolve()} function _inboxDupyVyrid(){return Promise.resolve()}
+function _inboxStav(){return Promise.resolve()} function inboxUzPridana(){return null} function _inboxDupyVyrid(){return Promise.resolve()}
 function inboxIdent(){return ''} function inboxProtiucet(){return ''} function inboxTypPlatby(){return ''}
 var _rozp={}; function inboxRender(){} function inboxRozpoznej(x){return _rozp[x.k]}
 this.nastav=(id,x,p)=>{_inbox[id]=x;_rozp[x.k]=p};`,c);

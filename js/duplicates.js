@@ -197,11 +197,12 @@ function dupParyPresuny(transactions) {
     if (g.length < 2) return;
     g.sort((x, y) => dupPridano(x) - dupPridano(y));
     const W = id => { const w = ((typeof S !== 'undefined' && S.wallets) || []).find(x => x && x.id === id); return w ? w.name : '?'; };
+    const _zN = g.filter(x => x.zNotifikace).length;   // v13.19: kolik z nich přišlo z Doručených (zbytek např. uložením úpravy)
     for (let j = 1; j < g.length; j++) {
       if (dupJeNeni(g[0].id, g[j].id)) continue;
       const inn = (nohy[g[j].transferId] || []).find(x => x.type === 'income');
       out.push({ a: g[0], b: g[j], type: 'presun', score: 1.0,
-        reason: `Stejný přesun ${fmt(g[j].amount || g[j].amt || 0)} z „${W(g[j].wallet)}“ do „${inn ? W(inn.wallet) : '?'}“ zapsaný ${g.length}× ve stejný den – smazáním zmizí obě jeho nohy` });
+        reason: `Stejný přesun ${fmt(g[j].amount || g[j].amt || 0)} z „${W(g[j].wallet)}“ do „${inn ? W(inn.wallet) : '?'}“ zapsaný ${g.length}× ve stejný den${_zN ? ` (z notifikace ${_zN}×)` : ''} – smazáním zmizí obě jeho nohy` });
     }
   });
   return out;

@@ -622,7 +622,9 @@ window.renderAdminUloziste = renderAdminUloziste;
 const VERZE_LOG = [
   { verze: 'v13.19', datum: '2026-12-18', zmeny: [
     '⚠️ Podezřelé: nový druh „↔️ Přesun zapsaný víckrát“ – stejný přesun (den, částka, z → do) uložený víckrát. Smazání z Podezřelých smaže obě jeho nohy',
-    '📲 Import z banky → Přidat do Transakcí: u platby v cizí měně appka čeká na kurz ČNB – tlačítko teď ukáže „⏳ Přidávám…“ a další klepnutí nic nezapíšou (dřív každé klepnutí přidalo další přesun). Už přijatá platba se znovu nepřidá',
+    '✅ Transakce → klepnutí na přesun: okno se otevře rovnou jako ↔️ Přesun (obě peněženky a částka) a Uložit opraví původní přesun. Dřív se otevřelo jako Příjem a po přepnutí na Přesun každé Uložit založilo NOVÝ přesun – odtud přesuny, které jsi nepřidával',
+    '✅ Transakce → úprava jedné strany přesunu na Příjem nebo Výdaj: druhá strana přesunu zmizí (dřív zůstala)',
+    '📲 Import z banky: stejná notifikace, kterou telefon poslal znovu, se po přidání té první už neukáže jako nová platba (označí se jako duplikát); při Přidat se zeptá. Tlačítko nejde zmáčknout dvakrát, „⏳ Přidávám…“ ukáže jen, když to trvá déle',
     '✅ 📲 Import z banky → Přidat jako ↔️ přesun v cizí měně: každá strana přesunu se zapíše v měně své peněženky – 8 € mezi dvěma eurovými účty je 8 €, ne 195,76 „EUR“ (dřív se do eurové peněženky zapsala hodnota v Kč)',
   ] },
   { verze: 'v13.18', datum: '2026-12-17', zmeny: [

@@ -62,6 +62,10 @@ async function inboxNacti() {
     _inbox = a || {}; _inboxZar = b || {};
   } catch (e) { _inbox = _inbox || {}; _inboxZar = _inboxZar || {}; }
   inboxUklid();
+  //  v13.19: kopie už přidané notifikace se rovnou označí jako duplikát (v Doručených ani v kuličce se neukáže)
+  if (!(typeof viewingUid !== 'undefined' && viewingUid)) Object.entries(_inbox || {}).forEach(([id, x]) => {
+    if (!x || x.stav) return; const p = inboxRozpoznej(x), j = p && inboxUzPridana(id, x, p);
+    if (j) _inboxStav(id, { stav: 'duplikat', duplikatK: j.id }).catch(() => {}); });
   inboxOdznak();
 }
 
@@ -166,6 +170,16 @@ function inboxDuplikaty(list) {
   });
   return { drz: drz.map(d => [d.id, d.x]), dupy };
 }
+//  v13.19: už PŘIJATÁ notifikace se stejnou platbou (stejná appka, typ, částka, do 10 min) – telefon pošle
+//  aktualizovanou notifikaci jako novou položku a dřív se ukázala v Doručených znovu jako nová platba
+function inboxUzPridana(id, x, p) {
+  if (!x || !p) return null;
+  const hit = Object.entries(_inbox || {}).find(([j, y]) => j !== id && y && y.stav === 'prijato'
+    && (y.pkg || y.app || '') === (x.pkg || x.app || '') && Math.abs((y.postedAt || 0) - (x.postedAt || 0)) <= INBOX_DUP_MS
+    && (() => { const q = inboxRozpoznej(y); return q && q.type === p.type && Math.abs(q.amount - p.amount) < 0.005; })());
+  return hit ? Object.assign({ id: hit[0] }, hit[1]) : null;
+}
+window.inboxUzPridana = inboxUzPridana;
 let _inboxDupy = {};
 //  v12.06 (Milan: „můžeme nastavit číslo karty = typ peněženky?“): karta (poslední 4 číslice) nebo
 //  vlastní účet z notifikace → peněženka. Zapamatuje se při Přidat, příště se předvyplní.
@@ -382,9 +396,12 @@ async function inboxPrijmout(id) {
   if (_inboxBezi.has(id)) return;
   _inboxBezi.add(id);
   const _btn = typeof document !== 'undefined' && document.querySelector ? document.querySelector(`[onclick="inboxPrijmout('${String(id).replace(/["'\\]/g, '')}')"]`) : null;
-  if (_btn) { _btn.disabled = true; _btn.textContent = '⏳ Přidávám…'; }
+  //  Milan: „⏳ je zbytečné, většinou je přidání okamžité“ → ukáže se jen, když to trvá déle než 0,4 s
+  //  (zámek proti dalšímu zápisu platí hned)
+  const _puvodni = _btn ? _btn.textContent : '';
+  const _cas = _btn ? setTimeout(() => { if (_btn.isConnected) { _btn.disabled = true; _btn.textContent = '⏳ Přidávám…'; } }, 400) : null;
   try { await _inboxPrijmoutJednou(id); }
-  finally { _inboxBezi.delete(id); if (_btn && _btn.isConnected) { _btn.disabled = false; _btn.textContent = '✅ Přidat do Transakcí'; } }
+  finally { _inboxBezi.delete(id); if (_cas) clearTimeout(_cas); if (_btn && _btn.isConnected) { _btn.disabled = false; _btn.textContent = _puvodni; } }
 }
 async function _inboxPrijmoutJednou(id) {
   if (typeof viewingUid !== 'undefined' && viewingUid) return;
@@ -395,6 +412,11 @@ async function _inboxPrijmoutJednou(id) {
     if (typeof showToast === 'function') showToast('Tahle platba už je v Transakcích');
     await _inboxStav(id, { stav: 'prijato' }); inboxRender(); return;
   }
+  //  v13.19: stejná notifikace poslaná telefonem znovu (jiné id – aktualizace notifikace o minutu později)
+  //  a ta první už je přidaná → zeptat se (dřív se nabízela jako nová platba)
+  { const jiz = inboxUzPridana(id, x, p);
+    if (jiz && typeof confirm === 'function' && !confirm(`Stejnou platbu (${p.amount} ${p.currency || 'CZK'} z ${p.bank}) už jsi z notifikace přidal${jiz.zpracovano ? ' ' + new Date(jiz.zpracovano).toLocaleString('cs-CZ') : ''}.\n\nPřidat ji do Transakcí znovu?`)) {
+      await _inboxStav(id, { stav: 'duplikat', duplikatK: jiz.id }); inboxRender(); return; } }
   const catId = document.getElementById('ib_cat_' + id)?.value || p.catId || '';
   const subcat = catId.startsWith('presun:') ? '' : (document.getElementById('ib_sub_' + id)?.value || '');   // v12.72
   const name = (document.getElementById('ib_name_' + id)?.value || '').trim() || p.merchant || 'Platba';

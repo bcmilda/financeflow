@@ -1,4 +1,4 @@
-// FinanceFlow · v13.16 · ui.js · 2026-12-17
+// FinanceFlow · v13.19 · ui.js · 2026-12-18
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -2338,6 +2338,16 @@ function editTx(id, bezUctenky){
     setTransferMode('assets');
     const af=document.getElementById('txAssetFrom'); if(af) af.value=t.wallet||'';
     const cs=document.getElementById('assetCustomSub'); if(cs) cs.value='';
+  } else if(t.transferId && !t.poplatekK && typeof setTransferMode==='function'){
+    //  v13.19 (Milan: „klepl jsem na přesun, otevřela se karta jako Příjem“): strana přesunu → rovnou
+    //  ↔️ Přesun mezi peněženkami s oběma peněženkami a částkami (Uložit opraví oba řádky, nový pár nevznikne)
+    const _nohy=(D.transactions||[]).filter(x=>x&&x.transferId===t.transferId&&!x.poplatekK);
+    const _o=_nohy.find(x=>x.type==='expense')||t, _i=_nohy.find(x=>x.type==='income')||t;
+    _transferMode='wallets'; setTxType('transfer'); setTransferMode('wallets');
+    { const f=document.getElementById('txTransferFrom'); if(f) f.value=_o.wallet||'';
+      const n=document.getElementById('txTransferTo'); if(n) n.value=_i.wallet||'';
+      document.getElementById('txAmt').value=_o.amount||_o.amt||''; }
+    window._txEditPresunNa = { amount: _i.amount||_i.amt||'', payType: t.payType||'' };
   } else {
     setTxType(t.type==='transfer'?'transfer':t.type);
     selCatId=t.catId||t.category||'';
@@ -2388,6 +2398,12 @@ function editTx(id, bezUctenky){
   if(typeof txOpakReset==='function') txOpakReset();   // v12.43: 🔁 opakovaná platba – při úpravě nezaškrtnuto
   if(typeof txDalsiNacti==='function') txDalsiNacti(t);   // v12.95: ➕ Zaplaceno více způsoby
   if(typeof temaTxRender==='function') temaTxRender(id);   // S28 (v12.20): ⭐ sledované téma
+  //  v13.19: přesun – typ platby a připsaná částka v cílové měně (až po naplnění selectů výše)
+  if(window._txEditPresunNa){ const _pn=window._txEditPresunNa; window._txEditPresunNa=null;
+    const tp=document.getElementById('txTransferPayType'); if(tp) tp.value=_pn.payType;
+    if(typeof updateTransferConv==='function') updateTransferConv();
+    const cv=document.getElementById('txTransferConvAmt'), row=document.getElementById('txTransferConvRow');
+    if(cv && row && row.style.display!=='none'){ cv.value=_pn.amount; _transferConvTouched=true; } }
   document.getElementById('modalAdd').classList.add('open');
 }
 
