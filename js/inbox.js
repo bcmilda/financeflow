@@ -390,6 +390,11 @@ async function _inboxPrijmoutJednou(id) {
   if (typeof viewingUid !== 'undefined' && viewingUid) return;
   const x = (_inbox || {})[id]; const p = x && inboxRozpoznej(x); if (!p) return;
   if (x.stav === 'prijato') { if (typeof showToast === 'function') showToast('Tahle platba už je v Transakcích'); return; }
+  //  v13.19: tahle notifikace už transakci má (stav se třeba neuložil) → nezapisovat znovu
+  if ((S.transactions || []).some(t => t && t.zNotifikace && t.zNotifikace.id === id)) {
+    if (typeof showToast === 'function') showToast('Tahle platba už je v Transakcích');
+    await _inboxStav(id, { stav: 'prijato' }); inboxRender(); return;
+  }
   const catId = document.getElementById('ib_cat_' + id)?.value || p.catId || '';
   const subcat = catId.startsWith('presun:') ? '' : (document.getElementById('ib_sub_' + id)?.value || '');   // v12.72
   const name = (document.getElementById('ib_name_' + id)?.value || '').trim() || p.merchant || 'Platba';
@@ -412,7 +417,8 @@ async function _inboxPrijmoutJednou(id) {
   //  v13.11 (Milan: „když jsem změnil peněženku na EUR, změna se propsala do nastavení všech transakcí“):
   //  korunová platba v eurové peněžence by se počítala jako eura (1 235 Kč → 1 235 €, txCZK bere měnu
   //  peněženky). Zeptá se. Přesun mezi peněženkami se zapisuje v Kč a řeší se zvlášť.
-  const _wObj = wallet ? ((typeof getWallets === 'function' ? getWallets() : (getData().wallets || [])) || []).find(w => w && w.id === wallet) : null;
+  const _wObjs = ((typeof getWallets === 'function' ? getWallets(undefined, true) : (getData().wallets || [])) || []);
+  const _wObj = wallet ? _wObjs.find(w => w && w.id === wallet) : null;
   const _wCur = (_wObj && _wObj.currency) || 'CZK', _pCur = p.currency || 'CZK';
   const _jinaMena = !!_wObj && _wCur !== 'CZK' && _wCur !== _pCur;
   if (_jinaMena && !catId.startsWith('presun:') && typeof confirm === 'function'
@@ -432,10 +438,20 @@ async function _inboxPrijmoutJednou(id) {
     if (druha === wallet) { alert('Přesun musí jít mezi dvěma různými peněženkami.'); return; }
     const [z, na] = p.type === 'income' ? [druha, wallet] : [wallet, druha];
     const transferId = typeof uid === 'function' ? uid() : String(Date.now());
-    const kc = amtCZK != null ? amtCZK : amt;
-    const out = { id: novyId(), name, amount: kc, amt: kc, type: 'expense', date: p.date, wallet: z, note, transferId, category: 'transfer', catId: 'transfer', zNotifikace: zN };
+    //  v13.19 (Milan: „záhadný přesun 195,76 EUR, žádný takový neproběhl“ – notifikace KB byla na 8 EUR):
+    //  přesun se dřív zapsal vždy v Kč (8 € × 24,47 = 195,76) – i mezi dvěma eurovými peněženkami, kde se
+    //  195,76 počítalo jako eura. Teď jako ruční Přesun: každá noha v měně své peněženky (eurová dostane
+    //  8 €, korunová 195,76 Kč), hodnota v Kč zůstává v amtCZK pro ≈ Kč popisek.
+    const _mena = wid => ((_wObjs.find(w => w && w.id === wid) || {}).currency) || 'CZK';
+    const _naKc = m => m === 'CZK' ? 1 : (typeof _fxToCzk === 'function' ? _fxToCzk(m) : ((typeof _FX_RATES !== 'undefined' && _FX_RATES[m]) || 1));
+    const kc = amtCZK != null ? amtCZK : Math.round(amt * _naKc(_pCur) * 100) / 100;
+    const vMene = m => m === _pCur ? amt : (m === 'CZK' ? kc : Math.round(kc / _naKc(m) * 100) / 100);
+    const aZ = vMene(_mena(z)), aNa = vMene(_mena(na));
+    const _kcPopis = (_pCur !== 'CZK' || _mena(z) !== 'CZK' || _mena(na) !== 'CZK') ? kc : null;
+    const out = { id: novyId(), name, amount: aZ, amt: aZ, type: 'expense', date: p.date, wallet: z, note, transferId, category: 'transfer', catId: 'transfer', zNotifikace: zN };
     { const _pu = !p.vyber && inboxProtiucet(x, p); if (_pu && typeof ucetNorm === 'function' && ucetNorm(_pu.slice(5))) out.protiucet = ucetNorm(_pu.slice(5)); }   // v13.15
-    const inn = { id: novyId(), name, amount: kc, amt: kc, type: 'income', date: p.date, wallet: na, note, transferId, category: 'transfer', catId: 'transfer' };
+    const inn = { id: novyId(), name, amount: aNa, amt: aNa, type: 'income', date: p.date, wallet: na, note, transferId, category: 'transfer', catId: 'transfer' };
+    if (_kcPopis != null) { out.amtCZK = _kcPopis; inn.amtCZK = _kcPopis; }
     if (inn.id === out.id) inn.id = out.id + '1';
     if (payType) { out.payType = payType; inn.payType = payType; }
     S.transactions.push(out, inn); txId = out.id;
@@ -473,7 +489,7 @@ async function _inboxPrijmoutJednou(id) {
   if (typeof save === 'function') save();
   await _inboxStav(id, { stav: 'prijato', txId });
   await _inboxDupyVyrid(id);
-  if (typeof showToast === 'function') showToast(`✅ ${name} · ${amt} Kč přidáno do Transakcí${catId.startsWith('presun:') ? ' jako přesun' : ''}`);
+  if (typeof showToast === 'function') showToast(`✅ ${name} · ${amt} ${_pCur === 'CZK' ? 'Kč' : _pCur} přidáno do Transakcí${catId.startsWith('presun:') ? ' jako přesun' : ''}`);
   inboxRender();
 }
 async function _inboxDupyVyrid(id) {

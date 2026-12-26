@@ -623,6 +623,7 @@ const VERZE_LOG = [
   { verze: 'v13.19', datum: '2026-12-18', zmeny: [
     '⚠️ Podezřelé: nový druh „↔️ Přesun zapsaný víckrát“ – stejný přesun (den, částka, z → do) uložený víckrát. Smazání z Podezřelých smaže obě jeho nohy',
     '📲 Import z banky → Přidat do Transakcí: u platby v cizí měně appka čeká na kurz ČNB – tlačítko teď ukáže „⏳ Přidávám…“ a další klepnutí nic nezapíšou (dřív každé klepnutí přidalo další přesun). Už přijatá platba se znovu nepřidá',
+    '✅ 📲 Import z banky → Přidat jako ↔️ přesun v cizí měně: každá strana přesunu se zapíše v měně své peněženky – 8 € mezi dvěma eurovými účty je 8 €, ne 195,76 „EUR“ (dřív se do eurové peněženky zapsala hodnota v Kč)',
   ] },
   { verze: 'v13.18', datum: '2026-12-17', zmeny: [
     '⚡ Transakce se vykreslí asi 3,5× rychleji: hledání podezřelých duplicit (položka účtenky = jiná transakce) porovnává jen platby ze stejného a vedlejšího dne, ne každou účtenku se všemi transakcemi. Výsledek stejný (ověřeno na 8 letech dat)',
