@@ -1,4 +1,4 @@
-// FinanceFlow · v13.21 · admin.js · 2026-12-21
+// FinanceFlow · v13.22 · admin.js · 2026-12-21
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.22', datum: '2026-12-21', zmeny: [
+    '🛒 Nákupní seznam: víc seznamů s vlastním názvem – „➕ Nový seznam“ (např. Cukroví, Chata), nahoře přepínání mezi nimi s počtem zbývajících položek, nadpis otevřeného seznamu, ✎ přejmenovat a 🗑 smazat. Dosavadní položky zůstávají v hlavním seznamu',
+    '🛒 Nákupní seznam → ✎ u položky: výběr „Seznam“ přesune položku do jiného seznamu; úprava už neodškrtne položku v košíku. „Vysypat košík“ jen v otevřeném seznamu',
+  ] },
   { verze: 'v13.21', datum: '2026-12-21', zmeny: [
     '🪙 Analýza účtenek → ✍️ Zapsat účtenku ručně: když má součet haléře, je pod Celkem tlačítko „🪙 Zaokrouhlit na 29 Kč (+0,20 Kč)“ – přidá položku Zaokrouhlení do Poplatky › Zaokrouhlení, jako u pokladny při placení hotově (do 0,49 dolů, od 0,50 nahoru). Když pak změníš ceny, nabídne „Upravit zaokrouhlení“, a když položky dají celou korunu, „Odebrat zaokrouhlení“',
   ] },
