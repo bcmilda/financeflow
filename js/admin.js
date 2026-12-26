@@ -1,4 +1,4 @@
-// FinanceFlow · v13.19 · admin.js · 2026-12-18
+// FinanceFlow · v13.20 · admin.js · 2026-12-19
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.20', datum: '2026-12-19', zmeny: [
+    '✅ Analýza účtenek → ✍️ Zapsat účtenku ručně: zvolená „🏷️ Kategorie všem položkám“ (i s podkategorií) platí i pro nové položky z ➕ Přidat položku a 📷 Přidat skenem a pro prázdné řádky – dřív dostaly 🛍️ Nákup. Přednost má jen 🧠 tvoje dřívější volba pro stejný výrobek',
+    '✏️ Analýza účtenek → editor účtenky: pole s cenou je prázdné se šedou 0, nemusíš nulu mazat',
+  ] },
   { verze: 'v13.19', datum: '2026-12-18', zmeny: [
     '⚠️ Podezřelé: nový druh „↔️ Přesun zapsaný víckrát“ – stejný přesun (den, částka, z → do) uložený víckrát. Smazání z Podezřelých smaže obě jeho nohy',
     '✅ Transakce → klepnutí na přesun: okno se otevře rovnou jako ↔️ Přesun (obě peněženky a částka) a Uložit opraví původní přesun. Dřív se otevřelo jako Příjem a po přepnutí na Přesun každé Uložit založilo NOVÝ přesun – odtud přesuny, které jsi nepřidával',
