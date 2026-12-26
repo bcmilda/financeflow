@@ -43,6 +43,7 @@ const odp=r=>JSON.parse(r.body);
  // klient
  const c={console,window:{},localStorage:{getItem:()=>null},document:{getElementById:()=>null,createElement:()=>({style:{}}),body:{appendChild(){}}},fetch:async()=>({ok:true,json:async()=>null}),setTimeout,URL,escHtml:s=>String(s).replace(/</g,'&lt;')};
  c.window=c; vm.createContext(c); vm.runInContext(R('ean-sken.js','../js/ean-sken.js'),c);
+ c.eanFotoKartaZap=()=>true;   // v13.17: focení je skryté – testuje se zapnutá cesta
  const P={stav:'nalezeno',nazev:'Vollmilch Schokolade',nazevCesky:false,nazevCs:'Mléčná čokoláda s mandlemi',nazevCsZdroj:'ai'};
  vm.runInContext('_eanMojeNazvy={}',c);
  t('zdroj názvu: návrh AI / schválený / z databáze / z fotky',c.eanZdrojNazvu(P,'x')==='návrh AI'&&c.eanZdrojNazvu(Object.assign({},P,{nazevCsZdroj:'admin'}),'x')==='schválený komunitou'&&c.eanZdrojNazvu({nazevCesky:true,nazev:'a'},'x')==='z databáze'&&c.eanZdrojNazvu(Object.assign({},P,{nazevCsZdroj:'foto'}),'x')==='z fotky obalu');

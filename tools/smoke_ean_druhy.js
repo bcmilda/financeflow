@@ -23,9 +23,9 @@ const c={console,S,window:{},Date,
   eanProduktZCache:e=>PROD[e]||null,eanNazevVyrobku:p=>p.nazev,_eanNazevZCache:e=>PROD[e]?PROD[e].nazev:'',
   eanDotaz:async b=>{dotazy.push(b);return {ok:true,alias:{pocet:1}}},save(){c.ulozeno=(c.ulozeno||0)+1},showToast(m){c.toast=m},confirm:()=>true,
   eanZavri(){},rpRender(){c.prekresleno=(c.prekresleno||0)+1},document:{getElementById:()=>null},getData:()=>S};
-c.window=c; vm.createContext(c);
+c.window=c; vm.createContext(c);   // v13.17: + eanStaryKodJinde (oprava přeskenování)
 vm.runInContext(['eanKontrola','eanAliasKlic','eanDruhy','eanDruhyKody','eanJeViceDruhu','_eanDruhyUloz','eanDruhPridej','eanDruhOdeber','eanDruhNakupu',
-  '_eanOdmitnutoMa','eanKodProKlic','eanAliasPro','eanObchodySestry','eanZapamatujOdmitnuti','_eanOdmitnute','eanPrirad','eanPriradKPolozce'].map(n=>pick(es,n)).join('\n')+'\nvar _eanSestry=null,_eanSestryPodpis="";'
+  '_eanOdmitnutoMa','eanKodProKlic','eanAliasPro','eanObchodySestry','eanZapamatujOdmitnuti','_eanOdmitnute','eanPrirad','eanPriradKPolozce','eanStaryKodJinde'].map(n=>pick(es,n)).join('\n')+'\nvar _eanSestry=null,_eanSestryPodpis="";'
   +'\nlet _eanAliasy={}, _eanZamky={}, _eanStav={}, _eanProdukty={};',c);
 vm.runInContext(['_rpDruhNazev','_rpDruhKlicVse','_rpDruhKlic','rpDruhyPodRadkem','rpDruhyHTML','rpDruhVyber','rpDruhNevim','rpDruhRozbal','rpDruhOdeber','rpKodNazev','_rpSlova','_rpGramaz','rpKodSedi','rpKodRadekHTML'].map(n=>pick(rc,n)).join('\n')
   +'\nlet _rpKodNacitam=false; const _rpKodZkuseno=new Set();',c);

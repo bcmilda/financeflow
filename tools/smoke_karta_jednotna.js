@@ -6,13 +6,15 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);return app.slice(i,j
 const S={categories:[{id:'cat1',name:'Jídlo & Nákupy',icon:'🛒',type:'expense'},{id:'cat23',name:'Nákup',icon:'🛍️',type:'expense'}],receipts:[]};
 const ctx={console,S,localStorage:{getItem:()=>null,setItem(){}},document:{getElementById:()=>null,querySelectorAll:()=>[],createElement:()=>({style:{}}),body:{appendChild(){}},head:{appendChild(){}}},
  fetch:async()=>({ok:true,json:async()=>null}),navigator:{},setTimeout,URL,getData:()=>S};
-ctx.window=ctx; vm.createContext(ctx);
+ctx.window=ctx; ctx.eanFotoKartaZap=()=>true;   // v13.17: focení je skryté – tady se testuje (zapnutá) cesta s fotkou
+vm.createContext(ctx);
 vm.runInContext(R('helpers.js','../js/helpers.js'),ctx);
 vm.runInContext(R('taxonomie.js','../js/taxonomie.js'),ctx);
 ctx.taxNastav(JSON.parse(R('taxonomie.json','../data/taxonomie.json')));
 vm.runInContext('var _isLocalMode=false;'+cut('let _catMappingsCache = null;','// Načti mappings po přihlášení')+';this._set=(c,m,t)=>{_catMappingsCache=c;_productMapCache=m;_taxRozpocetCache=t;};',ctx);
 vm.runInContext(R('receipts.js','../js/receipts.js'),ctx);
 vm.runInContext(R('ean-sken.js','../js/ean-sken.js'),ctx);
+ctx.eanFotoKartaZap=()=>true;   // v13.17: po načtení modulu (ten má focení vypnuté)
 let ok=0,bad=0;const t=(n,c,i)=>{c?ok++:(bad++,console.log('❌',n,i===undefined?'':JSON.stringify(i)));};
 //  S25 (v11.60, Milan): karta výrobku jednotná – stejná políčka s kódem i bez, prázdné „----“,
 //  vše jde doplnit; živiny bez kódu do osobní karty; COICOP: sbalený jen číselník.

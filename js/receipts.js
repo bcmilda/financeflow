@@ -1,4 +1,4 @@
-// FinanceFlow · v13.11 · receipts.js · 2026-12-11
+// FinanceFlow · v13.17 · receipts.js · 2026-12-17
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -3997,7 +3997,7 @@ function mapaUzivKartaHTML(i, produkt) {
   //  z přední strany obalu (fotka nebo opsaná ručně) a z českého popisku (fotka nálepky, nebo opsaný ručně).
   //  v11.60: všechna políčka u každé karty (i bez kódu), prázdné = „----“, každé jde doplnit.
   const ikTxt = (t, id) => { const k = rpIk(id, 15); return k && /^(📸|✎) /.test(t) ? k + ' ' + t.replace(/^(📸|✎) /, '') : t; };
-  const fotoBtn = (druh, txt) => `<button class="mk-btn-link" style="margin:0" onclick="eanFoto('${e(z.ean)}','${druh}',mapaUzivFotoHotovo)">${ikTxt(txt, 'foto')}</button>`;
+  const fotoBtn = (druh, txt) => (typeof eanFotoKartaZap === 'function' && !eanFotoKartaZap()) ? '' : `<button class="mk-btn-link" style="margin:0" onclick="eanFoto('${e(z.ean)}','${druh}',mapaUzivFotoHotovo)">${ikTxt(txt, 'foto')}</button>`;
   const akce = (...b) => `<span style="display:flex;gap:12px;flex-wrap:wrap;margin-top:3px">${b.filter(Boolean).join('')}</span>`;
   const upr = (pole, ma) => `<button class="mk-btn-link" style="margin:0" onclick="mapaKartaUprav(${i},'${pole}')">${ikTxt(ma ? '✎ Opravit' : '✎ Doplnit ručně', 'upravit')}</button>`;
   //  Políčko s osobní úpravou: hodnota (nebo ----), odkud je, tlačítka
@@ -4048,7 +4048,7 @@ function mapaUzivKartaHTML(i, produkt) {
   //  v13.11: název karty bere nejdřív přední stranu obalu (eanNazevVyrobku) – štítek „používá se v appce“ i tady
   const _obalVAppce = obal && obal === titul ? ' · používá se v appce' : '';
   vyr += pRadek('nazevObal', obal, lok.nazevObal ? '✍️ opsáno ručně' + _obalVAppce : obal ? '📸 z fotky obalu' + _obalVAppce : '',
-    z.ean && produkt ? fotoBtn('obal', obal ? '📸 Vyfotit znovu' : '📸 Vyfotit') : '');
+    z.ean && produkt ? fotoBtn('obal', obal ? '📸 Vyfotit znovu' : '📸 Vyfotit') : '');   // v13.17: fotoBtn vrací '' (focení skryté)
   //  Obal – CZ popisek. S kódem: fotka popisku → tvůj (opsaný, i pro komunitu) → český z přední strany →
   //  český z databáze → návrh AI. Bez kódu: jen tvůj opis.
   if (z.ean && produkt) {
@@ -4155,7 +4155,7 @@ function mapaUzivKartaHTML(i, produkt) {
         <button class="mk-btn-link" onclick="eanZivinyForm('${e(zivKlic)}','mapaUzivFotoHotovo')">${zivNutri ? '✍️ Zadat podle obalu' : '✍️ Opravit ručně'}</button></div></div>`
     : `<div class="mk-box mk-pozn" style="margin-top:8px;color:#a8aec8"><div style="display:flex;justify-content:space-between;gap:8px"><span>Nutriční hodnoty na 100 g</span>${MK_PRAZDNE}</div>
         <div style="font-size:.72rem;margin-top:3px">${z.ean ? 'Živiny databáze zatím nemá.' : 'Bez čárového kódu je opíšeš z obalu ručně (uloží se jen tobě).'}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${z.ean ? `<button class="btn btn-sm" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo)">📸 Vyfotit tabulku živin</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${z.ean && (typeof eanFotoKartaZap !== 'function' || eanFotoKartaZap()) ? `<button class="btn btn-sm" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo)">📸 Vyfotit tabulku živin</button>
         <button class="btn btn-sm" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo,true)">🖼️ z galerie</button>` : ''}
         <button class="btn btn-sm" style="font-size:.72rem" onclick="eanZivinyForm('${e(zivKlic)}','mapaUzivFotoHotovo')">✍️ Zadat ručně</button>
         <button class="btn btn-ghost btn-sm" style="font-size:.72rem" onclick="mapaBezZivinPrepni(${i})" title="Drogerie, pivo, věci bez tabulky živin">🚫 Bez živin</button></div></div>`;

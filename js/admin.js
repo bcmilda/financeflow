@@ -1,4 +1,4 @@
-// FinanceFlow · v13.16 · admin.js · 2026-12-17
+// FinanceFlow · v13.17 · admin.js · 2026-12-17
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.17', datum: '2026-12-17', zmeny: [
+    '📷 Přeskenování položky v editoru účtenky kód NAHRADÍ (starý zmizí, appka ho té zkratce už nenabídne) – další druh (jogurt: jedna zkratka, víc příchutí) vznikne jen tehdy, když starý kód má i jiný nákup',
+    '📷 Pojistka „Pozor – tenhle kód už máš u jiné položky v tomto obchodě“ i u Přiřadit k položce z účtenky (samostatný sken)',
+    '📸 Focení obalu a tabulky živin na kartě výrobku je skryté (stálo AI a nedělalo náhled) – ruční opis názvu a živin zůstává',
+  ] },
   { verze: 'v13.16', datum: '2026-12-17', zmeny: [
     '⚡ Rychlejší výpočty (audit A4): transakce se jednou roztřídí podle měsíců a karty sahají rovnou do „šuplíku“ – s 8 lety dat se Dashboard, Měsíční report, Banka nebo Finanční obraz vykreslí desetkrát až padesátkrát rychleji. Čísla se nemění (ověřeno na všech stránkách proti v13.15)',
     '💡 AI rádce → Rychlá kontrola zdarma: appka sama (bez AI a bez limitu) ukáže překročený nebo skoro vyčerpaný limit kategorie, největší nárůst proti průměru 3 předchozích měsíců a nejbližší splatnost do 7 dní. Klepnutím otevřeš stránku. AI jen na tlačítko „🤖 Vysvětli víc s AI“ a dostane tyhle nálezy jako podklad',

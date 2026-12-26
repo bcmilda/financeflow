@@ -15,6 +15,7 @@ const ctx = { document: { getElementById: () => null }, showToast: m => { ctx._t
 vm.createContext(ctx);
 const kus = es.slice(es.indexOf('function eanFotoPovolena'), es.indexOf('//  Tlačítka pro kartu výrobku.'))
   + es.slice(es.indexOf('function eanFotoTlacitkaHTML'), es.indexOf('Object.assign(window, { eanNactiMojeNazvy'));
+ctx.eanFotoKartaZap = () => true;   // v13.17: focení je skryté – testuje se zapnutá cesta
 vm.runInContext(kus + ';globalThis.F={eanFoto,eanFotoTlacitkaHTML,eanFotoPovolena};', ctx);
 ctx.hasPremiumAccess = () => false;
 ctx.F.eanFoto('123', 'ziviny');
