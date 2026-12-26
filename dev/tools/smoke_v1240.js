@@ -20,11 +20,11 @@ const c={S,console,Date,Math,JSON,Object,String,Number,parseFloat,isFinite,Promi
   document:{getElementById:id=>DOM[id]||null},window:{},save:()=>ulozene.push(1),showToast:()=>{},alert:()=>{},
   getData:()=>S, inboxRender:()=>{}, uid:()=>'u'+Math.random().toString(36).slice(2)};
 vm.createContext(c);
-vm.runInContext(['inboxPrijmout'].map(n=>pick(ib,n)).join('\n')+`
+vm.runInContext('const _inboxBezi = new Set();'+['inboxPrijmout','_inboxPrijmoutJednou'].map(n=>pick(ib,n)).join('\n')+`   // v13.19: zámek proti dvojímu klepnutí
 var S=this.S; var _inbox={};
-function _inboxStav(){return Promise.resolve()} function _inboxDupyVyrid(){return Promise.resolve()}
+function _inboxStav(){return Promise.resolve()} function inboxUzPridana(){return null} function _inboxDupyVyrid(){return Promise.resolve()}
 function inboxIdent(){return ''} function inboxProtiucet(){return ''} function inboxTypPlatby(){return ''}
-var _rozp={}; function inboxRozpoznej(x){return _rozp[x.k]}
+var _rozp={}; function inboxRender(){} function inboxRozpoznej(x){return _rozp[x.k]}
 this.nastav=(id,x,p)=>{_inbox[id]=x;_rozp[x.k]=p};`,c);
 c.nastav('n1',{k:'a',postedAt:1},{type:'income',amount:20,currency:'EUR',merchant:'DAVID SIMOTA',bank:'Revolut',date:'2026-11-06'});
 DOM['ib_wal_n1']={value:'we'}; DOM['ib_cat_n1']={value:'cat9'};
@@ -44,7 +44,16 @@ c.nastav('n4',{k:'d',postedAt:4},{type:'expense',amount:20,currency:'EUR',mercha
 DOM['ib_wal_n4']={value:'wk'}; DOM['ib_cat_n4']={value:'presun:we'};
 await c.inboxPrijmout('n4');
 const pr=S.transactions.filter(x=>x.transferId);
-t('přesun mezi peněženkami zůstává v Kč (kurzem dne: 486,20)',pr.length===2&&pr.every(x=>x.amount===486.2&&!x.currency),pr);
+//  v13.19: každá noha v měně své peněženky (dřív obě v Kč → 486,20 „EUR“ v eurové peněžence)
+t('přesun 20 € z korunové do eurové: korunová −486,20 Kč, eurová +20 €, ≈ Kč 486,20',pr.length===2&&pr.find(x=>x.type==='expense').amount===486.2&&pr.find(x=>x.type==='income').amount===20&&pr.every(x=>x.amtCZK===486.2&&!x.currency),pr);
+S.wallets.push({id:'we2',currency:'EUR'});
+c.nastav('n5',{k:'e',postedAt:5},{type:'income',amount:8,currency:'EUR',merchant:'Revolut',bank:'KB',date:'2026-11-06'});
+DOM['ib_wal_n5']={value:'we'}; DOM['ib_cat_n5']={value:'presun:we2'};
+await c.inboxPrijmout('n5');
+const pr5=S.transactions.filter(x=>x.transferId&&x.date==='2026-11-06'&&x.amtCZK===194.48);
+t('Milanův případ: 8 € mezi dvěma eurovými peněženkami → obě nohy 8 € (ne 194,48 „EUR“)',pr5.length===2&&pr5.every(x=>x.amount===8),S.transactions.slice(-2));
+await c.inboxPrijmout('n5');
+t('stejná notifikace podruhé (stav se neuložil) → nic nového',S.transactions.filter(x=>x.zNotifikace&&x.zNotifikace.id==='n5').length===1);
 t('pevné kurzy 25 / 23 / 29 z Doručených zmizely',!/amt \* 25\)|amt \* 23\)|amt \* 29\)/.test(ib));
 
 console.log('── formulář: platba v cizí měně zpětně → kurz ČNB toho dne ──');

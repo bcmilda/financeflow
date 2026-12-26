@@ -1,4 +1,4 @@
-// FinanceFlow · v13.16 · admin.js · 2026-12-17
+// FinanceFlow · v13.22 · admin.js · 2026-12-21
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,32 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.22', datum: '2026-12-21', zmeny: [
+    '🛒 Nákupní seznam: víc seznamů s vlastním názvem – „➕ Nový seznam“ (např. Cukroví, Chata), nahoře přepínání mezi nimi s počtem zbývajících položek, nadpis otevřeného seznamu, ✎ přejmenovat a 🗑 smazat. Dosavadní položky zůstávají v hlavním seznamu',
+    '🛒 Nákupní seznam → ✎ u položky: výběr „Seznam“ přesune položku do jiného seznamu; úprava už neodškrtne položku v košíku. „Vysypat košík“ jen v otevřeném seznamu',
+  ] },
+  { verze: 'v13.21', datum: '2026-12-21', zmeny: [
+    '🪙 Analýza účtenek → ✍️ Zapsat účtenku ručně: když má součet haléře, je pod Celkem tlačítko „🪙 Zaokrouhlit na 29 Kč (+0,20 Kč)“ – přidá položku Zaokrouhlení do Poplatky › Zaokrouhlení, jako u pokladny při placení hotově (do 0,49 dolů, od 0,50 nahoru). Když pak změníš ceny, nabídne „Upravit zaokrouhlení“, a když položky dají celou korunu, „Odebrat zaokrouhlení“',
+  ] },
+  { verze: 'v13.20', datum: '2026-12-19', zmeny: [
+    '✅ Analýza účtenek → ✍️ Zapsat účtenku ručně: zvolená „🏷️ Kategorie všem položkám“ (i s podkategorií) platí i pro nové položky z ➕ Přidat položku a 📷 Přidat skenem a pro prázdné řádky – dřív dostaly 🛍️ Nákup. Přednost má jen 🧠 tvoje dřívější volba pro stejný výrobek',
+    '✏️ Analýza účtenek → editor účtenky: pole s cenou je prázdné se šedou 0, nemusíš nulu mazat',
+  ] },
+  { verze: 'v13.19', datum: '2026-12-18', zmeny: [
+    '⚠️ Podezřelé: nový druh „↔️ Přesun zapsaný víckrát“ – stejný přesun (den, částka, z → do) uložený víckrát. Smazání z Podezřelých smaže obě jeho nohy',
+    '✅ Transakce → klepnutí na přesun: okno se otevře rovnou jako ↔️ Přesun (obě peněženky a částka) a Uložit opraví původní přesun. Dřív se otevřelo jako Příjem a po přepnutí na Přesun každé Uložit založilo NOVÝ přesun – odtud přesuny, které jsi nepřidával',
+    '✅ Transakce → úprava jedné strany přesunu na Příjem nebo Výdaj: druhá strana přesunu zmizí (dřív zůstala)',
+    '📲 Import z banky: stejná notifikace, kterou telefon poslal znovu, se po přidání té první už neukáže jako nová platba (označí se jako duplikát); při Přidat se zeptá. Tlačítko nejde zmáčknout dvakrát, „⏳ Přidávám…“ ukáže jen, když to trvá déle',
+    '✅ 📲 Import z banky → Přidat jako ↔️ přesun v cizí měně: každá strana přesunu se zapíše v měně své peněženky – 8 € mezi dvěma eurovými účty je 8 €, ne 195,76 „EUR“ (dřív se do eurové peněženky zapsala hodnota v Kč)',
+  ] },
+  { verze: 'v13.18', datum: '2026-12-17', zmeny: [
+    '⚡ Transakce se vykreslí asi 3,5× rychleji: hledání podezřelých duplicit (položka účtenky = jiná transakce) porovnává jen platby ze stejného a vedlejšího dne, ne každou účtenku se všemi transakcemi. Výsledek stejný (ověřeno na 8 letech dat)',
+  ] },
+  { verze: 'v13.17', datum: '2026-12-17', zmeny: [
+    '📷 Přeskenování položky v editoru účtenky kód NAHRADÍ (starý zmizí, appka ho té zkratce už nenabídne) – další druh (jogurt: jedna zkratka, víc příchutí) vznikne jen tehdy, když starý kód má i jiný nákup',
+    '📷 Pojistka „Pozor – tenhle kód už máš u jiné položky v tomto obchodě“ i u Přiřadit k položce z účtenky (samostatný sken)',
+    '📸 Focení obalu a tabulky živin na kartě výrobku je skryté (stálo AI a nedělalo náhled) – ruční opis názvu a živin zůstává',
+  ] },
   { verze: 'v13.16', datum: '2026-12-17', zmeny: [
     '⚡ Rychlejší výpočty (audit A4): transakce se jednou roztřídí podle měsíců a karty sahají rovnou do „šuplíku“ – s 8 lety dat se Dashboard, Měsíční report, Banka nebo Finanční obraz vykreslí desetkrát až padesátkrát rychleji. Čísla se nemění (ověřeno na všech stránkách proti v13.15)',
     '💡 AI rádce → Rychlá kontrola zdarma: appka sama (bez AI a bez limitu) ukáže překročený nebo skoro vyčerpaný limit kategorie, největší nárůst proti průměru 3 předchozích měsíců a nejbližší splatnost do 7 dní. Klepnutím otevřeš stránku. AI jen na tlačítko „🤖 Vysvětli víc s AI“ a dostane tyhle nálezy jako podklad',

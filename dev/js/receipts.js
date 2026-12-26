@@ -1,4 +1,4 @@
-// FinanceFlow · v13.11 · receipts.js · 2026-12-11
+// FinanceFlow · v13.21 · receipts.js · 2026-12-21
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -3997,7 +3997,7 @@ function mapaUzivKartaHTML(i, produkt) {
   //  z přední strany obalu (fotka nebo opsaná ručně) a z českého popisku (fotka nálepky, nebo opsaný ručně).
   //  v11.60: všechna políčka u každé karty (i bez kódu), prázdné = „----“, každé jde doplnit.
   const ikTxt = (t, id) => { const k = rpIk(id, 15); return k && /^(📸|✎) /.test(t) ? k + ' ' + t.replace(/^(📸|✎) /, '') : t; };
-  const fotoBtn = (druh, txt) => `<button class="mk-btn-link" style="margin:0" onclick="eanFoto('${e(z.ean)}','${druh}',mapaUzivFotoHotovo)">${ikTxt(txt, 'foto')}</button>`;
+  const fotoBtn = (druh, txt) => (typeof eanFotoKartaZap === 'function' && !eanFotoKartaZap()) ? '' : `<button class="mk-btn-link" style="margin:0" onclick="eanFoto('${e(z.ean)}','${druh}',mapaUzivFotoHotovo)">${ikTxt(txt, 'foto')}</button>`;
   const akce = (...b) => `<span style="display:flex;gap:12px;flex-wrap:wrap;margin-top:3px">${b.filter(Boolean).join('')}</span>`;
   const upr = (pole, ma) => `<button class="mk-btn-link" style="margin:0" onclick="mapaKartaUprav(${i},'${pole}')">${ikTxt(ma ? '✎ Opravit' : '✎ Doplnit ručně', 'upravit')}</button>`;
   //  Políčko s osobní úpravou: hodnota (nebo ----), odkud je, tlačítka
@@ -4048,7 +4048,7 @@ function mapaUzivKartaHTML(i, produkt) {
   //  v13.11: název karty bere nejdřív přední stranu obalu (eanNazevVyrobku) – štítek „používá se v appce“ i tady
   const _obalVAppce = obal && obal === titul ? ' · používá se v appce' : '';
   vyr += pRadek('nazevObal', obal, lok.nazevObal ? '✍️ opsáno ručně' + _obalVAppce : obal ? '📸 z fotky obalu' + _obalVAppce : '',
-    z.ean && produkt ? fotoBtn('obal', obal ? '📸 Vyfotit znovu' : '📸 Vyfotit') : '');
+    z.ean && produkt ? fotoBtn('obal', obal ? '📸 Vyfotit znovu' : '📸 Vyfotit') : '');   // v13.17: fotoBtn vrací '' (focení skryté)
   //  Obal – CZ popisek. S kódem: fotka popisku → tvůj (opsaný, i pro komunitu) → český z přední strany →
   //  český z databáze → návrh AI. Bez kódu: jen tvůj opis.
   if (z.ean && produkt) {
@@ -4155,7 +4155,7 @@ function mapaUzivKartaHTML(i, produkt) {
         <button class="mk-btn-link" onclick="eanZivinyForm('${e(zivKlic)}','mapaUzivFotoHotovo')">${zivNutri ? '✍️ Zadat podle obalu' : '✍️ Opravit ručně'}</button></div></div>`
     : `<div class="mk-box mk-pozn" style="margin-top:8px;color:#a8aec8"><div style="display:flex;justify-content:space-between;gap:8px"><span>Nutriční hodnoty na 100 g</span>${MK_PRAZDNE}</div>
         <div style="font-size:.72rem;margin-top:3px">${z.ean ? 'Živiny databáze zatím nemá.' : 'Bez čárového kódu je opíšeš z obalu ručně (uloží se jen tobě).'}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${z.ean ? `<button class="btn btn-sm" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo)">📸 Vyfotit tabulku živin</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${z.ean && (typeof eanFotoKartaZap !== 'function' || eanFotoKartaZap()) ? `<button class="btn btn-sm" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo)">📸 Vyfotit tabulku živin</button>
         <button class="btn btn-sm" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo,true)">🖼️ z galerie</button>` : ''}
         <button class="btn btn-sm" style="font-size:.72rem" onclick="eanZivinyForm('${e(zivKlic)}','mapaUzivFotoHotovo')">✍️ Zadat ručně</button>
         <button class="btn btn-ghost btn-sm" style="font-size:.72rem" onclick="mapaBezZivinPrepni(${i})" title="Drogerie, pivo, věci bez tabulky živin">🚫 Bez živin</button></div></div>`;
@@ -5656,16 +5656,43 @@ function rcptZaokrKat(D) {
   const sub = c ? ((c.subs || []).find(s => /zaokrouhl/i.test(String(s))) || '') : '';
   return { catId: c ? c.id : '', catName: c ? c.name : 'Poplatky', subcat: sub };
 }
+//  v13.21 (Milan: „udělej to pro ruční účtenku“): ručně zapsaná účtenka nemá natištěné „zaplaceno“,
+//  takže se porovná s nejbližší celou korunou – jako u pokladny při placení hotově: do 0,49 dolů,
+//  od 0,50 nahoru. Jen nabídka pod Celkem, částka se sama nemění.
+function rcptZaokrRucne(r) {
+  if (!r || !r.rucne || !Array.isArray(r.items) || !r.items.length || r._totalLocked) return null;
+  //  zaokrouhlení přidané tímhle tlačítkem se po změně cen přepočítá; vlastní (ručně napsané) se nechá být
+  const zk = r.items.filter(rcptJeZaokrouhleni);
+  if (zk.length > 1 || (zk.length === 1 && !zk[0]._zaokrRucne)) return null;
+  const stare = zk[0] || null;
+  const s = Math.round(r.items.reduce((a, it) => a + (it === stare ? 0 : lineAmt(it)), 0) * 100) / 100;
+  if (!(s > 0)) return null;
+  const cil = Math.round(s), d = Math.round((cil - s) * 100) / 100;
+  if (stare) return Math.abs(d - (parseFloat(stare.price) || 0)) >= 0.005 ? { d, cil, stare } : null;
+  return Math.abs(d) >= 0.01 ? { d, cil } : null;
+}
+function rpZaokrRucneHTML(r) {
+  const z = rcptZaokrRucne(r); if (!z) return '';
+  if (z.stare && Math.abs(z.d) < 0.01) return `<button class="btn btn-ghost btn-sm" style="font-size:.7rem;padding:3px 9px;margin-top:5px" onclick="rpPridejZaokrouhleni()">🪙 Odebrat zaokrouhlení (položky už dávají ${fmtP(z.cil)} Kč)</button>`;
+  const znak = (z.d > 0 ? '+' : '−') + fmtP(Math.abs(z.d)) + ' Kč';
+  return `<button class="btn btn-ghost btn-sm" style="font-size:.7rem;padding:3px 9px;margin-top:5px" onclick="rpPridejZaokrouhleni()" title="Přidá položku Zaokrouhlení ${znak} – jako u pokladny při placení hotově">🪙 ${z.stare ? 'Upravit zaokrouhlení' : 'Zaokrouhlit'} na ${fmtP(z.cil)} Kč (${znak})</button>`;
+}
 function rpPridejZaokrouhleni() {
   const r = typeof rpEditor === 'function' ? rpEditor() : window._editReceipt; if (!r) return;
-  const d = rcptZaokrRozdil(r); if (d == null) return;
+  let d = rcptZaokrRozdil(r), rucne = false;
+  if (d == null) { const z = rcptZaokrRucne(r); d = z ? z.d : null; rucne = !!z;   // v13.21: ruční účtenka
+    if (z && z.stare) { const i = r.items.indexOf(z.stare);
+      if (Math.abs(z.d) < 0.01) r.items.splice(i, 1); else Object.assign(z.stare, { price: z.d, lineTotal: z.d });
+      if (typeof rpRender === 'function') rpRender(); else rpUpdateTotal();
+      if (typeof showToast === 'function') showToast(`🪙 Zaokrouhlení upraveno na ${fmtP(z.cil)} Kč`); return; } }
+  if (d == null) return;
   const k = rcptZaokrKat();
-  r.items.push({ name: 'Zaokrouhlení', price: d, qty: 1, lineTotal: d, itemCatId: k.catId, itemCat: k.catName, itemSubcat: k.subcat, _rucne: true });
+  r.items.push(Object.assign({ name: 'Zaokrouhlení', price: d, qty: 1, lineTotal: d, itemCatId: k.catId, itemCat: k.catName, itemSubcat: k.subcat, _rucne: true }, rucne ? { _zaokrRucne: true } : {}));
   if (typeof rpRender === 'function') rpRender(); else rpUpdateTotal();
   if (typeof showToast === 'function') showToast(`🪙 Přidáno zaokrouhlení ${d > 0 ? '+' : '−'}${fmtP(Math.abs(d))} Kč`);
 }
 Object.assign(window, { rcptDatumPlatne, rcptObchodyNaseptavac, rcptNazvyNaseptavac, rcptTypPlatbyVychozi, rpTypPlatby,
-  rcptZaokrRozdil, rcptZaokrKat, rpPridejZaokrouhleni, rcptJeZaokrouhleni });
+  rcptZaokrRozdil, rcptZaokrKat, rpPridejZaokrouhleni, rcptJeZaokrouhleni, rcptZaokrRucne, rpZaokrRucneHTML });
 
 // ══════════════════════════════════════════════════════
 //  v12.98 · TODO-409 / ADR-306 · 🎟️ SLEVA NA CELÝ NÁKUP + 1+1 (Milan schválil variantu A)
@@ -5821,6 +5848,7 @@ function buildReceiptPreviewHTML(receipt, n) {
       <div style="font-size:.78rem;color:var(--text2)">Celkem</div>
       <div style="text-align:right">
         <div id="rp_total_display" style="font-family:Syne,sans-serif;font-size:1.4rem;font-weight:800;color:var(--expense);white-space:nowrap">−${fmtP(r.total||0)} Kč</div>
+        <div id="rp_zaokr_r">${r.rucne ? rpZaokrRucneHTML(r) : ''}</div>
         <div id="rp_usetreno" style="font-size:.74rem;color:var(--income);margin-top:2px;${receiptSavings(r) > 0 ? '' : 'display:none'}">🏷️ ušetřeno na slevách ${fmtP(receiptSavings(r))} Kč</div>
         ${(()=>{ const nv = rcptZaokrouhleniNavrh(r);
           if(nv != null) return `<div id="rp_zaokr" style="font-size:.7rem;color:var(--text2);margin-top:4px">Na účtence je i <b>${fmtP(r.subtotal)} Kč</b>.
@@ -5863,7 +5891,7 @@ function buildReceiptPreviewHTML(receipt, n) {
             <option value="">🏷️ Kategorie všem položkám…</option>
             ${(getData().categories||[]).filter(c=>c.type==='expense'||c.type==='both').map(c=>`<option value="${escHtml(c.id)}">${c.icon||''} ${escHtml(c.name)}</option>`).join('')}
           </select>
-          <select id="rp_h_sub" class="fi" style="font-size:.8rem;flex:1 1 130px;min-width:120px;display:none"></select>
+          <select id="rp_h_sub" class="fi" style="font-size:.8rem;flex:1 1 130px;min-width:120px;display:none" onchange="rpHromadneSub(this.value)"></select>
           <button id="rp_h_btn" class="btn btn-ghost btn-sm" style="display:none" onclick="rpHromadnePouzij()">✓ Použít na všechny položky</button>
         </div>
         <!--  S23 (Milan): „PO ÚTRATĚ 2 500 Kč UKAZUJE MAJETEK JEN −300."
@@ -6537,8 +6565,7 @@ function rpPridatSkenem() {
   if (!Array.isArray(r.items)) r.items = [];
   let i = r.items.findIndex(it => it && !String(it.name || '').trim() && !it.ean && !(parseFloat(it.price) || 0));
   if (i < 0) {
-    const nk = typeof rpNakupCat === 'function' ? rpNakupCat() : null;
-    r.items.push({ name: '', price: 0, qty: 1, itemCatId: (nk && nk.id) || '', itemCat: (nk && nk.name) || 'Nákup' });
+    r.items.push(rpNovaPolozka(r));   // v13.20
     i = r.items.length - 1;
   }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -6636,6 +6663,9 @@ function rpItemNazev(i, v) {
     it.name = v; delete it.nazev;
     const _nk = typeof rpNakupCat === 'function' ? rpNakupCat() : null;   // jen výchozí Nákup – tvoji volbu (i „všem položkám“) nepřepisuje
     if (!it._rucne && !it._hromadne && (!it.itemCatId || (_nk && it.itemCatId === _nk.id)) && typeof guessItemCatId === 'function') rpPriradOdhad(it, guessItemCatId(v, null, it.ean));
+    //  v13.20: nová položka s „Kategorií všem položkám“ – přednost má jen 🧠 tvoje dřívější volba pro tenhle výrobek
+    else if (it._hromNova && typeof guessItemCatId === 'function') { const g = guessItemCatId(v, null, it.ean);
+      if (g && g.fromMemory && g.catId) { const jina = g.catId !== it.itemCatId; rpPriradOdhad(it, g); if (jina) it.itemSubcat = g.subcat || ''; } }
     rpRender(); return;
   }
   //  v12.43: bez návrhu AI pole ukazuje text z účtenky – stejný text není „tvůj název“
@@ -6940,7 +6970,7 @@ function rpRender() {
             <input id="rp_qty_${i}" type="number" value="${it.qty||1}" min="${vaz ? '0.001' : '1'}" step="${vaz ? 'any' : '1'}" aria-label="Množství"
               style="${_pole};width:64px;padding:7px 8px;font-size:.84rem;text-align:right" inputmode="decimal">
             <span>${vaz ? escHtml(rpVazJed(it)) : 'ks'} ×</span>
-            <input id="rp_price_${i}" type="number" value="${vaz ? (Math.round(kc * 100) / 100) : (it.price||0)}" step="0.01" aria-label="${vaz ? 'Částka za položku' : 'Cena za kus'}"
+            <input id="rp_price_${i}" type="number" value="${vaz ? (kc ? Math.round(kc * 100) / 100 : '') : (parseFloat(it.price) ? it.price : '')}" placeholder="0" step="0.01" aria-label="${vaz ? 'Částka za položku' : 'Cena za kus'}"
               title="${vaz ? 'Částka za položku, jak je na účtence' : 'Cena za kus'}"
               style="${_pole};width:78px;padding:7px 8px;font-size:.84rem;text-align:right" inputmode="decimal">
             <span>Kč${vaz ? ` <span id="rp_pkg_${i}" style="font-size:.66rem;white-space:nowrap">${fmtP(it.price||0)}/${escHtml(rpVazJed(it))}</span>` : ''}</span>
@@ -7139,7 +7169,39 @@ function rpItemName(i, val) { if(window._editReceipt?.items?.[i]) window._editRe
 //  S26 (v11.70): kategorie a podkategorie pro všechny položky jedním klepnutím.
 //  Položky s 🧠 (tvoje dřívější volba, appka si je pamatuje) zůstanou, jak jsou.
 //  Hromadná volba se do paměti neukládá – je to hrubé nastavení, ne rozhodnutí o konkrétním výrobku.
+//  v13.20 (Milan: „nastavím kategorii a podkategorii, dám Přidat položku a ta je ‚Nákup‘ místo
+//  předvyplněného ‚Nákup potravin‘“): volba „Kategorie všem položkám“ platí i pro NOVÉ položky
+//  (➕ Přidat položku, 📷 Přidat skenem) a pro prázdné řádky, které ještě nic nemají.
+function rpHromadneVolba(r) {
+  const h = r && r._hromKat; if (!h || !h.id) return null;
+  const cat = (getData().categories || []).find(c => c && c.id === h.id);
+  return cat ? { cat, sub: h.sub || '' } : null;
+}
+function rpNovaPolozka(r) {
+  const v = rpHromadneVolba(r);
+  if (v) return { name: '', price: 0, qty: 1, itemCatId: v.cat.id, itemCat: v.cat.name, itemSubcat: v.sub, _hromadne: true, _hromNova: true };
+  const nk = typeof rpNakupCat === 'function' ? rpNakupCat() : null;
+  return { name: '', price: 0, qty: 1, itemCatId: (nk && nk.id) || '', itemCat: (nk && nk.name) || 'Nákup' };
+}
+function _rpPrazdnaVychozi(it) {
+  if (!it || String(it.name || '').trim() || it.ean || (parseFloat(it.price) || 0) || it._rucne || it._fromMemory) return false;
+  const nk = typeof rpNakupCat === 'function' ? rpNakupCat() : null;
+  return !it.itemCatId || (nk && it.itemCatId === nk.id) || it._hromNova;
+}
+function rpHromadneUlozVolbu(catId, sub) {
+  const r = typeof rpEditor === 'function' ? rpEditor() : window._editReceipt; if (!r) return;
+  r._hromKat = catId ? { id: catId, sub: sub || '' } : null;
+  const v = rpHromadneVolba(r);
+  let zmena = false;
+  (r.items || []).forEach(it => { if (!_rpPrazdnaVychozi(it)) return; const n = rpNovaPolozka(r);
+    it.itemCatId = n.itemCatId; it.itemCat = n.itemCat; it.itemSubcat = n.itemSubcat || '';
+    if (v) { it._hromadne = true; it._hromNova = true; } else { delete it._hromadne; delete it._hromNova; } zmena = true; });
+  if (zmena && typeof rpRender === 'function') rpRender();
+}
+function rpHromadneSub(sub) { rpHromadneUlozVolbu((document.getElementById('rp_h_cat') || {}).value || '', sub); }
+window.rpHromadneSub = rpHromadneSub; window.rpNovaPolozka = rpNovaPolozka;
 function rpHromadneKat(catId) {
+  rpHromadneUlozVolbu(catId, '');
   const sub = document.getElementById('rp_h_sub'), btn = document.getElementById('rp_h_btn');
   const opts = catId ? rpItemSubcatOptions(catId) : '';
   if(sub) { sub.innerHTML = opts; sub.style.display = opts ? '' : 'none'; }
@@ -7232,6 +7294,7 @@ function rpUpdateTotal() {
   });
   const el = document.getElementById('rp_total_display');
   if(el) el.textContent = '−' + fmtP(r.total||0) + ' Kč';
+  { const zr = document.getElementById('rp_zaokr_r'); if (zr) zr.innerHTML = r.rucne ? rpZaokrRucneHTML(r) : ''; }   // v13.21
   //  v12.42: sleva u položky (zaplaceno, přeškrtnutá původní cena), „ušetřeno“ a Kam se účtenka zapíše
   (r.items || []).forEach((it, i) => { const a = lineAmt(it), d = parseFloat(it.discount) || 0;
     const z = document.getElementById('rp_uset_' + i); if (z) z.textContent = rpKc(d);
@@ -7246,8 +7309,7 @@ function rpUpdateTotal() {
 function rpAddItem() {
   if(!rpEditor()) { if(typeof showToast === 'function') showToast('⚠️ Rozpracovaná účtenka se nenašla – naskenuj ji prosím znovu'); return; }   // v11.95
   if(!window._editReceipt.items) window._editReceipt.items = [];
-  const _nk = rpNakupCat();
-  window._editReceipt.items.push({name:'', price:0, qty:1, itemCatId:_nk?.id||'', itemCat:_nk?.name||'Nákup'});
+  window._editReceipt.items.push(rpNovaPolozka(window._editReceipt));   // v13.20: s „Kategorií všem položkám“
   rpRender();
   // Focus na nový input
   setTimeout(()=>{

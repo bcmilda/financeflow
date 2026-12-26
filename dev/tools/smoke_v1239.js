@@ -101,6 +101,6 @@ t('✎ Zapsat ručně předvyplní typ, částku, měnu, datum a název',o.type=
 const ir=pick(ib,'inboxRucne');
 t('✎ Zapsat ručně otevře formulář transakce, notifikaci vyřídí až uložení',/openAddTx\(\)/.test(ir)&&/window\._inboxPoUlozeni = async/.test(ir)&&!/inboxZahodit\(id\);\s*\}$/.test(ir)&&/setTxCurOverride\(o\.currency\)/.test(ir));
 const st=pick(deb,'saveTx');
-t('saveTx po úspěšném uložení zavolá _txPoUlozeni (4 větve), nové otevření ho zruší',(st.match(/_txPoUlozeni\(\);/g)||[]).length===4&&/window\._inboxPoUlozeni = null;/.test(pick(deb,'openAddTx')));
+t('saveTx po úspěšném uložení zavolá _txPoUlozeni (5 větví, v13.19 + úprava přesunu), nové otevření ho zruší',(st.match(/_txPoUlozeni\(\);/g)||[]).length===5&&/window\._inboxPoUlozeni = null;/.test(pick(deb,'openAddTx')));
 
 console.log(`\n${ok} ✅ · ${bad} ❌`);process.exit(bad?1:0);

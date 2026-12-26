@@ -1,4 +1,4 @@
-// FinanceFlow · v13.09 · nakup.js · 2026-12-10
+// FinanceFlow · v13.22 · nakup.js · 2026-12-21
 // ══════════════════════════════════════════════════════
 //  NÁKUPNÍ SEZNAM + HLÍDAČ CEN + PLÁNY A CÍLE – FinanceFlow v6.49
 // ══════════════════════════════════════════════════════
@@ -311,11 +311,86 @@ async function renderNakup() {
 }
 
 // ══════════════════════════════════════════════════════
+//  v13.22 (Milan: „víc nákupních seznamů – pro víc nákupů, s názvem, třeba Cukroví“)
+//  Položka nese `seznam` (id); bez něj patří do hlavního seznamu (dosavadní položky).
+//  Seznamy: S.uiCfg.nakupSeznamy = [{id, nazev}] (synchronizuje se), název hlavního S.uiCfg.nakupHlavni.
+//  Který seznam máš otevřený, si pamatuje telefon (localStorage).
+// ══════════════════════════════════════════════════════
+const NAKUP_HLAVNI = 'hlavni';
+let _nakupSeznam = (() => { try { return localStorage.getItem('ff_nakupSeznam') || NAKUP_HLAVNI; } catch (e) { return NAKUP_HLAVNI; } })();
+function nakupSeznamy(D) {
+  const cfg = ((D || getData()).uiCfg) || {};
+  return [{ id: NAKUP_HLAVNI, nazev: cfg.nakupHlavni || 'Nákupní seznam' }]
+    .concat((cfg.nakupSeznamy || []).filter(x => x && /^[\w-]{1,60}$/.test(String(x.id)) && x.id !== NAKUP_HLAVNI));
+}
+function nakupSeznamPolozky(i) { return (i && i.seznam) || NAKUP_HLAVNI; }
+function nakupAktivniSeznam(D) {
+  const L = nakupSeznamy(D);
+  return L.some(x => x.id === _nakupSeznam) ? _nakupSeznam : NAKUP_HLAVNI;
+}
+function nakupVSeznamu(items, id) { return (items || []).filter(i => nakupSeznamPolozky(i) === id); }
+function nakupPrepniSeznam(id) {
+  _nakupSeznam = id || NAKUP_HLAVNI; _nakupFilter = 'all';
+  try { localStorage.setItem('ff_nakupSeznam', _nakupSeznam); } catch (e) {}
+  renderNakupSeznam();
+}
+function _nakupNazevZOkna(otazka, vychozi) {
+  const v = prompt(otazka, vychozi || ''); if (v == null) return null;
+  const n = String(v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return n || null;
+}
+function nakupNovySeznam() {
+  if (viewingUid) return;
+  const nazev = _nakupNazevZOkna('Název nového nákupního seznamu (např. Cukroví, Chata, Drogerie):'); if (!nazev) return;
+  if (!S.uiCfg) S.uiCfg = {};
+  if (!Array.isArray(S.uiCfg.nakupSeznamy)) S.uiCfg.nakupSeznamy = [];
+  const id = 'sez_' + (typeof uid === 'function' ? uid() : Date.now().toString(36));
+  S.uiCfg.nakupSeznamy.push({ id, nazev });
+  save(); nakupPrepniSeznam(id);
+  if (typeof showToast === 'function') showToast(`🛒 Seznam „${nazev}“ je připravený – přidej položky`);
+}
+function nakupPrejmenujSeznam(id) {
+  if (viewingUid) return;
+  const sez = nakupSeznamy(S).find(x => x.id === id); if (!sez) return;
+  const nazev = _nakupNazevZOkna('Nový název seznamu:', sez.nazev); if (!nazev || nazev === sez.nazev) return;
+  if (!S.uiCfg) S.uiCfg = {};
+  if (id === NAKUP_HLAVNI) S.uiCfg.nakupHlavni = nazev;
+  else { const x = (S.uiCfg.nakupSeznamy || []).find(y => y.id === id); if (x) x.nazev = nazev; }
+  save(); renderNakupSeznam();
+}
+function nakupSmazSeznam(id) {
+  if (viewingUid || id === NAKUP_HLAVNI) return;
+  const sez = nakupSeznamy(S).find(x => x.id === id); if (!sez) return;
+  const n = nakupVSeznamu(S.nakupList, id).length;
+  if (!confirm(`Smazat seznam „${sez.nazev}“${n ? ` i s ${n} ${n === 1 ? 'položkou' : 'položkami'}` : ''}?`)) return;
+  S.nakupList = (S.nakupList || []).filter(i => nakupSeznamPolozky(i) !== id);
+  S.uiCfg.nakupSeznamy = (S.uiCfg.nakupSeznamy || []).filter(x => x.id !== id);
+  save(); nakupPrepniSeznam(NAKUP_HLAVNI);
+}
+function nakupSeznamyHTML(D) {
+  const L = nakupSeznamy(D), akt = nakupAktivniSeznam(D), vse = D.nakupList || [];
+  const chip = x => { const n = nakupVSeznamu(vse, x.id), zbyva = n.filter(i => !i.inCart).length, on = x.id === akt;
+    return `<button class="tx-filt-btn ${on ? 'active' : ''}" onclick="nakupPrepniSeznam('${x.id}')" style="font-size:.8rem${on ? ';font-weight:700' : ''}">${x.id === NAKUP_HLAVNI ? '🛒' : '📝'} ${escHtml(x.nazev)} <span style="opacity:.7">${zbyva}${n.length > zbyva ? '/' + n.length : ''}</span></button>`; };
+  const sez = L.find(x => x.id === akt);
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:${L.length > 1 || !viewingUid ? 8 : 12}px">
+      ${L.map(chip).join('')}
+      ${viewingUid ? '' : `<button class="btn btn-ghost btn-sm" onclick="nakupNovySeznam()" style="font-size:.76rem" title="Další seznam, např. na cukroví nebo chatu">➕ Nový seznam</button>`}
+    </div>
+    ${L.length < 2 && viewingUid ? '' : `<div style="display:flex;gap:6px;align-items:center;margin-bottom:12px">
+      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Syne,sans-serif;font-size:1.05rem;font-weight:800;color:var(--text)">${akt === NAKUP_HLAVNI ? '🛒' : '📝'} ${escHtml(sez ? sez.nazev : '')}</span>
+      ${viewingUid ? '' : `<button class="btn btn-ghost btn-sm" onclick="nakupPrejmenujSeznam('${akt}')" style="font-size:.8rem;padding:3px 9px" title="Přejmenovat seznam">✎</button>
+      ${akt === NAKUP_HLAVNI ? '' : `<button class="btn btn-ghost btn-sm" onclick="nakupSmazSeznam('${akt}')" style="font-size:.8rem;padding:3px 9px" title="Smazat seznam">🗑</button>`}`}
+    </div>`}`;
+}
+Object.assign(window, { nakupSeznamy, nakupPrepniSeznam, nakupNovySeznam, nakupPrejmenujSeznam, nakupSmazSeznam, nakupAktivniSeznam });
+
+// ══════════════════════════════════════════════════════
 //  ZÁLOŽKA 1: NÁKUPNÍ SEZNAM (původní logika)
 // ══════════════════════════════════════════════════════
 async function renderNakupSeznam() {
   const D = getData();
-  _nakupItems = D.nakupList || [];
+  const _akt = nakupAktivniSeznam(D);
+  _nakupItems = nakupVSeznamu(D.nakupList, _akt);   // v13.22: jen otevřený seznam
   if (!_nakupCatalog.length) await nakupLoadCatalog();
 
   const el = document.getElementById('nakupTabContent'); if (!el) return;
@@ -330,7 +405,7 @@ async function renderNakupSeznam() {
     { id:'triggered', label:'🎉 Sleva!',   count: triggered },
   ];
 
-  el.innerHTML = `
+  el.innerHTML = `${nakupSeznamyHTML(D)}
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">
       <div style="background:var(--surface2);border-radius:12px;padding:12px;text-align:center;border:1px solid var(--border)">
         <div style="font-size:1.4rem;font-weight:800;font-family:Syne,sans-serif">${total}</div>
@@ -1078,6 +1153,10 @@ function openNakupModal(editId) {
   document.getElementById('nakupAlertValue').textContent = (item.alertPct || 0) + ' %';
   document.getElementById('nakupAlertEmail').value = item.alertEmail || (window._currentUser?.email || '');
   document.getElementById('nakupCatalogKey').value = item.catalogKey || '';
+  { const L = nakupSeznamy(S), sel = document.getElementById('nakupItemSeznam'), box = document.getElementById('nakupItemSeznamBox');   // v13.22
+    if (sel) { sel.innerHTML = L.map(x => `<option value="${x.id}">${x.id === NAKUP_HLAVNI ? '🛒' : '📝'} ${escHtml(x.nazev)}</option>`).join('');
+      sel.value = editId ? nakupSeznamPolozky(item) : nakupAktivniSeznam(S); }
+    if (box) box.style.display = L.length > 1 ? '' : 'none'; }
 
   nakupUpdateAlertPreview();
   nakupUpdateSliderVisual(item.alertPct || 0);
@@ -1187,6 +1266,13 @@ function saveNakupItem() {
   const icon = Object.entries(icons).find(([k]) => name.toLowerCase().includes(k))?.[1] || '🛒';
 
   const obj = { id: eid || uid(), name, qty, note, refPrice, alertPct, alertEmail, catalogKey, icon, addedAt: Date.now() };
+  //  v13.22: seznam z okna (přesun mezi seznamy), jinak otevřený; úprava nechá „v košíku“
+  { const pred = eid ? (S.nakupList || []).find(i => i.id === eid) : null;
+    const sel = document.getElementById('nakupItemSeznam');
+    const sz = (sel && sel.value) || (pred ? nakupSeznamPolozky(pred) : nakupAktivniSeznam(S));
+    if (sz !== NAKUP_HLAVNI) obj.seznam = sz;
+    if (pred && pred.inCart) obj.inCart = true;
+    if (pred && pred.addedAt) obj.addedAt = pred.addedAt; }
 
   if (!S.nakupList) S.nakupList = [];
   if (eid) {
@@ -1220,7 +1306,8 @@ function nakupToggleCart(id) {
 function nakupClearCart() {
   if (viewingUid) return;
   if (!confirm('Vysypat košík? Všechny zaškrtnuté položky se vrátí do seznamu.')) return;
-  (S.nakupList || []).forEach(i => { if (i.inCart) i.inCart = false; });
+  const _akt = nakupAktivniSeznam(S);   // v13.22: jen otevřený seznam
+  (S.nakupList || []).forEach(i => { if (i.inCart && nakupSeznamPolozky(i) === _akt) i.inCart = false; });
   save();
   renderNakupSeznam();
 }
