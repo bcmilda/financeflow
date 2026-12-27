@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · denik-kniha.js · 2026-11-23
+// FinanceFlow · v13.23 · denik-kniha.js · 2026-12-23
 // ══════════════════════════════════════════════════════════════════════
 //  📖 DENÍK JAKO KNIHA (S29, Milan: „alternativa pro lidi, kterým se líbí zápisníky, papír a tužka“)
 //  cesta: Analýzy → 📖 Deník
@@ -476,7 +476,6 @@ function knihaListMesic(D, m, y) {
     ${_knihaCasti && _knihaCasti.mesic ? `<div style="margin-top:8px">${_knihaCasti.mesic}</div>` : ''}
   </div>`;
 }
-function knihaDnyPrepni() { _knihaDnyVse = !_knihaDnyVse; if (typeof renderDenik === 'function') renderDenik(); }
 function knihaListUkoly(D, m, y) {
   const ym = knihaYm(y, m), K = knihaData(), M = knihaMesic(ym), ro = knihaJenCteni();
   const dnesYm = knihaIso(new Date()).slice(0, 7), minuly = ym < dnesYm;
@@ -930,7 +929,7 @@ function knihaVzhled() {
     <button type="button" class="kn-btn plny" style="width:100%;margin-top:12px" onclick="knihaOknoZavri()">Hotovo</button>`);
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { knihaOtevri, knihaZavri, knihaPriOdchodu, knihaNaObsah, knihaPinKlik, knihaPinVstup, KNIHA_LISTY, KNIHA_SKINY, KNIHA_PISMA, KNIHA_INK, knihaRender, knihaTeplomerStav, knihaRocniOhlednuti, knihaOhlednuti, knihaTydenVyber, knihaDenNaTyden, knihaDnyPrepni, knihaTisk, knihaZamkni, knihaOdemkni, knihaZamekNastav, knihaTeplomer, knihaTeplomerUloz, knihaVyzva, knihaTerminText, knihaDnyBezUtraty, knihaRazitka, knihaObalky, knihaTydnyMesice, knihaListuj, knihaNaList, knihaNaMesic, knihaZalozka, knihaObsah, knihaHledani, knihaHledaniKresli, knihaVzhled, knihaNastav, knihaOknoZavri, knihaMic, knihaZapis, knihaZapisDen, knihaSplneno, knihaUkolPridej, knihaUkolPrepni, knihaUkolSmaz, knihaDluhPridej, knihaSplatka, knihaSplatkaSmaz, knihaDluhSmaz, knihaUkolyMesice, knihaDluhZbyva, knihaDluhSplaceno, knihaHledej, knihaDalsiList, knihaObsahRoku, knihaCfgZ, knihaDataZ, knihaYm });
+if (typeof window !== 'undefined') Object.assign(window, { knihaOtevri, knihaZavri, knihaPriOdchodu, knihaNaObsah, knihaPinKlik, knihaPinVstup, KNIHA_LISTY, KNIHA_SKINY, KNIHA_PISMA, KNIHA_INK, knihaRender, knihaTeplomerStav, knihaRocniOhlednuti, knihaOhlednuti, knihaTydenVyber, knihaDenNaTyden, knihaTisk, knihaOdemkni, knihaZamekNastav, knihaTeplomer, knihaTeplomerUloz, knihaVyzva, knihaTerminText, knihaDnyBezUtraty, knihaRazitka, knihaObalky, knihaTydnyMesice, knihaListuj, knihaNaList, knihaNaMesic, knihaZalozka, knihaObsah, knihaHledani, knihaHledaniKresli, knihaVzhled, knihaNastav, knihaOknoZavri, knihaMic, knihaZapis, knihaZapisDen, knihaSplneno, knihaUkolPridej, knihaUkolPrepni, knihaUkolSmaz, knihaDluhPridej, knihaSplatka, knihaSplatkaSmaz, knihaDluhSmaz, knihaUkolyMesice, knihaDluhZbyva, knihaDluhSplaceno, knihaHledej, knihaDalsiList, knihaObsahRoku, knihaCfgZ, knihaDataZ, knihaYm });
 
 // ══════════════════════════════════════════════════════════════════════
 //  v12.56 · 2. část knihy: Vybarvování, Obálky a účtenky, tisk, zámek, termín úkolu
@@ -1141,7 +1140,6 @@ function knihaZamekCil(cfg) {      // hash, proti kterému se PIN ověřuje; '' 
   return '';
 }
 function knihaZamceno() { const c = knihaCfg(); return c.zamek !== 'ne' && !!knihaZamekCil(c) && !_knihaOdemceno && !knihaJenCteni(); }
-function knihaZamkni() { _knihaOdemceno = false; if (typeof renderDenik === 'function') renderDenik(); }
 function knihaZamekHTML(cfg) {
   return `<div class="kniha" data-skin="${cfg.skin}" style="${knihaPromenne(cfg)}"><div class="kn-obal"><div class="kn-papir" style="text-align:center;padding:34px 18px">
     <div class="kn-h">Deník je zamčený</div>

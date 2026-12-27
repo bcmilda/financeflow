@@ -56,7 +56,7 @@ ok('FIX-321 · vlastní dlaždice vrací zpět k mým datům', /klik\('switchToO
 ok('FIX-321 · dlaždice člena přepne náhled', /klik\(`adminViewAs\('\$\{ffJsArg\(uid\)\}'\)`\)/.test(app));
 ok('FIX-321 · při náhledu se u vlastní dlaždice ukáže „← zpět“', /'← zpět' : 'Já'/.test(app));
 ok('FIX-321 · aktivní dlaždice se zvýrazní', /viewingUid===uid\?'active-partner':''/.test(app));
-ok('FIX-321 · po přepnutí se seznam překreslí', /renderPartnerSection\(Object\.keys\(partnerData\)\); \} catch\(_\) \{\}\s*\n\s*renderPage\(\);/.test(app));
+ok('FIX-321 · po přepnutí se seznam překreslí', /renderPartnerSection\(Object\.keys\(partnerData\)\); \} catch\(_\) \{[^\n]*\}\s*\n\s*renderPage\(\);/.test(app));
 ok('FIX-321 · běžný uživatel dlaždice neproklikne (žádný onclick)',
    / style="cursor:default"/.test(app));
 

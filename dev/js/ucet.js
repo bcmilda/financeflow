@@ -1,4 +1,4 @@
-// FinanceFlow · v13.14 · ucet.js · 2026-12-16
+// FinanceFlow · v13.23 · ucet.js · 2026-12-23
 // ══════════════════════════════════════════════════════════════════════
 //  MŮJ ÚČET (TODO-233, S21 – Milan)
 //  Nahrazuje modal „Upravit profil“. Spouštěčem je jméno a ikona úplně
@@ -153,8 +153,8 @@ function renderUcetPage() {
 
   // Referral řádek vykresluje share.js. Side-render ve vlastním try/catch –
   // když selže, zbytek stránky funguje dál.
-  try { if (typeof renderReferralCodeRow === 'function') renderReferralCodeRow(); } catch (e) {}
-  try { doplnDatumZalozeni(); } catch (e) {}
+  try { if (typeof renderReferralCodeRow === 'function') renderReferralCodeRow(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ucet:renderUcetPage');}
+  try { doplnDatumZalozeni(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ucet:renderUcetPage');}
 }
 
 // Datum založení účtu. Side-render ve vlastním try/catch – když se nenačte,
@@ -226,7 +226,7 @@ async function ucetSmazatUcet() {
     try {
       const moji = await _get(_ref(_db, `users/${me.uid}/partners`));
       cizich = moji.exists() ? Object.keys(moji.val()).length : 0;
-    } catch (e) {}
+    } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ucet:ucetSmazatUcet');}
 
     // TODO-255: zrušení předplatného u Stripu. Klient na to nemá klíč, umí to
     //   jen Worker. Když se nepovede, NEZASTAVUJEME mazání – ale uživatel to

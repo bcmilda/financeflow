@@ -1,4 +1,4 @@
-// FinanceFlow · v12.11 · kurzy.js · 2026-10-25
+// FinanceFlow · v13.23 · kurzy.js · 2026-12-23
 // Kurzy měn (denní kurzovní lístek ČNB) + možnost připnout oblíbené měny pro rychlý přehled.
 // Data: proxy přes Cloudflare Worker (endpoint /cnb, cache 1×/den + CORS).
 // Fallback: poslední načtené kurzy v paměti → uložené orientační průměry (_FX_RATES z debts.js).
@@ -249,12 +249,12 @@ async function initFxRates(){
     const d = await fetchFxRates(false);
     if (d && d.rates && d.source !== 'fallback' && typeof _FX_RATES !== 'undefined') {
       Object.assign(_FX_RATES, d.rates); // přepíše EUR/USD/PLN/GBP/CHF/HUF… živými kurzy (SKK ČNB nevede → zůstává)
-      if (typeof updateTxConverter === 'function') { try { updateTxConverter(); } catch(_){} }
+      if (typeof updateTxConverter === 'function') { try { updateTxConverter(); } catch(_){ if(typeof ffChyba==='function')ffChyba(_,'kurzy:initFxRates');} }
     }
-  } catch (e) { /* při neúspěchu necháváme orientační _FX_RATES */ }
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'kurzy:initFxRates'); /* při neúspěchu necháváme orientační _FX_RATES */ }
 }
 window.initFxRates = initFxRates;
 // Worker cachuje ČNB 1×/den, takže je to levné. Spustíme krátce po startu appky.
 if (typeof window !== 'undefined') {
-  setTimeout(() => { try { initFxRates(); } catch(e){} }, 4000);
+  setTimeout(() => { try { initFxRates(); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'kurzy:start');} }, 4000);
 }

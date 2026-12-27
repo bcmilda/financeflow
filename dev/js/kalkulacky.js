@@ -1,4 +1,4 @@
-// FinanceFlow · v13.08 · kalkulacky.js · 2026-12-10
+// FinanceFlow · v13.23 · kalkulacky.js · 2026-12-23
 // ══════════════════════════════════════════════════════════════════════
 //  🧮 KALKULAČKY (TODO-356 + TODO-355, Session 27)
 //  cesta: menu → Nástroje → 🧮 Kalkulačky
@@ -453,7 +453,7 @@ function _kalkStavNacti() {
       v.otevrena = s.otevrena || null;
       ['rezerva', 'zlozvyk', 'vyplata', 'necekany', 'sazba'].forEach(k => { if (s[k] && typeof s[k] === 'object') Object.assign(v[k], s[k]); });
     }
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'kalkulacky:_kalkStavNacti');}
   return v;
 }
 function _kalkStavUloz() { try { localStorage.setItem('ffKalkStav', JSON.stringify(window._kalk)); } catch (e) {} }
@@ -1088,4 +1088,4 @@ window.kalkOtevri = kalkOtevri; window.kalkZavri = kalkZavri; window.kalkVstup =
 window.kalkZlozvykPridej = kalkZlozvykPridej; window.kalkZlozvykSlova = kalkZlozvykSlova; window.kalkZlozvykSlovaZpet = kalkZlozvykSlovaZpet; window.kalkZlozvykOdeber = kalkZlozvykOdeber; window.kalkZlozvykAuto = kalkZlozvykAuto;
 window.mcSimuluj = mcSimuluj; window.mcPercentil = mcPercentil; window.kalkNecekany = kalkNecekany; window.kalkAnuita = kalkAnuita;
 //  název stránky v hlavičce (PAGE_TITLES je v app.js – doplnit odsud, ať se app.js nemusí měnit)
-try { if (typeof PAGE_TITLES !== 'undefined' && !PAGE_TITLES.kalkulacky) PAGE_TITLES.kalkulacky = '🧮 Kalkulačky'; } catch (e) {}
+try { if (typeof PAGE_TITLES !== 'undefined' && !PAGE_TITLES.kalkulacky) PAGE_TITLES.kalkulacky = '🧮 Kalkulačky'; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'kalkulacky:start');}

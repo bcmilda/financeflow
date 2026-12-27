@@ -14,7 +14,7 @@ const sb={console,Date,Math,Object,Array,Number,isFinite,String,
   PROJECT_TYPES:{dovolena:'🏖️ Dovolená',rekonstrukce:'🔨 Rekonstrukce'},
   PROJ_COLS:['#06b6d4','#a78bfa','#4ade80']};
 sb.window=sb;vm.createContext(sb);
-vm.runInContext(pick('_projGraphHTML')+'\n'+pick('_projCompareHTML'),sb);
+vm.runInContext(pick('_projGraphHTML')+'\n'+pick('_projCompareHTML')+'\n'+pick('projPocita'),sb);   // v13.23
 const graf=vm.runInContext('_projGraphHTML',sb), srov=vm.runInContext('_projCompareHTML',sb);
 
 let fails=0;

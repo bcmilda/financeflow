@@ -1,4 +1,4 @@
-// FinanceFlow · v13.03 · firebase.js · 2026-12-09
+// FinanceFlow · v13.23 · firebase.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  S12.1e: EMAIL + HESLO PŘIHLÁŠENÍ
 // ══════════════════════════════════════════════════════
@@ -246,7 +246,7 @@ onAuthStateChanged(auth, async (user) => {
     // Google/ostatní provideři mají emailVerified=true automaticky.
     const isPasswordProvider = (user.providerData || []).some(p => p && p.providerId === 'password');
     if (isPasswordProvider && !user.emailVerified) {
-      try { await fbSignOut(auth); } catch(_) {}
+      try { await fbSignOut(auth); } catch(_) { if(typeof ffChyba==='function')ffChyba(_,'firebase:start');}
       return;
     }
     window._currentUser = user;
@@ -282,11 +282,11 @@ onAuthStateChanged(auth, async (user) => {
   } else {
     // FIX (S13): vyčisti veškerý stav PŘED zrušením _currentUser (odpojí listenery na vlastní uzel,
     // vynuluje S/partnerData/viewingUid) – zabrání úniku dat při střídání uživatelů na zařízení.
-    try { if (typeof resetAppState === 'function') resetAppState(); } catch(e) {}
+    try { if (typeof resetAppState === 'function') resetAppState(); } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'firebase:start');}
     window._currentUser = null;
     // FIX-075: Vymazat Sentry user při odhlášení
     try { if (typeof Sentry !== 'undefined' && Sentry.setUser) Sentry.setUser(null); } catch(e) {}
-    try { if (typeof ffPinOdemkni === 'function') ffPinOdemkni(); } catch(e) {}   // v13.03 (A2): odhlášení – přihlašovací obrazovka vidět
+    try { if (typeof ffPinOdemkni === 'function') ffPinOdemkni(); } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'firebase:start');}   // v13.03 (A2): odhlášení – přihlašovací obrazovka vidět
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('appShell').style.display = 'none';
     document.getElementById('mainFab').style.display = 'none';

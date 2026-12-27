@@ -18,7 +18,7 @@ t('rozpozná „Pečivo“, „Uzeniny 21 %“, ne „Rohlík 43g“',sg.rpIsGen
 // 272
 t('Obraz: Rezerva bez dat → prázdný stav místo zmizení',pj.includes("if(!rez) return _obrazPrazdna('🛡 Rezerva vydrží'")&&pj.includes("if(!nowE) return _obrazPrazdna('🛡 Rezerva vydrží'"));
 t('Obraz: Čisté jmění bez peněženek, aktiv i dluhů → prázdný stav místo „0 Kč“',pj.includes("const nwCard = _nwPrazdne ? _obrazPrazdna('💎 Čisté jmění'"));
-t('Obraz: Wealth Momentum bez měsíce s daty → prázdný stav místo „Ani jeden měsíc v mínusu“',pj.includes("const momentumCard = !momentum.months ? _obrazPrazdna('🚀 Wealth Momentum'"));
+t('Obraz: Růst majetku bez měsíce s daty → prázdný stav místo „Ani jeden měsíc v mínusu“',pj.includes("const momentumCard = !momentum.months ? _obrazPrazdna('🚀 Růst majetku'"));
 // 309
 const sb={escHtml:s=>String(s).replace(/</g,'&lt;'),Date,Math,parseInt,isNaN,String};vm.createContext(sb);
 vm.runInContext('const DOKLAD_VAROVANI_DNI = 60;\n'+['dokladZaruka','dokladySeznam','dokladyUpozorneniHTML'].map(n=>pick(rc,n)).join('\n'),sb);

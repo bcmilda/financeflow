@@ -1,4 +1,4 @@
-// FinanceFlow · v13.22 · admin.js · 2026-12-21
+// FinanceFlow · v13.23 · admin.js · 2026-12-23
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,23 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.23', datum: '2026-12-23', zmeny: [
+    '✅ Predikce → roční graf (YTD / Předpoklad / Odhad), stejný graf i v Grafech: skutečnost bez přesunů a rozdělená účtenka jen jednou',
+    '✅ Dashboard → Poslední transakce: rozdělená účtenka jedním řádkem, přesun jedním řádkem ↔ (dřív jako výdaj a příjem). Měsíční úkol „Zapiš aspoň 20 transakcí“ přesuny a části účtenek nepočítá',
+    '🔧 Nový test součtů: projde celou appku i grafy a ověří, že přesun, rozdělená účtenka ani vyrovnání nezmění žádné číslo',
+    '🧭 Finanční obraz → 1 · Cesta finančního zdraví: jedno skóre 0–200 místo dvou (staré 0–100 zrušeno). Nahoře vývoj po měsících (6M = 6 sloupců, 12M = 12), pod ním Měsíční skóre a 6měsíční skóre trendu, dole z čeho se skóre skládá – plynule po bodech místo ±15',
+    '✅ Finanční obraz: srovnání „před 6 měs.“ počítalo výdaje jako příjem – teď stejný výpočet jako dnešní skóre. U minulého měsíce se bere čisté jmění z toho měsíce, ne dnešní',
+    '🏷️ Finanční obraz: české názvy – Měsíční skóre, 6měsíční skóre trendu, Tempo růstu čistého jmění, Růst majetku, Míra finanční nezávislosti, Dynamika příjmů, Kontrola výdajů, Míra zachycení přírůstku příjmu (nově s příkladem), Tempo snižování dluhu',
+    '📅 Finanční obraz → 7 · Měsíc po měsíci: sloupec Skóre je 0–200, stejné číslo jako v grafu',
+    '📦 Kategorie: archivovaná kategorie zmizí z nabídek (transakce, účtenka, šablony, Import z banky) a dole v sekci „📦 Archivované“ ji jde ↩ Obnovit – dřív se archivace jen uložila a vrátit ji nešlo',
+    '🗑️ Projekty → ✎: projekt jde smazat (tlačítko chybělo). Transakce zůstanou, jen ztratí vazbu na projekt',
+    '✅ Finanční radar → Projekce konce měsíce: ukazuje i výsledek „se známými platbami“ – výpočet dosud pokaždé tiše spadl',
+    '🔧 Tiché chyby: 165 míst, kde appka chybu spolkla, ji teď zapíše do konzole a do Sentry (bez osobních údajů, každé místo jednou za návštěvu)',
+    '🔧 Smazáno 31 nepoužívaných funkcí; na web se už nenahrávají pracovní složky z repozitáře',
+    '✅ Kalendář → 💰 Finanční: přesuny mezi peněženkami se už nepočítají jako příjem a výdaj a rozdělená účtenka se nepočítá dvakrát (celek + části). Příjmy, Výdaje a Saldo sedí s Dashboardem. Klepnutí na den ukáže přesuny dole šedě s ↔️',
+    '✅ Projekty: rozdělená účtenka se v projektu počítá jednou (dřív dvakrát) a přesun mezi peněženkami není útrata projektu',
+    '✅ Statistiky → Kategorie (rok a „za vše“), Predikce → Sezonalita a Tempo útraty, Finanční radar → denní graf, Dashboard → „Ostatní“ v mapě výdajů: bez přesunů mezi peněženkami',
+  ] },
   { verze: 'v13.22', datum: '2026-12-21', zmeny: [
     '🛒 Nákupní seznam: víc seznamů s vlastním názvem – „➕ Nový seznam“ (např. Cukroví, Chata), nahoře přepínání mezi nimi s počtem zbývajících položek, nadpis otevřeného seznamu, ✎ přejmenovat a 🗑 smazat. Dosavadní položky zůstávají v hlavním seznamu',
     '🛒 Nákupní seznam → ✎ u položky: výběr „Seznam“ přesune položku do jiného seznamu; úprava už neodškrtne položku v košíku. „Vysypat košík“ jen v otevřeném seznamu',

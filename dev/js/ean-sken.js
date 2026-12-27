@@ -1,4 +1,4 @@
-// FinanceFlow · v13.17 · ean-sken.js · 2026-12-17
+// FinanceFlow · v13.23 · ean-sken.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -99,7 +99,7 @@ async function eanNactiProdukt(ean, jenCist) {
     eanDotaz({ ean }).then(d => { if (d && d.produkt) _eanProdukty[ean] = d.produkt; }).catch(() => {});
   }
   if (_ai) {
-    try { const d = await eanDotaz({ ean }); if (d && d.produkt) _eanProdukty[ean] = d.produkt; } catch (e) {}
+    try { const d = await eanDotaz({ ean }); if (d && d.produkt) _eanProdukty[ean] = d.produkt; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanNactiProdukt');}
   }
   return _eanProdukty[ean];
 }
@@ -1358,7 +1358,7 @@ async function eanNaskenovaneKresli() {
   const bezNazvu = typeof _eanMojeNazvy !== 'undefined' && _eanMojeNazvy === null;
   //  v13.09: všechny kódy po dávkách (dřív jen prvních 80), jen čtení – bez workeru a AI
   try { const [n] = await Promise.all([eanNactiVseDavky(eanNaskenovane(S).map(x => x.ean), kresli), bezNazvu && typeof eanNactiMojeNazvy === 'function' ? eanNactiMojeNazvy() : null]);
-    if (n || bezNazvu) kresli(); } catch (e) {}
+    if (n || bezNazvu) kresli(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanNaskenovaneKresli');}
 }
 //  Otevře uložený výrobek v okně skeneru (bez kamery) – karta, živiny, složení, přiřazení.
 async function eanOtevriNaskenovany(ean) {
@@ -1415,7 +1415,7 @@ function eanBezZivinPrepni(ean) {
   const nove = !eanBezZivin(ean);
   mapaKartaLokUloz({ ean, nazev: '' }, { bezZivin: nove ? 1 : null });
   if (typeof showToast === 'function') showToast(nove ? '🚫 Bez živin – karta je kompletní' : '↺ Živiny zase chybí');
-  if (typeof eanMojeVyrobkyKresli === 'function') try { eanMojeVyrobkyKresli(); } catch (e) {}
+  if (typeof eanMojeVyrobkyKresli === 'function') try { eanMojeVyrobkyKresli(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanBezZivinPrepni');}
 }
 Object.assign(window, { eanMaZiviny, eanBezZivin, eanBezZivinPrepni });
 //  Co výrobku chybí (podle uložené karty z databáze).
@@ -1482,7 +1482,7 @@ async function eanMojeVyrobkyKresli() {
   const kresli = () => { boxy.forEach(b => { b.innerHTML = eanMojeVyrobkyHTML(S, b.dataset && b.dataset.samostatne === '1'); }); };
   kresli();
   //  v13.09: všechny kódy po dávkách (dřív jen prvních 80 – zbytek „načítám…“), jen čtení – bez workeru a AI
-  try { await eanNactiVseDavky(eanMojeVyrobky(S).map(z => z.ean), kresli); } catch (e) {}
+  try { await eanNactiVseDavky(eanMojeVyrobky(S).map(z => z.ean), kresli); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanMojeVyrobkyKresli');}
 }
 function _eanMojeOtevreno(o) { _eanMoje.otevreno = !!o; }
 function eanMojeFiltr(f) { _eanMoje.f = f; _eanMoje.vic = false; eanMojeVyrobkyKresli(); }
@@ -1739,7 +1739,7 @@ function eanShodaPolozky(p, ean, raw, D) {
     skore += 3; proc.push('gramáž ' + (m.hodnota >= 1000 ? (m.hodnota / 1000).toLocaleString('cs-CZ') + (m.jednotka === 'g' ? ' kg' : ' l') : m.hodnota + ' ' + m.jednotka));
   }
   if (p.obecnyId && typeof rpMapaNavrh === 'function') {
-    try { const mp = rpMapaNavrh(raw, D || getData()); if (mp && mp.tax && mp.tax.id === p.obecnyId) { skore += 4; proc.push('druh: ' + (p.obecny || '').toLowerCase()); } } catch (e) {}
+    try { const mp = rpMapaNavrh(raw, D || getData()); if (mp && mp.tax && mp.tax.id === p.obecnyId) { skore += 4; proc.push('druh: ' + (p.obecny || '').toLowerCase()); } } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanShodaPolozky');}
   }
   return { skore, proc };
 }
@@ -1850,7 +1850,7 @@ async function eanPriradKPolozce(i) {
     const d = await eanDotaz({ ean: v.ean, potvrdit: true, klic: x.klic, obchod: x.obchod, raw: x.raw });
     if (d.alias && d.alias.pocet > 1) hl += ' · potvrzeno ' + d.alias.pocet + '×';
     if (_eanAliasy) _eanAliasy[x.klic] = { ean: v.ean, kdy: Date.now() };
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanPriradKPolozce');}
   if (typeof showToast === 'function') showToast(hl);
   eanZavri();
   if (typeof mapaUzivKresli === 'function' && document.getElementById('mapaUzivSeznam')) mapaUzivKresli();
@@ -1873,7 +1873,7 @@ async function eanOdebratZPolozky(i) {
   if (typeof eanZapamatujOdmitnuti === 'function') eanZapamatujOdmitnuti(x.klic, v.ean);
   { const d = Object.assign({}, eanDruhy(x.klic)); if (d[v.ean]) { delete d[v.ean]; _eanDruhyUloz(x.klic, d); } }   // v11.94
   if (typeof save === 'function') save();
-  try { await eanDotaz({ ean: v.ean, akce: 'odebrat', klic: x.klic }); } catch (e) {}
+  try { await eanDotaz({ ean: v.ean, akce: 'odebrat', klic: x.klic }); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanOdebratZPolozky');}
   if (_eanAliasy && _eanAliasy[x.klic] && _eanAliasy[x.klic].ean === v.ean) delete _eanAliasy[x.klic];
   if (typeof showToast === 'function') showToast('Kód odebrán od „' + x.raw + '"');
   const _q = document.getElementById('eanVyberQ')?.value || '';
@@ -1914,7 +1914,7 @@ async function eanNactiZamky(vynutit) {
     const t = await window._currentUser?.getIdToken?.(); if (!t) return _eanZamky || {};
     const r = await fetch(`${EAN_DB}/community/eanZamky.json?auth=${t}`);
     if (r.ok) { _eanZamky = (await r.json()) || {}; _eanZamkyKdy = Date.now(); }
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanNactiZamky');}
   return _eanZamky || {};
 }
 let _eanAutoBezi = false, _eanAutoKdy = 0, _eanCacheUid = null;
@@ -2141,7 +2141,7 @@ async function eanNactiKomunitu(klice) {
   const nove = [...new Set((klice || []).filter(k => k && _eanKomunita[k] === undefined
     && !(prazdne[k] && ted - prazdne[k] < EAN_PRAZDNE_TTL)))].slice(0, 200);
   if (!nove.length) return 0;
-  let t = null; try { t = await window._currentUser?.getIdToken?.(); } catch (e) {}
+  let t = null; try { t = await window._currentUser?.getIdToken?.(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanNactiKomunitu');}
   if (!t) return 0;
   let zmenaLS = false;
   for (let i = 0; i < nove.length; i += 8) {
@@ -2152,14 +2152,14 @@ async function eanNactiKomunitu(klice) {
         const v = await r.json();
         _eanKomunita[k] = v || null;
         if (!v) { prazdne[k] = ted; zmenaLS = true; }
-      } catch (e) { /* síť – zkusí se příště */ }
+      } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanNactiKomunitu'); /* síť – zkusí se příště */ }
     }));
   }
   if (zmenaLS) {
     try {
       const k = Object.keys(prazdne).filter(x => ted - prazdne[x] < EAN_PRAZDNE_TTL).sort((a, b) => prazdne[b] - prazdne[a]).slice(0, 5000);
       localStorage.setItem(EAN_PRAZDNE_LS, JSON.stringify(Object.fromEntries(k.map(x => [x, prazdne[x]]))));
-    } catch (e) {}
+    } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanNactiKomunitu');}
   }
   return nove.length;
 }
@@ -2198,7 +2198,7 @@ function eanAutoEditor(r) {
       if (window._editReceipt !== r || _eanHlidejUid() !== uid) return;   // editor zavřen / jiný účet
       const n = eanDoplnSeznam(r.items, r.store, _eanAliasy, _eanKomunita, _eanOdmitnute(), _eanNazevZCache);
       if (n && typeof rpRender === 'function') rpRender();
-    } catch (e) {}
+    } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanAutoEditor');}
   })();
 }
 
@@ -2221,7 +2221,7 @@ async function eanAutoDoplnVse(vynutit) {
     //  S26 (v11.66): i karty kódů, které položky už mají, ale ještě nemají gramáž z obalu
     const bezGramaze = it => { if (it && it.ean && !it.baleniZdroj) kody.add(String(it.ean)); };
     (S.receipts || []).forEach(r => (r && r.items || []).forEach(bezGramaze));
-    if (kody.size) { try { await eanNactiVse([...kody]); } catch (e) {} }
+    if (kody.size) { try { await eanNactiVse([...kody]); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanAutoDoplnVse');} }
     //  Zápis až TEĎ, synchronně a bez await (S25: sync mohl objekty mezitím nahradit).
     //  Odmítnutí čteme znovu – uživatel mohl mezitím klepnout na Odebrat.
     if (_eanHlidejUid() !== uid) return 0;
@@ -2300,7 +2300,7 @@ function eanSpojeniHTML() {
 async function eanSpojeniNacti() {
   const el = document.getElementById('eanSpojeniSeznam'); if (!el) return;
   el.textContent = 'Načítám…';
-  try { await eanNactiAliasy(true); } catch (e) {}
+  try { await eanNactiAliasy(true); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ean-sken:eanSpojeniNacti');}
   eanSpojeniVykresli();
 }
 function eanSpojeniHledej(v) { _eanSpojeniQ = String(v || ''); eanSpojeniVykresli(); }

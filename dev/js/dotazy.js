@@ -1,4 +1,4 @@
-// FinanceFlow · v12.35 · dotazy.js · 2026-11-06
+// FinanceFlow · v13.23 · dotazy.js · 2026-12-23
 // ══════════════════════════════════════════════════════════════════════
 //  🔎 ZEPTEJ SE SVÝCH DAT (Session 27, Milan: „najdi mi, kolik utrácím za kávu – kavárny, restaurace,
 //  nákup kávy v obchodě, zelené tagy káva/kafe“, „jak často chodím do obchodu“, „kolik kupuju pečiva“,
@@ -381,7 +381,6 @@ function dotZaznamyHTML(z) {
     </table>${z.length > 60 ? `<div style="font-size:.68rem;color:#a8aec8;margin-top:4px">… a dalších ${z.length - 60}</div>` : ''}</div>`;
 }
 function _dotHodnota(r, mira) { return mira === 'pocet' ? r.pocet : mira === 'mnozstvi' ? r.ks : r.kc; }
-function _dotFmt(v, mira) { return mira === 'pocet' ? _dotCis(v) + '×' : mira === 'mnozstvi' ? _dotCis(v) + ' ks' : _dotKc(v); }
 function dotTabulkaHTML(radky, plan, vse) {
   const r = (plan.rozpad === 'obchod' || plan.rozpad === 'polozka') ? radky.slice(0, 30) : radky;
   const td = 'padding:5px 6px;text-align:right;white-space:nowrap';
@@ -447,7 +446,7 @@ function dotazPojemPridej() {
   const inp = document.getElementById('dotazNovyPojem'); const t = String((inp && inp.value) || '').trim(); if (!t) return;
   _dotUprav(p => { p.pojmy = (p.pojmy || []).concat([t]); p.vse = false; });
 }
-try { const u = JSON.parse(localStorage.getItem('ffDotaz') || 'null'); if (u && u.plan && !window._dotaz.plan) { window._dotaz.otazka = u.otazka || ''; window._dotaz.plan = u.plan; } } catch (e) {}
+try { const u = JSON.parse(localStorage.getItem('ffDotaz') || 'null'); if (u && u.plan && !window._dotaz.plan) { window._dotaz.otazka = u.otazka || ''; window._dotaz.plan = u.plan; } } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'dotazy:start');}
 
 Object.assign(window, { dotazyRender, dotazZeptat, dotazPriklad, dotazObdobi, dotazMira, dotazVystup, dotazRozpad, dotazZdroj, dotazPojemPryc, dotazKatPryc, dotazPojemPridej, dotazTip,
   dotazSpocitej, dotazSouhrn, dotPlanLokalne, dotPlanZAI, dotSedi, dotPromptAI });

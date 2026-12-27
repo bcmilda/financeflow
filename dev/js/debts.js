@@ -1,9 +1,9 @@
-// FinanceFlow · v13.19 · debts.js · 2026-12-18
+// FinanceFlow · v13.23 · debts.js · 2026-12-23
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
 //  až po uložení – zavřený formulář ji nechá v Doručených). Každé nové otevření formuláře ji zruší.
-function _txPoUlozeni(){ const f = window._inboxPoUlozeni; window._inboxPoUlozeni = null; if(typeof f === 'function') { try { f(); } catch(e) {} }
+function _txPoUlozeni(){ const f = window._inboxPoUlozeni; window._inboxPoUlozeni = null; if(typeof f === 'function') { try { f(); } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'debts:_txPoUlozeni');} }
   //  v13.19: strana přesunu změněná na příjem / výdaj / investici → druhá strana přesunu zmizí, z téhle je obyčejná transakce
   const z = window._txZrusPresun; window._txZrusPresun = null;
   if (z) { const t = (S.transactions || []).find(x => x && x.id == z.id);
@@ -129,15 +129,6 @@ let _czkTouched=false;
 //   že transakce má uloženou částku – nedá se z něj tedy poznat, jestli uživatel
 //   v této editaci do pole opravdu sáhl. Na to je zvlášť _czkUserTyped.
 let _czkUserTyped=false;
-function _txSelWalletCur(){
-  // měna peněženky vybrané v modalu dle režimu (běžná tx / dluh = txWalletId, přesun do aktiv = txAssetFrom)
-  const isTransfer = (typeof curTxType!=='undefined' && curTxType==='transfer');
-  const isAsset = isTransfer && typeof _transferMode!=='undefined' && _transferMode==='assets';
-  if(isTransfer && !isAsset) return 'CZK'; // přesun mezi peněženkami → pole Skutečně v Kč se nezobrazuje
-  const id = isAsset ? (document.getElementById('txAssetFrom')?.value||'') : (document.getElementById('txWalletId')?.value||'');
-  const w=(S.wallets||[]).find(x=>x.id===id);
-  return (w&&w.currency)?w.currency:'CZK';
-}
 //  v12.40 (Milan: „co když zadám platbu v cizí měně zpětně? Přepočítá se kurzem toho data, nebo dnešního?“):
 //  dřív DNEŠNÍM – pole „Skutečně v Kč“ se předvyplnilo dnešním kurzem ČNB a kurzem ke dni platby se doplnil jen
 //  referenční údaj (fxRef). Teď: datum transakce v minulosti → stáhne se kurzovní lístek ČNB toho dne
@@ -152,7 +143,7 @@ async function _txNactiKurzDne(){
   const iso = document.getElementById('txDate')?.value || '';
   const dnes = typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10);
   if(!iso || iso >= dnes || typeof fxRatesForDate !== 'function'){ _txKurzDne = null; if(typeof updateTxCzkField === 'function') updateTxCzkField(); return; }
-  let h = null; try { h = await fxRatesForDate(iso); } catch(e) {}
+  let h = null; try { h = await fxRatesForDate(iso); } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'debts:_txNactiKurzDne');}
   if((document.getElementById('txDate')?.value || '') !== iso) return;   // mezitím jiné datum
   _txKurzDne = (h && h.rates) ? { iso, rates: h.rates, date: h.date } : null;
   if(typeof updateTxCzkField === 'function') updateTxCzkField();
@@ -257,7 +248,7 @@ async function _fxRefBackfill(txId, cur, isoDate, prepocitatKc){
     t.fxRef = r; t.fxRefDate = h.date;
     if(_kc != null && _kc > 0) t.amtCZK = _kc;   // v12.40: Kč kurzem ke dni transakce (nikdo je nepřepsal)
     if(typeof save==='function') save();
-  }catch(e){ /* zpřesnění navíc, nesmí nic shodit */ }
+  }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'debts:_fxRefBackfill'); /* zpřesnění navíc, nesmí nic shodit */ }
 }
 
 function _fxRefNow(cur){
@@ -938,7 +929,7 @@ function catDoSkupin(cats) {
   })).filter(g => g.cats.length);
 }
 function catGrpToggle(i) { const g = catDoSkupin(_catPickCats())[i]; if (!g) return; _catOpenGrp = _catOpenGrp === g.n ? null : g.n; renderCatPicker(); }
-function _catPickCats() { const type = curTxType === 'debt' ? 'expense' : curTxType; return (S.categories || []).filter(c => c.type === type || c.type === 'both'); }
+function _catPickCats() { const type = curTxType === 'debt' ? 'expense' : curTxType; return (S.categories || []).filter(c => (c.type === type || c.type === 'both') && (!c.archived || c.id === selCatId)); }   // v13.23: archivovaná jen, když ji transakce už má
 
 function renderCatPicker(){
   const picker=document.getElementById('catPicker');if(!picker)return;
@@ -2970,7 +2961,7 @@ function buildDebtSpiralWarnings(D) {
 //  🧮 Kalkulačky → 📉 Nižší sazba; z okna „Kolik tě stojí odkládání“ s vybranou půjčkou.
 function openBetterLoanPage(debtId) {
   if (debtId == null) { const sel = typeof document !== 'undefined' && document.getElementById('delayDebtId'); if (sel && sel.value && document.getElementById('modalDelayCost')?.classList.contains('open')) debtId = sel.value; }
-  if (typeof closeModal === 'function') { try { closeModal('modalDelayCost'); } catch (e) {} }
+  if (typeof closeModal === 'function') { try { closeModal('modalDelayCost'); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'debts:openBetterLoanPage');} }
   if (window._kalk) {
     if (debtId != null && window._kalk.sazba) Object.assign(window._kalk.sazba, { dluhId: String(debtId), dluh: null, urok: null, splatka: null });
     window._kalk.otevrena = null;

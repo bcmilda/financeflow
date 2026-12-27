@@ -1,4 +1,4 @@
-// FinanceFlow · v12.80 · obchody.js · 2026-11-26
+// FinanceFlow · v13.23 · obchody.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  S27 (v12.07, Milan 23. 10.): 🏪 TREND NÁKUPŮ PO OBCHODECH – jeden zdroj pro celou appku
 //  „U trendu útrat se bude hodit i trend za 12 měsíců, za kalendářní rok. Barva v tabulce = barva osy
@@ -77,7 +77,7 @@ function obchodBarva(store) {
   m[k] = c;
   //  uložit jednou za chvíli (ne při každém vykreslení); při prohlížení partnera nic
   if (!(typeof viewingUid !== 'undefined' && viewingUid) && typeof save === 'function' && !_obchBarvyCas)
-    _obchBarvyCas = setTimeout(() => { _obchBarvyCas = null; try { save(); } catch (e) {} }, 3000);
+    _obchBarvyCas = setTimeout(() => { _obchBarvyCas = null; try { save(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'obchody:obchodBarva');} }, 3000);
   return c;
 }
 //  Barvy přidělit nejdřív obchodům s největší útratou – ty dostanou nejodlišnější barvy.

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.05 · budouci.js · 2026-12-09
+// FinanceFlow · v13.23 · budouci.js · 2026-12-23
 //  S25 (v11.44): datum v MÍSTNÍM čase. Dřív toISOString() (UTC) → místní půlnoc vyšla jako
 //  předchozí den: „Zaznamenat“ zapsalo platbu o den dřív a platba splatná 1. se kontrolovala
 //  proti předchozímu měsíci. _bDen čte „RRRR-MM-DD“ jako místní den (ne UTC půlnoc).
@@ -501,7 +501,7 @@ function budouciMarkPaid(nameEnc, amount, isTransfer, dateStr, debtId) {
       const dt = document.getElementById('txDate'); if (dt && dateStr) dt.value = dateStr;
       if (typeof updateTxCzkField === 'function') updateTxCzkField();
       if (typeof updateTxConverter === 'function') updateTxConverter();
-    } catch(e) {}
+    } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'budouci:budouciMarkPaid');}
   }, 120);
   if (typeof showToast === 'function') showToast('📝 Zkontroluj a ulož transakci');
 }

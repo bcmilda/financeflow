@@ -32,29 +32,10 @@ for(let i=0;i<13;i++){ let m=6-i,y=2026; while(m<0){m+=12;y--;}
 sb.__D={transactions:tx,debts:[{id:'d1',name:'Půjčka',remaining:200000}],
   wallets:[],assets:[],categories:[],shareSettings:{}};
 
-check('zpětná řada už neplní debt:0',()=>{
+//  v13.23: staré skóre 0–100 (computeObrazScore / computeObrazScoreBack) zrušeno, vývoj počítá obrazV1Historie
+check('staré skóre 0–100 je pryč',()=>{
   const src=fs.readFileSync('projects.js','utf8');
-  const i=src.indexOf('function computeObrazScoreBack');
-  const usek=src.slice(i,i+1600);
-  assert(!/debt:\s*0\s*\}/.test(usek),'pořád plní nulu');
-  assert(/paidAfter/.test(usek),'nerekonstruuje zůstatek ze splátek');
-});
-check('zpětné skóre se spočítá',()=>{
-  const back=vm.runInContext('computeObrazScoreBack(__D,6,0)',sb);
-  assert(back && typeof back.score==='number','skóre se nespočítalo');
-});
-check('KLÍČOVÉ · splácející dostane za dluh KLADNÉ body i ve zpětném okně',()=>{
-  //  Dřív tu byla nula pokaždé, protože se plnilo debt:0.
-  const r=vm.runInContext('computeObrazScoreBack(__D,6,0)',sb);
-  const d=(r.parts||[]).find(x=>x&&x.key==='debt');
-  assert(d,'složka dluhu ve výsledku není');
-  assert(d.d>0,'body za dluh '+d.d+' (poznámka: '+d.note+') – splácení se neprojevilo');
-});
-check('bez dluhu zůstane složka na nule (nemá co měřit)',()=>{
-  sb.__D2={transactions:tx.filter(t=>!t.debtId),debts:[],wallets:[],assets:[],categories:[],shareSettings:{}};
-  const r=vm.runInContext('computeObrazScoreBack(__D2,6,0)',sb);
-  const d=(r.parts||[]).find(x=>x&&x.key==='debt');
-  assert(d && d.d===0,'bez dluhu vyšlo '+(d&&d.d));
+  assert(!/function computeObrazScore/.test(src),'staré skóre v kódu zůstalo');
 });
 check('druhý výskyt (v kartě Obrazu) opraven taky',()=>{
   const src=fs.readFileSync('projects.js','utf8');

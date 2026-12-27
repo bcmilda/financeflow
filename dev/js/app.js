@@ -1,4 +1,4 @@
-// FinanceFlow · v13.16 · app.js · 2026-12-17
+// FinanceFlow · v13.23 · app.js · 2026-12-23
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -260,7 +260,7 @@ function signInLocal() {
   S.curMonth = new Date().getMonth();
   S.curYear = new Date().getFullYear();
 
-  try { if(ensureBaseData().length) saveLocal(); } catch(e){}   // FIX-264
+  try { if(ensureBaseData().length) saveLocal(); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:signInLocal');}   // FIX-264
 
   // Show app
   document.getElementById('loginScreen').style.display = 'none';
@@ -359,7 +359,7 @@ async function saveSnapshot() {
                  projects:S.projects||[],receipts:S.receipts||[],nakupList:S.nakupList||[],
                  assets:S.assets||[],shareSettings:S.shareSettings||{},calNotes:S.calNotes||{},workCal:S.workCal||{},payslips:S.payslips||[],payslipTemplate:S.payslipTemplate||null,diary:S.diary||{},fixedLog:S.fixedLog||[],idleCfg:S.idleCfg||{},milestones:S.milestones||[],reportSectors:S.reportSectors||{},pristiCfg:S.pristiCfg||{},kniha:S.kniha||{},uiCfg:S.uiCfg||{},_savedAt:Date.now()};
       localStorage.setItem('ff_snapshot_' + uid, JSON.stringify(s));
-    } catch (_) {}
+    } catch (_) { if(typeof ffChyba==='function')ffChyba(_,'app:saveSnapshot');}
   }
 }
 
@@ -777,15 +777,15 @@ window.onUserSignedIn = async function(user) {
   _attachOwnListeners(userRef, user.uid, snap && snap.exists && snap.exists() ? snap.val() : null);
 
   // Load partners who have shared with me (offline-safe)
-  try { await loadPartners(user); } catch (e) {}
+  try { await loadPartners(user); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:start');}
 
   // Load premium status (offline-safe)
-  try { await loadPremiumStatus(user.uid); } catch (e) {}
+  try { await loadPremiumStatus(user.uid); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:start');}
 
   // Load settings (offline-safe)
-  try { await loadSettings(user.uid); } catch (e) {}
+  try { await loadSettings(user.uid); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:start');}
   // TODO-234: onboarding krok 1 – jen pro čerstvý seed, viz maybeShowOnboarding()
-  try { if (typeof maybeShowOnboarding === 'function') maybeShowOnboarding(!!window._isNewSignup); } catch (e) {}
+  try { if (typeof maybeShowOnboarding === 'function') maybeShowOnboarding(!!window._isNewSignup); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:start');}
 
   // TODO-014: Načti AI mapování kategorií
   initCategoryMappings();
@@ -793,7 +793,7 @@ window.onUserSignedIn = async function(user) {
   // Process auto templates
   processAutoSablony();
   // S25: měsíční report e-mailem – za minulý měsíc od 4. dne (report-mesicni.js)
-  try { if (typeof mesReportAuto === 'function') setTimeout(mesReportAuto, 8000); } catch (e) {}
+  try { if (typeof mesReportAuto === 'function') setTimeout(mesReportAuto, 8000); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:start');}
 
   setSyncStatus('ok');
   updateMLabel();
@@ -823,7 +823,7 @@ window.onUserSignedIn = async function(user) {
         date: (typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10)),
         timestamp: Date.now()
       });
-    } catch(e) {}
+    } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'app:start');}
     window._pendingAffiliateRef = null;
   }
 };
@@ -831,13 +831,13 @@ window.onUserSignedIn = async function(user) {
 async function loadUserProfile(user) {
   const profileRef = _ref(_db, `users/${user.uid}/profile`);
   let snap = null;
-  if (navigator.onLine) { try { snap = await _get(profileRef); } catch (e) {} }
+  if (navigator.onLine) { try { snap = await _get(profileRef); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:loadUserProfile');} }
   if (snap && snap.exists()) {
     window._userProfile = snap.val();
   } else if (navigator.onLine && snap) {
     //  v12.60 (bezpečnostní kontrola B7): do profilu se jako jméno nezapisuje celý e-mail, jen část před zavináčem
     window._userProfile = {displayName: user.displayName || String(user.email || '').split('@')[0] || 'Uživatel', photoURL: user.photoURL || null};
-    try { await _set(profileRef, window._userProfile); } catch (e) {}
+    try { await _set(profileRef, window._userProfile); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:loadUserProfile');}
   } else {
     // offline – použij údaje z přihlášeného uživatele (auth session přežívá offline)
     window._userProfile = window._userProfile || {displayName: user.displayName || String(user.email || '').split('@')[0] || 'Uživatel', photoURL: user.photoURL || null};
@@ -876,20 +876,20 @@ async function trackActivity(user) {
     const lastLocal = parseInt(localStorage.getItem(key) || '0');
     if (now - lastLocal < ACTIVITY_THROTTLE_MS) return;
     localStorage.setItem(key, String(now));
-  } catch (e) { /* privátní režim – zapiš, ale bez škrcení */ }
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:trackActivity'); /* privátní režim – zapiš, ale bez škrcení */ }
 
   const d = new Date(now);
   const den = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   let ver = '';
-  try { ver = (document.title.match(/v[\d.]+/) || [''])[0]; } catch (e) {}
+  try { ver = (document.title.match(/v[\d.]+/) || [''])[0]; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:trackActivity');}
   let pwa = false;
-  try { pwa = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) {}
+  try { pwa = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:trackActivity');}
 
   // Vlastní try/catch – evidence aktivity nesmí nikdy shodit start aplikace (SKILL 13)
   try {
     const aRef = _ref(_db, `users/${user.uid}/activity`);
     let cur = null;
-    try { const sn = await _get(aRef); cur = sn && sn.exists() ? sn.val() : null; } catch (e) {}
+    try { const sn = await _get(aRef); cur = sn && sn.exists() ? sn.val() : null; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:trackActivity');}
     const upd = { last: now, ver, pwa };
     //  v13.07 (Milan: „u uživatelů se v admin panelu nezobrazují e-maily“): profil e-mail od v12.60 (B7)
     //  nemá – čtou ho partneři a domácnost. activity čte jen majitel a admin (users/$uid .read),
@@ -899,7 +899,7 @@ async function trackActivity(user) {
     upd.visits = ((cur && cur.visits) || 0) + 1;
     if (!cur || !cur.firstSeen) upd.firstSeen = now;
     await _update(aRef, upd);
-  } catch (e) { /* tiše – jen telemetrie */ }
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:trackActivity'); /* tiše – jen telemetrie */ }
 }
 
 // Čas první transakce = aktivace. Zapisuje se JEN JEDNOU.
@@ -922,7 +922,7 @@ async function trackFirstTx(user) {
     if (!first) return;
     await _update(aRef, { firstTx: first });
     try { localStorage.setItem('ff_firsttx_' + user.uid, '1'); } catch (e) {}
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:trackFirstTx');}
 }
 
 // ══════════════════════════════════════════════════════
@@ -1003,7 +1003,7 @@ async function backupRotate() {
     const del = {};
     keys.slice(0, keys.length - BACKUP_KEEP).forEach(k => { del[k] = null; });
     await _update(_ref(_db, `users/${user.uid}/backups`), del);
-  } catch (e) { /* rotace není kritická */ }
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:backupRotate'); /* rotace není kritická */ }
 }
 
 // Seznam záloh BEZ obsahu – ať se kvůli výpisu netahají megabajty.
@@ -1065,7 +1065,7 @@ async function _backupObnovZJson(json) {
       const cur = JSON.stringify(_backupPayload());
       await _update(_ref(_db, `users/${user.uid}/backups`),
         { 'pred-obnovou': { at: Date.now(), bytes: cur.length * 2, ver: 'auto', json: cur } });
-    } catch (e) { /* pojistka selhala, obnovu ale neblokuj */ }
+    } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:_backupObnovZJson'); /* pojistka selhala, obnovu ale neblokuj */ }
 
     const _mes = S.curMonth, _rok = S.curYear;
     S = Object.assign({ transactions: [], debts: [], categories: [], bank: { startBalance: 0 },
@@ -1095,7 +1095,7 @@ function backupMaybeDaily() {
   try {
     if (!(S.transactions || []).length) return;   // prázdný účet nemá co zálohovat
     backupRun(false);
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'app:backupMaybeDaily');}
 }
 
 async function loadPartners(user) {
@@ -1278,8 +1278,8 @@ function adminViewAs(uid) {
   const name = partnerData[uid]?.profile?.displayName || uid.slice(0,8);
   const _vc = document.getElementById('viewingChip'); if(_vc){ _vc.textContent = `👁 ${name}`; _vc.classList.add('show'); }
   const _fab = document.getElementById('mainFab'); if(_fab) _fab.style.display = 'none';
-  try { if (typeof closeSidebar === 'function') closeSidebar(); } catch(_) {}
-  try { renderPartnerSection(Object.keys(partnerData)); } catch(_) {}
+  try { if (typeof closeSidebar === 'function') closeSidebar(); } catch(_) { if(typeof ffChyba==='function')ffChyba(_,'app:adminViewAs');}
+  try { renderPartnerSection(Object.keys(partnerData)); } catch(_) { if(typeof ffChyba==='function')ffChyba(_,'app:adminViewAs');}
   renderPage();
   updateReadonlyUI();
   if (typeof showToast === 'function') showToast(`👁 Prohlížíš data: ${name}`);
@@ -1417,7 +1417,7 @@ function _ffZakladProSnimek(){
   return { meta, tx: Array.from(tx) };
 }
 let _ffSnimekTimer = null;
-function _ffSnimekPozdeji(){ if (_ffSnimekTimer) clearTimeout(_ffSnimekTimer); _ffSnimekTimer = setTimeout(() => { _ffSnimekTimer = null; try { saveSnapshot(); } catch(e){} }, 2000); }
+function _ffSnimekPozdeji(){ if (_ffSnimekTimer) clearTimeout(_ffSnimekTimer); _ffSnimekTimer = setTimeout(() => { _ffSnimekTimer = null; try { saveSnapshot(); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_ffSnimekPozdeji');} }, 2000); }
 function _ffOpakujZapis(ms){
   if (_ffOpakTimer) return;
   _ffOpakTimer = setTimeout(() => { _ffOpakTimer = null; if (typeof saveToFirebase === 'function') saveToFirebase(); }, ms || 5000);
@@ -1442,7 +1442,7 @@ async function _ffCtiZeServeru(cesta){
   try {
     if (typeof window._query === 'function' && typeof window._limitToLast === 'function')
       return await _get(_query(_ref(_db, cesta), _limitToLast(1000000)));
-  } catch(e){}
+  } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_ffCtiZeServeru');}
   return await _get(_ref(_db, cesta));
 }
 async function _ffPoPripojeni(){
@@ -1454,7 +1454,7 @@ async function _ffPoPripojeni(){
   try {
     //  0) bariéra: drobný zápis a čekání na potvrzení – server posílá data listenerům dřív,
     //     než potvrdí pozdější zápis, takže potom už listenery mají aktuální stav
-    try { await _set(_ref(_db, `users/${uid}/syncPing`), Date.now()); } catch(e){}
+    try { await _set(_ref(_db, `users/${uid}/syncPing`), Date.now()); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_ffPoPripojeni');}
     //  1) rozpracované sekce: aktuální stav serveru → sloučit → teprve potom zapsat
     for (const k of _DW_META) {
       if (!_ffMetaSpinava(k)) continue;
@@ -1645,7 +1645,7 @@ function _dwSeedKey(k){
   if (!_dw.ready || _DW_META.indexOf(k) < 0) return;
   try { _dw.metaSig[k] = JSON.stringify(_fbSafeKeys(_dwMetaVals()[k])); } catch(e){ _dw.metaSig[k] = ''; }
 }
-function _dwSeedTx(id, t){ if (_dw.ready && _dw.txSig) { try { _dw.txSig.set(String(id), JSON.stringify(t)); } catch(e){} } }
+function _dwSeedTx(id, t){ if (_dw.ready && _dw.txSig) { try { _dw.txSig.set(String(id), JSON.stringify(t)); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_dwSeedTx');} } }
 //  Má sekce lokální změnu, která ještě neodešla?
 function _ffMetaSpinava(k){
   if (!_dw.ready || _DW_META.indexOf(k) < 0 || _dw.metaSig[k] === undefined) return false;
@@ -1672,14 +1672,14 @@ function _ffPrijmiMeta(k, existuje, R){
   if (!_ffMetaSpinava(k)) {
     if (R === undefined) S[k] = _ffPrazdne(k);                              // skutečné smazání (i objekty: poznámky, deník…)
     else S[k] = _ffSlouc(S[k], R);
-    try { const t = {}; t[k] = S[k]; sanitizeUserData(t); } catch(e){}
+    try { const t = {}; t[k] = S[k]; sanitizeUserData(t); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_ffPrijmiMeta');}
     _dwSeedKey(k);
     return true;
   }
   //  Mám tu neodeslanou změnu a server mezitím dostal jinou → sloučit, ne přepsat.
   const v = _ff3(_ffParse(_dw.metaSig[k]), S[k], R, k);
   S[k] = v !== undefined ? v : _ffPrazdne(k);
-  try { const t = {}; t[k] = S[k]; sanitizeUserData(t); } catch(e){}
+  try { const t = {}; t[k] = S[k]; sanitizeUserData(t); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_ffPrijmiMeta');}
   _dw.metaSig[k] = R === undefined ? '' : JSON.stringify(R);   // nový základ = co má server
   if (_ffKanonStr(_fbSafeKeys(_ffLokalniMeta(k))) !== remS) _ffUlozPozdeji();   // sloučené pošli zpět
   else _dwSeedKey(k);
@@ -1714,7 +1714,7 @@ function _ffPrijmiTx(id, t){
   //  Tady smazaná a ještě neodeslaná (podpis ji zná, v datech už není) → nevracet zpět.
   //  (Po restartu offline by ji jinak první načtení ze serveru vrátilo a smazání by se ztratilo.)
   if (!l && _dw.ready && _dw.txSig && _dw.txSig.has(id)) return false;
-  try { sanitizeUserData({ transactions: [t] }); } catch(e){}
+  try { sanitizeUserData({ transactions: [t] }); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_ffPrijmiTx');}
   if (l && _ffTxSpinava(id, l)) {
     _ff3(_ffParse(_dw.txSig.get(id)), l, t);
     if (_ffKanonStr(l) !== _ffKanonStr(t)) { if (_dw.txSig) _dw.txSig.set(id, JSON.stringify(t)); _ffUlozPozdeji(); }
@@ -1746,7 +1746,7 @@ function _remoteApply(){
     //  S25 (v11.52): JEN poprvé. Dřív se tu přepočítaly podpisy z celého lokálního stavu
     //  a neodeslané změny se tím tvářily jako uložené (viz bod 2 výše).
     if(!_dw.ready && typeof _dwSeed==='function') _dwSeed();
-    try { saveSnapshot(); } catch(e){}
+    try { saveSnapshot(); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_remoteApply');}
     if(viewingUid === null){
       if(typeof ffRenderBezpecne === 'function') ffRenderBezpecne('vzdalene');
       else if(typeof renderPageDebounced === 'function') renderPageDebounced();
@@ -2147,7 +2147,7 @@ function _dwSeed(){
   _dw.metaSig={}; const mv=_fbSafeKeys(_dwMetaVals());   // S25: stejně jako diff-zápis (jinak zbytečný zápis kategorií)
   _DW_META.forEach(k=>{ try{ _dw.metaSig[k]=JSON.stringify(mv[k]); }catch(e){ _dw.metaSig[k]=''; } });
   _dw.txSig=new Map(); const to=_dwTxObj();
-  Object.keys(to).forEach(id=>{ try{ _dw.txSig.set(id, JSON.stringify(to[id])); }catch(e){} });
+  Object.keys(to).forEach(id=>{ try{ _dw.txSig.set(id, JSON.stringify(to[id])); }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_dwSeed');} });
   _dw.ready=true;
 }
 
@@ -2187,7 +2187,7 @@ async function _shWrite(uid){
     _sh.metaSig={}; const mv0=_shMetaVals();
     _DW_META.forEach(k=>{ try{ _sh.metaSig[k]=JSON.stringify(mv0[k]); }catch(e){ _sh.metaSig[k]=''; } });
     _sh.txSig=new Map(); const to0=_shTxObj();
-    Object.keys(to0).forEach(id=>{ try{ _sh.txSig.set(id, JSON.stringify(to0[id])); }catch(e){} });
+    Object.keys(to0).forEach(id=>{ try{ _sh.txSig.set(id, JSON.stringify(to0[id])); }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_shWrite');} });
     _sh.sumSig = sums ? JSON.stringify(sums) : '';   // TODO-240
     _sh.mode = txShareMode();
     _sh.ready=true;
@@ -2412,7 +2412,7 @@ async function refreshIdTokenCache() {
     if (window._currentUser && typeof window._currentUser.getIdToken === 'function') {
       window._idTokenCache = await window._currentUser.getIdToken();
     }
-  } catch(e) { /* ignore */ }
+  } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'app:refreshIdTokenCache'); /* ignore */ }
 }
 // Refresh každých 30 minut (Firebase token expirace 1h)
 setInterval(refreshIdTokenCache, 30 * 60 * 1000);

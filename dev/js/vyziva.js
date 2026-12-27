@@ -1,4 +1,4 @@
-// FinanceFlow · v12.87 · vyziva.js · 2026-11-28
+// FinanceFlow · v13.23 · vyziva.js · 2026-12-23
 // ══════════════════════════════════════════════════════════════════════
 //  🥗 VÝŽIVA – záložka Analýzy účtenek (S30, doc/PLAN-VYZIVA.md, fáze 1)
 //  cesta: 🧾 Analýza účtenek → 🥗 Výživa (řídí se měsícem v hlavičce)
@@ -179,7 +179,7 @@ async function vyzivaKresli() {
     (S.receipts || []).forEach(r => { const d = new Date(String(r && r.date || '').slice(0, 10) + 'T12:00:00');
       if (!isNaN(d) && d.getMonth() === m && d.getFullYear() === y) (r.items || []).forEach(it => { if (it && it.ean) eany.push(it.ean); }); });
     if (eany.length && typeof eanNactiVse === 'function' && await eanNactiVse(eany)) kresli();
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'vyziva:vyzivaKresli');}
 }
 function vyzivaNastav(k, val) {
   const st = window._vyz || (window._vyz = { z: 'kcal' }); st[k] = val;
@@ -284,7 +284,7 @@ async function _vyzUctenkaDotahni(r) {
     if (typeof loadTaxonomie === 'function') { await loadTaxonomie(); znovu(); }
     const eany = (r.items || []).filter(it => it && it.ean).map(it => it.ean);
     if (eany.length && typeof eanNactiVse === 'function' && await eanNactiVse(eany)) znovu();
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'vyziva:_vyzUctenkaDotahni');}
 }
 
 Object.assign(window, { vyzivaNovaHTML, vyzivaUctenkaData, vyzivaUctenkaHTML, vyzivaUctenkaObnov, vyzivaUctenkaObnovPozdeji, vyzivaData, vyzivaHTML, vyzivaKresli, vyzivaNastav, vyzivaOtevriUctenku, vyzivaSkupinaTax });

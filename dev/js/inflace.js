@@ -1,4 +1,4 @@
-// FinanceFlow · v12.90 · inflace.js · 2026-12-01
+// FinanceFlow · v13.23 · inflace.js · 2026-12-23
 // S19 (TODO-219, Milan): částky se přepočítávají do základní měny, ale symbol
 //   se NEOPAKUJE v každé buňce – je jednou v popisku karty. Výjimka: sloupec
 //   „Za kg/l" symbol nese, protože je to JINÁ JEDNOTKA (cena za kilo, ne za kus)
@@ -37,7 +37,7 @@ let _inflItems = [];        // multifiltr položek (prázdné = vše)
 //  CELOU stránku (dřív jen pro kartu 🧮 a tabulky pod ní – horní karty akce počítaly vždy → dvě různá čísla
 //  „Tvoje inflace“). Výchozí = započítat (zaplacená cena, stejně jako HICP); volba se pamatuje v S.uiCfg.inflAkce.
 let _inflInclDiscount = true;
-function _inflAkceNacti() { try { _inflInclDiscount = !(S.uiCfg && S.uiCfg.inflAkce === 'ne'); } catch (e) {} return _inflInclDiscount; }
+function _inflAkceNacti() { try { _inflInclDiscount = !(S.uiCfg && S.uiCfg.inflAkce === 'ne'); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'inflace:_inflAkceNacti');} return _inflInclDiscount; }
 //  v12.49 (audit S29 I1): PODEZŘELÁ CENA. Jedna špatně přečtená cena (12,90 → 129) udělala z indexu +433 %.
 //  Cena víc než 2,5× vyšší nebo nižší než obvyklá cena téže položky se do inflace NEPOČÍTÁ a nabídne se ke kontrole.
 //  Obvyklá cena = medián cen položky (od 3 cen); u 2 cen se za podezřelou bere ta novější.

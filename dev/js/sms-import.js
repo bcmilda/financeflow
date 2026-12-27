@@ -1,4 +1,4 @@
-// FinanceFlow · v13.11 · sms-import.js · 2026-12-11
+// FinanceFlow · v13.23 · sms-import.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  SMS / NOTIFIKACE IMPORT – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -682,7 +682,7 @@ async function smsImportSelected() {
     //  dřív pevně EUR 25, USD 23, GBP 29. Částka zůstává v měně platby, Kč v amtCZK; bez lístku dnešní kurz appky.
     let amt = r.amount, cur = (r.currency && r.currency !== 'CZK') ? r.currency : null, amtCZK = null, fxRef = null, fxRefDate = null;
     if (cur) {
-      let h = null; try { h = typeof fxRatesForDate === 'function' ? await fxRatesForDate(r.date) : null; } catch (e) {}
+      let h = null; try { h = typeof fxRatesForDate === 'function' ? await fxRatesForDate(r.date) : null; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'sms-import:smsImportSelected');}
       const zListku = h && h.rates && h.rates[cur];
       const k = zListku || (typeof _FX_RATES !== 'undefined' && _FX_RATES[cur]) || null;
       if (k) { amtCZK = Math.round(amt * k * 100) / 100; if (zListku) { fxRef = zListku; fxRefDate = h.date || null; } }

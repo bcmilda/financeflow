@@ -1,4 +1,4 @@
-// FinanceFlow · v13.19 · duplicates.js · 2026-12-18
+// FinanceFlow · v13.23 · duplicates.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -507,7 +507,7 @@ function renderDupBanner(dupMap) {
   const el = document.getElementById('dupBanner'); if (!el) return;
   const count = Object.keys(dupMap).length;
   //  S26 (v11.73): i podezřelé páry v ostatních měsících – přehled všech najednou
-  let vse = 0; try { vse = dupParyVse().length; } catch (e) {}
+  let vse = 0; try { vse = dupParyVse().length; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'duplicates:renderDupBanner');}
   const vseBtn = vse ? `<button class="tx-filt-btn" onclick="dupVseOtevri()" style="white-space:nowrap">🔎 Všechny měsíce (${vse})</button>` : '';
   if (!count && vse) {
     el.style.display = 'block';

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.94 · nutri.js · 2026-12-04
+// FinanceFlow · v13.23 · nutri.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  S29 (v12.47, Milan): 🥕 NUTRIDATABÁZE (ÚZEI) – živiny nebalených potravin
 //  „Zkusíš teď napojit Nutridatabase s párovací tabulkou a pak s kartou Moje výrobky a Mapa položek?“
@@ -152,7 +152,7 @@ async function nutriNacti() {
 }
 //  Dvoukolové načtení: 1) mapa, překreslení zaregistruje potřebné kódy, 2) hodnoty, překreslení.
 async function nutriNactiAKresli(kresli) {
-  if (await nutriNacti()) { try { kresli(); } catch (e) {} if (await nutriNacti()) { try { kresli(); } catch (e) {} } }
+  if (await nutriNacti()) { try { kresli(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'nutri:nutriNactiAKresli');} if (await nutriNacti()) { try { kresli(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'nutri:nutriNactiAKresli');} } }
 }
 function nutriCitaceHTML() {
   return `${escHtml(_nutriCitace)} · <a href="${NUTRI_UZEI_URL}" target="_blank" rel="noopener" style="color:#93c5fd">ÚZEI</a>`;
@@ -286,7 +286,7 @@ async function nutriAdminNahraj(soubor) {
     if (chyba) { zprava('⚠️ ' + chyba); return; }
     const verze = (/v(\d+\.\d+)/i.exec(soubor.name) || [])[1] || '11.26';
     let mapa = null;
-    try { const r = await fetch('data/nutri-mapa.json?v=' + verze); if (r.ok) mapa = (await r.json()).mapa; } catch (e) {}
+    try { const r = await fetch('data/nutri-mapa.json?v=' + verze); if (r.ok) mapa = (await r.json()).mapa; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'nutri:nutriAdminNahraj');}
     zprava(`Nahrávám ${Object.keys(potraviny).length} potravin…`);
     const r = await _nutriAdminPost('/nutri-nahrat', { verze, potraviny, mapa });
     zprava(`✅ Nahráno ${r.potravin} potravin (verze ${r.verze})${r.mapaUlozena ? ', párovací tabulka uložena' : ', párovací tabulka zůstala (tvoje opravy)'}.`);

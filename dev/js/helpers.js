@@ -1,4 +1,4 @@
-// FinanceFlow · v13.16 · helpers.js · 2026-12-17
+// FinanceFlow · v13.23 · helpers.js · 2026-12-23
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -304,8 +304,38 @@ function cenaRozpeti(body) {
 }
 window.cenaAkce = cenaAkce; window.cenaRozpeti = cenaRozpeti;
 window.baseCur=baseCur;window.baseRate=baseRate;window.czkToBase=czkToBase;window.curSym=curSym;window.fmtB=fmtB;window.fmtBP=fmtBP;
+// ══════════════════════════════════════════════════════════════════════
+//  v13.23 (audit A15) · TICHÉ CHYBY. Prázdný catch chybu spolkl a nikdo se o ní nedozvěděl (tak se půl roku
+//  schovávala osobní inflace ve Finančním obrazu). Appka jede dál jako dřív, ale chyba se zapíše do konzole
+//  a do Sentry – každé místo jednou za návštěvu, nejvýš 15, bez výpadků internetu a zrušených požadavků.
+//  Nový catch pište: catch (e) { if(typeof ffChyba==='function')ffChyba(e,'soubor:funkce'); }
+// ══════════════════════════════════════════════════════════════════════
+const _ffChybyVideno = new Set();
+const FF_CHYBY_MAX = 15;
+function ffChybaSitova(e) {
+  const t = String((e && (e.name + ' ' + e.message)) || e || '');
+  return /AbortError|NotAllowedError|Failed to fetch|NetworkError|Load failed|network|timeout|offline|client is offline/i.test(t)
+    || (typeof navigator !== 'undefined' && navigator.onLine === false);
+}
+function ffChyba(e, kde) {
+  try {
+    if (_ffChybyVideno.has(kde) || ffChybaSitova(e)) return;
+    _ffChybyVideno.add(kde);
+    console.warn('[tichá chyba] ' + kde, e);
+    if (_ffChybyVideno.size > FF_CHYBY_MAX) return;
+    const w = typeof window !== 'undefined' ? window : {};
+    if (w.Sentry && typeof w.Sentry.captureException === 'function')
+      w.Sentry.captureException(e instanceof Error ? e : new Error(String(e)), { level: 'warning', tags: { ticha: kde } });
+  } catch (x) {}
+}
+if (typeof window !== 'undefined') window.ffChyba = ffChyba;
+
 // v8.58 (TODO-144/146): součty v základní měně (CZK) přes txCZK – cizí peněženky se už nesčítají 1:1 jako Kč.
 const incSum=(txs,data)=>txs.filter(t=>t.type==='income'&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t)).reduce((a,t)=>a+txCZK(t,data),0);
+//  v13.23 (Milan: „tak velké příjmy ani výdaje nemám“): jedno pravidlo, co se počítá do příjmů a výdajů –
+//  bez přesunů, bez celku rozdělené platby (počítají se její části) a bez vyrovnání. Stejné jako incSum / expSum.
+const txDoSouctu=t=>!!t&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t);
+window.txDoSouctu=txDoSouctu;
 const expSum=(txs,data)=>txs.filter(t=>t.type==='expense'&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t)).reduce((a,t)=>a+txCZK(t,data),0);
 // FIX-073 (Session 8): getActual opraveno - čte t.amount||t.amt||0 (PDF transakce mají 'amount', starší mají 'amt').
 // Původně čteno jen t.amt → transakce z PDF importu byly ignorovány (vrátilo 0) → Treemap prázdná, výdaje chybí.
@@ -339,7 +369,7 @@ function ffZnameDruhy() {
   const pridej = it => ffDruhyPolozky(it).forEach(d => { if (/\s/.test(d)) mn.add(d.toLowerCase()); });
   (D.transactions || []).forEach(t => (t && Array.isArray(t.receiptItems) ? t.receiptItems : []).forEach(pridej));
   (D.receipts || []).forEach(r => ((r && r.items) || []).forEach(pridej));
-  try { if (typeof taxSeznam === 'function') taxSeznam().forEach(z => { if (z && z.nazev && /\s/.test(z.nazev)) mn.add(String(z.nazev).toLowerCase()); }); } catch (e) {}
+  try { if (typeof taxSeznam === 'function') taxSeznam().forEach(z => { if (z && z.nazev && /\s/.test(z.nazev)) mn.add(String(z.nazev).toLowerCase()); }); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'helpers:ffZnameDruhy');}
   _ffZnameDruhyKes = { sig, mn };
   return mn;
 }
@@ -450,9 +480,7 @@ const _SCORING={
 function msc_S1(ratio){ if(ratio==null)return null; for(const[t,p]of _SCORING.S1){if(ratio<=t)return p;} return 0; }
 function msc_DTI(pct){ for(const[t,p]of _SCORING.DTI){if(pct<=t)return p;} return 0; }
 function msc_DSTI(pct){ for(const[t,p]of _SCORING.DSTI){if(pct<=t)return p;} return 0; }
-function msc_S3(months){ if(months==null)return null; for(const[t,p]of _SCORING.S3){if(months>=t)return p;} return 0; }
 function msc_S4(rate){ if(rate==null)return null; for(const[t,p]of _SCORING.S4){if(rate>=t)return p;} return 0; }
-function msc_BONUS(m){ let out=0; for(const[t,p]of _SCORING.BONUS){ if(m>=t) out=p; } return out; }
 
 // ══════════════════════════════════════════════════════
 //  v10.60 (TODO-228, S22): FINANČNÍ SKÓRE v2 – VÁHY + KOTVY.
@@ -748,7 +776,7 @@ function refreshMoneyLabels(root){
       if(l.textContent.indexOf('(Kč)')<0) return;
       l.textContent = l.textContent.replace('(Kč)','('+sym+')');
     });
-  }catch(e){}
+  }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'helpers:refreshMoneyLabels');}
 }
 
 // ══════════════════════════════════════════════════════
@@ -1057,7 +1085,7 @@ function changeMonth(d){if(typeof _txDateFilter!=='undefined'&&_txDateFilter.act
   //  v12.85 (Milan: „při změně měsíce ať stránka zůstane na stejném místě, aktuálně se posune dolů“)
   const _k=ffKotvaZapamatuj(); _rp_force(); ffKotvaDrz(_k);
   //  v12.99 (Milan: karta „Komunitní aktivita & spotřeba AI“ nereagovala na změnu měsíce) – je-li admin karta vidět, přepočítat
-  try{const _ai=document.getElementById('adminCommunityActivity');if(_ai&&_ai.offsetParent&&typeof loadCommunityActivity==='function')loadCommunityActivity();}catch(e){}}
+  try{const _ai=document.getElementById('adminCommunityActivity');if(_ai&&_ai.offsetParent&&typeof loadCommunityActivity==='function')loadCommunityActivity();}catch(e){ if(typeof ffChyba==='function')ffChyba(e,'helpers:changeMonth');}}
 
 // ══════════════════════════════════════════════════════════════════════
 //  v12.85 · KOTVA PŘI ZMĚNĚ MĚSÍCE (všechny stránky). Před překreslením si zapamatuje první kartu,
@@ -1651,7 +1679,7 @@ async function dropLegacyCommunityRecord(monthKey) {
   try {
     if (!window._currentUser || !window._db) return;
     await _set(_ref(_db, `community/${monthKey}/users/${window._currentUser.uid}`), null);
-  } catch (e) { /* pravidla to nemusí povolit u cizího klíče – není to chyba */ }
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'helpers:dropLegacyCommunityRecord'); /* pravidla to nemusí povolit u cizího klíče – není to chyba */ }
 }
 window.dropLegacyCommunityRecord = dropLegacyCommunityRecord;
 
@@ -1931,6 +1959,6 @@ function ucetPojmenuj(cislo, poUlozeni) {
   if (typeof save === 'function') save();
   if (typeof showToast === 'function') showToast(j ? `🏷️ Účet ${k} = ${j}` : `🏷️ Jméno účtu ${k} zrušeno`);
   if (typeof poUlozeni === 'function') poUlozeni(k, j);
-  else if (typeof renderPage === 'function') { try { renderPage(); } catch (e) {} }
+  else if (typeof renderPage === 'function') { try { renderPage(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'helpers:ucetPojmenuj');} }
 }
 if (typeof window !== 'undefined') Object.assign(window, { ucetNorm, ucetJmena, ucetJmeno, ucetyVTextu, ucetZobraz, ucetPojmenuj });

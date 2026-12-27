@@ -1,4 +1,4 @@
-// FinanceFlow · v11.27 · report.js · 2026-10-03
+// FinanceFlow · v13.23 · report.js · 2026-12-23
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka."
@@ -57,27 +57,6 @@ function _reportSubExp(catId, sub, year, month, D) {
   }, 0);
 }
 
-// ── Sdílené: součet výdajů kategorie za rok (vyloučené transfery/split/balancing) ──
-function _reportCatYearExp(catId, year, D) {
-  return (D.transactions || []).reduce((a, t) => {
-    if (!t || t.type !== 'expense' || t.splitParent || t.isBalancing) return a;
-    if (typeof isTransferTx === 'function' && isTransferTx(t)) return a;
-    if (t.catId !== catId) return a;
-    const d = new Date(t.date);
-    if (d.getFullYear() !== year) return a;
-    return a + txCZK(t, D);
-  }, 0);
-}
-function _reportCatMonthExp(catId, year, month, D) {
-  return (D.transactions || []).reduce((a, t) => {
-    if (!t || t.type !== 'expense' || t.splitParent || t.isBalancing) return a;
-    if (typeof isTransferTx === 'function' && isTransferTx(t)) return a;
-    if (t.catId !== catId) return a;
-    const d = new Date(t.date);
-    if (d.getFullYear() !== year || d.getMonth() !== month) return a;
-    return a + txCZK(t, D);
-  }, 0);
-}
 
 // ══ TAB: MATICE – Excel-styl přehled po SEKTORECH (S17.12, Milan) ══
 //  Vzhled dle referenčního Excelu: barevná hlavička sektoru → řádky kategorií → zelený

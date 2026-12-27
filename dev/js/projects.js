@@ -1,4 +1,4 @@
-// FinanceFlow · v13.14 · projects.js · 2026-12-16
+// FinanceFlow · v13.23 · projects.js · 2026-12-23
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -50,8 +50,8 @@ function renderProjectGrid() {
   }
   el.innerHTML = projects.map(p => {
     const txs = getProjectTxs(p.id, D);
-    const spent = txs.filter(t=>t.type==='expense').reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
-    const income = txs.filter(t=>t.type==='income').reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
+    const spent = txs.filter(t=>t.type==='expense'&&projPocita(t)).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
+    const income = txs.filter(t=>t.type==='income'&&projPocita(t)).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
     const budget = p.budget || 0;
     const pct = budget > 0 ? Math.min(100, Math.round(spent/budget*100)) : 0;
     const barColor = pct >= 100 ? '#f87171' : pct >= 80 ? '#fbbf24' : p.color || '#06b6d4';
@@ -96,7 +96,7 @@ function renderProjectGrid() {
 //  „kolik to bylo v té měně". Vrací pole {cur, sum} seřazené od největší částky.
 function projectCurBreakdown(txs, D, type){
   const by={};
-  (txs||[]).filter(t=>t && (type ? (type==='expense' ? (t.type==='expense'||t.type==='debt') : t.type===type) : true)).forEach(t=>{
+  (txs||[]).filter(t=>t && !t.transferId && (type ? (type==='expense' ? (t.type==='expense'||t.type==='debt') : t.type===type) : true)).forEach(t=>{
     const w=(D.wallets||[]).find(x=>x.id===t.wallet);
     const cur=(w&&w.currency)?w.currency:'CZK';
     by[cur]=(by[cur]||0)+((t.amount||t.amt)||0);
@@ -113,7 +113,18 @@ function projectCurLabel(txs, D, type){
 
 function getProjectTxs(projectId, D) {
   D = D || getData();
-  return (D.transactions||[]).filter(t => t.projectId === projectId);
+  const txs = (D.transactions||[]).filter(t => t.projectId === projectId);
+  //  v13.23: rozdělená účtenka dává projekt i svým částem → počítala se dvakrát (celek + části). V projektu je jednou.
+  const rodice = new Set(txs.filter(t => t.splitParent && t.splitId).map(t => t.splitId));
+  return rodice.size ? txs.filter(t => !t.splitId || t.splitParent || !rodice.has(t.splitId)) : txs;
+}
+//  v13.23: přesun mezi vlastními peněženkami není útrata ani příjem projektu (v seznamu zůstane)
+function projPocita(t) { return !!t && !t.transferId; }
+//  části rozdělené platby (kvůli kategoriím), jinak platba sama
+function projCasti(t, D) {
+  if (!t.splitParent || !t.splitId) return [t];
+  const c = (D.transactions||[]).filter(x => x && x.splitId === t.splitId && !x.splitParent);
+  return c.length ? c : [t];
 }
 
 let _currentProjectId = null;
@@ -127,7 +138,7 @@ function openProjectDetail(id) {
 // ── S19 (TODO-217): kumulativní vývoj útraty vs. rozpočet ──
 //  Ukazuje se AŽ OD 4 TRANSAKCÍ – ze dvou bodů je to úsečka, ne graf.
 function _projGraphHTML(txs, D, budget, casPct){
-  const exp = txs.filter(t=>t.type==='expense'||t.type==='debt')
+  const exp = txs.filter(t=>(t.type==='expense'||t.type==='debt')&&projPocita(t))
                  .sort((a,b)=>new Date(a.date)-new Date(b.date));
   if(exp.length < 4) return '';
   let run = 0;
@@ -171,7 +182,7 @@ function _projCompareHTML(p, D, spent){
   if(hotove.length < 2) return '';
   const data = hotove.map(x=>{
     const tx = getProjectTxs(x.id, D);
-    return { name:x.name, sum: tx.filter(t=>t.type==='expense'||t.type==='debt').reduce((a,t)=>a+txCZK(t,D),0) };
+    return { name:x.name, sum: tx.filter(t=>(t.type==='expense'||t.type==='debt')&&projPocita(t)).reduce((a,t)=>a+txCZK(t,D),0) };
   }).filter(x=>x.sum>0).sort((a,b)=>b.sum-a.sum);
   if(data.length < 2) return '';
   const prum = data.reduce((a,x)=>a+x.sum,0)/data.length;
@@ -206,8 +217,8 @@ function renderProjectDetail(id) {
   const ro = viewingUid !== null;
   // S19 (TODO-217): od NEJSTARŠÍ – u projektu je zajímavý příběh (letenka → ubytování → útrata na místě)
   const txs = getProjectTxs(id, D).sort((a,b) => new Date(a.date)-new Date(b.date));
-  const spent = txs.filter(t=>t.type==='expense'||t.type==='debt').reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
-  const income = txs.filter(t=>t.type==='income').reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
+  const spent = txs.filter(t=>(t.type==='expense'||t.type==='debt')&&projPocita(t)).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
+  const income = txs.filter(t=>t.type==='income'&&projPocita(t)).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
   const balance = income - spent;
   const budget = p.budget || 0;
   const pct = budget > 0 ? Math.min(100, Math.round(spent/budget*100)) : 0;
@@ -232,7 +243,7 @@ function renderProjectDetail(id) {
   }
   // Rozpad podle kategorií – slouží i jako barevný pruh rozpočtu
   const _catAgg = {};
-  txs.filter(t=>t.type==='expense'||t.type==='debt').forEach(t=>{
+  txs.filter(t=>(t.type==='expense'||t.type==='debt')&&projPocita(t)).flatMap(t=>projCasti(t,D)).forEach(t=>{
     const c = getCat(t.catId||t.category, D.categories);
     const k = c.name || 'Ostatní';
     if(!_catAgg[k]) _catAgg[k] = { ico:c.icon||'📦', sum:0, n:0 };
@@ -373,6 +384,7 @@ function openProjectModal() {
   document.getElementById('projectType').value='vacation';
   document.getElementById('projectColor').value='#06b6d4';
   document.getElementById('projectStart').value=(typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10));
+  { const b=document.getElementById('projectDelBtn'); if(b) b.style.display='none'; }
   document.getElementById('projectModalTitle').textContent='Nový projekt';
   document.getElementById('modalProject').classList.add('open');
 }
@@ -387,6 +399,7 @@ function editProject(id) {
   moneyInFill('projectBudget', p.budget);   // TODO-216
   document.getElementById('projectDesc').value=p.desc||'';
   document.getElementById('projectColor').value=p.color||'#06b6d4';
+  { const b=document.getElementById('projectDelBtn'); if(b) b.style.display=''; }   // v13.23: smazat projekt (funkce byla, tlačítko chybělo)
   document.getElementById('projectModalTitle').textContent='Upravit projekt';
   document.getElementById('modalProject').classList.add('open');
 }
@@ -430,7 +443,7 @@ function deleteProject(id) {
   S.projects=(S.projects||[]).filter(p=>p.id!==id);
   // Remove project link from transactions
   (S.transactions||[]).forEach(t=>{if(t.projectId===id)delete t.projectId;});
-  save(); renderProjectGrid();
+  save(); closeModal('modalProject'); renderProjectGrid();
 }
 
 // Populate project selector in tx modal
@@ -1556,7 +1569,7 @@ function renderReport() {
               <div class="stat-value" style="color:${mExp>0&&liqNow/mExp>=3?'var(--income)':'var(--debt)'}">${mExp>0?(liqNow/mExp).toFixed(1).replace('.',',')+' měs.':'–'}</div>
               <div class="stat-sub" style="font-size:.68rem">${fmtB(Math.round(liqNow))} při výdajích ${fmtB(Math.round(mExp))}</div></div>
           </div>`;
-      }catch(e){}
+      }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderReport');}
 
       // ── Z účtenek ── tohle umí jen FinanceFlow a v souhrnu to dosud chybělo
       let recHtml = '';
@@ -1615,7 +1628,7 @@ function renderReport() {
             </div>
           </div></div>`;
         }
-      }catch(e){}
+      }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderReport');}
 
       // ── Milníky období ── kontext, ne hodnocení
       let msHtml = '';
@@ -1647,7 +1660,7 @@ function renderReport() {
               <a href="#" onclick="if(typeof showPage==='function')showPage('denik');return false" style="color:#60a5fa;text-decoration:none;margin-left:4px">Otevřít Životní mapu →</a>
             </div>
           </div></div>`;
-      }catch(e){}
+      }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderReport');}
 
       // ── Výhled ── report se dosud díval jen dozadu
       let fwHtml = '';
@@ -1706,7 +1719,7 @@ function renderReport() {
             <div style="font-size:.7rem;color:#8b93ad;margin-top:6px;padding-top:7px;border-top:1px solid var(--border)">
               Odhad z opakovaných plateb a historie. Neúčtuje nic, co ještě nenastalo.</div>
           </div></div>`;
-      }catch(e){}
+      }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderReport');}
 
       // ── Výsledky hodnocení útrat ── data sbíráš, ale nikde se nezhodnotila
       let rtHtml = '';
@@ -1747,7 +1760,7 @@ function renderReport() {
                 <span style="color:#8b93ad">Appka nikdy neoznačí útratu za zbytečnou sama &mdash; tohle je tvoje vlastní hodnocení.</span></div>
             </div>`:''}
           </div></div>`;
-      }catch(e){}
+      }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderReport');}
 
       return nwHtml + recHtml + msHtml + fwHtml + rtHtml;
     })()}`;
@@ -1827,7 +1840,7 @@ function renderReport() {
       //  předchozí měsíc pro odznaky změny
       let _pf = null;
       try{ let pm=S.curMonth-1, py=S.curYear; if(pm<0){pm=11;py--;}
-        _pf = (typeof computeFinancialScore==='function') ? computeFinancialScore(D, pm, py) : null; }catch(e){}
+        _pf = (typeof computeFinancialScore==='function') ? computeFinancialScore(D, pm, py) : null; }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderReport');}
       const _prevComp = l => { if(!_pf) return null;
         const c=(_pf.components||[]).find(x=>x.label.includes(l)); return c?c.score:null; };
       //  v9.67 (FIX-241): `fs` existuje jen uvnitř smyčky, která plní `months`
@@ -2136,14 +2149,16 @@ function renderRadar() {
   //  budItems se deklaruje níž než samotná projekce (jinak ReferenceError).
   try{
     if(projectedLabel === 'Projekce konce měsíce'){
-      const _known = budItems.filter(b=>{ const d=new Date(b.date); return d<=eomDate && !b.paid; })
+      //  v13.23: eomDate se deklaruje až níž → výpočet pokaždé spadl a věta se nikdy neukázala (tichý catch)
+      const _eomKonec = new Date(S.curYear, S.curMonth+1, 0, 23, 59, 59);
+      const _known = budItems.filter(b=>{ const d=new Date(b.date); return d<=_eomKonec && !b.paid; })
         .reduce((a,b)=>a+Math.abs(b.amount||0),0);
       if(_known > 0){
         const _withKnown = projectedSaldo - _known;
         projectedSub += ` · bez známých plateb ${fmtB(Math.round(_known))} — s nimi ${_withKnown>=0?'+':''}${fmtB(Math.round(_withKnown))}`;
       }
     }
-  }catch(e){}
+  }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderRadar');}
   // Seskupuj po zdrojích pro zobrazení v rámečku
   const budThisMonth = budItems.filter(b => {
     const bd = new Date(b.date);
@@ -2174,7 +2189,7 @@ function renderRadar() {
   const subKeywordsSorted = [...subKeywords].sort((a,b)=>b.length-a.length);
   let subTotal = 0;
   const subMatched = [];
-  txs.filter(t=>t.type==='expense').forEach(t=>{
+  txs.filter(t=>t.type==='expense'&&!t.splitParent&&!t.isBalancing&&!isTransferTx(t)).forEach(t=>{
     const name = (t.name||'').toLowerCase();
     const amt = txCZK(t,D);   // FIX-267
     if(amt<=0) return;
@@ -2757,7 +2772,7 @@ function renderRadarDailyChart(txs, monthInc, avgInc, avgExp, D, PR){
   const _hlTx=_hlKat.size?(txs||[]).filter(t=>t.type==='income'&&!isTransferTx(t)&&_hlKat.has(t.catId||t.category)):[];
   (txs||[]).forEach(t=>{
     const d=new Date(t.date).getDate();
-    if(t.type==='expense' && !t.isBalancing) dailyExp[d]+=Math.abs(txCZK(t,D));
+    if(t.type==='expense' && !t.isBalancing && !t.splitParent && !isTransferTx(t)) dailyExp[d]+=Math.abs(txCZK(t,D));
     // FIX (S12.1): den výplaty = den NEJVĚTŠÍHO příjmu (ne prvního) – drobný příjem na začátku měsíce neposune referenční bod
     if(t.type==='income'&&!isTransferTx(t)){ const _a=txCZK(t,D); realMonthInc+=_a; if(_a>_maxIncAmt){ _maxIncAmt=_a; incomeDay=d; } }
   });
@@ -2794,7 +2809,7 @@ function renderRadarDailyChart(txs, monthInc, avgInc, avgExp, D, PR){
           ? incomeDay                                  // reálná výplata poblíž kotvy → přesnější
           : Math.min(PI.anchor, daysInMonth);          // jinak kotva (měsíc bez výplaty / cizí příjem)
       }
-    } catch(e) {}
+    } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'projects:renderRadarDailyChart');}
   }
   const weeks=[]; // {label, total, days, perDay}
   for(let w=0;w<5;w++){
@@ -2821,11 +2836,6 @@ function renderRadarDailyChart(txs, monthInc, avgInc, avgExp, D, PR){
     canvas.addEventListener('mousemove', e=>radarDailyHover(e, canvas));
     canvas.addEventListener('mouseleave', ()=>{ const tt=document.getElementById('radarDailyTip'); if(tt)tt.style.display='none'; drawRadarDaily(canvas); });
   }
-}
-function radarDailyGeom(canvas){
-  const W=canvas.width, H=canvas.height;
-  const pad=52,right=16,top=16,bottom=30;
-  return {W,H,pad,right,top,bottom,W2:W-pad-right,H2:H-top-bottom};
 }
 function drawRadarDaily(canvas, hoverDay){
   const d0=canvas._radarData; if(!d0) return;
@@ -3189,7 +3199,7 @@ function radarPrijemMesice(D, m, y, now){
   const prislo = hl.size ? hlTx.length>0 : (prumerHlavni>0 ? hlavni>=prumerHlavni*0.5 : skutecne>0);
   if(prislo) return out;
   let anchor=null;
-  try { const PI=radarPaydayInfo(D); if(PI && PI.source!=='fallback') anchor=PI.anchor; } catch(e) {}
+  try { const PI=radarPaydayInfo(D); if(PI && PI.source!=='fallback') anchor=PI.anchor; } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'projects:radarPrijemMesice');}
   if(!anchor) anchor=radarDetectPaydayDay(D);
   if(!anchor || !(prumer>0)) return out;
   const ocek=radarAdjustWeekend(new Date(y,m,Math.min(anchor,new Date(y,m+1,0).getDate()))); ocek.setHours(0,0,0,0);
@@ -3389,7 +3399,7 @@ function radarPaydayWindow(D, m, y){
     if(typeof budouciGetAll==='function'){
       try{ (budouciGetAll(D, Math.round((end-now)/MS)+2)||[]).forEach(b=>{
         const i=idx(b.date); if(i>=0&&i<nDays&&days[i].forecast){ days[i].known+=(b.amount||0); days[i].exp+=(b.amount||0); days[i].sums.regular+=(b.amount||0); }
-      }); }catch(e){}
+      }); }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:radarPaydayWindow');}
     }
     paydays.forEach(pd=>{ const i=idx(pd); if(i>=0&&i<nDays&&days[i].forecast) days[i].inc+=estInc; });
     days.forEach(x=>{ if(x.forecast){ x.exp+=flexPace; x.sums.variable+=flexPace; } });
@@ -3432,7 +3442,7 @@ function radarPaydayWindow(D, m, y){
       let b=0; dP.forEach(x=>{ b+=x.inc-x.exp; x.bal=Math.round(b); });
       if(dP.some(x=>x.inc>0||x.exp>0)) dP.slice(-7).forEach(x=>pre.push(x));
     }
-  }catch(e){}
+  }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:radarPaydayWindow');}
   return {start, end, now, paydays, days, weeks, pre, flexPace:Math.round(flexPace), estInc, monthStart:first};
 }
 
@@ -4200,7 +4210,7 @@ function _obrazProjection(D){
         const k=(bd.getFullYear()-S.curYear)*12+(bd.getMonth()-S.curMonth);
         if(k>=1&&k<=6) months[k-1].bud=(months[k-1].bud||0)+(b.amount||0);
       });
-    }catch(e){}
+    }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:_obrazProjection');}
   }
   months.forEach(mo=>{ mo.bud=Math.round(mo.bud||0); });
 
@@ -4222,7 +4232,7 @@ function _obrazProjection(D){
       try{ (budouciGetAll(D,200)||[]).forEach(b=>{
         const bd=new Date(b.date); bd.setHours(0,0,0,0);
         if(bd>=od && bd<=doo) dny.push({date:bd, name:b.name||'Platba', amount:-(b.amount||0), kind:'expense'});
-      }); }catch(e){}
+      }); }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:_obrazProjection');}
     }
     dny.sort((a,b)=>a.date-b.date);
     const znamoVyd = dny.filter(x=>x.amount<0).reduce((a,x)=>a-x.amount,0);
@@ -4655,7 +4665,6 @@ function _obrazCyclesChart(cycles){
     <div style="font-size:.72rem;color:#a8aec8;margin-top:8px;line-height:1.55;padding:7px 9px;background:var(--surface3);border-radius:7px">📊 ${verdict} <span style="opacity:.8">Zelená křivka startuje na výplatě a klesá, jak utrácíš – když vyskočí nahoru, přišel další příjem. Mediány jsou počítané ze ${cycles.length} cyklů.</span></div>`;
 }
 
-function _cycLbl(c){ try{ return `${c.start.getDate()}.${c.start.getMonth()+1}.`; }catch(e){ return 'cyklus'; } }
 
 // ══════════════════════════════════════════════════════
 //  v9.44 (S18): PŘEPÍNAČ OKNA + PODMETRIKY FINANČNÍHO OBRAZU
@@ -4671,72 +4680,8 @@ function _cycLbl(c){ try{ return `${c.start.getDate()}.${c.start.getMonth()+1}.`
 //  výsledek? dnes to neví nikdo). Skóre zůstává ukotvené na 6M,
 //  aby se uživateli nezměnilo jen přepnutím okna.
 // ══════════════════════════════════════════════════════
-// ══════════════════════════════════════════════════════
-//  v9.51: SKÓRE FINANČNÍHO OBRAZU – oddělený výpočet
-//  Vrací i ROZPAD na jednotlivé příspěvky, aby šel vykreslit vodopád.
-//  ⚠️ Vzorec zůstává beze změny (základ 50 ± 15 za každou ze čtyř složek).
-//  Nové podmetriky z v9.44 do skóre ZÁMĚRNĚ nevstupují – prahy pro bodování
-//  nelze poctivě určit, dokud nebude vidět jejich rozptyl na reálných datech.
-// ══════════════════════════════════════════════════════
-function computeObrazScore(series){
-  const withData = series.filter(s => s.inc > 0 || s.exp > 0);
-  const first = withData.length >= 2 ? withData[0] : series[0];
-  const last  = series[series.length-1];
-  if(!first || !last) return {score:50, parts:[], hasData:false};
-
-  const incT  = first.inc>0     ? Math.round((last.inc-first.inc)/first.inc*100) : 0;
-  const expT  = first.exp>0     ? Math.round((last.exp-first.exp)/first.exp*100) : 0;
-  const savT  = first.savings!==0 ? Math.round((last.savings-first.savings)/Math.abs(first.savings)*100) : 0;
-  const debtT = first.debt>0    ? Math.round((last.debt-first.debt)/first.debt*100) : 0;
-
-  const parts = [
-    {key:'inc',  label:'💰 Příjmy',      d: incT>5?15  : incT<-5?-15 : 0, note: incT>5?'rostou':incT<-5?'klesají':'beze změny'},
-    {key:'exp',  label:'🛒 Výdaje',      d: expT<-5?15 : expT>10?-15 : 0, note: expT<-5?'klesají':expT>10?'rostou':'drží se'},
-    {key:'sav',  label:'🚀 Úspory',      d: savT>10?15 : savT<-10?-15: 0, note: savT>10?'rostou':savT<-10?'klesají':'beze změny'},
-    {key:'debt', label:'💳 Zadluženost', d: debtT<-5?15: debtT>5?-15 : 0, note: debtT<-5?'klesá':debtT>5?'roste':'beze změny'},
-  ];
-  const raw = 50 + parts.reduce((a,p)=>a+p.d, 0);
-  const score = Math.max(0, Math.min(100, raw));
-  //  `raw` vracíme kvůli vodopádu: při plném zlepšení dá součet 110, ale skóre
-  //  je oříznuté na 100 – bez téhle informace by rozpad neseděl se zobrazeným číslem.
-  return { score, raw, clamped: raw !== score, parts, hasData: withData.length >= 2 };
-}
-
-// Skóre pro okno posunuté o `back` měsíců zpět – pro srovnání „kde jsem byl".
-//  FIX (S22, Milan): ZPĚTNÉ OKNO IGNOROVALO DLUHY.
-//  Funkce plnila do každého měsíce `debt: 0`. computeObrazScore() pak spočítá
-//  `first.debt > 0 ? ... : 0`, takže trend dluhu vyšel VŽDY nula a složka
-//  přispěla 0 bodů — pokaždé, u každého uživatele.
-//  Skóre za AKTUÁLNÍ okno se tedy skládalo ze čtyř složek, za DŘÍVĚJŠÍ ze tří
-//  a čtvrtou tiše nahradilo nulou — a ta dvě čísla se porovnávala, jako by
-//  byla souměřitelná. Kdo za půl roku splatil velkou část dluhu, dostal
-//  v aktuálním okně body, v dřívějším nulu, a appka mu to vydávala za
-//  zlepšení, které s jeho dluhem nemá nic společného.
-//  Historie dluhu se přitom rekonstruovat DÁ a živá řada to už od v8.68 umí:
-//  zůstatek ke konci měsíce = dnešní zůstatek + splátky zaplacené PO něm
-//  (transakce s debtId). Tady se použije tentýž postup.
-function computeObrazScoreBack(D, months, back){
-  const ser = [];
-  const totalDebtNow = (D.debts||[]).reduce((a,d)=>a+(d&&d.remaining>0?d.remaining:0), 0);
-  for(let i = months + back - 1; i >= back; i--){
-    const dt = new Date(S.curYear, S.curMonth - i, 1);
-    const m = dt.getMonth(), y = dt.getFullYear();
-    let inc=0, exp=0;
-    (D.transactions||[]).forEach(t=>{
-      if(!t || !t.date || t.splitParent || t.isBalancing) return;
-      if(typeof isTransferTx==='function' && isTransferTx(t)) return;
-      const d = new Date(t.date); if(d.getMonth()!==m || d.getFullYear()!==y) return;
-      const a = (typeof txCZK==='function') ? txCZK(t, D) : (t.amount||0);
-      if(a>0) inc+=a; else exp+=Math.abs(a);
-    });
-    const monthEnd = new Date(y, m+1, 1).getTime();
-    const paidAfter = (D.transactions||[]).filter(t=>t && t.debtId && !t.splitParent
-        && new Date(t.date).getTime() >= monthEnd)
-      .reduce((a,t)=>a + ((typeof txCZK==='function') ? txCZK(t,D) : (t.amount||0)), 0);
-    ser.push({inc, exp, savings:inc-exp, debt: totalDebtNow + paidAfter});
-  }
-  return computeObrazScore(ser);
-}
+//  v13.23 (TODO-264): staré skóre 0–100 (základ 50, ±15 za složku) zrušeno. Finanční obraz má jedno skóre 0–200
+//  (computeObrazV1); vývoj po měsících počítá obrazV1Historie.
 
 // Sbalitelné řádky pokročilých metrik – volba se pamatuje
 let _obrazRows = (()=>{ try{ return JSON.parse(localStorage.getItem('ff_obraz_rows')||'{}'); }catch(e){ return {}; } })();
@@ -4793,7 +4738,7 @@ function computeObrazSubmetrics(series){
     win: _obrazWin, months: series.length,
     baseInc:I.a, curInc:I.b, baseExp:E.a, curExp:E.b,
     dI, dE, dS, dD, incG, expG,
-    // Expense Ratio – POMĚR ÚROVNÍ (ne tempo). Definice shodná s expRatio
+    // Podíl výdajů na příjmu – POMĚR ÚROVNÍ (ne tempo). Definice shodná s expRatio
     // ve složce S1 skóre 0–310, aby obě obrazovky neukázaly rozporná čísla.
     expRatioNow: I.b>0 ? E.b/I.b : null,
     expRatioBase: I.a>0 ? E.a/I.a : null,
@@ -4879,7 +4824,46 @@ function _obrazTeplomer(v1){
   </div>`;
 }
 
-function _obrazV1Card(D, mesicu, oknoTxt, hotove){
+//  v13.23 (Milan, varianta B): skóre 0–200 PO MĚSÍCÍCH. Každý bod = Finanční obraz za zvolené okno končící tím
+//  měsícem, stejným výpočtem jako dnešní číslo (computeObrazV1) – jen se na chvíli posune „vybraný měsíc“.
+//  Vrací pole od nejstaršího: { m, y, zpet, hodnota|null, pokryti, znamka }.
+const OBRAZ_HIST_MAX = 24;
+function obrazV1Historie(D, mesicu, pocet){
+  const cm = S.curMonth, cy = S.curYear, out = [];
+  try {
+    for(let i = pocet - 1; i >= 0; i--){
+      let m = cm - i, y = cy; while(m < 0){ m += 12; y--; }
+      S.curMonth = m; S.curYear = y;
+      let v = null; try { v = computeObrazV1(D, mesicu); } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'projects:obrazV1Historie'); }
+      out.push({ m, y, zpet: i, hodnota: v ? v.hodnota : null, pokryti: v ? v.pokryti : 0, znamka: v ? v.znamka : null });
+    }
+  } finally { S.curMonth = cm; S.curYear = cy; }
+  return out;
+}
+//  Kolik bodů která složka přidala: váha × výsledek (−100..+100) ÷ změřené váhy. Zaokrouhleno tak, aby součet
+//  se základem 100 a bonusem dal přesně zobrazené skóre. strop = nejvíc, kolik složka může dát nebo ubrat.
+function obrazV1Prispevky(v1){
+  const zive = (v1.slozky || []).filter(s => s.avail && s.detail && s.detail.sub != null);
+  const vah = zive.reduce((a,s) => a + s.vaha, 0);
+  if(!vah || v1.hodnota === null) return {};
+  const r = zive.map(s => ({ k: s.klic, p: s.vaha * s.detail.sub / vah, strop: Math.round(s.vaha / vah * 100) }));
+  r.forEach(x => { x.b = Math.round(x.p); });
+  let zbyva = (v1.hodnota - v1.zaklad - (v1.bonus || 0)) - r.reduce((a,x) => a + x.b, 0);
+  r.slice().sort((a,b) => Math.abs(b.p - b.b) - Math.abs(a.p - a.b)).forEach(x => { if(zbyva){ const d = Math.sign(zbyva); x.b += d; zbyva -= d; } });
+  return Object.fromEntries(r.map(x => [x.k, { body: x.b, strop: x.strop }]));
+}
+function _obrazSlozkaPopis(s){
+  const d = s.detail || {}, c = (v,n) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(n == null ? 1 : n).replace('.', ',');
+  if(s.klic === 'prijem') return `příjem po odečtení inflace ${c(d.realny)} % ročně`;
+  if(s.klic === 'styl') return Math.abs(d.zmena) < 0.05 ? 'výdaje se drží, rezerva vydrží stejně dlouho'
+    : `${d.zmena > 0 ? 'díky nižším' : 'kvůli vyšším'} výdajům rezerva vydrží o ${Math.abs(d.zmena).toFixed(1).replace('.', ',')} měs. ${d.zmena > 0 ? 'déle' : 'méně'}`;
+  if(s.klic === 'jmeni') return `čisté jmění ${d.delta >= 0 ? '+' : '−'}${fmtB(Math.round(Math.abs(d.delta)))} za okno`;
+  if(s.klic === 'koncentrace') return `nejvíc jde do: ${escHtml(d.kategorie || '')} (${Math.round(d.podil)} % výdajů)`;
+  return '';
+}
+const _bodu = n => { const a = Math.abs(n); return a === 1 ? 'bod' : a >= 2 && a <= 4 ? 'body' : 'bodů'; };
+
+function _obrazV1Card(D, mesicu, oknoTxt, hotove, historie){
   let v1 = hotove || null;
   if(!v1){
     if(typeof computeObrazV1 !== 'function') return '';
@@ -4896,67 +4880,127 @@ function _obrazV1Card(D, mesicu, oknoTxt, hotove){
         aktuální verze. Podrobnost je v konzoli pod <code>[obraz v1]</code>.</div>
     </div></div>`;
 
+  // ── vývoj po měsících ──
+  const N = Math.min(OBRAZ_HIST_MAX, Math.max(3, mesicu || 6));
+  const hist = v1.hodnota === null ? [] : (historie || obrazV1Historie(D, mesicu, N + 1)).slice(-(N + 1));
+  const graf = hist.slice(1);
+  const mereno = graf.filter(x => x.hodnota !== null);
+  const drive = hist.find(x => x.hodnota !== null && x.zpet >= 2) || null;      // nejstarší změřený měsíc v okně
+  const dScore = drive ? v1.hodnota - drive.hodnota : null;
+  const _mes = n => n === 1 ? 'měsíc' : n < 5 ? 'měsíce' : 'měsíců';
+  const barD = d => d > 0 ? 'var(--income)' : d < 0 ? 'var(--expense)' : 'var(--debt)';
+
+  const cesta = !drive ? '' : `
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px 0 16px">
+          <div style="text-align:center"><div style="font-family:Syne,sans-serif;font-size:1.35rem;font-weight:800;color:#a8aec8">${drive.hodnota}</div>
+            <div style="font-size:.66rem;color:#a8aec8">před ${drive.zpet} měs.</div></div>
+          <div style="color:#a8aec8">→</div>
+          <div style="text-align:center"><div style="font-family:Syne,sans-serif;font-size:1.35rem;font-weight:800;color:${v1.znamka.color}">${v1.hodnota}</div>
+            <div style="font-size:.66rem;color:#a8aec8">dnes</div></div>
+          <div style="background:${dScore>=0?'rgba(74,222,128,.13)':'rgba(248,113,113,.13)'};border:1px solid ${dScore>=0?'rgba(74,222,128,.3)':'rgba(248,113,113,.3)'};border-radius:11px;padding:6px 13px;text-align:center">
+            <div style="font-family:Syne,sans-serif;font-size:1.05rem;font-weight:800;color:${barD(dScore)}">${dScore>0?'+':dScore<0?'−':''}${Math.abs(dScore)} ${_bodu(dScore)}</div>
+            <div style="font-size:.66rem;color:#a8aec8">za ${drive.zpet} ${_mes(drive.zpet)}</div></div>
+        </div>`;
+
+  const husto = graf.length > 12, V = 132;
+  const vys = h => Math.max(3, Math.min(200, h) / 200 * V);
+  const sloupce = mereno.length < 2 ? '' : `
+        <div style="font-size:.76rem;font-weight:700;color:#c9cede;margin-bottom:8px">Vývoj po měsících (0–200)</div>
+        <div id="obrazSloupce" style="position:relative;height:${V+18}px;display:flex;align-items:flex-end;gap:${husto?2:graf.length>6?4:7}px;border-bottom:1px solid var(--border)">
+          <div style="position:absolute;left:0;right:0;bottom:${V/2}px;border-top:1px dashed #6b7280"></div>
+          ${graf.map((x,i) => { const posl = i === graf.length-1;
+            if(x.hodnota === null) return `<div title="${CZ_M[x.m]} ${x.y}: zatím nejde změřit" style="flex:1;min-width:0;text-align:center;font-size:.62rem;color:#6b7280">·</div>`;
+            return `<div title="${CZ_M[x.m]} ${x.y}: ${x.hodnota} z 200 · ${x.znamka.label}${x.pokryti<100?` · podloženo z ${x.pokryti} %`:''}" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+              ${husto && !posl ? '' : `<div style="position:relative;z-index:1;font-size:${graf.length>6?'.6':'.68'}rem;font-weight:${posl?800:600};color:${x.znamka.color};background:var(--surface);padding:0 2px;border-radius:4px;line-height:1.5">${x.hodnota}</div>`}
+              <div style="width:100%;height:${vys(x.hodnota).toFixed(1)}px;border-radius:5px 5px 0 0;background:${x.znamka.color};opacity:${posl?1:x.pokryti<100?.42:.72}"></div></div>`; }).join('')}
+        </div>
+        <div style="display:flex;gap:${husto?2:graf.length>6?4:7}px;margin-top:4px">
+          ${graf.map((x,i) => `<div style="flex:1;min-width:0;text-align:center;font-size:${graf.length>6?'.58':'.66'}rem;color:${i===graf.length-1?'#e8eaf2':'#a8aec8'};font-weight:${i===graf.length-1?700:400};overflow:hidden">${husto && (graf.length-1-i)%3 ? '' : (x.m === 6 ? 'Čvc' : CZ_M[x.m].slice(0,3))}</div>`).join('')}
+        </div>
+        <div style="font-size:.66rem;color:#8b93ad;line-height:1.5;margin:6px 0 14px">Sloupec = Finanční obraz za okno končící tím měsícem. Čárka uprostřed je 100 = beze změny.${mereno.some(x => x.pokryti < 100) ? ' Bledší sloupec = některá složka se tehdy ještě nedala změřit.' : ''}</div>`;
+
+  const karta = (barva, nazev, vpravo, hodnota, popis, vysvetleni) => `
+        <div style="padding:11px 13px;background:var(--surface2);border-left:3px solid ${barva};border-radius:0 10px 10px 0;margin-bottom:9px">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+            <span style="font-size:.7rem;font-weight:800;color:${barva};text-transform:uppercase;letter-spacing:.05em">${nazev}</span>
+            <span style="font-size:.66rem;color:#a8aec8">${vpravo}</span></div>
+          <div style="font-family:Syne,sans-serif;font-size:1.5rem;font-weight:800;margin:3px 0 5px;color:${barva}">${hodnota}</div>
+          <div style="font-size:.7rem;color:#a8aec8;line-height:1.5">${popis}</div>
+          <div style="margin-top:7px;padding-top:6px;border-top:1px dashed var(--border);font-size:.68rem;color:#a8aec8;line-height:1.55"><b style="color:#c9cede">Co to je:</b> ${vysvetleni}</div>
+        </div>`;
+  let karty = '';
+  if(mereno.length >= 2){
+    const prumer = Math.round(mereno.reduce((a,x) => a + x.hodnota, 0) / mereno.length), dP = v1.hodnota - prumer;
+    karty += karta(v1.znamka.color, 'Měsíční skóre', 'tento měsíc proti průměru',
+      `${v1.hodnota} <span style="font-size:.8rem;color:${barD(dP)}">(${dP>0?'+':dP<0?'−':''}${Math.abs(dP)} proti průměru ${prumer})</span>`,
+      'Skóre vybraného měsíce. Kolísá — jeden měsíc nic neznamená.',
+      `jak dopadl <b>tento měsíc</b> proti průměru sloupců v grafu. Je to rychlá zpětná vazba, ne hodnocení celé situace.`);
+    if(dScore !== null){
+      const kroky = mereno.slice(1).map((x,i) => x.hodnota >= mereno[i].hodnota), nahoru = kroky.filter(Boolean).length;
+      const podil = Math.round(nahoru / kroky.length * 100);
+      const slovo = dScore > 0 ? (podil >= 60 ? ' · stabilní růst' : ' · růst s výkyvy') : dScore < 0 ? (podil < 40 ? ' · trvalý pokles' : ' · pokles s výkyvy') : ' · beze změny';
+      karty += karta(barD(dScore), `${N === 6 ? '6měsíční' : N === 12 ? '12měsíční' : 'Dlouhodobé'} skóre trendu`, `za ${drive.zpet} ${_mes(drive.zpet)}`,
+        `${dScore>0?'+':dScore<0?'−':''}${Math.abs(dScore)} ${_bodu(dScore)}<span style="font-size:.95rem;font-weight:700">${slovo}</span>`,
+        `Mezi měsíci šlo skóre nahoru nebo zůstalo stejné ${nahoru}× z ${kroky.length} (${podil} %).`,
+        `<b>směr a stálost</b> pohybu, ne výše skóre. Velké plus při nízkém skóre znamená, že se rychle zlepšuješ. Malá změna při vysokém skóre znamená, že si dobrou pozici držíš.`);
+    }
+  }
+
+  // ── z čeho se skládá ──
+  const P = obrazV1Prispevky(v1), nejStrop = Math.max(1, ...Object.values(P).map(x => x.strop));
+  const znak = b => (b > 0 ? '+' : b < 0 ? '−' : '') + Math.abs(b);
   const slozkyHTML = v1.slozky.map(s => {
-    if(!s.avail) return `
-      <div style="display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);opacity:.6">
-        <span style="font-size:.78rem;flex:1;min-width:0">${s.nazev}</span>
-        <span style="font-size:.7rem;color:#a8aec8">nezměřeno</span>
-      </div>
-      ${s.duvod ? `<div style="font-size:.66rem;color:#8b93ad;padding:0 0 6px;line-height:1.45">${s.duvod}</div>` : ''}`;
-    const kladne = s.sub >= 0;
-    const sirka = Math.min(50, Math.abs(s.sub) / 2);
+    const p = P[s.klic];
+    if(!s.avail || !p) return `
+      <div style="padding:7px 0;opacity:.75">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-size:.78rem"><span>${s.nazev}</span><span style="font-size:.7rem;color:#a8aec8">nezměřeno</span></div>
+        ${s.duvod ? `<div style="font-size:.66rem;color:#8b93ad;line-height:1.45;margin-top:2px">${s.duvod}</div>` : ''}
+      </div>`;
+    const b = p.body, barva = b > 0 ? 'var(--income)' : b < 0 ? 'var(--expense)' : '#a8aec8';
+    const sedy = p.strop / nejStrop * 50, sir = Math.min(sedy, Math.abs(b) / nejStrop * 50);
     return `
-      <div style="padding:6px 0;border-bottom:1px solid var(--border)">
-        <div style="display:flex;align-items:baseline;gap:8px">
-          <span style="font-size:.78rem;flex:1;min-width:0">${s.nazev}</span>
-          <span style="font-size:.64rem;color:#8b93ad">${s.vaha} %</span>
-          <span style="font-family:Syne,sans-serif;font-weight:800;font-size:.82rem;min-width:46px;text-align:right;
-            color:${kladne?'var(--income)':'var(--expense)'}">${kladne?'+':''}${s.sub}</span>
+      <div style="padding:7px 0">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+          <span style="font-size:.78rem;min-width:0">${s.nazev}</span>
+          <span style="font-family:Syne,sans-serif;font-weight:800;font-size:.9rem;color:${barva};white-space:nowrap">${znak(b)}</span>
         </div>
-        <div style="position:relative;height:5px;background:var(--surface3);border-radius:99px;margin-top:4px">
-          <div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.3)"></div>
-          <div style="position:absolute;top:0;bottom:0;border-radius:99px;background:${kladne?'var(--income)':'var(--expense)'};
-            ${kladne?`left:50%;width:${sirka}%`:`right:50%;width:${sirka}%`}"></div>
+        <div style="position:relative;height:14px;margin-top:4px">
+          <div style="position:absolute;top:0;bottom:0;left:${(50-sedy).toFixed(1)}%;right:${(50-sedy).toFixed(1)}%;background:var(--surface3);border-radius:5px"></div>
+          ${b ? `<div style="position:absolute;top:0;bottom:0;${b>0?'left':'right'}:50%;width:${sir.toFixed(1)}%;background:${barva};border-radius:${b>0?'0 5px 5px 0':'5px 0 0 5px'}"></div>` : ''}
+          <div style="position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#8b93ad"></div>
         </div>
+        <div style="font-size:.66rem;color:#a8aec8;margin-top:3px;line-height:1.45">nejvýš ±${p.strop} · ${_obrazSlozkaPopis(s)}</div>
       </div>`;
   }).join('');
 
   const nwm = (v1.slozky.find(s => s.klic === 'jmeni') || {}).detail;
-  const nwmText = (nwm && typeof obrazNWMText === 'function') ? obrazNWMText(nwm) : '';
+  const nwmText = (nwm && nwm.avail && typeof obrazNWMText === 'function') ? obrazNWMText(nwm) : '';
   const prijem = (v1.slozky.find(s => s.klic === 'prijem') || {}).detail;
 
   return `
-  <div class="card" style="margin-bottom:12px">
+  <div class="card" style="margin-bottom:12px" id="obrazCesta">
     <div class="card-body" style="padding:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <span style="font-size:.82rem;font-weight:700">🖼️ Finanční obraz</span>
-        <span style="font-size:.66rem;color:#a8aec8">${oknoTxt || ''}</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <span style="font-size:.82rem;font-weight:700">🧭 1 · Cesta finančního zdraví</span>
+        <span style="font-size:.66rem;color:#a8aec8">okno ${v1.mesicu} ${_mes(v1.mesicu)}</span>
       </div>
-
       ${v1.hodnota === null ? `
-        <!--  S22: karta je DETAIL, ne druhé skóre. Dřív opakovala nadpis
-              i stupnici z úvodního bloku, takže na stránce stálo dvakrát
-              totéž pod sebou. -->
-        <div style="font-size:.74rem;color:#a8aec8;line-height:1.55">
+        <div style="font-size:.74rem;color:#a8aec8;line-height:1.55;margin-bottom:8px">
           Až budeš mít pár měsíců zápisů, ukáže se tu, kam se tvoje finance hnuly.
           ${v1.chybi.length ? `Zatím chybí: ${v1.chybi.join(', ')}.` : ''}</div>`
-      : `
-        <div style="display:flex;align-items:baseline;gap:10px;margin:8px 0 0;flex-wrap:wrap">
-          <span style="font-family:Syne,sans-serif;font-size:2rem;font-weight:800;color:${v1.znamka.color}">${v1.hodnota}</span>
-          <span style="font-size:.9rem;color:${v1.znamka.color}">${v1.znamka.emoji} ${v1.znamka.label}</span>
-        </div>
-        ${v1.bonus > 0 ? `<div style="font-size:.7rem;color:var(--income);margin-top:2px">
-          💪 Práce navíc: +${v1.bonus} bodů${v1.bonusDetail && v1.bonusDetail.prumer!=null?` (Ø ${v1.bonusDetail.prumer} h/měs)`:''}</div>` : ''}
-        ${v1.pokryti < 100 ? `<div style="font-size:.68rem;color:#8b93ad;margin-top:5px;line-height:1.5">
-          Podloženo z ${v1.pokryti} % — ${v1.chybi.join(', ')} se zatím nedá změřit, tak se do hodnocení nepočítá.</div>` : ''}
-      `}
-
-      <div style="margin-top:10px">${slozkyHTML}</div>
-
+      : `${cesta}${sloupce}${karty}
+        ${mereno.length < 2 ? `<div style="font-size:.74rem;color:#a8aec8;line-height:1.55;margin-bottom:10px">Vývoj po měsících se ukáže, až půjde změřit aspoň dva měsíce.</div>` : ''}
+        <div style="font-size:.76rem;color:#c9cede;font-weight:700;margin:14px 0 2px">Z čeho se dnešní skóre skládá</div>
+        <div style="font-size:.7rem;color:#a8aec8;margin-bottom:4px;line-height:1.5">Základ 100 a k tomu čtyři složky. Šedý pruh = kolik může složka nejvýš přidat nebo ubrat.</div>`}
+      <div style="max-width:560px">${slozkyHTML}
+        ${v1.hodnota !== null && v1.bonus > 0 ? `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:.78rem"><span>💪 Práce navíc${v1.bonusDetail && v1.bonusDetail.prumer!=null?` <span style="font-size:.66rem;color:#a8aec8">(průměrně ${v1.bonusDetail.prumer} h měsíčně)</span>`:''}</span><span style="font-family:Syne,sans-serif;font-weight:800;color:var(--income)">+${v1.bonus}</span></div>` : ''}
+        ${v1.hodnota !== null ? `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0 0;margin-top:4px;border-top:1px solid var(--border);font-size:.8rem;font-weight:700"><span>Součet se základem 100</span><span style="font-family:Syne,sans-serif;font-weight:800;color:${v1.znamka.color}">${v1.hodnota}</span></div>` : ''}
+      </div>
+      ${v1.hodnota !== null && v1.pokryti < 100 ? `<div style="font-size:.68rem;color:#8b93ad;margin-top:7px;line-height:1.5">Podloženo z ${v1.pokryti} % — ${v1.chybi.join(', ')} se zatím nedá změřit, jeho váhu nesou ostatní složky.</div>` : ''}
       ${nwmText ? `<div style="font-size:.72rem;color:#a8aec8;line-height:1.55;margin-top:8px">${nwmText}</div>` : ''}
       ${prijem && prijem.avail ? `<div style="font-size:.68rem;color:#8b93ad;line-height:1.5;margin-top:5px">
-        Růst příjmu ${prijem.hruby>=0?'+':''}${prijem.hruby.toFixed(1)} % ročně, po očištění o inflaci
-        ${prijem.realny>=0?'+':''}${prijem.realny.toFixed(1)} %. Reference: ${prijem.popisInflace}.</div>` : ''}
+        Růst příjmu ${prijem.hruby>=0?'+':'−'}${Math.abs(prijem.hruby).toFixed(1).replace('.',',')} % ročně, po očištění o inflaci
+        ${prijem.realny>=0?'+':'−'}${Math.abs(prijem.realny).toFixed(1).replace('.',',')} %. Reference: ${prijem.popisInflace}.</div>` : ''}
     </div>
   </div>`;
 }
@@ -4996,16 +5040,6 @@ function renderObraz() {
   const expTrend = first.exp>0?Math.round((last.exp-first.exp)/first.exp*100):0;
   const savTrend = first.savings!==0?Math.round((last.savings-first.savings)/Math.abs(first.savings)*100):0;
   const debtTrend = first.debt>0?Math.round((last.debt-first.debt)/first.debt*100):0;
-
-  // v9.51: výpočet skóre vytažen do computeObrazScore() – potřebujeme ho spočítat
-  //  i pro STARŠÍ okno (Cesta finančního zdraví), a duplikovat vzorec by znamenalo
-  //  dvě místa, která se časem rozejdou (SKILL 17).
-  const _sc = computeObrazScore(series);
-  const score = _sc.score;
-
-  const trend = score>=65?'improving':score>=40?'stable':'declining';
-  const trendLabel = trend==='improving'?'📈 Zlepšuji se!':trend==='stable'?'↔️ Stagnuji':'📉 Zhoršuji se';
-  const trendColor = trend==='improving'?'var(--income)':trend==='stable'?'var(--debt)':'var(--expense)';
 
   // v8.74 (FIX-191): rawTrend = SKUTEČNÝ směr (šipka), good = jestli je to DOBŘE.
   // Dřív se u výdajů/dluhů posílal -trend → šipka i fajfka byly rozhozené
@@ -5058,36 +5092,37 @@ function renderObraz() {
 
   const C_OK='var(--income)', C_WARN='var(--debt)', C_NA='var(--text3)', C_B='#60a5fa';
 
-  const smIncome = _sub('Income Momentum',
+  const smIncome = _sub('Dynamika příjmů',
     sm.incG===null ? '—' : _p1(sm.incG),
     sm.incG===null ? 'Bez příjmu nelze určit směr.' : (sm.incG>=0?'Příjem roste.':'Příjem klesá.'),
     sm.incG===null ? C_NA : (sm.incG>=0?C_OK:C_WARN),
     'Tempo změny příjmu. Odpovídá jen na otázku „vydělávám víc než dřív?" – neříká nic o tom, jestli si z toho něco necháváš.');
 
-  const smExpense = _sub('Expense Control',
+  const smExpense = _sub('Kontrola výdajů',
     sm.control===null ? '—' : (sm.control?'Drží krok':'Zaostává'),
     sm.control===null ? 'Chybí příjem pro porovnání.' : `Výdaje ${_p1(sm.expG)} vs. příjmy ${_p1(sm.incG)}.`,
     sm.control===null ? C_NA : (sm.control?C_OK:C_WARN),
     'Porovnává tempo výdajů <b>vůči tempu příjmů</b>. Samotný růst výdajů není problém – problém je, když roste rychleji než příjem.');
 
+  //  v13.23 (Milan: „Income capture se špatně překládá i vysvětluje“): jaká část PŘÍRŮSTKU příjmu zůstala
+  //  po odečtení toho, o co vzrostly výdaje: (růst příjmu − růst výdajů) ÷ růst příjmu.
+  const _zachPriklad = 'jaká část z <b>navýšení</b> příjmu ti zůstala, když odečteš, o kolik víc utrácíš. Příklad: příjem vzroste o 5 000 Kč a výdaje o 1 500 Kč → zůstalo 3 500 Kč, tedy 70 %. 100 % = všechno navíc zůstalo, 0 % = všechno navíc se utratilo. Ukazuje se jen, když příjem vzrostl.';
   const smCapture = sm.capture!==null
-    ? _sub('Income Capture', Math.round(sm.capture)+' %',
-        sm.capture<=5
-          ? `Z nárůstu příjmu o ${fmtB(sm.dI)} se do úspor promítlo ${fmtB(sm.dS)}. Celý přírůstek se rozpustil ve výdajích.`
-          : `Z nárůstu příjmu o ${fmtB(sm.dI)} se do úspor promítlo ${fmtB(sm.dS)}.`,
-        sm.capture<=5?'var(--expense)':sm.capture<50?C_WARN:C_OK,
-        'Kolik z <b>dodatečného</b> příjmu sis skutečně udržel. 0 % = celý přírůstek se rozpustil ve výdajích, 100 % = celý skončil v úsporách. Zobrazuje se jen při růstu příjmu.')
+    ? _sub('Míra zachycení přírůstku příjmu', Math.round(sm.capture)+' %',
+        `Příjem vzrostl o ${fmtB(Math.round(sm.dI))}, výdaje ${sm.dE>=0?'vzrostly':'klesly'} o ${fmtB(Math.round(Math.abs(sm.dE)))}. `
+        + (sm.dS>=0 ? `Každý měsíc ti tak zůstává o ${fmtB(Math.round(sm.dS))} víc než dřív.` : `Výdaje rostly rychleji než příjem, takže ti zůstává o ${fmtB(Math.round(-sm.dS))} míň než dřív.`),
+        sm.capture<=5?'var(--expense)':sm.capture<50?C_WARN:C_OK, _zachPriklad)
     : sm.resilience!==null
-    ? _sub('Income Resilience', Math.round(sm.resilience)+' %',
-        `Příjem klesl o ${fmtB(-sm.dI)}, výdaje o ${fmtB(-sm.dE)}. Tolik z propadu pokrylo přizpůsobení výdajů.`,
+    ? _sub('Odolnost při poklesu příjmu', Math.round(sm.resilience)+' %',
+        sm.dE<0 ? `Příjem klesl o ${fmtB(Math.round(-sm.dI))}, výdaje o ${fmtB(Math.round(-sm.dE))}. Tolik z propadu jsi pokryl úsporou ve výdajích.`
+                : `Příjem klesl o ${fmtB(Math.round(-sm.dI))}, výdaje ale ${sm.dE>0?`vzrostly o ${fmtB(Math.round(sm.dE))}`:'zůstaly stejné'}. Propad zatím nic nepokrylo.`,
         sm.resilience>=70?C_OK:sm.resilience>=40?C_WARN:'var(--expense)',
-        'Jak dobře se výdaje přizpůsobily poklesu příjmu. Nahrazuje Income Capture, protože při poklesu by stejné procento znamenalo opačnou situaci.')
-    : _sub('Income Capture', '—',
-        'Příjem se nezměnil dost na to, aby šlo poměr spočítat.',
-        C_NA,
-        'Potřebuje změnu příjmu aspoň 2 000 Kč. Bez prahu by drobný výkyv dal nesmyslné procento (např. 300 %).');
+        'jakou část z poklesu příjmu jsi vyrovnal nižšími výdaji. Příklad: příjem klesne o 5 000 Kč a výdaje o 3 500 Kč → 70 %. Ukazuje se místo Míry zachycení, když příjem klesl.')
+    : _sub('Míra zachycení přírůstku příjmu', '—',
+        'Příjem se změnil o méně než 2 000 Kč, z tak malé změny se podíl počítat nedá.',
+        C_NA, _zachPriklad);
 
-  const smDebt = _sub('Debt Momentum',
+  const smDebt = _sub('Tempo snižování dluhu',
     (sm.debtPerMonth>=0?'+':'')+fmtB(sm.debtPerMonth)+'/měs',
     sm.debtPerMonth<0 ? 'Zadlužení klesá.' : sm.debtPerMonth>0 ? 'Zadlužení roste.' : 'Zadlužení se nemění.',
     sm.debtPerMonth<=0?C_OK:C_WARN,
@@ -5103,7 +5138,7 @@ function renderObraz() {
      trendTxt:trInc.txt,  good:trInc.dir>=0, subm:smIncome},
     {label:'💸 Výdaje',   val:fmtB(last.exp),  valColor: trExp.dir<0?_cGood:trExp.dir>0?_cNeu:'var(--text)',
      trendTxt:trExp.txt,  good:trExp.dir<=0, subm:smExpense},
-    {label:'🚀 Momentum', val:`${momentum.perMonth>=0?'+':''}${fmtB(momentum.perMonth)}/měs`,
+    {label:'🚀 Růst majetku', val:`${momentum.perMonth>=0?'+':''}${fmtB(momentum.perMonth)}/měs`,
      valColor: momentum.perMonth>=0?_cGood:_cBad,
      sub:`tento měsíc ${last.savings>=0?'+':''}${fmtB(last.savings)}`,
      trendTxt:trMom.txt, good:trMom.dir>=0, subm:smCapture,
@@ -5114,16 +5149,6 @@ function renderObraz() {
      trendTxt:trDebt.txt, good:trDebt.dir<=0, subm:smDebt},
   ];
 
-  // ══════════════════════════════════════════════════════
-  //  v9.51: CESTA FINANČNÍHO ZDRAVÍ – kde jsi byl → kde jsi teď → čím to bylo
-  //  Skóre samo o sobě neřekne, co ho posunulo. Vodopád rozpadne aktuální
-  //  skóre na příspěvky čtyř složek, ze kterých se skutečně počítá – tedy
-  //  žádné dohadování, je to přesně ten vzorec.
-  // ══════════════════════════════════════════════════════
-  const _back = Math.max(3, Math.min(6, series.length));
-  const _prev = computeObrazScoreBack(D, series.length, _back);
-  const _dScore = _prev.hasData ? (score - _prev.score) : null;
-  const _wfMax = 15;
   //  Spočítat JEDNOU a použít v úvodním bloku i v kartě – dvojí výpočet by
   //  při rozdílu vyrobil dvě různá čísla na jedné stránce.
   let _v1 = null;
@@ -5136,114 +5161,10 @@ function renderObraz() {
             znamka:{ label:'Obraz se nepodařilo spočítat', emoji:'⚠️', color:'var(--debt)' },
             _chyba:true };
   }
-  const obrazV1Card = _obrazV1Card(D, months, _winTxt, _v1);
-
-  const journeyCard = `
-    <div class="card" style="margin-bottom:12px">
-      <div class="card-body" style="padding:14px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-          <span style="font-size:.82rem;font-weight:700">🧭 1 · Cesta finančního zdraví</span>
-          <span style="font-size:.66rem;color:#a8aec8">${_winTxt}</span>
-        </div>
-        ${_prev.hasData ? `
-          <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:12px">
-            <div style="text-align:center"><div style="font-family:Syne,sans-serif;font-size:1.35rem;font-weight:800;color:#a8aec8">${_prev.score}</div>
-              <div style="font-size:.66rem;color:#a8aec8">před ${_back} měs.</div></div>
-            <div style="color:#a8aec8">→</div>
-            <div style="text-align:center"><div style="font-family:Syne,sans-serif;font-size:1.35rem;font-weight:800;color:${trendColor}">${score}</div>
-              <div style="font-size:.66rem;color:#a8aec8">dnes</div></div>
-            <div style="background:${_dScore>=0?'rgba(74,222,128,.13)':'rgba(248,113,113,.13)'};border:1px solid ${_dScore>=0?'rgba(74,222,128,.3)':'rgba(248,113,113,.3)'};border-radius:11px;padding:6px 13px;text-align:center">
-              <div style="font-family:Syne,sans-serif;font-size:1.05rem;font-weight:800;color:${_dScore>=0?'var(--income)':'var(--expense)'}">${_dScore>=0?'+':''}${_dScore} ${Math.abs(_dScore)===1?'bod':Math.abs(_dScore)<5?'body':'bodů'}</div>
-              <div style="font-size:.66rem;color:#a8aec8">za ${_back} měsíců</div></div>
-          </div>` : `
-          <div style="font-size:.75rem;color:#a8aec8;margin-bottom:10px">
-            Na srovnání „kde jsi byl" potřebujeme aspoň ${series.length + 3} měsíců dat. Zatím jich máme ${series.length}, takže ukazujeme jen dnešní rozpad.</div>`}
-
-        ${(()=>{
-          //  v9.70: Monthly Score a Momentum Score s plnými popisky dle modelu.
-          //  Monthly = jak dopadlo poslední období proti průměru okna (kolísá).
-          //  Momentum = SMĚR a STÁLOST pohybu, ne úroveň.
-          const hist = [];
-          for(let i=series.length-1;i>=0;i--){
-            const sc = computeObrazScore(series.slice(0, series.length-i));
-            if(sc.hasData || i===0) hist.push(sc.score);
-          }
-          if(hist.length < 2) return '';
-          const avg = Math.round(hist.reduce((a,b)=>a+b,0)/hist.length);
-          const monthly = hist[hist.length-1];
-          const dAvg = monthly - avg;
-          let ups=0; for(let i=1;i<hist.length;i++) if(hist[i]>=hist[i-1]) ups++;
-          const steps = hist.length-1;
-          const stable = Math.round(ups/steps*100);
-          const mx = Math.max(...hist, 1);
-          const nM = series.length;
-          //  slovní hodnocení momenta – text musí odpovídat datům, ne být ozdoba
-          const momUp = _dScore!==null && _dScore>0;
-          const momLbl = _dScore===null ? '' :
-            (_dScore>0 && stable>=60) ? ' · stabilní růst' :
-            (_dScore>0)              ? ' · růst s výkyvy' :
-            (_dScore<0 && stable<40) ? ' · trvalý pokles' :
-            (_dScore<0)              ? ' · pokles s výkyvy' : ' · beze změny';
-          const momCol = _dScore===null ? '#a8aec8' : _dScore>0 ? 'var(--income)' : _dScore<0 ? 'var(--expense)' : 'var(--debt)';
-          const barCol = v => v>=65?'var(--income)':v>=40?'var(--debt)':'var(--expense)';
-          return `
-          <div style="display:flex;align-items:flex-end;gap:5px;height:52px">
-            ${hist.map((v,i)=>`<div title="${v}/100" style="flex:1;height:${Math.max(8,v/mx*100)}%;border-radius:4px 4px 0 0;background:${i===hist.length-1?barCol(v):'rgba(96,165,250,.45)'}"></div>`).join('')}
-          </div>
-          <!-- v9.72: popisky osy X – bez nich nešlo poznat, který sloupec je který měsíc -->
-          <div style="display:flex;gap:5px;margin-top:4px">
-            ${hist.map((v,i)=>{ const off=hist.length-1-i; let m=S.curMonth-off, y=S.curYear; while(m<0){m+=12;y--;}
-              return `<div style="flex:1;text-align:center;font-size:.66rem;color:${i===hist.length-1?'#c9cede':'#8b93ad'};font-weight:${i===hist.length-1?'700':'400'}">${CZ_M[m].slice(0,3)}</div>`; }).join('')}
-          </div>
-          <div style="font-size:.66rem;color:#8b93ad;text-align:center;margin:6px 0 14px">Vývoj skóre v okně · poslední sloupec = aktuální stav · skóre 0–100</div>
-
-          <div style="padding:11px 13px;background:var(--surface2);border-left:3px solid #60a5fa;border-radius:0 10px 10px 0;margin-bottom:9px">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-              <span style="font-size:.7rem;font-weight:800;color:#60a5fa;text-transform:uppercase;letter-spacing:.05em">Monthly Score</span>
-              <span style="font-size:.66rem;color:#a8aec8">tento měsíc vs baseline</span>
-            </div>
-            <div style="font-family:Syne,sans-serif;font-size:1.5rem;font-weight:800;margin:3px 0 5px;color:${barCol(monthly)}">${monthly}
-              <span style="font-size:.8rem;color:${dAvg>=0?'var(--income)':'var(--expense)'}">(${dAvg>=0?'+':''}${dAvg} vs Ø ${nM}M)</span></div>
-            <div style="font-size:.7rem;color:#a8aec8;line-height:1.5">Skóre za aktuální měsíc. Kolísá — jeden měsíc nic neznamená.</div>
-            <div style="margin-top:7px;padding-top:6px;border-top:1px dashed var(--border);font-size:.68rem;color:#a8aec8;line-height:1.55">
-              <b style="color:#c9cede">Co to je:</b> ukazuje, jak dopadl <b>tento konkrétní měsíc</b> proti tvému ${nM}měsíčnímu průměru.
-              Slouží jako rychlá zpětná vazba, ne jako hodnocení celkové situace.</div>
-          </div>
-
-          <div style="padding:11px 13px;background:var(--surface2);border-left:3px solid ${momCol};border-radius:0 10px 10px 0;margin-bottom:14px">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-              <span style="font-size:.7rem;font-weight:800;color:${momCol};text-transform:uppercase;letter-spacing:.05em">${nM}M Momentum Score</span>
-              <span style="font-size:.66rem;color:#a8aec8">trend ${nM} měsíců</span>
-            </div>
-            <div style="font-family:Syne,sans-serif;font-size:1.5rem;font-weight:800;margin:3px 0 5px;color:${momCol}">${_dScore!==null?(_dScore>0?'+':'')+_dScore+' '+(Math.abs(_dScore)===1?'bod':Math.abs(_dScore)<5?'body':'bodů'):'–'}<span style="font-size:.95rem;font-weight:700">${momLbl}</span></div>
-            <div style="font-size:.7rem;color:#a8aec8;line-height:1.5">${ups} z ${steps} ${steps===1?'kroku':'kroků'} meziměsíčně nahoru (${stable} %). ${
-              momUp && stable>=60 ? 'Zlepšení není náhoda jednoho měsíce.' :
-              momUp ? 'Zlepšení je zatím nerovnoměrné.' :
-              (_dScore<0 ? 'Propad se opakuje ve více měsících.' : 'Skóre se drží na stejné úrovni.')}</div>
-            <div style="margin-top:7px;padding-top:6px;border-top:1px dashed var(--border);font-size:.68rem;color:#a8aec8;line-height:1.55">
-              <b style="color:#c9cede">Co to je:</b> měří <b>směr a stálost</b> pohybu skóre, ne jeho úroveň.
-              Vysoké momentum při nízkém skóre znamená, že se rychle zlepšuješ. Nízké momentum při vysokém skóre znamená, že si dobrou pozici držíš.</div>
-          </div>`;
-        })()}
-
-        <div style="font-size:.72rem;color:#c9cede;font-weight:700;margin-bottom:6px">Z čeho se dnešní skóre skládá:</div>
-        <div style="font-size:.72rem;color:#a8aec8;margin-bottom:8px">Základ 50 bodů ${_sc.parts.filter(p=>p.d!==0).length?'a k tomu:':'– žádná složka se výrazně nevychýlila.'}</div>
-        ${_sc.clamped?`<div style="font-size:.67rem;color:var(--debt);margin-bottom:6px">⚠️ Součet složek by dal ${_sc.raw} bodů, skóre je ale omezené rozsahem 0–100.</div>`:''}
-        <!-- v9.70: vodopád zúžen (max 420 px) a bary jsou vyšší, aby vynikly -->
-        <div style="max-width:420px">
-        ${_sc.parts.map(p=>`
-          <div style="display:grid;grid-template-columns:104px 1fr 42px;gap:9px;align-items:center;padding:5px 0">
-            <span style="font-size:.75rem;color:#c9cede">${p.label}</span>
-            <div style="height:20px;background:var(--surface3);border-radius:6px;position:relative;overflow:hidden">
-              <div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border)"></div>
-              ${p.d!==0?`<div style="position:absolute;top:0;bottom:0;border-radius:5px;${p.d>0?`left:50%;width:${Math.abs(p.d)/_wfMax*50}%;background:var(--income)`:`right:50%;width:${Math.abs(p.d)/_wfMax*50}%;background:var(--expense)`}"></div>`:''}
-            </div>
-            <span style="font-family:Syne,sans-serif;font-size:.85rem;font-weight:800;text-align:right;color:${p.d>0?'var(--income)':p.d<0?'var(--expense)':'var(--text3)'}">${p.d>0?'+':''}${p.d||'0'}</span>
-          </div>
-          <div style="font-size:.66rem;color:#8b93ad;margin:-4px 0 3px 113px">${p.note}</div>`).join('')}
-        </div>
-      </div>
-    </div>`;
+  //  v13.23: vývoj skóre po měsících – jednou pro graf i pro tabulku „Měsíc po měsíci“
+  const _hist = (_v1.hodnota === null) ? [] : obrazV1Historie(D, months, Math.max(series.length, Math.min(OBRAZ_HIST_MAX, months)) + 1);
+  const _histM = Object.fromEntries(_hist.map(x => [x.y*12 + x.m, x]));
+  const obrazV1Card = _obrazV1Card(D, months, _winTxt, _v1, _hist);
 
   // ── HTML pokročilých metrik ──
   // ══ v9.51: FFR + LIKVIDITA MOMENTUM ══
@@ -5263,8 +5184,8 @@ function renderObraz() {
     <div class="card" style="margin-bottom:12px">
       <div class="card-body" style="padding:14px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px">
-          <span style="font-size:.86rem;font-weight:700">🏖️ Financial Freedom Ratio</span>
-          <span style="font-size:.66rem;color:#a8aec8">${series.length}M vs baseline</span>
+          <span style="font-size:.86rem;font-weight:700">🏖️ Míra finanční nezávislosti</span>
+          <span style="font-size:.66rem;color:#a8aec8">proti začátku okna</span>
         </div>
         <div style="font-family:Syne,sans-serif;font-size:1.65rem;font-weight:800;color:${ffr.color};margin-bottom:7px">${ffr.ratio!==null?ffr.ratio+' %':'–'}</div>
         <div style="height:10px;background:var(--surface3);border-radius:6px;overflow:hidden;position:relative">
@@ -5272,16 +5193,16 @@ function renderObraz() {
           <div style="position:absolute;top:0;left:100%;transform:translateX(-100%);width:2px;height:100%;background:var(--text3);opacity:.5"></div>
         </div>
         <div style="font-size:.72rem;color:#a8aec8;margin-top:5px">${ffr.stage} · pasivní příjem ${fmtB(ffr.passiveInc)} / výdaje ${fmtB(ffr.exp)}</div>
-        ${!ffr.hasPassive?`<div style="font-size:.68rem;color:#a8aec8;margin-top:4px;padding:6px 8px;background:var(--surface3);border-radius:7px">💡 Označ příjmové kategorie jako „🌱 Pasivní" (dividendy, nájem, úroky) v nastavení kategorie pro výpočet FFR.</div>`:''}
+        ${!ffr.hasPassive?`<div style="font-size:.68rem;color:#a8aec8;margin-top:4px;padding:6px 8px;background:var(--surface3);border-radius:7px">💡 Označ příjmové kategorie jako „🌱 Pasivní" (dividendy, nájem, úroky) v nastavení kategorie pro výpočet.</div>`:''}
         ${_ffrD!==null?`
           <div style="margin-top:11px;padding:10px 12px;background:var(--surface2);border-left:3px solid ${_ffrD>=0?'var(--income)':'var(--expense)'};border-radius:0 10px 10px 0">
             <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-              <span style="font-size:.7rem;font-weight:800;color:${_ffrD>=0?'var(--income)':'var(--expense)'};text-transform:uppercase;letter-spacing:.05em">FFR Momentum</span>
-              <span style="font-size:.66rem;color:#a8aec8">${series.length}M vs baseline</span></div>
+              <span style="font-size:.7rem;font-weight:800;color:${_ffrD>=0?'var(--income)':'var(--expense)'};text-transform:uppercase;letter-spacing:.05em">Vývoj míry nezávislosti</span>
+              <span style="font-size:.66rem;color:#a8aec8">proti začátku okna</span></div>
             <div style="font-family:Syne,sans-serif;font-size:1.15rem;font-weight:800;margin:3px 0 5px;color:${_ffrD>=0?'var(--income)':'var(--expense)'}">${_ffrD>=0?'+':''}${_ffrD} ${Math.abs(_ffrD)===1?'bod':'bodu'}</div>
             <div style="font-size:.7rem;color:#a8aec8;line-height:1.5">Pasivní příjem ${fmtB(ffr.passiveInc)} pokryje ${ffr.ratio!==null?ffr.ratio:'–'} % výdajů.${ffr.ratio>0&&_ffrD>0?` Při tomto tempu 100 % za ~${Math.max(1,Math.round((100-ffr.ratio)/(_ffrD/series.length*12)))} let.`:''}</div>
             <div style="margin-top:7px;padding-top:6px;border-top:1px dashed var(--border);font-size:.68rem;color:#a8aec8;line-height:1.55">
-              <b style="color:#c9cede">Co to je:</b> jaká část tvých výdajů je krytá pasivním příjmem (dividendy, nájem, úroky). 100 % znamená finanční nezávislost. Sleduje se <b>proti baseline</b>, ne půlením okna — je to pomalá metrika, kde má smysl srovnávat s výchozím bodem, ne měsíc po měsíci.</div>
+              <b style="color:#c9cede">Co to je:</b> jaká část tvých výdajů je krytá pasivním příjmem (dividendy, nájem, úroky). 100 % znamená finanční nezávislost. Porovnává se <b>se začátkem okna</b>, protože se mění pomalu.</div>
           </div>`:''}
       </div>
     </div>`;
@@ -5302,12 +5223,12 @@ function renderObraz() {
         <div style="font-size:.72rem;color:#a8aec8;margin-top:3px">peněženky ${fmtB(Math.round(_liq.wallets||0))} + rezerva ${fmtB(Math.round(_liq.reserve||0))}</div>
         <div style="margin-top:11px;padding:10px 12px;background:var(--surface2);border-left:3px solid #22d3ee;border-radius:0 10px 10px 0">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-            <span style="font-size:.7rem;font-weight:800;color:#22d3ee;text-transform:uppercase;letter-spacing:.05em">Liquidity Momentum</span>
-            <span style="font-size:.66rem;color:#a8aec8">${series.length}M vs baseline</span></div>
+            <span style="font-size:.7rem;font-weight:800;color:#22d3ee;text-transform:uppercase;letter-spacing:.05em">Jak dlouho vydrží</span>
+            <span style="font-size:.66rem;color:#a8aec8">proti začátku okna</span></div>
           <div style="font-family:Syne,sans-serif;font-size:1.15rem;font-weight:800;margin:3px 0 5px;color:#22d3ee">${last.exp>0?(_liqNow/last.exp).toFixed(1).replace('.',',')+' měsíce výdajů':'–'}</div>
           <div style="font-size:.7rem;color:#a8aec8;line-height:1.5">${last.exp>0?`Při současných výdajích ${fmtB(Math.round(last.exp))}/měs.`:'Bez výdajů nelze dobu pokrytí spočítat.'}</div>
           <div style="margin-top:7px;padding-top:6px;border-top:1px dashed var(--border);font-size:.68rem;color:#a8aec8;line-height:1.55">
-            <b style="color:#c9cede">Co to je:</b> peníze, ke kterým se dostaneš okamžitě — bez prodeje investic či majetku. Stejně jako FFR se porovnává <b>proti baseline</b>, protože jde o pomalu se měnící zásobu, ne o měsíční tok.</div>
+            <b style="color:#c9cede">Co to je:</b> peníze, ke kterým se dostaneš okamžitě — bez prodeje investic či majetku. Měří <b>zásobu</b>, ne kolik měsíčně přibývá.</div>
         </div>
       </div>
     </div>`;
@@ -5330,7 +5251,7 @@ function renderObraz() {
     lifestyle.state==='ok' ? {ic:'✅', txt:'Výdaje drží krok s příjmy', col:'var(--income)', bd:'rgba(74,222,128,.25)',
       note:'Výdaje nerostou rychleji než příjmy a drží krok s jejich vývojem.'} : null;
 
-  //  Expense Ratio = ÚROVEŇ (kolik z příjmu spotřebuju), zatímco verdikt výše je TEMPO.
+  //  Podíl výdajů na příjmu = ÚROVEŇ (kolik z příjmu spotřebuju), zatímco verdikt výše je TEMPO.
   //  Nepřekrývají se: ratio funguje od 1. měsíce, tempo potřebuje 6+ měsíců.
   //  ⚠️ Nezobrazovat vedle míry úspor – jsou komplementární (ER = 100 % − SR).
   const _erNow = sm.expRatioNow, _erBase = sm.expRatioBase;
@@ -5358,7 +5279,7 @@ function renderObraz() {
     <table style="width:100%;border-collapse:collapse;font-size:.75rem;min-width:360px">
       <thead><tr style="font-size:.66rem;color:#a8aec8;text-transform:uppercase;letter-spacing:.04em">
         <th style="padding:5px 8px;text-align:left">Ukazatel</th>
-        <th style="padding:5px 8px;text-align:right">Baseline</th>
+        <th style="padding:5px 8px;text-align:right">Dříve</th>
         <th style="padding:5px 8px;text-align:right">Aktuální</th>
         <th style="padding:5px 8px;text-align:right">Změna</th></tr></thead>
       <tbody>
@@ -5366,7 +5287,7 @@ function renderObraz() {
           lifestyle.incG!==null?_pctS(lifestyle.incG):'–', _lsCol(lifestyle.incG,true))}
         ${_lsRow('Výdaje Ø/měs', fmtB(Math.round(_lsB.exp)), fmtB(Math.round(_lsA.exp)),
           lifestyle.expG!==null?_pctS(lifestyle.expG):'–', _lsCol(lifestyle.expG,false))}
-        ${_lsRow('Expense Ratio',
+        ${_lsRow('Podíl výdajů na příjmu',
           _lsB.inc>0?Math.round(_lsB.exp/_lsB.inc*100)+' %':'–',
           _lsA.inc>0?Math.round(_lsA.exp/_lsA.inc*100)+' %':'–',
           (_lsB.inc>0&&_lsA.inc>0)?((_lsA.exp/_lsA.inc-_lsB.exp/_lsB.inc)*100).toFixed(0)+' b.':'–',
@@ -5374,18 +5295,18 @@ function renderObraz() {
         ${_lsRow('Úspora Ø/měs', fmtB(Math.round(_lsB.inc-_lsB.exp)), fmtB(Math.round(_lsA.inc-_lsA.exp)),
           fmtB(Math.round((_lsA.inc-_lsA.exp)-(_lsB.inc-_lsB.exp))),
           ((_lsA.inc-_lsA.exp)>=(_lsB.inc-_lsB.exp))?'var(--income)':'var(--expense)')}
-        ${sm.capture!==null?_lsRow('<b>Income Capture</b>','–', Math.round(sm.capture)+' %',
+        ${sm.capture!==null?_lsRow('<b>Zachyceno z přírůstku příjmu</b>','–', Math.round(sm.capture)+' %',
           sm.capture>=50?'zdravé':sm.capture>5?'nízké':'propálené',
           sm.capture>=50?'var(--income)':sm.capture>5?'var(--debt)':'var(--expense)', true):''}
       </tbody></table></div>
       <div style="font-size:.72rem;color:#a8aec8;line-height:1.65;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
         <strong style="color:#c9cede">Dvě různé věci vedle sebe.</strong>
-        <b>Expense Ratio</b> měří <b>úroveň</b> — kolik z příjmu právě teď spotřebuješ.
+        <b>Podíl výdajů na příjmu</b> měří <b>úroveň</b> — kolik z příjmu právě teď spotřebuješ.
         Funguje od prvního měsíce.
         Verdikt nahoře měří <b>tempo</b> — jak rychle výdaje rostou proti dřívějšku,
         a k tomu potřebuje <b>aspoň 6 měsíců záznamů</b>. Do té doby zůstává prázdný,
-        i když Expense Ratio už číslo ukazuje.
-        <br><span style="color:#8b90a8">Pozn.: Expense Ratio a míra úspor jsou dvě strany téhož —
+        i když Podíl výdajů na příjmu už číslo ukazuje.
+        <br><span style="color:#8b90a8">Pozn.: Podíl výdajů na příjmu a míra úspor jsou dvě strany téhož —
         součet dá vždy 100 %, proto se nikdy nezobrazují vedle sebe.</span>
       </div>`;
 
@@ -5443,7 +5364,7 @@ function renderObraz() {
   //  „Kam růst přistál", „Reálný růst" a „Rezerva vydrží", protože všechny
   //  žijí uvnitř ní. Zůstal jen nadpis řádku nad prázdným rámečkem.
   //  V10.83 jsem tentýž vzor opravil u sekcí 3 a 8 a tuhle přehlédl (SKILL 47).
-  //  Nově: co spočítat JDE (Expense Ratio, Rezerva vydrží), se ukáže hned;
+  //  Nově: co spočítat JDE (Podíl výdajů na příjmu, Rezerva vydrží), se ukáže hned;
   //  zbytek řekne, proč tu není a co ho rozjede.
   const _lsMesicuSDaty = series.filter(x => (x.inc>0 || x.exp>0)).length;
   const _lsPrazdna = `
@@ -5456,7 +5377,7 @@ function renderObraz() {
           <div style="font-size:.74rem;color:#a8aec8;line-height:1.55">
             Karta porovnává <b style="color:#c9cede">první a druhou polovinu okna</b>, takže potřebuje záznamy aspoň ze dvou měsíců —
             a v obou polovinách příjem i výdaje. Zatím ${_lsMesicuSDaty===0?'nemám žádný měsíc se záznamy':_lsMesicuSDaty===1?'mám jeden měsíc se záznamy':'mám '+_lsMesicuSDaty+' měsíce, ale v první polovině okna chybí příjem nebo výdaje'}.
-            Jakmile přibudou, ukáže se tu verdikt, tabulka baseline vs. teď, „Kam růst přistál" i reálný růst po inflaci.
+            Jakmile přibudou, ukáže se tu verdikt, tabulka dřív vs. teď, „Kam růst přistál" i reálný růst po inflaci.
           </div>
         </div>
       </div>
@@ -5503,7 +5424,7 @@ function renderObraz() {
           <div style="margin-top:11px;padding:10px 12px;background:var(--surface2);border-left:3px solid ${dExp>0?'var(--debt)':'var(--income)'};border-radius:0 10px 10px 0">
             <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
               <span style="font-size:.7rem;font-weight:800;color:${dExp>0?'var(--debt)':'var(--income)'};text-transform:uppercase;letter-spacing:.05em">Kam růst přistál</span>
-              <span style="font-size:.66rem;color:#a8aec8">${series.length}M vs baseline</span></div>
+              <span style="font-size:.66rem;color:#a8aec8">proti začátku okna</span></div>
             <div style="font-family:Syne,sans-serif;font-size:1.15rem;font-weight:800;margin:3px 0 5px;color:${dExp>0?'var(--debt)':'var(--income)'}">${
               dExp<=0 ? (dExp<0?'0 Kč – výdaje klesly':'0 Kč – beze změny')
               : (vZavazcich===null ? '<span style="font-size:.9rem;color:#a8aec8">zatím nelze určit</span>'
@@ -5527,7 +5448,7 @@ function renderObraz() {
           //  (_inflCollect nasbírá pozorování, _inflCompute vrátí {yoy, …}).
           try{ if(typeof _inflCollect==='function' && typeof _inflCompute==='function'){
               const r = _inflCompute(_inflCollect().obs)   /* v12.49 (audit I7): _inflCollect vrací {obs,…}; dřív volání spadlo a osobní inflace se nikdy nepoužila */;
-              infl = (r && typeof r.yoy==='number' && !isNaN(r.yoy)) ? r.yoy : null; } }catch(e){}
+              infl = (r && typeof r.yoy==='number' && !isNaN(r.yoy)) ? r.yoy : null; } }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderObraz');}
           const real = infl===null ? null : lifestyle.incG - infl;
           return `
           <div style="margin-top:9px;padding:10px 12px;background:var(--surface2);border-left:3px solid ${real===null?'#60a5fa':real>=0?'var(--income)':'var(--expense)'};border-radius:0 10px 10px 0">
@@ -5576,9 +5497,9 @@ function renderObraz() {
         <div style="font-size:.72rem;color:#a8aec8">Majetek ${fmtB(Math.round(_nw.totalAssets + _nw.totalWallets))} − dluhy ${fmtB(Math.round(_nw.totalDebts))}</div>
           <div style="margin-top:9px;padding-top:7px;border-top:1px dashed var(--border);font-size:.68rem;color:#a8aec8;line-height:1.55">
             <b style="color:#c9cede">Co to je:</b> majetek minus dluhy. Měří <b>stav</b> – kolik ti zbude, kdybys všechno prodal a splatil.
-            Nezaměňovat s Wealth Momentum, které měří <b>tok</b> (kolik měsíčně přibývá).</div>
+            Nezaměňovat s Růstem majetku, který měří, kolik průměrně <b>měsíčně přibývá</b>.</div>
         <div style="margin-top:8px;padding:7px 9px;background:var(--surface2);border-left:2px solid ${_savedInWin>=0?'var(--income)':'var(--expense)'};border-radius:0 8px 8px 0">
-          <div style="font-size:.66rem;font-weight:800;color:${_savedInWin>=0?'var(--income)':'var(--expense)'};text-transform:uppercase;letter-spacing:.05em">Net Worth Momentum</div>
+          <div style="font-size:.66rem;font-weight:800;color:${_savedInWin>=0?'var(--income)':'var(--expense)'};text-transform:uppercase;letter-spacing:.05em">Tempo růstu čistého jmění</div>
           <div style="font-family:Syne,sans-serif;font-size:.98rem;font-weight:800;margin:1px 0">${_savedInWin>=0?'+':''}${fmtB(Math.round(_savedInWin))} za ${series.length} měs.</div>
           <div style="font-size:.67rem;color:#a8aec8;line-height:1.45">Tolik jsi za okno vytvořil <b>vlastním spořením</b>. Změnu tržní hodnoty majetku zatím nesledujeme zpětně, takže v tomhle čísle není.</div>
         </div>
@@ -5614,13 +5535,13 @@ function renderObraz() {
     </div>`;
 
   const momColor = momentum.perMonth>=0?'var(--income)':'var(--expense)';
-  const momentumCard = !momentum.months ? _obrazPrazdna('🚀 Wealth Momentum', 'Zatím žádný měsíc s daty',
+  const momentumCard = !momentum.months ? _obrazPrazdna('🚀 Růst majetku', 'Zatím žádný měsíc s daty',
       'Karta ukáže průměrný měsíční přírůstek – kolik ti každý měsíc zůstává z příjmů po výdajích – a kolik měsíců bylo v plusu. Potřebuje aspoň jeden měsíc se zapsanými příjmy nebo výdaji.') : `
     <div class="card" style="margin-bottom:12px">
       <div class="card-body" style="padding:14px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px">
-          <span style="font-size:.86rem;font-weight:700">🚀 Wealth Momentum</span>
-          <span style="font-size:.66rem;color:#a8aec8">${momentum.months}M průměr</span>
+          <span style="font-size:.86rem;font-weight:700">🚀 Růst majetku</span>
+          <span style="font-size:.66rem;color:#a8aec8">průměr za ${momentum.months} měs.</span>
         </div>
         <div style="font-family:Syne,sans-serif;font-size:1.65rem;font-weight:800;color:${momColor}">${momentum.perMonth>=0?'+':''}${fmtB(momentum.perMonth)}/měs</div>
         <div style="font-size:.72rem;color:#a8aec8;margin-top:3px">Průměrný měsíční přírůstek za ${momentum.months} ${momentum.months===1?'měsíc':momentum.months<5?'měsíce':'měsíců'}</div>
@@ -5634,7 +5555,7 @@ function renderObraz() {
           <div style="font-family:Syne,sans-serif;font-size:1.15rem;font-weight:800;margin:3px 0 5px;color:${pos===series.length?'var(--income)':pos>=series.length/2?'var(--debt)':'var(--expense)'}">${pos} z ${series.length} měsíců kladné</div>
           <div style="font-size:.7rem;color:#a8aec8;line-height:1.5">${pos===series.length?'Ani jeden měsíc v mínusu.':pos===0?'Žádný měsíc v plusu.':`${series.length-pos} ${series.length-pos===1?'měsíc byl':'měsíce byly'} v mínusu.`}</div>
           <div style="margin-top:7px;padding-top:6px;border-top:1px dashed var(--border);font-size:.68rem;color:#a8aec8;line-height:1.55">
-            <b style="color:#c9cede">Co to je:</b> průměrné měsíční saldo za okno. Měří <b>tok</b> — kolik měsíčně přibývá. Nezaměňovat s čistým jměním, které měří <b>stav</b>.</div>
+            <b style="color:#c9cede">Co to je:</b> kolik ti průměrně zbude každý měsíc z příjmů po výdajích. Nezaměňovat s čistým jměním, které měří, kolik máš <b>celkem</b>.</div>
         </div>`; })()}
       </div>
     </div>`;
@@ -5746,10 +5667,10 @@ function renderObraz() {
         : 'Historie cyklů se skládá z výplat a útrat mezi nimi. Zapiš výplatu a za měsíc se tu ukáže, jak ti peníze docházejí.');
 
   el.innerHTML=tabIntro('obraz','🖼️','Finanční obraz',
-    'Dlouhodobý pohled na celkové směřování. Zatímco report řeší jednotlivé měsíce, obraz ukazuje trendy za 6 měsíců a pokročilé metriky: Financial Freedom Ratio (jak blízko jsi finanční nezávislosti), inflaci životního stylu, diverzifikaci příjmů a Wealth Momentum. Slouží ke strategickému rozhodování – kam tvé finance dlouhodobě míří.')
+    'Dlouhodobý pohled na celkové směřování. Zatímco report řeší jednotlivé měsíce, obraz ukazuje trendy za 6 měsíců a pokročilé metriky: míru finanční nezávislosti (kolik výdajů pokryje pasivní příjem), inflaci životního stylu, diverzifikaci příjmů a růst majetku. Slouží ke strategickému rozhodování – kam tvé finance dlouhodobě míří.')
     + `
     <!-- Celkový trend -->
-    <div style="background:linear-gradient(135deg,${trend==='improving'?'rgba(74,222,128,.08)':trend==='stable'?'rgba(251,191,36,.05)':'rgba(248,113,113,.06)'},transparent);border:1px solid ${trendColor}33;border-radius:var(--radius);padding:18px;margin-bottom:16px;text-align:center">
+    <div style="background:linear-gradient(135deg,${_v1.znamka.color}14,transparent);border:1px solid ${/^#/.test(_v1.znamka.color)?_v1.znamka.color+'33':'var(--border)'};border-radius:var(--radius);padding:18px;margin-bottom:16px;text-align:center">
       <div style="font-size:.72rem;color:#a8aec8;margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.06em">Váš finanční trend – ${series.length===1?'1 měsíc':series.length<5?series.length+' měsíce':series.length+' měsíců'}</div>
       <!-- v9.44: přepínač okna. Volba se pamatuje (localStorage ff_obraz_win). -->
       <div style="display:flex;gap:6px;justify-content:center;margin-bottom:10px;flex-wrap:wrap">
@@ -5786,7 +5707,6 @@ function renderObraz() {
     </div>
 
     ${obrazV1Card}
-    ${journeyCard}
 
     <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#a8aec8;margin:18px 0 10px">📈 2 · Hlavní metriky a jejich podmetriky</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
@@ -5827,8 +5747,8 @@ function renderObraz() {
           ${open?`<div style="border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px;padding:10px 10px 2px">${body}</div>`:''}
         </div>`;
       };
-      return row('lifestyle','🏠','Lifestyle','životní styl, kam růst přistál, reálný růst', lifestyleCard)
-           + row('indep','🏖️','5 · Nezávislost a stabilita','FFR, likvidita, diverzifikace',
+      return row('lifestyle','🏠','Životní styl','výdaje proti příjmu, kam růst přistál, reálný růst', lifestyleCard)
+           + row('indep','🏖️','5 · Nezávislost a stabilita','míra finanční nezávislosti, likvidita, diverzifikace',
                  `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${ffrCard}${liqCard}${diversCard}</div>`)
            + row('wealth','💎','6 · Majetek','čisté jmění a jeho růst',
                  `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${momentumCard}${nwCard}</div>`);
@@ -5840,7 +5760,7 @@ function renderObraz() {
       <div class="card-header"><span class="card-title">📅 7 · Měsíc po měsíci</span></div>
       <div class="card-body" style="padding:0;overflow-x:auto;-webkit-overflow-scrolling:touch">
         <div style="min-width:500px;display:grid;grid-template-columns:46px repeat(6,minmax(58px,1fr));font-size:.66rem;font-weight:700;color:#a8aec8;text-transform:uppercase;padding:8px 10px;background:var(--surface3)">
-          <span>Měsíc</span><span style="text-align:right">Příjmy</span><span style="text-align:right">Výdaje</span><span style="text-align:right">Momentum</span><span style="text-align:right" title="Výdaje ÷ příjmy">Exp.&nbsp;Ratio</span><span style="text-align:right" title="Skóre Finančního obrazu 0–100">Skóre</span><span style="text-align:right">Dluh</span>
+          <span>Měsíc</span><span style="text-align:right">Příjmy</span><span style="text-align:right">Výdaje</span><span style="text-align:right" title="Příjmy − výdaje">Zbylo</span><span style="text-align:right" title="Výdaje ÷ příjmy">Výd./příj.</span><span style="text-align:right" title="Skóre Finančního obrazu 0–200">Skóre</span><span style="text-align:right">Dluh</span>
         </div>
         ${series.map((s,i)=>`
           <div style="min-width:500px;display:grid;grid-template-columns:46px repeat(6,minmax(58px,1fr));padding:8px 10px;border-bottom:1px solid var(--border);font-size:.73rem;${i===series.length-1?'font-weight:600':''}">
@@ -5850,11 +5770,10 @@ function renderObraz() {
             <span style="text-align:right;color:${s.savings>=0?'var(--income)':'var(--expense)'}">${s.savings>=0?'+':''}${fmtB(s.savings)}</span>
             ${(()=>{ //  v9.69: Exp. Ratio a Skóre po měsících – dosud jen v kartách výše
               const er = s.inc>0 ? s.exp/s.inc : null;
-              const sc = computeObrazScore(series.slice(0, i+1));
+              const hx = _histM[s.year*12 + CZ_M.findIndex(x=>x.slice(0,3)===s.month)];
               const erc = er===null?'#a8aec8':er<=.7?'var(--income)':er<=.9?'var(--debt)':'var(--expense)';
-              const scc = sc.score>=65?'var(--income)':sc.score>=40?'var(--debt)':'var(--expense)';
               return `<span style="text-align:right;color:${erc}">${er===null?'–':Math.round(er*100)+' %'}</span>
-                      <span style="text-align:right;color:${scc}">${i===0?'–':sc.score}</span>`; })()}
+                      <span style="text-align:right;color:${hx&&hx.hodnota!==null?hx.znamka.color:'#a8aec8'}">${hx&&hx.hodnota!==null?hx.hodnota:'–'}</span>`; })()}
             <span style="text-align:right;color:${s.debt>0?'var(--debt)':'var(--text3)'}">${s.debt>0?fmtB(Math.round(s.debt)):'·'}</span>
           </div>
         `).join('')}
@@ -5864,7 +5783,8 @@ function renderObraz() {
           //  v9.71 (FIX-243): sumáře měly 5 sloupců, hlavička 7 – tabulka se rozjela
           //  a chyběly souhrny za Exp. Ratio a Skóre. Nyní všechny řádky sedí.
           const sErAvg = sInc>0 ? sExp/sInc : null;
-          const sScore = computeObrazScore(series);
+          const _hm = series.map(x=>_histM[x.year*12 + CZ_M.findIndex(c=>c.slice(0,3)===x.month)]).filter(x=>x&&x.hodnota!==null);
+          const sScore = _hm.length ? Math.round(_hm.reduce((a,x)=>a+x.hodnota,0)/_hm.length) : null;
           const lastDebt = series.length ? series[series.length-1].debt : 0;
           return `<div style="min-width:500px;display:grid;grid-template-columns:46px repeat(6,minmax(58px,1fr));padding:9px 10px;border-top:2px solid var(--border2);font-size:.72rem;font-weight:700;background:var(--surface2)">
             <span style="color:#c9cede">Σ ${n}m</span>
@@ -5881,7 +5801,7 @@ function renderObraz() {
             <span style="text-align:right">${fmtB(Math.round(sExp/n))}</span>
             <span style="text-align:right">${sSav>=0?'+':''}${fmtB(Math.round(sSav/n))}</span>
             <span style="text-align:right">${sErAvg===null?'–':Math.round(sErAvg*100)+' %'}</span>
-            <span style="text-align:right">${sScore.hasData?sScore.score:'–'}</span>
+            <span style="text-align:right">${sScore===null?'–':sScore}</span>
             <span style="text-align:right">${fmtB(Math.round(lastDebt))}</span>
           </div>
           <div style="min-width:500px;display:grid;grid-template-columns:46px repeat(6,minmax(58px,1fr));padding:7px 10px;font-size:.68rem;font-weight:700;border-top:1px solid var(--border)" title="Ø posledních 3 měsíců vs Ø předchozích 3 měsíců">
@@ -6365,7 +6285,7 @@ function fxLossDetailHTML(fx, txs, D){
         });
         totalSavable += Math.round(fx.loss*0.5);
       }
-    }catch(e){ /* nález navíc, nesmí shodit celý Detektor */ }
+    }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderDetektor'); /* nález navíc, nesmí shodit celý Detektor */ }
   }
 
   const pojKeywords = ['pojištění','pojistné','allianz','kooperativa','generali','čsob pojišt','česká pojišt','uniqa','direct pojišt'];
@@ -7338,7 +7258,7 @@ function obrazInflaceRef(){
                  popis: `tvoje vlastní inflace z účtenek (${r.yoyCount} položek)` };
       }
     }
-  }catch(e){ /* účtenky nejsou, jde se dál */ }
+  }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:obrazInflaceRef'); /* účtenky nejsou, jde se dál */ }
 
   //  2) ČSÚ (worker /inflace). v12.36 (audit bod 13): přednostně PRŮMĚRNÁ ROČNÍ míra – stejná metoda jako
   //  osobní inflace v bodě 1, takže zdroj čísla se nemění podle toho, kolik máš účtenek.
@@ -7511,7 +7431,7 @@ function computeObrazV1(D, mesicu){
   const slozky = [
     { k:'prijem',      nazev:'💰 Reálný růst příjmu',   w:CFG.vahy.prijem,      r: obrazRealnyRustPrijmu(D, n) },
     { k:'styl',        nazev:'🛒 Dopad životního stylu', w:CFG.vahy.styl,        r: obrazDopadStylu(D, n) },
-    { k:'jmeni',       nazev:'💎 Net Worth Momentum',    w:CFG.vahy.jmeni,       r: obrazNetWorthMomentum(D, n) },
+    { k:'jmeni',       nazev:'💎 Tempo růstu čistého jmění', w:CFG.vahy.jmeni,       r: obrazNetWorthMomentum(D, n) },
     { k:'koncentrace', nazev:'📊 Koncentrační riziko',   w:CFG.vahy.koncentrace, r: obrazKoncentrace(D, n) },
   ];
 
@@ -7588,7 +7508,9 @@ function nwAt(zpetMesicu){
 function obrazNetWorthMomentum(D, mesicu){
   D = D || getData();
   const n = _obrazOkno(D, mesicu || 6);
-  const ted = (typeof computeAssetsNetWorth==='function')
+  //  v13.23: u minulého měsíce platí uložený snímek toho měsíce – dřív se i pro něj vzalo dnešní jmění
+  const _dnesM = new Date(), _minuly = (S.curYear*12 + S.curMonth) < (_dnesM.getFullYear()*12 + _dnesM.getMonth());
+  const ted = _minuly ? nwAt(0) : (typeof computeAssetsNetWorth==='function')
     ? (()=>{ try{ const x=computeAssetsNetWorth(D); return x?x.netWorth:null; }catch(e){ return null; } })()
     : null;
   const pred  = nwAt(n);       // začátek tohoto okna
@@ -7653,7 +7575,7 @@ function obrazNWMText(r){
   const smer = r.delta >= 0 ? 'vzrostlo o' : 'kleslo o';
   let t = `Jmění ti ${smer} <b>${kc}</b>`;
   if(r.mesiceZivota !== null){
-    const m = Math.abs(r.mesiceZivota).toFixed(1);
+    const m = Math.abs(r.mesiceZivota).toFixed(1).replace('.', ',');
     t += r.mesiceZivota >= 0 ? ` — to je <b>${m} měsíce života</b> navíc` : ` — to je o <b>${m} měsíce života</b> míň`;
   }
   if(r.zrychleni !== null){
@@ -7886,7 +7808,7 @@ function _denikBuildSnap(D,m,y){
   if(typeof budouciGetAll==='function'){
     try{ const eom=new Date(y,m+1,0,23,59,59);
       (budouciGetAll(D,45)||[]).forEach(b=>{ const bd=new Date(b.date); if(bd<=eom) predBud+=(b.amount||0); });
-    }catch(e){}
+    }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:_denikBuildSnap');}
   }
   const debts=D.debts||[];
   const sc=(typeof computeFinancialScore==='function')?(()=>{try{return computeFinancialScore(D);}catch(e){return null;}})():null;
@@ -8300,7 +8222,7 @@ function msEnsureTrackStart(){
       label:'Začal jsem sledovat výdaje',
       note:'Od tohoto dne máš data z aplikace. Starší období je tu z importů – porovnáním obojího uvidíš, co se změnilo.' });
     if(typeof save==='function') save();
-  }catch(e){}
+  }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:msEnsureTrackStart');}
 }
 
 // Rozdělení výdajů podle etap / před a po začátku sledování
@@ -8329,11 +8251,6 @@ function msEraStats(){
   return out;
 }
 
-// Události v daném měsíci – pro značky v grafu
-function msInMonth(m,y){
-  return (S.milestones||[]).filter(x=>{ if(x.hidden) return false; const d=new Date(x.date);
-    return !isNaN(d) && d.getMonth()===m && d.getFullYear()===y; });
-}
 
 function renderDenik(){
   if(typeof msEnsureTrackStart==='function') msEnsureTrackStart();   // v9.50 (5a)
@@ -8473,13 +8390,13 @@ function renderDenik(){
   else el.innerHTML=_hlava+`<div class="denik-book">${_spread}${_cisla}</div>`+_vydaje+_kronika+_hodnoceni;
   //  S26: Osa života se kreslí na šířku kontejneru. Když byl Deník skrytý
   //  (clientWidth = 0), vzala se náhradní šířka – po zobrazení ji jednou dorovnáme.
-  try{ if(typeof _osaObnovPosun==='function') _osaObnovPosun(); }catch(e){}
+  try{ if(typeof _osaObnovPosun==='function') _osaObnovPosun(); }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderDenik');}
   try{
     const host=document.getElementById('osaZivotaHost');
     if(host && host.dataset.sirka==='nahradni' && !window._osaDorovnano){
       requestAnimationFrame(()=>{ const w=el.clientWidth; if(w>0){ window._osaDorovnano=1; renderDenik(); window._osaDorovnano=0; } });
     }
-  }catch(e){}
+  }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderDenik');}
 }
 
 // ══════════════════════════════════════════════════════

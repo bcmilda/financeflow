@@ -1,4 +1,4 @@
-// FinanceFlow · v13.15 · share.js · 2026-12-16
+// FinanceFlow · v13.23 · share.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  SDÍLENÍ & REFERRAL SYSTÉM – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -170,7 +170,7 @@ async function checkIncomingRef() {
           try {
             const _rbSnap = await _get(_ref(_db, `users/${_myUid}/referredBy`));
             if (!_rbSnap.exists()) await _set(_ref(_db, `users/${_myUid}/referredBy`), { code: ref, via: 'link', enteredAt: new Date().toISOString() });
-          } catch(_rbe) {}
+          } catch(_rbe) { if(typeof ffChyba==='function')ffChyba(_rbe,'share:checkIncomingRef');}
         } catch(ce) { console.warn('conversion write:', ce); }
         await pairPartners(ownerUid, window._currentUser.uid);
       }
@@ -344,7 +344,7 @@ async function copyPartnerLink() {
   try {
     await navigator.clipboard.writeText(url);
     if(typeof showToast === 'function') showToast('📋 Partner odkaz zkopírován!');
-  } catch(e) {}
+  } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'share:copyPartnerLink');}
 }
 window.copyPartnerLink = copyPartnerLink;
 
@@ -594,7 +594,7 @@ function trackShareEvent(platform) {
       [`users/${uid}/referral/shares/${platform}`]: Date.now(),
       [`users/${uid}/referral/lastShared`]: Date.now(),
     });
-  } catch(e) {}
+  } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'share:trackShareEvent');}
 }
 
 // ══════════════════════════════════════════════════════
@@ -721,7 +721,7 @@ async function loadRefStats() {
         _refStats.conversions = g.conversions || _refStats.conversions;
       }
     }
-  } catch(e) {}
+  } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'share:loadRefStats');}
 }
 
 // ══════════════════════════════════════════════════════
@@ -876,10 +876,10 @@ async function redeemPointsForPremium() {
       return;
     }
     _refStats.earned = Math.max(0, d.zbyva || 0);
-    try { await _update(_ref(_db, `users/${window._currentUser.uid}/referral`), { earned: _refStats.earned }); } catch (e) {}
+    try { await _update(_ref(_db, `users/${window._currentUser.uid}/referral`), { earned: _refStats.earned }); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'share:redeemPointsForPremium');}
     const doKdy = new Date(d.premiumUntil);
     showShareToast(`✅ Premium aktivní do ${doKdy.getDate()}. ${doKdy.getMonth() + 1}. ${doKdy.getFullYear()} · zbývá ${_refStats.earned} b.`);
-    if (typeof loadPremiumStatus === 'function') { try { await loadPremiumStatus(window._currentUser.uid); } catch (e) {} }
+    if (typeof loadPremiumStatus === 'function') { try { await loadPremiumStatus(window._currentUser.uid); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'share:redeemPointsForPremium');} }
     if (typeof renderShareSection === 'function') renderShareSection();
   } catch (e) {
     console.log('redeem error:', e);

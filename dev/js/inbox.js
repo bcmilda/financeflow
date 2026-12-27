@@ -1,4 +1,4 @@
-// FinanceFlow · v13.19 · inbox.js · 2026-12-18
+// FinanceFlow · v13.23 · inbox.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -431,7 +431,7 @@ async function _inboxPrijmoutJednou(id) {
   //  20 € s přepočtem na Kč. Přesun mezi peněženkami zůstává v Kč (jako ruční Přesun).
   let amt = p.amount, cur = (p.currency && p.currency !== 'CZK') ? p.currency : null, amtCZK = null, fxRef = null, fxRefDate = null;
   if (cur) {
-    let h = null; try { h = typeof fxRatesForDate === 'function' ? await fxRatesForDate(p.date) : null; } catch (e) {}
+    let h = null; try { h = typeof fxRatesForDate === 'function' ? await fxRatesForDate(p.date) : null; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'inbox:_inboxPrijmoutJednou');}
     const zListku = h && h.rates && h.rates[cur];
     const r = zListku || (typeof _FX_RATES !== 'undefined' && _FX_RATES[cur]) || null;
     if (r) { amtCZK = Math.round(amt * r * 100) / 100; if (zListku) { fxRef = zListku; fxRefDate = h.date || null; } }
@@ -556,15 +556,15 @@ async function inboxParuj() {
 }
 async function inboxOdpoj(dev) {
   const uid = window._currentUser?.uid; if (!uid || !confirm('Odpojit telefon? Notifikace z něj přestanou chodit.')) return;
-  try { await _inboxFetch(`inboxLinks/${dev}`, { method: 'DELETE' }); } catch (e) {}
-  try { await _inboxFetch(`users/${uid}/inboxZarizeni/${dev}`, { method: 'DELETE' }); } catch (e) {}
+  try { await _inboxFetch(`inboxLinks/${dev}`, { method: 'DELETE' }); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'inbox:inboxOdpoj');}
+  try { await _inboxFetch(`users/${uid}/inboxZarizeni/${dev}`, { method: 'DELETE' }); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'inbox:inboxOdpoj');}
   delete (_inboxZar || {})[dev]; inboxRender();
 }
 //  Smazání účtu (ucet.js): odpojit telefony, jinak by inboxLinks zůstaly viset.
 async function inboxOdpojVse() {
   const uid = window._currentUser?.uid; if (!uid) return;
-  let z = {}; try { z = await _inboxFetch(`users/${uid}/inboxZarizeni`) || {}; } catch (e) {}
-  for (const dev of Object.keys(z)) { try { await _inboxFetch(`inboxLinks/${dev}`, { method: 'DELETE' }); } catch (e) {} }
+  let z = {}; try { z = await _inboxFetch(`users/${uid}/inboxZarizeni`) || {}; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'inbox:inboxOdpojVse');}
+  for (const dev of Object.keys(z)) { try { await _inboxFetch(`inboxLinks/${dev}`, { method: 'DELETE' }); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'inbox:inboxOdpojVse');} }
 }
 
 // ── UI ──
@@ -602,9 +602,9 @@ function inboxRender() {
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm" onclick="inboxRucne('${esc(id)}')">✎ Zapsat ručně</button><button class="btn btn-ghost btn-sm" onclick="inboxZahodit('${esc(id)}')">✕ Zahodit</button></div></div>`;
     const u = inboxUctenkaK(p, D), sh = !u && inboxSablonaShoda(p, D);   // v12.73: platba opakované šablony
     const m = !u && inboxMoznaZapsano(p, D), mUkaz = m && !(sh && sh.tx === m);
-    const cats = (D.categories || []).filter(c => c.type === p.type || c.type === 'both');
+    const cats = (D.categories || []).filter(c => (c.type === p.type || c.type === 'both') && !c.archived);
     //  v12.06: investice / spoření (kategorie typu přesun) a přesun do jiné vlastní peněženky
-    const invest = (D.categories || []).filter(c => c.type === 'transfer' && c.name !== 'Virtuální přesun');
+    const invest = (D.categories || []).filter(c => c.type === 'transfer' && c.name !== 'Virtuální přesun' && !c.archived);
     //  S28 (v12.15): návrh z paměti – karta / vlastní účet → peněženka, protiúčet → kategorie + název nebo přesun
     const nav = inboxNavrh(x, p) || { duvod: [] };
     const walVyb = nav.wallet || '', catVyb = nav.catId || '';

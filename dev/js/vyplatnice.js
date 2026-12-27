@@ -1,4 +1,4 @@
-// FinanceFlow · v12.75 · vyplatnice.js · 2026-11-25
+// FinanceFlow · v13.23 · vyplatnice.js · 2026-12-23
 // ══════════════════════════════════════════════════════════════════════
 //  VÝPLATNICE – FÁZE 1 (TODO-257, S21 · Milan)
 //  Evidence výplatních pásek měsíc po měsíci. Model ověřený na čtyřech
@@ -610,27 +610,6 @@ function _vyplSloupce(o) {
     <div class="vg-ct" id="${o.id}_ct">${n ? o.cteni(n - 1) : ''}</div></div>`;
 }
 
-//  Čárový graf, jedna osa. o = { id, mesice, serie:[{label,barva,hodnoty}], yMax, ticks, fmtTick, vyska, cteni(i) }
-function _vyplCary(o) {
-  const n = o.mesice.length, rozsah = o.yMax || 1, H = o.vyska || 140;
-  const pct = v => Math.max(0, Math.min(100, v / rozsah * 100));
-  const x = i => (i + 0.5) / n * 100;
-  window._vyplGraf[o.id] = { cteni: o.cteni, n };
-  const mriz = o.ticks.map(t => `<div class="vg-mr" style="bottom:${pct(t)}%"></div><div class="vg-tk" style="bottom:${pct(t)}%">${o.fmtTick(t)}</div>`).join('');
-  const cary = o.serie.map(s => `<polyline fill="none" stroke="${s.barva}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"
-      points="${s.hodnoty.map((v, i) => `${(x(i) * 10).toFixed(1)},${(1000 - pct(+v || 0) * 10).toFixed(1)}`).join(' ')}"/>`).join('');
-  const body = o.serie.map(s => s.hodnoty.map((v, i) => `<span class="vg-bod" style="left:${x(i)}%;bottom:${pct(+v || 0)}%;background:${s.barva}"></span>`).join('')).join('');
-  //  Popisek u posledního bodu – jen když se popisky nepřekrývají.
-  const konce = o.serie.map(s => pct(+s.hodnoty[n - 1] || 0));
-  const lzePopsat = konce.every((p, k) => konce.every((q, j) => j === k || Math.abs(p - q) >= 14));
-  const cl = lzePopsat ? o.serie.map((s, k) => `<span class="vg-cl" style="bottom:calc(${konce[k]}% + 9px)">${s.kratce || s.label}</span>`).join('') : '';
-  const hit = o.mesice.map((m, i) => `<div class="vg-sl${i === n - 1 ? ' vg-akt' : ''}" data-i="${i}" onclick="vyplVyber('${o.id}',${i})" onmouseenter="vyplVyber('${o.id}',${i})"></div>`).join('');
-  return `<div class="vg vg-cary" id="${o.id}">
-    <div class="vg-plot" style="height:${H}px">${mriz}<div class="vg-bars">${hit}</div>
-      <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none">${cary}</svg>${body}${cl}</div>
-    ${_vyplXPopisky(o.mesice)}
-    <div class="vg-ct" id="${o.id}_ct">${n ? o.cteni(n - 1) : ''}</div></div>`;
-}
 
 function _vyplLegenda(polozky) {
   return `<div class="vg-leg">${polozky.map(p => `<span><span class="vg-dot" style="background:${p.barva}"></span>${p.label}</span>`).join('')}</div>`;

@@ -1,4 +1,4 @@
-// FinanceFlow · v12.59 · meridla.js · 2026-11-17
+// FinanceFlow · v13.23 · meridla.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  S24 (E2, Milan): ENERGIE A VODA – MĚŘIDLA A VYÚČTOVÁNÍ
 //  cesta: Majetek → 📟 Energie a voda
@@ -599,7 +599,7 @@ function merZalohaSablona(m, zapnout, zapisovat) {
   if (!st) S.sablony.push(s);
   if (typeof save === 'function') save();
   //  hned zapsat i tento měsíc, pokud den platby už nastal (stejné pravidlo jako u ostatních šablon)
-  if (typeof processAutoSablony === 'function') { try { processAutoSablony(); } catch (e) {} }
+  if (typeof processAutoSablony === 'function') { try { processAutoSablony(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'meridla:merZalohaSablona');} }
   return st ? 'upravena' : 'nova';
 }
 window.merZalohaSablona = merZalohaSablona;
@@ -1291,8 +1291,8 @@ window.merChecklistUkol = merChecklistUkol;
 //  „Vymazat data" (Můj účet). Data jsou čitelná i bez appky.
 async function ffZalohaModuly() {
   const D = (typeof S !== 'undefined') ? S : getData();
-  try { if (typeof loadVozidla === 'function') await loadVozidla(); } catch (e) {}
-  try { await loadMeridla(); } catch (e) {}
+  try { if (typeof loadVozidla === 'function') await loadVozidla(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'meridla:ffZalohaModuly');}
+  try { await loadMeridla(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'meridla:ffZalohaModuly');}
   const tx = (D.transactions || []);
   const vybrat = t => ({ datum: t.date, nazev: t.name, castka: t.amount != null ? t.amount : t.amt, kategorie: t.catId || t.category, podkategorie: t.subcat || '', poznamka: t.note || '' });
   const z = {

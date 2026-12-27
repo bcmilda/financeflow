@@ -1,4 +1,4 @@
-// FinanceFlow · v12.69 · statistika-polozek.js · 2026-11-23
+// FinanceFlow · v13.23 · statistika-polozek.js · 2026-12-23
 // ══════════════════════════════════════════════════════════════════════
 //  S25 (Milan): STATISTIKA POLOŽEK – statistický nástroj nad Mapou položek
 //  cesta: Analýza účtenek → 📐 Statistika položek
@@ -105,7 +105,6 @@ const SP_PODLE = {
   polozka: { n: 'Položka', k: x => x.nazev },
   mesic: { n: 'Měsíc', k: x => x.mesic || '—' },
 };
-function spOddilNazev(o) { const n = spNazevKodu(o); return o + (n ? ' · ' + n : ''); }
 
 function spSeskup(radky, podle) {
   const fn = (SP_PODLE[podle] || SP_PODLE.csu).k; const g = {};

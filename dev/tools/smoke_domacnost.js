@@ -59,7 +59,7 @@ ok('prázdný seznam partnerů už neukončí načítání, když mám skupinu',
 ok('členové skupiny se počítají do _myGrants (musí jim vzniknout výřez)',
    /i členy domácnosti – ti mě smí číst taky/.test(app));
 ok('panel domácnosti je side-render ve vlastním try/catch',
-   /try \{ if\(typeof renderHouseholdBox==='function'\) renderHouseholdBox\(\); \} catch\(e\)\{\}/.test(st));
+   /try \{ if\(typeof renderHouseholdBox==='function'\) renderHouseholdBox\(\); \} catch\(e\)\{[^\n]*\}/.test(st));
 
 console.log(`\n${pass} OK, ${fail} chyb`);
 process.exit(fail?1:0);

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.03 · settings.js · 2026-12-09
+// FinanceFlow · v13.23 · settings.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  NASTAVENÍ – FinanceFlow v6.47
 //  Wallet-style sekce, PIN, Dark/Light mode,
@@ -154,7 +154,7 @@ async function loadPin() {
     } else {
       _pin = null;
     }
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'settings:loadPin');}
 
   // 2) Firebase (po přihlášení) – zdroj pravdy pro sync mezi zařízeními
   try {
@@ -299,7 +299,7 @@ function openDeleteDataModal() {
   document.getElementById('deleteStep3').style.display = 'none';
   document.getElementById('deleteConfirmInput').value = '';
   //  Vrátit i STAV průvodce, ne jen to, co je vidět.
-  try { _deleteCurrentStep = 1; } catch(e) {}
+  try { _deleteCurrentStep = 1; } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'settings:openDeleteDataModal');}
   const btn = document.getElementById('deleteNextBtn');
   if (btn) {
     btn.textContent = 'Pokračovat';
@@ -339,8 +339,8 @@ async function confirmDeleteAllData() {
   const uid = window._currentUser?.uid;
 
   // 1) Odpoj realtime listener PŘED mazáním (jinak by mohl smazaná data vrátit)
-  try { if (typeof _dbListener !== 'undefined' && _dbListener && uid) _off(_ref(_db, `users/${uid}/data`), 'value', _dbListener); } catch(e) {}
-  try { if (typeof saveTimeout !== 'undefined' && saveTimeout) { clearTimeout(saveTimeout); saveTimeout = null; } } catch(e) {}
+  try { if (typeof _dbListener !== 'undefined' && _dbListener && uid) _off(_ref(_db, `users/${uid}/data`), 'value', _dbListener); } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'settings:confirmDeleteAllData');}
+  try { if (typeof saveTimeout !== 'undefined' && saveTimeout) { clearTimeout(saveTimeout); saveTimeout = null; } } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'settings:confirmDeleteAllData');}
 
   // 2) Smaž Firebase data
   if (uid && !_isLocalMode) {
@@ -384,7 +384,7 @@ async function confirmDeleteAllData() {
     ['ff_meridla','ff_vozidla','ff_taxRozpocet','ff_catMappings','ff_vozidloPosl','ff_eanTipSkryt'].forEach(k => localStorage.removeItem(k));
   } catch(e) {}
   // IndexedDB snapshot – smaž celou databázi snapshotů
-  try { indexedDB.deleteDatabase('ff_snapshot_db'); } catch(e) {}
+  try { indexedDB.deleteDatabase('ff_snapshot_db'); } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'settings:confirmDeleteAllData');}
 
   // 4) Reset stavu v paměti (kompletně)
   if (typeof resetAppState === 'function') {
