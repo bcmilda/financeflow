@@ -1,4 +1,4 @@
-// FinanceFlow · v13.24 · admin.js · 2026-12-27
+// FinanceFlow · v13.25 · admin.js · 2026-12-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,11 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.25', datum: '2026-12-28', zmeny: [
+    '🔀 Čárové kódy: každý druh pod jednou zkratkou (jogurt jahoda, mango) má v komunitě vlastní počítadlo potvrzení, každý člověk se počítá jednou. Dřív se další druh komunitě vůbec neposílal. Oprava omylu starému kódu hlas ubere, „Nechat oba“ ho vrátí. Nutný worker v13.25',
+    '✅ Analýza účtenek → úprava účtenky: zkratka s víc druhy ukáže místo foťáku zelenou fajfku a pod položkou výběr druhu – i když druhy potvrdili jen ostatní (aspoň 2 lidé u každého). Pod ▾ je vidět, kolikrát ho komunita potvrdila',
+    '🧹 Skenování účtenky: písmeno DPH za názvem má jediné pravidlo – odebere se, jen když položku z toho obchodu znáš bez něj',
+  ]},
   { verze: 'v13.24', datum: '2026-12-27', zmeny: [
     '🛒 Nákupní seznam na ploše telefonu: widget v appce FinanceFlow Inbox 0.2.0, položky se odškrtávají přímo na ploše (i bez signálu). Web zapisuje jen výtah seznamu – názvy, počty a co je v košíku. Nutná nová pravidla Firebase',
     '✅ Analýza účtenek → úprava účtenky → „📷 Jiný“ ve výběru druhů: vždy přidá další druh. Dřív mohl první druh (např. jahodový jogurt) zmizet',

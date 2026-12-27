@@ -1,4 +1,4 @@
-// FinanceFlow · v13.24 · receipts.js · 2026-12-27
+// FinanceFlow · v13.25 · receipts.js · 2026-12-28
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -6183,36 +6183,28 @@ function rpVratkyOdecti() {
 window.rcptVratkyNavrh = rcptVratkyNavrh; window.rcptVratkyOprav = rcptVratkyOprav; window.rpVratkyOdecti = rpVratkyOdecti;
 
 // ══════════════════════════════════════════════════════
-//  v13.24 (Milan: „účtenka z obchodu, kam běžně chodím, měla připsané písmeno C, tím pádem se paměť nespárovala“)
-//  Některé pokladny tisknou za položkou písmeno sazby DPH (A, B, C…). Do názvu nepatří: zkratka je pak pro paměť
-//  jiná a kód ani kategorie se nedoplní. Písmeno se odebere, jen když je to jisté:
-//   • má ho většina účtenky (aspoň 3 položky a 60 %), nebo
-//   • stejnou zkratku bez písmene už z tohoto obchodu znáš.
-//  Neodebere se, když ho má zkratka v tomto obchodě běžně i v dřívějších účtenkách (paměť je pod ní), ani
-//  u vitamínů („Vitamín C“). Původní písmeno zůstává u položky (it.pismenoDph).
+//  v13.24, zjednodušeno v13.25 (Milan: „nejde o zbytečnou komplikaci?“): některé pokladny tisknou za položkou
+//  písmeno sazby DPH a paměť ji pak nepozná. JEDINÉ pravidlo: znáš-li z tohoto obchodu stejnou zkratku BEZ
+//  písmene (a s písmenem ne), použije se ta. Jinak zůstane název přesně tak, jak je na účtence.
 // ══════════════════════════════════════════════════════
-const RCPT_DPH_RE = /^(.*[^\s].*?)\s+([A-G])$/i;
 function rcptOdeberPismenoDph(r, D) {
-  if (!r || !Array.isArray(r.items) || !r.items.length) return 0;
+  if (!r || !Array.isArray(r.items)) return 0;
   const nk = t => (typeof normKey === 'function' ? normKey(t) : String(t || '').toLowerCase().trim());
   const no = o => (typeof normalizeStoreName === 'function' ? normalizeStoreName(o || '') : String(o || '').toLowerCase().trim());
-  const kand = r.items.filter(it => it && it.name && RCPT_DPH_RE.test(it.name) && !/vitam/i.test(it.name));
+  const kand = r.items.filter(it => it && it.name && /\S\s+[A-G]$/i.test(it.name));
   if (!kand.length) return 0;
-  const hromadne = kand.length >= 3 && kand.length >= r.items.length * 0.6;
   const obchod = no(r.store), zname = new Set();
   D = D || (typeof S !== 'undefined' ? S : null) || {};
   (D.receipts || []).forEach(x => { if (x && x !== r && no(x.store) === obchod) (x.items || []).forEach(it => { if (it && it.name) zname.add(nk(it.name)); }); });
   let n = 0;
   kand.forEach(it => {
-    const m = it.name.match(RCPT_DPH_RE), bez = m[1].trim();
-    if (bez.length < 3 || zname.has(nk(it.name))) return;
-    if (!hromadne && !zname.has(nk(bez))) return;
-    it.pismenoDph = m[2].toUpperCase(); it.name = bez; n++;
+    const bez = it.name.slice(0, -1).trim();
+    if (zname.has(nk(bez)) && !zname.has(nk(it.name))) { it.name = bez; n++; }
   });
   return n;
 }
 function rcptPismenoDphHlas(n) {
-  if (n && typeof showToast === 'function') showToast(`Písmeno DPH na konci názvu odebráno (${n}×), ať se položky spárují s pamětí`);
+  if (n && typeof showToast === 'function') showToast(`Písmeno DPH za názvem odebráno (${n}×) – položky znáš bez něj`);
 }
 window.rcptOdeberPismenoDph = rcptOdeberPismenoDph; window.rcptPismenoDphHlas = rcptPismenoDphHlas;
 
@@ -6500,7 +6492,8 @@ function rpDruhyHTML(it, i, klic) {
       const p = typeof eanProduktZCache === 'function' ? eanProduktZCache(e) : null;
       const q = p && p.mnozstvi && p.mnozstvi.hodnota ? ` · ${fmtP(p.mnozstvi.hodnota)} ${escHtml(p.mnozstvi.jednotka || '')}` : '';
       const n = typeof eanDruhNakupu === 'function' ? eanDruhNakupu(klic, e) : 0;
-      h += `<div style="font-size:.64rem;color:#a8aec8;padding:4px 6px;line-height:1.5">kód ${e}${q} · koupeno ${n}×${p && p.znacka ? ' · ' + escHtml(p.znacka) : ''}
+      const kom = typeof _eanKomunita !== 'undefined' && _eanKomunita[klic] ? (+_eanKomunita[klic][e] || 0) : 0;   // v13.25
+      h += `<div style="font-size:.64rem;color:#a8aec8;padding:4px 6px;line-height:1.5">kód ${e}${q} · koupeno ${n}×${kom ? ' · komunita potvrdila ' + kom + '×' : ''}${p && p.znacka ? ' · ' + escHtml(p.znacka) : ''}
         <button onclick="rpDruhOdeber(${i},'${e}')" style="background:none;border:none;color:var(--expense);cursor:pointer;font-size:.66rem;padding:0 0 0 6px">✕ Odebrat ze zkratky</button></div>`;
     }
   });
@@ -6513,6 +6506,9 @@ function rpDruhVyber(i, e) {
   const r = window._editReceipt, it = r && r.items && r.items[i]; if (!it) return;
   const klic = _rpDruhKlicVse(it);   // v12.79: i sloučené varianty názvu obchodu
   it.ean = String(e); it.eanNazev = _rpDruhNazev(String(e), eanDruhy(klic)).slice(0, 100);
+  //  v13.25: vědomá volba = potvrzení druhu (nabídl-li ho komunita, uloží se i k tvým druhům)
+  if (typeof eanDruhPridej === 'function') eanDruhPridej(klic, it.ean, it.eanNazev);
+  if (typeof eanHlasDruhu === 'function') eanHlasDruhu(klic, it.ean, r.store || '', it.name);
   if (typeof eanGramazZKarty === 'function') eanGramazZKarty(it);
   rpRender();
 }
@@ -6533,6 +6529,8 @@ async function rpDruhOdeber(i, e) {
   window._rpDruhOtevren = null;
   const al = typeof _eanAliasy !== 'undefined' && _eanAliasy ? _eanAliasy[klic] : null;
   try {
+    //  v13.25: každý druh má svůj hlas → odebraný ho ztrácí vždy, nejen když byl první
+    if (typeof eanHlasOdeber === 'function') await eanHlasOdeber(klic, e);
     if (zbylo === 1) {
       //  zbyl jeden druh → zkratka se vrací k automatice: tvé spojení a hlas komunity na zbylý kód
       const zb = eanDruhyKody(klic)[0];
@@ -6540,7 +6538,6 @@ async function rpDruhOdeber(i, e) {
       if (typeof eanDotaz === 'function') await eanDotaz({ ean: zb, potvrdit: true, klic, obchod: r.store || '', raw: it.name || '' });
       if (typeof _eanAliasy !== 'undefined' && _eanAliasy) _eanAliasy[klic] = { ean: zb, kdy: Date.now() };
     } else if (al && String(al.ean) === String(e)) {
-      if (typeof eanDotaz === 'function') await eanDotaz({ ean: e, akce: 'odebrat', klic });
       delete _eanAliasy[klic];
     }
   } catch (err) { if(typeof ffChyba==='function')ffChyba(err,'receipts:rpDruhOdeber'); /* offline – odmítnutí platí lokálně, komunita se srovná příště */ }
@@ -6823,6 +6820,9 @@ Object.assign(window, { rpItemNazev, rpItemNazevAI, rpSlevaOtevri, rpItemSleva, 
 function rpKodIkona(it) {
   if (it && it.ean) return { ikona: '✅', bg: '#34d39922', bd: '#34d39966', aria: 'Kód přiřazen',
     title: 'Kód ' + it.ean + (it.eanNazev ? ' · ' + it.eanNazev : '') + ' – klepni pro změnu' };
+  //  v13.25 (Milan: „pokud má jeden název víc druhů, místo foťáku zelená fajfka a dole výběr druhu“)
+  if (it && _rpDruhKlic(it)) return { ikona: '✅', bg: '#34d39922', bd: '#34d39966', aria: 'Víc druhů – vyber níže', dalsi: true,
+    title: 'Tahle zkratka má víc druhů – vyber níže. Klepnutím sem vyfotíš další druh.' };
   let neb = false; try { neb = typeof nutriNebalene === 'function' && nutriNebalene(it); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:rpKodIkona');}
   if (neb) return { ikona: '🥕', bg: 'rgba(251,146,60,.12)', bd: 'rgba(251,146,60,.45)', aria: 'Nebalené – živiny z NutriDatabáze',
     title: 'Nebalené zboží – živiny z NutriDatabáze (ÚZEI), kód není potřeba. Klepni, pokud má výrobek přece jen čárový kód.' };
@@ -7009,7 +7009,7 @@ function rpRender() {
             <div class="rp-k-akce">
             ${/* S24 (TODO-308): čárový kód z obalu → co to doopravdy je + spojení mezi obchody */''}
             ${(()=>{ const k = rpKodIkona(it);   /* v12.85: 🥕 u nebalených s hodnotami z NutriDatabáze */
-              return `<button id="rp_kod_${i}" onclick="eanSkenuj(${i})" title="${escHtml(k.title)}" aria-label="${escHtml(k.aria)}"
+              return `<button id="rp_kod_${i}" onclick="eanSkenuj(${i}${k.dalsi ? ',true' : ''})" title="${escHtml(k.title)}" aria-label="${escHtml(k.aria)}"
               style="background:${k.bg};border:1px solid ${k.bd};border-radius:8px;cursor:pointer;font-size:.86rem;width:34px;height:36px;flex-shrink:0;color:var(--text)">${k.ikona}</button>`; })()}
             ${typeof rpTemaTlacitko === 'function' ? rpTemaTlacitko(it, i) : ''}${/* S28 (v12.20): ⭐ sledované téma */''}
             <button onclick="rpItemPanel(${i})" title="Modrý tag a poznámka k položce" aria-label="Modrý tag a poznámka k položce"

@@ -1,5 +1,5 @@
 /**
- * FinanceFlow · Cloudflare Worker · v13.02 · 2026-12-09  (S31 v13.02: limity chat Free 5 / Premium 40, AI komentář reportu Premium 5 · v13.01:fotka obalu / tabulky živin (ean_foto) Free 0 – jen Premium · v13.00:měsíční limity ean_ai (Free 20, Premium 100, admin 300) a coicop (10/30/60); seznam názvů pro AI v prompt cache (opakované volání za 10 %), náklady počítají i cache · v12.99:AI čítač měří tokeny u všech volání – i fotka obalu, zařazení výrobku z EAN, COICOP, AI komentář reportu a cenový alert; nový čítač volani_<typ>; zápis při souběhu zkusí znovu · AI zařazení výrobku nejvýš 1× za 30 dní na kód (dřív i při každé obnově karty) · karta, kterou Open Food Facts nezná, se po obnově označí kv 3 – appka ji pak neposílá znovu při každém spuštění · S30: 🥗 palmový olej + normalizované složky z OFF, kv 3 · OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
+ * FinanceFlow · Cloudflare Worker · v13.25 · 2026-12-28  (S31 v13.25: čárové kódy – akce 'druh': víc druhů pod jednou zkratkou, každý má vlastní počítadlo potvrzení, odebrat umí i další druh · v13.02:limity chat Free 5 / Premium 40, AI komentář reportu Premium 5 · v13.01:fotka obalu / tabulky živin (ean_foto) Free 0 – jen Premium · v13.00:měsíční limity ean_ai (Free 20, Premium 100, admin 300) a coicop (10/30/60); seznam názvů pro AI v prompt cache (opakované volání za 10 %), náklady počítají i cache · v12.99:AI čítač měří tokeny u všech volání – i fotka obalu, zařazení výrobku z EAN, COICOP, AI komentář reportu a cenový alert; nový čítač volani_<typ>; zápis při souběhu zkusí znovu · AI zařazení výrobku nejvýš 1× za 30 dní na kód (dřív i při každé obnově karty) · karta, kterou Open Food Facts nezná, se po obnově označí kv 3 – appka ji pak neposílá znovu při každém spuštění · S30: 🥗 palmový olej + normalizované složky z OFF, kv 3 · OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
  * Proxy pro Claude API – ověřuje Firebase token, rate limiting (ADR-041), volá Claude
  * Změny v6: Firebase Admin SDK (JWT/WebCrypto), per-type měsíční kvóty Free/Trial/Premium
  *
@@ -1098,7 +1098,9 @@ async function eanAkceOdebrat(uid, ean, body, env, cors) {
   const klic = String(body.klic || '');
   if (!/^[a-z0-9_,-]{3,150}$/.test(klic)) return json({ error: 'Neplatná položka' }, 400, cors);
   const moje = await get(`users/${uid}/eanAliasy/${klic}`);
-  if (!moje || moje.ean !== ean) return json({ ok: true, odebrano: false }, 200, cors);
+  //  v13.25: hlas může být i u dalšího druhu (moje.dalsi)
+  const dalsi = Object.assign({}, (moje && moje.dalsi) || {});
+  if (!moje || (moje.ean !== ean && !dalsi[ean])) return json({ ok: true, odebrano: false }, 200, cors);
   const stary = await get(`community/eanAliasy/${ean}/${klic}`);
   if (stary && stary.pocet > 1) {
     await fetch(`${DB}/community/eanAliasy/${ean}/${klic}.json?auth=${S}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pocet: stary.pocet - 1 }) });
@@ -1107,8 +1109,40 @@ async function eanAkceOdebrat(uid, ean, body, env, cors) {
     await del(`community/eanAliasy/${ean}/${klic}`);
     await del(`community/eanPodleNazvu/${klic}/${ean}`);
   }
-  await del(`users/${uid}/eanAliasy/${klic}`);
+  //  zbylé druhy si svůj hlas nechávají; odebral-li se hlavní, nastoupí nejstarší další
+  delete dalsi[ean];
+  const hlavni = moje.ean !== ean ? moje.ean : Object.keys(dalsi).sort((a, b) => dalsi[a] - dalsi[b])[0];
+  if (hlavni) { delete dalsi[hlavni]; await put(`users/${uid}/eanAliasy/${klic}`, eanMujAlias(hlavni, dalsi)); }
+  else await del(`users/${uid}/eanAliasy/${klic}`);
   return json({ ok: true, odebrano: true }, 200, cors);
+}
+
+//  v13.25 (Milan: „pro komunitu by to mělo znamenat stav počítadla +1, +2…“): JEDNA ZKRATKA, VÍC DRUHŮ
+//  (jogurt jahoda / mango). Každý druh má v community/eanPodleNazvu/{klic}/{ean} vlastní počítadlo a každý
+//  uživatel ho zvedne nejvýš jednou. Kde už hlasoval: users/{uid}/eanAliasy/{klic} = {ean, kdy, dalsi:{ean: kdy}}.
+//  Na rozdíl od potvrdit (oprava: starý kód −1, nový +1) se tady ostatním druhům nic neubírá.
+function eanMujAlias(ean, dalsi, kdy) {
+  const o = { ean, kdy: kdy || Date.now() };
+  if (dalsi && Object.keys(dalsi).length) o.dalsi = dalsi;
+  return o;
+}
+async function eanAkceDruh(uid, ean, body, env, cors) {
+  const DB = env.FIREBASE_DB_URL || FIREBASE_DB_URL, S = env.FIREBASE_DB_SECRET;
+  const get = async p => { const r = await fetch(`${DB}/${p}.json?auth=${S}`); if (!r.ok) throw new Error('db ' + r.status); return r.json(); };
+  const put = (p, v) => fetch(`${DB}/${p}.json?auth=${S}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+  const klic = String(body.klic || '');
+  if (!/^[a-z0-9_,-]{3,150}$/.test(klic)) return json({ error: 'Neplatná položka' }, 400, cors);
+  const moje = await get(`users/${uid}/eanAliasy/${klic}`);
+  const byl = await get(`community/eanAliasy/${ean}/${klic}`);
+  const dosud = (byl && byl.pocet) || 0;
+  const dalsi = Object.assign({}, (moje && moje.dalsi) || {});
+  if (moje && (moje.ean === ean || dalsi[ean])) return json({ ok: true, zapocteno: false, alias: { pocet: dosud } }, 200, cors);
+  if (Object.keys(dalsi).length >= 30) return json({ error: 'Příliš mnoho druhů u jedné zkratky' }, 400, cors);
+  await put(`community/eanAliasy/${ean}/${klic}`, { obchod: eanStr(body.obchod, 40), raw: eanStr(body.raw, 80), pocet: dosud + 1, kdy: Date.now() });
+  await put(`community/eanPodleNazvu/${klic}/${ean}`, dosud + 1);
+  if (moje && moje.ean) dalsi[ean] = Date.now();
+  await put(`users/${uid}/eanAliasy/${klic}`, moje && moje.ean ? eanMujAlias(moje.ean, dalsi, moje.kdy) : eanMujAlias(ean, dalsi));
+  return json({ ok: true, zapocteno: true, alias: { pocet: dosud + 1 } }, 200, cors);
 }
 
 async function eanAkceNazev(uid, ean, body, env, cors) {
@@ -1312,6 +1346,7 @@ async function handleEan(request, env, cors) {
   if (body.akce === 'nazev') return eanAkceNazev(uid, ean, body, env, cors);
   if (body.akce === 'foto') return eanAkceFoto(uid, ean, body, env, cors);
   if (body.akce === 'odebrat') return eanAkceOdebrat(uid, ean, body, env, cors);   // S25
+  if (body.akce === 'druh') return eanAkceDruh(uid, ean, body, env, cors);   // S31 v13.25
   if (body.akce === 'ziviny') return eanAkceZiviny(uid, ean, body, env, cors);   // S25 v11.43
   if (body.akce === 'karta') return eanAkceKarta(uid, ean, body, env, cors);   // S25 v11.50
   if (body.akce === 'pole') return eanAkcePole(uid, ean, body, env, cors);     // S25 v11.61 (ADR-207)
@@ -1367,7 +1402,10 @@ async function handleEan(request, env, cors) {
       const moje = await (await fetch(mojeUrl)).json();
       const aliasUrl = `${DB}/community/eanAliasy/${ean}/${klic}.json?auth=${S}`;
       const byl = await (await fetch(aliasUrl)).json();
-      const novy = !moje || moje.ean !== ean;
+      //  v13.25: další druhy (moje.dalsi) si hlas nechávají; byl-li tenhle kód dosud dalším druhem, hlas už má
+      const dalsi = Object.assign({}, (moje && moje.dalsi) || {});
+      const novy = !moje || (moje.ean !== ean && !dalsi[ean]);
+      delete dalsi[ean];
       const pocet = ((byl && byl.pocet) || 0) + (novy ? 1 : 0);
       alias = {
         obchod: eanStr(body.obchod, 40), raw: eanStr(body.raw, 80),
@@ -1390,7 +1428,7 @@ async function handleEan(request, env, cors) {
         }
       }
       await fetch(mojeUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ean, kdy: Date.now() }) });
+        body: JSON.stringify(eanMujAlias(ean, dalsi)) });
     } catch (e) { alias = null; }
   }
   return json({ ok: true, ean, produkt, alias }, 200, cors);

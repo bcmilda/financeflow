@@ -57,7 +57,7 @@ const N = J('nakup.js'), E = J('ean-sken.js'), R = J('receipts.js');
     const w = { console, S: S2, getData: () => S2, Date, showToast: x => { w.hlaska = x; }, rpRender() {}, save() {}, confirm: () => true, eanZavri() {}, eanDotaz: async () => ({}),
       normalizeStoreName: s => String(s || '').toLowerCase(), normName: s => String(s || '').toLowerCase(), normKey: s => String(s || '').toLowerCase(), eanNazevVyrobku: p => p.n, _eanProdukty: {}, _eanAliasy: {}, _eanStav: {} };
     w.window = w; w._editReceipt = { id: 'r9', store: 'Billa', items }; vm.createContext(w);
-    vm.runInContext(['eanKontrola', 'eanAliasKlic', 'eanStaryKodJinde', 'eanDruhy', 'eanDruhyKody', '_eanDruhyUloz', 'eanDruhPridej', '_eanNazevZCache', 'eanZapamatujOdmitnuti', 'eanZrusOdmitnuti', 'eanNechOba', 'eanPrirad'].map(x => fn(E, x)).join('\n'), w);
+    vm.runInContext('const _eanHlasy = new Set();' + ['eanKontrola', 'eanAliasKlic', 'eanStaryKodJinde', '_eanOdmitnute', '_eanOdmitnutoMa', 'eanKomunitaSilne', 'eanHlasDruhu', 'eanHlasOdeber', 'eanDruhy', 'eanDruhyKody', '_eanDruhyUloz', 'eanDruhPridej', '_eanNazevZCache', 'eanZapamatujOdmitnuti', 'eanZrusOdmitnuti', 'eanNechOba', 'eanPrirad'].map(x => fn(E, x)).join('\n'), w);
     w.sken = async (i, kod, dalsi) => { w._eanStav = { cil: { raw: items[i].name, obchod: 'Billa', i, ...(dalsi ? { dalsiDruh: true } : {}) }, vysledek: { ean: kod, produkt: { stav: 'nalezeno', n: 'Jogurt ' + kod.slice(-3) } } }; await w.eanPrirad(); };
     w.kody = () => w.eanDruhyKody(w.eanAliasKlic('Billa', 'JOGURT BIO')).sort(); return w;
   };
@@ -80,14 +80,13 @@ const N = J('nakup.js'), E = J('ean-sken.js'), R = J('receipts.js');
 
   console.log('── písmeno sazby DPH ──');
   const k2 = { console, S: { receipts: [] }, normKey: s => String(s).toLowerCase(), normalizeStoreName: s => String(s).toLowerCase() }; vm.createContext(k2);
-  vm.runInContext((R.match(/^const RCPT_DPH_RE.*$/m) || [''])[0] + '\n' + fn(R, 'rcptOdeberPismenoDph'), k2);
-  const uct = (n, hist) => { const r = { store: 'Billa', items: n.map(name => ({ name })) }; k2.S.receipts = (hist || []).map(x => ({ store: 'Billa', items: x.map(name => ({ name })) })); const p = k2.rcptOdeberPismenoDph ? k2.rcptOdeberPismenoDph(r) : -1; return { p, n: r.items.map(i => i.name) }; };
-  let u = uct(['MLÉKO 1L C', 'ROHLÍK C', 'MÁSLO 250G C', 'TAŠKA']);
-  t('většina účtenky má písmeno → odebere se, ostatní beze změny', u.p === 3 && u.n.join('|') === 'MLÉKO 1L|ROHLÍK|MÁSLO 250G|TAŠKA', u);
-  u = uct(['ROHLÍK C', 'SÝR', 'ŠUNKA'], [['ROHLÍK']]); t('jedna položka, kterou znáš bez písmene → odebere se', u.n[0] === 'ROHLÍK', u);
-  u = uct(['DŽUS C', 'SÝR', 'ŠUNKA']); t('jedna neznámá položka → nechá se být', u.n[0] === 'DŽUS C', u);
-  u = uct(['VITAMÍN C', 'VITAMIN C', 'MULTIVITAMIN C'], [['VITAMÍN']]); t('vitamín C zůstane vitamínem C', u.p === 0, u);
-  u = uct(['ROHLÍK C', 'MLÉKO C', 'SÝR C'], [['ROHLÍK C']]); t('obchod, kde ho paměť zná i s písmenem → tam zůstane', u.n[0] === 'ROHLÍK C' && u.n[1] === 'MLÉKO', u);
+  vm.runInContext(fn(R, 'rcptOdeberPismenoDph'), k2);
+  const uct = (n, hist) => { const r = { store: 'Billa', items: n.map(name => ({ name })) }; k2.S.receipts = (hist || []).map(x => ({ store: 'Billa', items: x.map(name => ({ name })) })); const p = k2.rcptOdeberPismenoDph(r); return { p, n: r.items.map(i => i.name) }; };
+  //  v13.25: jediné pravidlo – znám stejnou zkratku z tohoto obchodu bez písmene
+  let u = uct(['MLÉKO 1L C', 'ROHLÍK C', 'NOVINKA C', 'TAŠKA'], [['ROHLÍK', 'MLÉKO 1L']]);
+  t('známé položky bez písmene → odebere se, neznámá zůstane přesně podle účtenky', u.p === 2 && u.n.join('|') === 'MLÉKO 1L|ROHLÍK|NOVINKA C|TAŠKA', u);
+  u = uct(['ROHLÍK C', 'MLÉKO C', 'SÝR C']); t('obchod poprvé → nic se nemění', u.p === 0, u);
+  u = uct(['VITAMÍN C'], [['VITAMÍN C', 'VITAMÍN']]); t('zkratka známá i s písmenem zůstane', u.p === 0, u);
   t('volá se u všech tří cest skenu', (R.match(/rcptPismenoDphHlas\(rcptOdeberPismenoDph\(receipt\)\)/g) || []).length === 2 && /rcptOdeberPismenoDph\(receipt\)/.test(J('offline-sync.js')));
   console.log(`\n${ok} ✓  ${bad} ✗`); process.exit(bad ? 1 : 0);
 })();

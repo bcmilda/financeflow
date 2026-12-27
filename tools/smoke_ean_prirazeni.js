@@ -43,7 +43,7 @@ console.log('── S25 · přiřazení kódu výrobku ──');
  t('okno má tlačítko Zavřít dole',src.includes('onclick="eanZavri()">✕ Zavřít</button>'));
  t('fotka živin hlásí stav v okně skeneru',src.includes("eanZprava(t, chyba)")&&src.includes('najdeš je v kartě výrobku'));
  const wk=R('worker.js','../cloudflare-worker/worker.js','../worker.js');
- t('worker: akce odebrat ubere jen vlastní potvrzení',wk.includes("body.akce === 'odebrat'")&&/moje\.ean !== ean\) return json\(\{ ok: true, odebrano: false/.test(wk));
+ t('worker: akce odebrat ubere jen vlastní potvrzení',wk.includes("body.akce === 'odebrat'")&&/moje\.ean !== ean && !dalsi\[ean\]\)\) return json\(\{ ok: true, odebrano: false/.test(wk));
  t('fotka živin: tlačítko foťák (capture) + zvlášť z galerie',src.includes("if (!zGalerie) inp.setAttribute('capture', 'environment');")&&src.includes("'ziviny',${poHotovo},true)"));
  t('AI název jak na českém obalu, značka jen volitelně',wk.includes('jak by byl na českém obalu')&&wk.includes('jen když bez ní název výrobek nevystihne')&&!wk.includes('se značkou (+ řadou)'));
  { vm.runInContext(`_eanProdukty["${EAN}"]={stav:"nalezeno",nazev:"Lindt Lindor Assorted",nazevCesky:false,nazevCs:"Mléčná čokoláda s různými náplněmi"};_eanMojeNazvy={}`,c);

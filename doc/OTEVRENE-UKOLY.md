@@ -1,13 +1,13 @@
 # Otevřené úkoly FinanceFlow
 
-> **Jediný aktuální přehled.** Stav k 2026-12-23 (Session 31, v13.23). Podrobnosti hledej v `todo.md` podle čísla.
+> **Jediný aktuální přehled.** Stav k 2026-12-28 (Session 31, v13.25). Podrobnosti hledej v `todo.md` podle čísla.
 > Co tu není, je hotové, zrušené nebo nahrazené. Staré sekce `todo.md` (před Session 30) jsou archiv.
 > Při dokončení úkolu řádek smazat a v `todo.md` označit ✅.
 
 ## Na řadě (schváleno Milanem)
 | Úkol | Co | Poznámka |
 |---|---|---|
-| Widget | Nákupní seznam na ploše telefonu přes FinanceFlow Inbox | 1) pravidlo Firebase: spárovaný telefon smí číst `users/{uid}/widget`; 2) web zapisuje výtah seznamů; 3) widget v APK. Nejdřív jen zobrazení. Android se tady nedá přeložit, sestaví ho GitHub Actions |
+| Widget | Ověřit na skutečném telefonu (Inbox 0.2.0, web v13.24, pravidla v13.24) | Kód je typově zkontrolovaný proti Androidu 14 a logika otestovaná, na telefonu ještě neběžel. Obnova po ~30 min, ⟳ nebo otevření Inboxu; okamžitá by chtěla FCM |
 | TODO-421 | 🌱 Sbírám data + cesta nováčka (audit A9) | náhled na plátně schválen |
 | Kalkulačky | Historické srovnání mezd, důchodů a cen (děda: důchod kolem 1991) | data dohledat z ČSÚ / MPSV |
 | TODO-429 | 🍽️ Cena talíře na osobu a den | |
@@ -15,7 +15,8 @@
 ## Čeká na Milana (rozhodnutí)
 | Úkol | Otázka |
 |---|---|
-| Cizí peníze | Přepínač „🤝 Platím za někoho“ – Milan 23. 12.: „zatím nevím, platím za někoho = výdaj“. Nestavět, dokud neřekne |
+| Cizí peníze | Přepínač „🤝 Platím za někoho“ – Milan 27. 12.: „ještě probereme“. Nestavět, dokud neřekne |
+| Objednávky z e-shopů | PDF faktura + Sdílet do FinanceFlow (navrženo 23. 12.). Výběr souboru u účtenek PDF nabízí, ale nezpracuje ho |
 | TODO-378 | Názvy měr spoření: „Zbylo z příjmu“ × „Aktivně odloženo“ |
 | TODO-430 | Vývoj ceny 1 000 kcal: do Ceny talíře, nebo do Inflace? |
 | TODO-428 | Fotka výpisu kreditky |
@@ -24,7 +25,7 @@
 | TODO-411, 412, 426 | Sesouhlasit s bankou · Plánovaný výdaj · Kolik jsem ušetřil |
 
 ## Dělá Milan
-- Nahrát na GitHub `dev` verze v13.07 → v13.23 (i `js/spolecne.js`, `firebase.json`) a smazat `lepsi-uver.html`.
+- Nahrát na GitHub `dev` v13.23, v13.24 a v13.25 (na GitHubu `dev` je k 27. 12. v13.22), pravidla `database.rules.json` v13.24 a worker v13.25. Inbox 0.2.0 je nahraný a sestavený a smazat `lepsi-uver.html`.
 - TODO-413 Google Play: uzavřený test a produkce. TODO-402 screenshoty pro landing. TODO-405 reset hesla z vlastní domény.
 - ⚠️ **Anonymní přihlášení ve Firebase NEVYPÍNAT** – přihlašuje se jím FinanceFlow Inbox.
 

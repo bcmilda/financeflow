@@ -1,4 +1,4 @@
-// FinanceFlow · v13.24 · ean-sken.js · 2026-12-27
+// FinanceFlow · v13.25 · ean-sken.js · 2026-12-28
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -161,7 +161,7 @@ Object.assign(window, { eanProduktZCache, eanNactiVse, eanNactiVseDavky, eanNaze
 
 function eanAliasPro(obchod, raw) {
   const zkus = o => { const k = eanAliasKlic(o, raw);
-    if (k && typeof eanJeViceDruhu === 'function' && eanJeViceDruhu(k)) return '';   // v11.94: víc druhů = nevíme který
+    if (k && typeof eanJeViceDruhu === 'function' && eanJeViceDruhu(k, true)) return '';   // v11.94: víc druhů = nevíme který
     return (k && _eanAliasy && _eanAliasy[k] && _eanAliasy[k].ean) || ''; };
   //  v12.78: když u tohohle názvu obchodu spojení není, zkusí sloučené varianty (🔀 Sjednocení názvů obchodů)
   return zkus(obchod) || eanObchodySestry(obchod).reduce((a, o) => a || zkus(o), '');
@@ -876,7 +876,7 @@ async function eanPrirad() {
       && !(opravaSkenu && String(_eanAliasy[klic0].ean) === stary)) predtim.push(String(_eanAliasy[klic0].ean));
   if (opravaSkenu) {
     //  v13.24: u řádku položky jde jedním klepnutím vrátit („to byl jiný druh“)
-    window._eanNahrazeno = { klic: klic0, stary, novy: v.ean, nazev: (it && it.eanNazev) || _eanNazevZCache(stary) || '', i: cil.i };
+    window._eanNahrazeno = { klic: klic0, stary, novy: v.ean, obchod: cil.obchod || '', raw: cil.raw || '', nazev: (it && it.eanNazev) || _eanNazevZCache(stary) || '', i: cil.i };
     const d0 = Object.assign({}, eanDruhy(klic0)); delete d0[stary]; _eanDruhyUloz(klic0, d0);
     if (typeof eanZapamatujOdmitnuti === 'function') eanZapamatujOdmitnuti(klic0, stary);
   }
@@ -893,8 +893,12 @@ async function eanPrirad() {
   let hlaska = opravaSkenu ? '✅ Kód opraven – starý kód u položky nahrazen' : '✅ Kód přiřazen';
   const druh = klic ? eanDruhPridej(klic, v.ean, p ? eanNazevVyrobku(p, v.ean) : '', predtim) : { viceDruhu: false };
   if (druh.viceDruhu) {
-    //  další druh: komunitě se neposílá (worker by ho bral jako opravu a prvnímu kódu ubral hlas)
+    //  v13.25: další druh má v komunitě vlastní počítadlo (+1) a ostatním druhům se nic neubírá.
+    //  Omylem naskenovaný kód, který tenhle sken nahradil, o svůj hlas přijde (−1).
+    if (opravaSkenu) await eanHlasOdeber(klic, stary);
+    const hl = await eanHlasDruhu(klic, v.ean, cil.obchod, cil.raw);
     hlaska = druh.novy ? '🔀 Přidán další druh – tahle zkratka vede k ' + eanDruhyKody(klic).length + ' výrobkům' : '✅ Druh vybrán';
+    if (hl > 1) hlaska += ' · potvrzeno už ' + hl + '×';
     if (typeof save === 'function') save();
   } else if (klic) {
     try {
@@ -915,6 +919,7 @@ function eanNechOba() {
   window._eanNahrazeno = null;
   eanZrusOdmitnuti(n.klic, n.stary);
   eanDruhPridej(n.klic, n.novy, _eanNazevZCache(n.novy), [{ ean: n.stary, n: n.nazev }]);
+  eanHlasDruhu(n.klic, n.stary, n.obchod, n.raw);   // v13.25: nahrazením přišel o hlas → vrátit (+1)
   if (typeof save === 'function') save();
   if (typeof rpRender === 'function') rpRender();
   if (typeof showToast === 'function') showToast('🔀 Zkratka teď vede k ' + eanDruhyKody(n.klic).length + ' druhům');
@@ -1842,6 +1847,7 @@ async function eanPriradKPolozce(i) {
     if (jine.size) {
       if (typeof confirm === 'function' && !confirm(`„${x.raw}“ už vede k jinému výrobku${x.kodNazev ? ' (' + x.kodNazev + ')' : ''}.\n\nPřidat „${nazev || v.ean}“ jako další druh téže zkratky? Starší účtenky zůstanou, jak jsou; u dalších nákupů vybereš druh v editoru účtenky.`)) return;
       eanDruhPridej(x.klic, v.ean, nazev, [...jine]);
+      eanHlasDruhu(x.klic, v.ean, x.obchod, x.raw);   // v13.25
       if (typeof save === 'function') save();
       if (typeof showToast === 'function') showToast('🔀 „' + x.raw + '“ vede teď k ' + eanDruhyKody(x.klic).length + ' výrobkům – druh vybereš v editoru účtenky');
       eanZavri();
@@ -1973,14 +1979,46 @@ function _eanOdmitnutoMa(odmitnute, klic, ean) {
 //  Úložiště: S.uiCfg.eanDruhy[klic] = { [ean]: {n: název, kdy} } – jen tvoje (lokálně + synchronizace).
 //  Komunitě se přidání druhu neposílá jako „oprava“ (prvnímu kódu neubere hlas). Worker beze změny.
 // ══════════════════════════════════════════════════════════════════════
-function eanDruhy(klic) {
+//  v13.25 (Milan: „pro komunitu by to mělo znamenat stav počítadla +1, +2…“): každý druh má vlastní počítadlo
+//  community/eanPodleNazvu/{klic} = {ean: kolik lidí potvrdilo}. Druhem je pro ostatní až kód se 2 a víc hlasy
+//  (a aspoň pětinou hlasů nejčastějšího) – jeden omyl s +1 se nikomu nenabídne.
+function eanKomunitaSilne(k) {
+  if (!k || typeof k !== 'object') return [];
+  const l = Object.keys(k).filter(e => eanKontrola(e) && +k[e] > 0).map(e => [e, +k[e]]).sort((a, b) => b[1] - a[1]);
+  return l.filter(x => x[1] >= Math.max(2, l[0][1] * 0.2));
+}
+//  Druhy zkratky: tvoje; máš-li nejvýš jeden, přidají se druhy potvrzené komunitou (když jsou aspoň dva).
+//  jenMoje = bez komunity (automatické doplňování kódu – tam má přednost tvoje paměť).
+function eanDruhy(klic, jenMoje) {
+  let m = {};
   try {
     const d = typeof S !== 'undefined' && S && S.uiCfg && S.uiCfg.eanDruhy && S.uiCfg.eanDruhy[klic];
-    return (d && typeof d === 'object') ? d : {};
-  } catch (e) { return {}; }
+    if (d && typeof d === 'object') m = d;
+    if (jenMoje || !klic || Object.keys(m).filter(e => eanKontrola(e)).length >= 2) return m;
+    if (typeof _eanKomunita === 'undefined' || !_eanKomunita[klic] || (_eanZamky && _eanZamky[klic])) return m;
+    const odm = _eanOdmitnute(), s = eanKomunitaSilne(_eanKomunita[klic]).filter(x => !_eanOdmitnutoMa(odm, klic, x[0]));
+    if (s.length < 2) return m;
+    const o = {}; s.forEach(([e, n]) => { o[e] = { n: _eanNazevZCache(e) || '', kdy: -n }; });
+    return Object.assign(o, m);
+  } catch (e) { return m; }
 }
-function eanDruhyKody(klic) { return Object.keys(eanDruhy(klic)).filter(e => eanKontrola(e)); }
-function eanJeViceDruhu(klic) { return !!klic && eanDruhyKody(klic).length >= 2; }
+function eanDruhyKody(klic, jenMoje) { return Object.keys(eanDruhy(klic, jenMoje)).filter(e => eanKontrola(e)); }
+function eanJeViceDruhu(klic, jenMoje) { return !!klic && eanDruhyKody(klic, jenMoje).length >= 2; }
+//  v13.25: hlas pro DALŠÍ druh (+1), ostatním druhům se nic neubírá. Worker počítá každého člověka u druhu jen jednou.
+const _eanHlasy = new Set();
+async function eanHlasDruhu(klic, ean, obchod, raw) {
+  const h = klic + '|' + ean; if (!klic || !eanKontrola(String(ean || '')) || _eanHlasy.has(h)) return 0;
+  _eanHlasy.add(h);
+  try {
+    const d = await eanDotaz({ ean: String(ean), akce: 'druh', klic, obchod: obchod || '', raw: raw || '' });
+    if (_eanAliasy && !_eanAliasy[klic]) _eanAliasy[klic] = { ean: String(ean), kdy: Date.now() };
+    return (d && d.alias && d.alias.pocet) || 0;
+  } catch (e) { _eanHlasy.delete(h); return 0; }   // offline – hlas se pošle příště
+}
+async function eanHlasOdeber(klic, ean) {
+  _eanHlasy.delete(klic + '|' + ean);
+  try { await eanDotaz({ ean: String(ean), akce: 'odebrat', klic }); } catch (e) { if (typeof ffChyba === 'function') ffChyba(e, 'ean-sken:eanHlasOdeber'); }
+}
 function _eanDruhyUloz(klic, d) {
   if (typeof S === 'undefined' || !klic) return;
   S.uiCfg = S.uiCfg || {};
@@ -2021,13 +2059,13 @@ function eanDruhNakupu(klic, ean, D) {
   (D.receipts || []).forEach(r => (r.items || []).forEach(it => { if (it && it.name && String(it.ean || '') === String(ean) && eanAliasKlic(r.store, it.name) === klic) n++; }));
   return n;
 }
-Object.assign(window, { eanDruhy, eanDruhyKody, eanJeViceDruhu, eanDruhPridej, eanDruhOdeber, eanDruhNakupu });
+Object.assign(window, { eanKomunitaSilne, eanHlasDruhu, eanHlasOdeber, eanDruhy, eanDruhyKody, eanJeViceDruhu, eanDruhPridej, eanDruhOdeber, eanDruhNakupu });
 
 //  Čistá funkce (testuje tools/smoke_ean_auto.js). Pořadí: tvoje spojení → zámek od admina → komunita.
 //  v11.94: zkratka s víc druhy se nedoplňuje vůbec (vybírá se v editoru).
 function eanKodProKlic(klic, moje, komunita, odmitnute, zamky) {
   if (!klic) return null;
-  if (eanJeViceDruhu(klic)) return null;
+  if (eanJeViceDruhu(klic, true)) return null;
   if (zamky === undefined) zamky = _eanZamky;
   const m = moje && moje[klic];
   if (m && m.ean && eanKontrola(m.ean) && !_eanOdmitnutoMa(odmitnute, klic, String(m.ean))) return { ean: String(m.ean), zdroj: 'moje' };
@@ -2038,6 +2076,7 @@ function eanKodProKlic(klic, moje, komunita, odmitnute, zamky) {
   }
   const k = komunita && komunita[klic];
   if (!k || typeof k !== 'object') return null;
+  if (typeof eanKomunitaSilne === 'function' && eanKomunitaSilne(k).length >= 2) return null;   // v13.25: víc potvrzených druhů → vybere člověk
   const kandidati = Object.keys(k).filter(e => eanKontrola(e) && (+k[e] || 0) >= 1)
     .map(e => [e, +k[e]]).sort((a, b) => b[1] - a[1]);
   if (!kandidati.length) return null;
@@ -2081,7 +2120,7 @@ function _eanHistorie() {
 }
 function eanKodZPameti(obchod, nazev, odmitnute) {
   const klic = _eanKlic(obchod, nazev);
-  if (!klic || eanJeViceDruhu(klic)) return null;
+  if (!klic || eanJeViceDruhu(klic, true)) return null;
   const smi = e => eanKontrola(e) && !_eanOdmitnutoMa(odmitnute, klic, e);
   if (typeof mapaSpojeniKam === 'function' && typeof normName === 'function') {
     const kam = String(mapaSpojeniKam(normName(nazev)) || '');
@@ -2110,13 +2149,13 @@ function _eanZkratkaSedi(a, b) {
 }
 function eanKodPodobny(obchod, nazev, moje, odmitnute) {
   const klic = _eanKlic(obchod, nazev);
-  if (!klic || eanJeViceDruhu(klic)) return null;
+  if (!klic || eanJeViceDruhu(klic, true)) return null;
   const i = klic.indexOf('__'); if (i < 0) return null;
   const pre = klic.slice(0, i + 2), slova = klic.slice(i + 2).split('_').filter(Boolean);
   const kody = new Set();
   const zkus = (k, e) => {
     if (!k || k === klic || !k.startsWith(pre) || !e || !eanKontrola(String(e))) return;
-    if (_eanOdmitnutoMa(odmitnute, klic, String(e)) || eanJeViceDruhu(k)) return;
+    if (_eanOdmitnutoMa(odmitnute, klic, String(e)) || eanJeViceDruhu(k, true)) return;
     if (_eanZkratkaSedi(slova, k.slice(pre.length).split('_').filter(Boolean))) kody.add(String(e));
   };
   Object.keys(moje || {}).forEach(k => { const v = moje[k]; zkus(k, v && (v.ean || v)); });

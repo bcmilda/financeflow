@@ -62,7 +62,7 @@ t('banány vážené (kg) = nebalené',ctx.nutriNebalene({name:'Banán',qty:1.24
 t('NEGATIVNÍ: jogurt bez kódu není nebalený (balené zboží → 📷)',!ctx.nutriNebalene({name:'Jogurt bílý',qty:1}));
 t('NEGATIVNÍ: s kódem nikdy 🥕',!ctx.nutriNebalene({name:'Rohlík',ean:'8590000000099'}));
 t('ikona: ✅ kód, 🥕 nebalené, 📷 ostatní',ctx.rpKodIkona({name:'X',ean:'859'}).ikona==='✅'&&ctx.rpKodIkona({name:'Rohlík'}).ikona==='🥕'&&ctx.rpKodIkona({name:'Jogurt bílý'}).ikona==='📷');
-t('🥕 i dál otevře focení kódu (kdyby to bylo balené)',/<button id="rp_kod_\$\{i\}" onclick="eanSkenuj\(\$\{i\}\)"/.test(R('receipts.js','../js/receipts.js')));
+t('🥕 i dál otevře focení kódu (kdyby to bylo balené)',/<button id="rp_kod_\$\{i\}" onclick="eanSkenuj\(\$\{i\}\$\{k\.dalsi \? ',true' : ''\}\)"/.test(R('receipts.js','../js/receipts.js')));
 
 console.log('── obvyklá váha kusu ──');
 const rh={name:'ROHLÍK',qty:10,price:3.5};

@@ -16,6 +16,10 @@
 > **Doplnění Session 29** (2026-11-23): na konci souboru sekce „Dodatek Session 29 · v12.62–v12.69“ (starší v12.43–v12.61 v sekcích „Audit S29“, „v12.50“ … „Bezpečnostní kontrola S29“). Přehled v `doc/Summary_s29.md`, plán `doc/PLAN-SESSION-30.md`. Dokončeno v S29: ✅ TODO-374, 377, 380, 385, 386; nové TODO-395–399.
 > **Doplnění Session 30 (průběžně)** (2026-11-28): na konci souboru sekce „Session 30 (2026-11-24 až …) · v12.70 → v12.87 (průběžný stav)“. Přehled v `doc/Summary_s30.md`.
 
+>
+> ## ➡️ Aktuální přehled otevřených úkolů: [`OTEVRENE-UKOLY.md`](OTEVRENE-UKOLY.md)
+> Tenhle soubor je archiv s podrobnostmi. TL;DR a sekce před Session 30 už stav neodrážejí.
+
 ---
 
 ## 📋 TL;DR – Stav TODO
@@ -1618,7 +1622,7 @@ K rozhodnutí, ne k implementaci.
 - **Popis:** Smazat data, naskenovat Kaufland (jedna transakce za 1 490,99 s odečtenou slevou) a řeznictví (123 Kč, žádné varování na zaokrouhlení). Zkontrolovat Obraz, Tagy, poznámky v Deníku, nahlášení účtenky a routu `/inflace`.
 - **Priorita:** 🔴 P1 — 24 verzí ověřených jen v testovacím prostředí.
 
-### TODO-264 · Retirovat staré skóre 0–100 **(Session 22)**
+### ✅ TODO-264 · HOTOVO v13.23 · Retirovat staré skóre 0–100 **(Session 22)**
 - **Popis:** Žije v kartě „Cesta finančního zdraví". Proměnná `score` je použitá na desítkách míst, takže záměna za 0–200 musí projít všechny.
 - **Priorita:** 🟡 P2 — až po srovnání obou čísel na reálných datech.
 - **🔗 Souvisí s:** TODO-265
@@ -2394,7 +2398,7 @@ TODO-301 · TODO-318 (vodopád v appce) · TODO-319 (⏸) · TODO-320 (⏸) · T
 - [x] **TODO-376** (část) – **(v12.40–v12.41)**: datum transakce = datum účtenky vždy (ADR-272); úprava rodiče ručně rozdělené platby → části (datum, typ, způsob platby, projekt, název, částka poměrem). **Zbývá:** úprava jedné poloviny převodu → druhá.
 - [x] Swipe v Transakcích, filtr ceny v Transakcích i v Historii účtenek, oddělovač měsíců v Historii, Není duplikát na mobilu, Revolut „Vám posílá“, ✎ Zapsat ručně do formuláře, cizí měna z Doručených a zpětné platby kurzem ČNB dne, rozdělenou platbu jde upravit – **(v12.39–v12.41)**, FIX-508 až FIX-516.
 
-### TODO-384 · Přesun do investic a zůstatek peněženky · P1 · Milan (8. 11.) – nejdřív probrat
+### ✅ TODO-384 · UZAVŘENO S31 (Milan 17. 12.) · Přesun do investic a zůstatek peněženky · P1 · Milan (8. 11.)
 - **Cesta:** Transakce → + → Přesun → 📈 Do investic & spoření.
 - Milan 8. 11. ve 21:02: „peníze mi nezmizí, ale z mého účtu (peněženky) ano, tím pádem se bude rozcházet zůstatek ke dni“. Ve 21:44: „když dám Přesun → Investice, neodečte se mi částka z peněženky“ (screen: Penzijko 2× 200 Kč 8. 11.).
 - Zjištěno: přesun se ukládá jako jedna transakce v přesunové kategorii s `wallet` = „Z peněženky“ (`txAssetFrom`); zůstatek peněženky ho odečte (průběžný zůstatek na screenu klesá −6 466,60 → −6 666,60 → −6 866,60), do výdajů měsíce se nepočítá (záměr – peníze zůstávají tvoje). Když pole „Z peněženky“ zůstane prázdné, neodečte se nikde.
@@ -2636,36 +2640,36 @@ Shrnutí: `doc/Summary_s30.md` → „Dodatek v12.89 → v12.95“ · plán dal�
 
 **Hotovo:** TODO-409 sleva na celý nákup + 1+1 (v12.98) ✅ · TODO-408 worker nasazen (Milan, worker v13.02, 2026-12-09) ✅ · audit A1, A2, A3, A6, A10, A11, A16, A17 ✅ · A14 rozhodnuto (Úspory (Bank) zůstává) ✅ · logo + Google Play grafika a snímky nahrány ✅.
 
-### TODO-417 · ⛽ Tankování – počátek vozidla a Čistý náklad Kč/km **(Session 30)** · P1 · hlavní bod
+### ✅ TODO-417 · HOTOVO v13.13 · ⛽ Tankování – počátek vozidla a Čistý náklad Kč/km **(Session 30)** · P1 · hlavní bod
 - Vozidlo: **datum koupě + stav tachometru** (Milan 63 030 km) jako počátek; „Najeto“ od koupě.
 - První tankování v seznamu = počátek (cena a litry známe, km ne), km a spotřebu dává až další (plná–plná, Milanův Excel).
 - Sjednotit základ „Čistý náklad Kč/km“ s „Cena za km“ (dnes dělí všechna tankování km od prvního tachometru, TODO-390).
 - **Otázka:** počáteční tankování do Ceny za km, nebo jen do Zaplaceno celkem? (návrh: jen Zaplaceno celkem)
 
-### TODO-418 · A5 – text s HTML v datech se vykoná **(Session 30)** · P1
+### ✅ TODO-418 · HOTOVO v13.14 (+ A23 SRI) · A5 – text s HTML v datech se vykoná **(Session 30)** · P1
 - `escHtml` v řádcích transakcí, kategoriích, peněženkách, dluzích, obchodech, Budoucích platbách (`item.name`), jméno a fotka partnera v menu; běhový test s vloženým `<img onerror>` přes všech 47 stránek. Potom A23 (SRI u skriptů z CDN).
 
-### TODO-419 · 🏷️ Pojmenování čísel účtů (protiúčet) **(Session 30)** · P1
+### ✅ TODO-419 · HOTOVO v13.15 · 🏷️ Pojmenování čísel účtů (protiúčet) **(Session 30)** · P1
 - „Pojmenovat účet“ v transakci → `S.uiCfg` (číslo → jméno), zobrazit místo čísla, použít i při importech.
 
-### TODO-420 · A4 – index transakcí (výkon) **(Session 30)** · P2 · Milan souhlasí
+### ✅ TODO-420 · HOTOVO v13.16 · A4 – index transakcí (výkon) **(Session 30)** · P2 · Milan souhlasí
 - `getActual`: šuplíky podle měsíce × kategorie, přestavět po každé změně dat; test, že čísla sedí na korunu; měřit Predikci a první načtení.
 
 ### TODO-421 · A9 – nový uživatel + „cesta nováčka“ **(Session 30)** · P2 · Milan souhlasí
 - Prvních 3 měsíců skutečně přijatý příjem místo ⅓ a ⅔; štítek „🌱 Sbírám data – měsíc X ze 3“ na Skóre, Finančním zdraví, Reportu.
 - Promyslet stránku „cesta nováčka“ v menu (průběh sběru a vyhodnocení dat), proklik z Dashboardu.
 
-### TODO-422 · A13 – rozdělit administrační modul **(Session 30)** · P2 · Milan souhlasí
+### ✅ TODO-422 · HOTOVO v13.15 (js/spolecne.js, admin.js líně) · A13 – rozdělit administrační modul **(Session 30)** · P2
 - Běžné funkce (rozdělení platby, tagy, filtry) z admin.js do vlastního modulu, admin načítat jen adminovi.
 
-### TODO-423 · A15 tiché chyby, A19 hosting, A21 mrtvý kód, A22 dokumentace **(Session 30)** · P3
+### ✅ TODO-423 · HOTOVO v13.23 · A15 tiché chyby, A19 hosting, A21 mrtvý kód, A22 dokumentace **(Session 30)** · P3
 - A19: `firebase.json` `ignore` doplnit (`ai_memory/`, `Playwrite/`, `skills/`, `.agents`, `js/smoke.js`, `report-nahled-v3.html`), nebo složky z repa vyklidit.
 - A15: důležité `catch` zapisovat do Sentry. A21: ~41 funkcí bez volání – prověřit (admin) a smazat. A22: krátký soubor „Otevřené úkoly“, uzavřít staré sekce todo/bugs.
 
 ### TODO-424 · Firebase App Check **(Session 30)** · P3
-- Registrace webové appky (reCAPTCHA v3) + kód v appce, teprve pak vynutit. Anonymní přihlášení appka nepoužívá – Milan může vypnout.
+- Registrace webové appky (reCAPTCHA v3) + kód v appce, teprve pak vynutit. ⚠️ Oprava (S31): anonymní přihlášení **používá FinanceFlow Inbox – nevypínat**. Vynucení App Check pro databázi by Inbox odstřihlo.
 
-### TODO-425 · 💡 Rychlá kontrola zdarma (bez AI) **(Session 30)** · P2
+### ✅ TODO-425 · HOTOVO v13.16 · 💡 Rychlá kontrola zdarma (bez AI) **(Session 30)** · P2
 - Tip z pravidel: největší nárůst kategorie proti průměru, překročený limit, blízká splatnost; AI jen na tlačítko.
 
 ### TODO-426 · Karta „Kolik jsem ušetřil“ **(Session 30)** · P3
@@ -2675,5 +2679,12 @@ Shrnutí: `doc/Summary_s30.md` → „Dodatek v12.89 → v12.95“ · plán dal�
 - Dva grafy nad sebou na jedné ose dní, výdaje schodovitě nahoru, schodek červeně do grafu příjmů.
 
 ### TODO-428 · 💳 Kreditka – ověřit model na výpisu **(Session 30)** · P2 · Milan pošle fotku výpisu
+
+### TODO-429 · 🍽️ Cena talíře na osobu a den **(Session 31, z otázky 8 v PLAN-SESSION-30)** · P3
+- **Cesta:** Analýza účtenek → DNA nákupu → Živiny → 🍽️ Cena talíře (dnes jen za měsíc).
+- Přepočet na osobu a den (Kč, kcal, bílkoviny) podle složení domácnosti z Nastavení (OECD / počet osob).
+
+### TODO-430 · 📈 Vývoj ceny 1 000 kcal po měsících **(Session 31, z PLAN-SESSION-30)** · P3
+- Vlastní „inflace jídla“: graf Kč za 1 000 kcal po měsících (z účtenek s nutričními daty). Kam: Cena talíře nebo Inflace – rozhodne Milan.
 
 ### Nedělat (Milan): A8 časová pásma, A12 angličtina (zatím), A18 přístupnost, zařazení výrobku podle kategorie OFF, levnější model pro chat.
