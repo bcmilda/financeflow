@@ -1,4 +1,4 @@
-// FinanceFlow · v13.15 · spolecne.js · 2026-12-16
+// FinanceFlow · v13.23 · spolecne.js · 2026-12-23
 //  SPOLEČNÉ FUNKCE (dřív v administračním modulu admin.js)
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): admin.js (1,2 MB, z toho 0,75 MB VERZE_LOG) stahoval každý uživatel,
@@ -288,7 +288,7 @@ async function _renderKomunitaImpl(el) {
                          .reduce((a,t)=>a+Math.abs(txCZK(t, p.data)),0);
       familyExp += pExp;
     });
-  } catch(e) {}
+  } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'spolecne:_renderKomunitaImpl');}
   const hasFamily = familyMemberCount > 1;
 
   // Načti komunitní data z Firebase pro zvolený měsíc
@@ -329,7 +329,7 @@ async function _renderKomunitaImpl(el) {
     //   pseudonymní – klient je číst nesmí ani teoreticky. Ponechat ji by znamenalo držet
     //   v kódu cestu, která vypadá jako záloha, ale žádná není.
     }
-  } catch(e) {}
+  } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'spolecne:_renderKomunitaImpl');}
 
   window._komunitaLoaded = true; // Session 10: další rendery už bez loading flash
   el.innerHTML = `
@@ -360,7 +360,7 @@ async function _renderKomunitaImpl(el) {
         const vSaving = myBaseIncome > 0 ? Math.round((myBaseIncome - vExp) / myBaseIncome * 100) : 0;
         //  rodina: partneři stejným obdobím jako já
         let vFamilyExp = vExp;
-        try { Object.values((typeof partnerData !== 'undefined') ? partnerData : {}).forEach(p => { if (p && p.data && typeof komunitaMojeVydaje === 'function') vFamilyExp += komunitaMojeVydaje(p.data, V.obdobi, S.curMonth, S.curYear).exp; }); } catch(e) {}
+        try { Object.values((typeof partnerData !== 'undefined') ? partnerData : {}).forEach(p => { if (p && p.data && typeof komunitaMojeVydaje === 'function') vFamilyExp += komunitaMojeVydaje(p.data, V.obdobi, S.curMonth, S.curYear).exp; }); } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'spolecne:_renderKomunitaImpl');}
         const _mr = x => `${x.m + 1}/${x.y}`;
         const obdobiLabel = V.obdobi === 'rok'
           ? `tvůj průměr za ${V.n} ${V.n === 1 ? 'dokončený měsíc' : (V.n < 5 ? 'dokončené měsíce' : 'dokončených měsíců')} (${V.n > 1 ? _mr(V.mesice[V.n - 1]) + ' – ' : ''}${_mr(V.mesice[0])})`

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.21 · receipts.js · 2026-12-21
+// FinanceFlow · v13.23 · receipts.js · 2026-12-23
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -505,8 +505,8 @@ function renderUctenky() {
   // Obnov aktivní záložku (ne vždy scan)
   switchUctenkyTab(_activeUctenkyTab);
   //  v12.11: grafy a Živiny hned po vložení (bez probliknutí prázdné plochy)
-  try { if (typeof _obchTrendKresli === 'function') _obchTrendKresli(); } catch (e) {}
-  try { if (typeof vyzivaKresli === 'function') vyzivaKresli(); } catch (e) {}   // v12.81: dřív dnaZivinyKresli v Učení
+  try { if (typeof _obchTrendKresli === 'function') _obchTrendKresli(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:renderUctenky');}
+  try { if (typeof vyzivaKresli === 'function') vyzivaKresli(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:renderUctenky');}   // v12.81: dřív dnaZivinyKresli v Učení
 
   // Obnov stav fronty a preview po překreslení
   updateReceiptQueue();
@@ -1779,7 +1779,7 @@ function dokladyPocitadloHTML(d) {
 }
 async function dokladyPocitadlo() {
   const boxy = document.querySelectorAll('.dokPocitadlo'); if (!boxy.length || !window._currentUser) return;
-  try { const d = await archivVolej('list', { jenPocet: true }); boxy.forEach(b => { b.innerHTML = dokladyPocitadloHTML(d); }); } catch (e) {}
+  try { const d = await archivVolej('list', { jenPocet: true }); boxy.forEach(b => { b.innerHTML = dokladyPocitadloHTML(d); }); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:dokladyPocitadlo');}
 }
 window.dokladyPocitadloHTML = dokladyPocitadloHTML;
 
@@ -2327,12 +2327,6 @@ function _pricesTip(evt, name, date, price, store){
 }
 function _pricesTipHide(){ const el=document.getElementById('pricesTipEl'); if(el) el.style.display='none'; }
 
-function updatePriceSlider(pi, val, dates) {
-  const label = document.getElementById('price-range-label-'+pi);
-  if(!label) return;
-  const idx = parseInt(val);
-  label.textContent = dates[0] + ' – ' + dates[idx];
-}
 
 // Smaže duplikátní účtenky z S.receipts a uloží
 //  S25 (Milan): účtenka a její transakce nemají přímou vazbu (starší data) → transakci
@@ -2902,7 +2896,7 @@ async function uctenkyKvotaObnov() {
       if (v == null) { const r2 = await fetch(`${DB}/users/${uid}/aiUsage/${mes}/receipt.json?auth=${t}`); v = r2.ok ? await r2.json() : 0; }
       pouzito = v || 0;
     }
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:uctenkyKvotaObnov');}
   const zbyva = Math.max(0, UCTENKY_FREE_SKENY - pouzito);
   const d = new Date(); const reset = new Date(d.getFullYear(), d.getMonth() + 1, 1);
   el.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:${zbyva ? 'rgba(96,165,250,.08)' : 'rgba(248,113,113,.08)'};border:1px solid ${zbyva ? 'rgba(96,165,250,.3)' : 'rgba(248,113,113,.35)'};border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:.78rem;line-height:1.45">
@@ -3002,7 +2996,7 @@ function mapaSyntPolozka(ean, D) {
 //  Index karty pro kód: položka z účtenek, jinak syntetická.
 function mapaKartaIndex(ean, D) {
   ean = String(ean || '').replace(/\D/g, ''); if (!ean) return -1;
-  if (!_mapaUziv.length) { try { _mapaUziv = mapaUzivData(_mapaUzivReceipts.length ? _mapaUzivReceipts : ((D || getData()).receipts || []), D); } catch (e) {} }
+  if (!_mapaUziv.length) { try { _mapaUziv = mapaUzivData(_mapaUzivReceipts.length ? _mapaUzivReceipts : ((D || getData()).receipts || []), D); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:mapaKartaIndex');} }
   //  v11.92: přednost má skupina, kde kód nesou samy položky (ne jen odvozený ze zkratky)
   let i = _mapaUziv.findIndex(z => z.klic === 'ean:' + ean);
   if (i < 0) i = _mapaUziv.findIndex(z => z.ean === ean);
@@ -4259,7 +4253,7 @@ function mapaBezZivin(z) {
 function mapaBezZivinAuto(z) {
   if (!z || typeof nutriBezZivinAuto !== 'function') return false;
   let tax = z.tax || null;
-  if (!tax && z.nazev && typeof rpMapaNavrh === 'function') { try { const m = rpMapaNavrh(z.nazev, null, z.ean); tax = m && m.tax; } catch (e) {} }
+  if (!tax && z.nazev && typeof rpMapaNavrh === 'function') { try { const m = rpMapaNavrh(z.nazev, null, z.ean); tax = m && m.tax; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:mapaBezZivinAuto');} }
   return nutriBezZivinAuto(tax);
 }
 function mapaBezZivinPrepni(i) {
@@ -4694,7 +4688,7 @@ async function dnaZivinyKresli() {
     (S.receipts || []).forEach(r => { const d = new Date(String(r && r.date || '').slice(0, 10) + 'T12:00:00');
       if (!isNaN(d) && d.getMonth() === m && d.getFullYear() === y) (r.items || []).forEach(it => { if (it && it.ean) eany.push(it.ean); }); });
     if (eany.length && typeof eanNactiVse === 'function' && await eanNactiVse(eany)) kresli();
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:dnaZivinyKresli');}
 }
 Object.assign(window, { dnaZivinyData, dnaZivinyHTML, dnaZivinyKresli });
 
@@ -5124,27 +5118,6 @@ async function archivSmaz(key) {
 }
 window.archivSmaz = archivSmaz;
 
-async function compressReceiptImage(file) {
-  return new Promise((res, rej) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const MAX_PX = 1600;
-      let w = img.width, h = img.height;
-      if(w > MAX_PX || h > MAX_PX) {
-        if(w > h) { h = Math.round(h * MAX_PX / w); w = MAX_PX; }
-        else { w = Math.round(w * MAX_PX / h); h = MAX_PX; }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      res(canvas.toDataURL('image/jpeg', 0.85).split(',')[1]);
-    };
-    img.onerror = () => rej(new Error('Nepodařilo se načíst obrázek'));
-    img.src = url;
-  });
-}
 
 // FIX-058 (TODO-021): Komprese vracející OBOJÍ – Blob (pro offline IndexedDB)
 // a base64 (pro online Worker). Tím se vyhneme dvojí kompresi i zbytečné konverzi
@@ -5889,7 +5862,7 @@ function buildReceiptPreviewHTML(receipt, n) {
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
           <select id="rp_h_cat" class="fi" style="font-size:.8rem;flex:1 1 150px;min-width:140px" onchange="rpHromadneKat(this.value)" title="Kategorie pro všechny položky najednou">
             <option value="">🏷️ Kategorie všem položkám…</option>
-            ${(getData().categories||[]).filter(c=>c.type==='expense'||c.type==='both').map(c=>`<option value="${escHtml(c.id)}">${c.icon||''} ${escHtml(c.name)}</option>`).join('')}
+            ${(getData().categories||[]).filter(c=>(c.type==='expense'||c.type==='both')&&!c.archived).map(c=>`<option value="${escHtml(c.id)}">${c.icon||''} ${escHtml(c.name)}</option>`).join('')}
           </select>
           <select id="rp_h_sub" class="fi" style="font-size:.8rem;flex:1 1 130px;min-width:120px;display:none" onchange="rpHromadneSub(this.value)"></select>
           <button id="rp_h_btn" class="btn btn-ghost btn-sm" style="display:none" onclick="rpHromadnePouzij()">✓ Použít na všechny položky</button>
@@ -6529,7 +6502,7 @@ async function rpDruhOdeber(i, e) {
       if (typeof eanDotaz === 'function') await eanDotaz({ ean: e, akce: 'odebrat', klic });
       delete _eanAliasy[klic];
     }
-  } catch (err) { /* offline – odmítnutí platí lokálně, komunita se srovná příště */ }
+  } catch (err) { if(typeof ffChyba==='function')ffChyba(err,'receipts:rpDruhOdeber'); /* offline – odmítnutí platí lokálně, komunita se srovná příště */ }
   if (typeof save === 'function') save();
   rpRender();
   if (typeof showToast === 'function') showToast(zbylo === 1 ? '✕ Odebráno – zkratka vede zase k jednomu výrobku a doplní se sama' : '✕ Odebráno ze zkratky');
@@ -6809,7 +6782,7 @@ Object.assign(window, { rpItemNazev, rpItemNazevAI, rpSlevaOtevri, rpItemSleva, 
 function rpKodIkona(it) {
   if (it && it.ean) return { ikona: '✅', bg: '#34d39922', bd: '#34d39966', aria: 'Kód přiřazen',
     title: 'Kód ' + it.ean + (it.eanNazev ? ' · ' + it.eanNazev : '') + ' – klepni pro změnu' };
-  let neb = false; try { neb = typeof nutriNebalene === 'function' && nutriNebalene(it); } catch (e) {}
+  let neb = false; try { neb = typeof nutriNebalene === 'function' && nutriNebalene(it); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:rpKodIkona');}
   if (neb) return { ikona: '🥕', bg: 'rgba(251,146,60,.12)', bd: 'rgba(251,146,60,.45)', aria: 'Nebalené – živiny z NutriDatabáze',
     title: 'Nebalené zboží – živiny z NutriDatabáze (ÚZEI), kód není potřeba. Klepni, pokud má výrobek přece jen čárový kód.' };
   return { ikona: '📷', bg: 'var(--surface2)', bd: 'var(--border)', aria: 'Vyfotit čárový kód', title: 'Vyfotit čárový kód z obalu' };
@@ -6851,7 +6824,7 @@ function rpRender() {
 
   const D = getData();
   // Sestavení option listu z uživatelských kategorií
-  const userCats = (D.categories||[]).filter(c=>c.type==='expense'||c.type==='both');
+  const userCats = (D.categories||[]).filter(c=>(c.type==='expense'||c.type==='both')&&(!c.archived||r.items.some(it=>it.itemCatId===c.id)));   // v13.23: bez archivovaných
   const catOptions = userCats.map(c=>`<option value="${c.id}" data-name="${c.name}">${c.icon} ${c.name}</option>`).join('');
   //  S23: virtuální 📦 Nákup se nabízí JEN když skutečná kategorie Nákup chybí.
   const _nk = rpNakupCat(D);
@@ -7022,7 +6995,7 @@ function rpRender() {
   try { if(!localStorage.getItem('ff_eanTipSkryt') && !r.items.some(x=>x.ean)) _eanTip =
     '<div style="display:flex;gap:8px;align-items:flex-start;background:#60a5fa14;border:1px solid #60a5fa44;border-radius:9px;padding:8px 10px;margin-bottom:8px;font-size:.74rem;line-height:1.45;color:var(--text);max-width:600px">'
     + '<span>📷</span><span style="flex:1"><b>Tip:</b> klepni na 📷 u položky a vyfoť čárový kód z obalu. Appka zjistí přesný název, značku, složení a Nutri-Score a pozná stejný výrobek i v jiných obchodech.</span>'
-    + '<button onclick="try{localStorage.setItem(\'ff_eanTipSkryt\',\'1\')}catch(e){};this.parentNode.remove()" style="background:none;border:1px solid var(--border);border-radius:6px;color:#a8aec8;font-size:.68rem;padding:2px 7px;cursor:pointer">Rozumím</button></div>'; } catch(e) {}
+    + '<button onclick="try{localStorage.setItem(\'ff_eanTipSkryt\',\'1\')}catch(e){};this.parentNode.remove()" style="background:none;border:1px solid var(--border);border-radius:6px;color:#a8aec8;font-size:.68rem;padding:2px 7px;cursor:pointer">Rozumím</button></div>'; } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:rpRender');}
   el.innerHTML = _eanTip + html + rpNakupHTML(r, D);   // v12.42: bez min-width – karta se vejde na šířku telefonu
   //  S27 (v11.93): názvy výrobků k položkám s kódem, které ještě nejsou načtené → načíst a překreslit
   rpKodNazvyNacti(r);
@@ -7164,7 +7137,6 @@ function rpPobocka(pole, v) {   // S25: město / kraj pobočky v editoru (prázd
   if (v) r[pole] = v; else delete r[pole];
 }
 window.rpPobocka = rpPobocka;
-function rpItemName(i, val) { if(window._editReceipt?.items?.[i]) window._editReceipt.items[i].name = val; }
 // Session 10: varování když je datum účtenky v budoucnosti (špatně přečtené AI)
 //  S26 (v11.70): kategorie a podkategorie pro všechny položky jedním klepnutím.
 //  Položky s 🧠 (tvoje dřívější volba, appka si je pamatuje) zůstanou, jak jsou.
@@ -7270,8 +7242,6 @@ function rpCheckFutureDate(){
   const isFuture = v && new Date(v) > new Date(new Date().setHours(23,59,59,999));
   warn.style.display = isFuture ? 'flex' : 'none';
 }
-function rpItemQty(i, val)  { if(window._editReceipt?.items?.[i]) { window._editReceipt.items[i].qty = parseFloat(val)||1; rpUpdateTotal(); } }
-function rpItemPrice(i, val){ if(window._editReceipt?.items?.[i]) { window._editReceipt.items[i].price = parseFloat(val)||0; rpUpdateTotal(); } }
 
 //  S22 (Milan): DŘÍV TU BYL TICHÝ PŘEPIS NATIŠTĚNÉ ČÁSTKY.
 //  Funkce nastavovala r.total = součet položek. I kdyby analyzér přečetl
@@ -7343,36 +7313,13 @@ async function loadItemCatalog() {
       });
       _itemCatalog = [..._sk.values()].sort((a,b) => a.name.localeCompare(b.name, 'cs'));
     }
-  } catch(e) {}
+  } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:loadItemCatalog');}
 }
 
-async function rpShowCatalog(i, input) {
-  const val = (input.value||'').toLowerCase().trim();
-  const el = document.getElementById('rp_catalog_'+i); if(!el) return;
-  if(_itemCatalog.length === 0) await loadItemCatalog();
-  const matches = _itemCatalog
-    .filter(it => val.length === 0 || it.name.toLowerCase().includes(val))
-    .slice(0, 8);
-  if(!matches.length) { el.style.display='none'; return; }
-  el.style.display='block';
-  el.innerHTML = matches.map(it=>`
-    <div onclick="rpSelectItem(${i},'${it.name.replace(/'/g,"&#39;")}')"
-      style="padding:7px 10px;cursor:pointer;font-size:.8rem;border-bottom:1px solid var(--border)"
-      onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background=''">
-      <span style="font-weight:600">${it.name}</span>
-    </div>`).join('');
-}
 
 function rpHideCatalog(i) {
   const el = document.getElementById('rp_catalog_'+i);
   if(el) el.style.display='none';
-}
-
-function rpSelectItem(i, name) {
-  if(!window._editReceipt?.items?.[i]) return;
-  window._editReceipt.items[i].name = name;
-  rpHideCatalog(i);
-  rpRender();
 }
 
 async function publishToCatalog(items) {
@@ -7392,7 +7339,7 @@ async function publishToCatalog(items) {
       await _update(_ref(_db), updates);
       loadItemCatalog(); // obnov lokální cache
     }
-  } catch(e) {}
+  } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:publishToCatalog');}
 }
 
 //  Blok „doklad" v editoru účtenky: buď je fotka uschovaná (zobrazit/odstranit),
@@ -8472,7 +8419,7 @@ function rcptOpravVazby(D) {
     t.receiptAddedAt = r.addedAt; t.date = r.date; t.receiptDate = r.date; if (r.store) t.receiptStore = r.store;
     navazane.add(r.addedAt); znovu.push(r); n++;
   });
-  if (znovu.length && typeof syncReceiptToTransactions === 'function' && D === S) znovu.forEach(r => { try { syncReceiptToTransactions(r); } catch (e) {} });
+  if (znovu.length && typeof syncReceiptToTransactions === 'function' && D === S) znovu.forEach(r => { try { syncReceiptToTransactions(r); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:rcptOpravVazby');} });
   return n;
 }
 window.rcptOpravVazby = rcptOpravVazby;

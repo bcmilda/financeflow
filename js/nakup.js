@@ -1,4 +1,4 @@
-// FinanceFlow · v13.22 · nakup.js · 2026-12-21
+// FinanceFlow · v13.23 · nakup.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  NÁKUPNÍ SEZNAM + HLÍDAČ CEN + PLÁNY A CÍLE – FinanceFlow v6.49
 // ══════════════════════════════════════════════════════
@@ -259,26 +259,6 @@ async function nakupLoadPriceHistory(key) {
   } catch(e) { return []; }
 }
 
-// ── Načtení vkladů pro cíle z Firebase ──
-async function goalLoadDeposits(goalId) {
-  if (!window._currentUser) return [];
-  if (_goalDeposits[goalId]) return _goalDeposits[goalId];
-  try {
-    const uid = window._currentUser.uid;
-    const snap = await _get(_ref(_db, `users/${uid}/goal_deposits`));
-    if (snap.exists()) {
-      const all = snap.val();
-      // Indexuj per goalId
-      Object.values(all).forEach(dep => {
-        if (!_goalDeposits[dep.goalId]) _goalDeposits[dep.goalId] = [];
-        if (!_goalDeposits[dep.goalId].find(d => d.id === dep.id)) {
-          _goalDeposits[dep.goalId].push(dep);
-        }
-      });
-    }
-    return _goalDeposits[goalId] || [];
-  } catch(e) { console.log('goalLoadDeposits error', e); return []; }
-}
 
 async function goalLoadAllDeposits() {
   if (!window._currentUser) return;
@@ -1022,39 +1002,6 @@ function goalDelete(id) {
 // ══════════════════════════════════════════════════════
 //  MODAL – PŘIDAT VKLAD
 // ══════════════════════════════════════════════════════
-function openGoalDepositModal(goalId) {
-  if (viewingUid) return;
-  const modal = document.getElementById('modalGoalDeposit'); if (!modal) return;
-
-  const D    = getData();
-  const goal = (D.wishes||[]).find(w => w.id === goalId);
-  if (!goal) return;
-
-  const st = goalGetStatus(goal);
-
-  document.getElementById('depositGoalId').value   = goalId;
-  document.getElementById('depositGoalName').textContent = goal.name;
-  document.getElementById('depositAmount').value   = '';
-  document.getElementById('depositNote').value     = '';
-  document.getElementById('depositDate').value     = (typeof ffDnes === 'function' ? ffDnes() : new Date().toISOString().slice(0, 10));
-
-  // Zbývá info
-  const el = document.getElementById('depositGoalInfo');
-  if (el) {
-    el.innerHTML = `
-      <div style="display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:8px">
-        <span style="color:var(--text3)">Naspořeno:</span>
-        <strong style="color:var(--income)">${fmtP(st.saved)} / ${fmtBP(st.target)} (${st.pct}%)</strong>
-      </div>
-      <div style="height:6px;background:var(--surface3);border-radius:4px;overflow:hidden;margin-bottom:10px">
-        <div style="height:100%;width:${st.pct}%;background:var(--income);border-radius:4px"></div>
-      </div>
-      ${st.remaining > 0 ? `<div style="font-size:.76rem;color:var(--text3)">Zbývá: <strong>${fmtBP(st.remaining)}</strong>${st.monthly ? ` · doporučeno: ${fmtBP(st.monthly)}` : ''}</div>` : '<div style="font-size:.76rem;color:var(--income)">🎉 Cíl byl splněn!</div>'}
-    `;
-  }
-
-  modal.classList.add('open');
-}
 
 async function saveGoalDeposit() {
   if (viewingUid || !window._currentUser) return;
@@ -1436,31 +1383,6 @@ async function openNakupPriceHistory(itemId) {
 // ══════════════════════════════════════════════════════
 //  VIRTUÁLNÍ PENĚŽENKA – renderování v sekci Peněženky
 // ══════════════════════════════════════════════════════
-// Dashboard widget: virtuální peněženka (žluté kolečko) s naspořenou hodnotou
-async function renderDashVirtualWallet() {
-  const el = document.getElementById('dashVirtualWallet'); if (!el) return;
-  if (Object.keys(_goalDeposits).length === 0) { await goalLoadAllDeposits(); }
-  const D = getData();
-  const goals = (D.wishes || []).filter(w => w.isGoal && w.done !== true);
-  if (!goals.length) { el.innerHTML = ''; return; }
-  const totalSaved = goals.reduce((s,g) => s + goalGetSaved(g.id), 0);
-  const totalTarget = goals.reduce((s,g) => s + (g.targetAmount||0), 0);
-  const pct = totalTarget > 0 ? Math.min(100, Math.round(totalSaved/totalTarget*100)) : 0;
-  el.innerHTML = `
-    <div class="card" style="cursor:pointer" onclick="showPage('narozeniny')">
-      <div class="card-body" style="display:flex;align-items:center;gap:14px;padding:14px 16px">
-        <div style="width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 70%,#b45309);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;box-shadow:0 4px 14px -4px rgba(245,158,11,.6)">🟡</div>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:.84rem;font-weight:700">Virtuální peněženka</div>
-          <div style="font-size:.74rem;color:var(--text3)">${goals.length} ${goals.length===1?'aktivní cíl':'aktivních cílů'} · ${pct}% naplněno</div>
-        </div>
-        <div style="text-align:right">
-          <div style="font-size:1.1rem;font-weight:800;font-family:Syne,sans-serif;color:var(--income)">${fmtBP(totalSaved)}</div>
-          <div style="font-size:.7rem;color:var(--text3)">z ${fmtBP(totalTarget)}</div>
-        </div>
-      </div>
-    </div>`;
-}
 
 function renderVirtualWallet() {
   const el = document.getElementById('virtualWalletSection'); if (!el) return;

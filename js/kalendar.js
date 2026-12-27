@@ -1,4 +1,4 @@
-// FinanceFlow · v12.99 · kalendar.js · 2026-12-08
+// FinanceFlow · v13.23 · kalendar.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  KALENDÁŘ – FinanceFlow
 //  Režimy (window._calMode): 'finance' (transakce) | 'work' (pracovní kalendář).
@@ -89,7 +89,7 @@ function renderKalendar() {
     el.innerHTML = toggle + _renderKalWork(D, m, y);
     // FIX-326: náhled sazby se musí dopočítat po vložení HTML – prvky do té
     //   chvíle neexistují. Side-render ve vlastním try/catch.
-    try { if (typeof workPreviewSazba === 'function') workPreviewSazba(); } catch (e) {}
+    try { if (typeof workPreviewSazba === 'function') workPreviewSazba(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'kalendar:renderKalendar');}
     return;
   }
   el.innerHTML = toggle + _renderKalFinance(D, m, y);
@@ -99,21 +99,31 @@ function renderKalendar() {
 // ══════════════════════════════════════════════════════
 //  FINANČNÍ KALENDÁŘ (transakce)
 // ══════════════════════════════════════════════════════
+//  v13.23: co je v kalendáři řádek (počet u dne, detail dne): rozdělená platba jednou (celek), ne i její části
+function kalRadek(t) { return !!t && !t.isBalancing && (!t.splitId || !!t.splitParent); }
 function _renderKalFinance(D, m, y) {
   const txs = getTx(m, y, D);
 
   const perDay = {};
-  txs.forEach(t => {
-    const d = new Date(t.date).getDate();
-    if (!perDay[d]) perDay[d] = { inc: 0, exp: 0, txs: [] };
+  const pricti = (d, t) => {
+    if (!perDay[d]) perDay[d] = { inc: 0, exp: 0, txs: [], presunu: 0 };
     const amt = txCZK(t, D);
     if (t.type === 'income') perDay[d].inc += amt;
     if (t.type === 'expense') perDay[d].exp += amt;
+  };
+  txs.forEach(t => {
+    const d = new Date(t.date).getDate();
+    //  v13.23 (Milan: „určitě nemám tak velké příjmy ani výdaje“): přesuny mezi peněženkami se počítaly jako
+    //  příjem i výdaj a rozdělená účtenka dvakrát (celek + části). Teď stejné pravidlo jako Dashboard a Transakce.
+    if (!kalRadek(t)) { if (txDoSouctu(t)) pricti(d, t); return; }
+    if (!perDay[d]) perDay[d] = { inc: 0, exp: 0, txs: [], presunu: 0 };
+    if (isTransferTx(t)) { if (t.type !== 'income' || !t.transferId) perDay[d].presunu++; return; }
     perDay[d].txs.push(t);
+    if (txDoSouctu(t)) pricti(d, t);
   });
 
-  const totalInc = txs.filter(t => t.type === 'income').reduce((a, t) => a + txCZK(t, D), 0);
-  const totalExp = txs.filter(t => t.type === 'expense').reduce((a, t) => a + txCZK(t, D), 0);
+  const totalInc = incSum(txs, D);
+  const totalExp = expSum(txs, D);
   const totalSaldo = totalInc - totalExp;
 
   const firstDay = new Date(y, m, 1).getDay();
@@ -204,7 +214,7 @@ function _renderKalFinance(D, m, y) {
       >
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
           <span style="font-size:.78rem;font-weight:${isToday ? '800' : '600'};color:${isToday ? '#4ade80' : numColor};${isWeekend && !isToday ? 'color:rgba(248,113,113,.7)' : ''}">${d}</span>
-          ${hasTx ? `<span style="font-size:.66rem;color:#a8aec8;background:rgba(255,255,255,.08);border-radius:4px;padding:1px 5px">${data.txs.length}</span>` : ''}
+          ${hasTx ? `<span style="font-size:.66rem;color:#a8aec8;background:rgba(255,255,255,.08);border-radius:4px;padding:1px 5px">${data.txs.length}</span>` : (data && data.presunu ? `<span title="${data.presunu}× přesun mezi peněženkami – nepočítá se do příjmů ani výdajů" style="font-size:.62rem;color:#8b93ad">↔️</span>` : '')}
         </div>
 
         ${hasTx ? `
@@ -251,7 +261,7 @@ function _renderKalFinance(D, m, y) {
   </div>`;
 
   // ── Týdenní a víkendové statistiky ──
-  html += _weeklyStatsHTML(perDay, startOffset, daysInMonth, txs.length, totalInc, totalExp);
+  html += _weeklyStatsHTML(perDay, startOffset, daysInMonth, Object.values(perDay).reduce((a, x) => a + x.txs.length, 0), totalInc, totalExp);
 
   return html;
 }
@@ -327,8 +337,10 @@ function showKalendarDay(d, m, y) {
   const dayName = ['Neděle', 'Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota'][new Date(y, m, d).getDay()];
   document.getElementById('kalendarDayTitle').textContent = `${dayName} ${d}. ${CZ_M[m]} ${y}`;
 
-  const inc = txs.filter(t => t.type === 'income').reduce((a, t) => a + txCZK(t), 0);
-  const exp = txs.filter(t => t.type === 'expense').reduce((a, t) => a + txCZK(t), 0);
+  const inc = incSum(txs, D), exp = expSum(txs, D);   // v13.23: bez přesunů a bez dvojího započtení rozdělené účtenky
+  //  řádky: rozdělená platba jednou, přesun jednou (jen odchozí strana), přesuny až nakonec
+  const radky = txs.filter(t => kalRadek(t) && !(t.transferId && t.type === 'income' && txs.some(x => x !== t && x.transferId === t.transferId && x.type === 'expense')));
+  const jeP = t => isTransferTx(t) ? 1 : 0;
   const note = _calNote(y, m, d);
   const noteText = note ? (note.text || '') : '';
   const notifyOn = note && note.notify;
@@ -338,9 +350,17 @@ function showKalendarDay(d, m, y) {
       ${inc ? `<span style="background:var(--income-bg);color:var(--income);padding:4px 10px;border-radius:8px;font-size:.8rem;font-weight:600">+${fmtB(inc)} příjem</span>` : ''}
       ${exp ? `<span style="background:var(--expense-bg);color:var(--expense);padding:4px 10px;border-radius:8px;font-size:.8rem;font-weight:600">-${fmtB(exp)} výdaj</span>` : ''}
     </div>
-    ${txs.sort((a, b) => (b.amount || b.amt || 0) - (a.amount || a.amt || 0)).map(t => {
+    ${radky.sort((a, b) => jeP(a) - jeP(b) || txCZK(b, D) - txCZK(a, D)).map(t => {
       const cat = getCat(t.catId, D.categories);
-      const amt = txCZK(t);
+      const amt = txCZK(t, D);
+      if (jeP(t)) return `<div class="tx-row" style="padding:10px 0;border-bottom:1px solid var(--border);opacity:.75">
+        <div style="font-size:1rem">↔️</div>
+        <div class="tx-info">
+          <div class="tx-name">${escHtml(typeof ucetZobraz === 'function' ? ucetZobraz(t.name || 'Přesun') : (t.name || 'Přesun'))}</div>
+          <div class="tx-meta">Přesun mezi peněženkami · nepočítá se do příjmů ani výdajů</div>
+        </div>
+        <div class="tx-amt" style="color:#8ab4f8">${fmtB(amt)}</div>
+      </div>`;
       return `<div class="tx-row" style="padding:10px 0;border-bottom:1px solid var(--border)">
         <div style="font-size:1rem">${cat.icon}</div>
         <div class="tx-info">

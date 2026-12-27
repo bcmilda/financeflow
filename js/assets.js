@@ -1,4 +1,4 @@
-//  FinanceFlow · v12.95 · assets.js · 2026-12-04
+// FinanceFlow · v13.23 · assets.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  FINANČNÍ AKTIVA – FinanceFlow v6.50
 //  Správa majetku: nemovitosti, investice, vozidla, vlastní
@@ -114,7 +114,7 @@ function syncInvestmentAssets(){
   // v8.71 (FIX-184): blocklist noSyncKeys ZRUŠEN – způsoboval, že se po smazání napojeného
   // aktiva už nikdy nevytvořilo znovu (ani po nové transakci). Nově nejde napojené aktivum
   // smazat (X skryto) a případné staré blokace se jednorázově vyčistí.
-  if (Array.isArray(S.noSyncKeys) && S.noSyncKeys.length){ S.noSyncKeys = []; if(typeof save==='function') try{save();}catch(_){}} 
+  if (Array.isArray(S.noSyncKeys) && S.noSyncKeys.length){ S.noSyncKeys = []; if(typeof save==='function') try{save();}catch(_){ if(typeof ffChyba==='function')ffChyba(_,'assets:syncInvestmentAssets');}} 
   Object.keys(groups).forEach(key => {
     const g = groups[key];
     const inv = Math.round(g.invested);
@@ -227,7 +227,7 @@ function resyncAssetsFromTransfers(){
       msg += '\n✅ Hotovo. Aktiva jsou v sekcích Rezerva / Střednědobá.';
     alert(msg);
   } catch(e){
-    try { alert('❌ Chyba při přepojení:\n' + ((e&&e.message)||e) + '\n\n' + ((e&&e.stack)?e.stack.split('\n').slice(0,4).join('\n'):'')); } catch(_){}
+    try { alert('❌ Chyba při přepojení:\n' + ((e&&e.message)||e) + '\n\n' + ((e&&e.stack)?e.stack.split('\n').slice(0,4).join('\n'):'')); } catch(_){ if(typeof ffChyba==='function')ffChyba(_,'assets:resyncAssetsFromTransfers');}
     console.error('resyncAssetsFromTransfers error:', e);
   }
 }
@@ -479,13 +479,6 @@ function allocFocus(i, color) {
 }
 window.allocFocus = allocFocus;
 
-function assetsSetTab(tab) {
-  _assetsTab = tab;
-  const D = getData();
-  renderAssetsTab(D);
-  // Aktualizuj styly tlačítek
-  renderAssets();
-}
 
 function renderAssetsTab(D) {
   const el = document.getElementById('assetsTabContent'); if (!el) return;

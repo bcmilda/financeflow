@@ -1,4 +1,4 @@
-// FinanceFlow · v13.19 · ui.js · 2026-12-18
+// FinanceFlow · v13.23 · ui.js · 2026-12-23
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -294,7 +294,7 @@ function checkNotifSnooze() {
 }
 
 // Zavolej checkNotifSnooze při startu
-if(typeof window !== 'undefined') { try { checkNotifSnooze(); } catch(e){} }
+if(typeof window !== 'undefined') { try { checkNotifSnooze(); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'ui:start');} }
 
 // ══════════════════════════════════════════════════════
 //  SUMMARY CARDS
@@ -465,7 +465,8 @@ function renderMonthlyChecklist(D){
   try { hidden = localStorage.getItem('ff_mChkHide_'+mKey) === '1'; } catch(e){}
   if(hidden){ el.innerHTML=''; return; }
 
-  const monthTxs = (typeof getTx==='function') ? getTx(S.curMonth, S.curYear, D).filter(t=>!t.splitParent) : [];
+  //  v13.23: počítají se jen skutečné příjmy a výdaje – rozdělená účtenka jednou, přesun ani vyrovnání ne
+  const monthTxs = (typeof getTx==='function') ? getTx(S.curMonth, S.curYear, D).filter(t=>(!t.splitId||t.splitParent)&&!t.isBalancing&&!isTransferTx(t)) : [];
   // Výplata tento měsíc = příjem v kategorii "Výplata" (nebo jakýkoli příjem typu stable income)
   const salaryCat = (D.categories||[]).find(c=>c.name==='Výplata');
   const hasSalary = monthTxs.some(t=> t.type==='income' && ( (salaryCat && (t.catId||t.category)===salaryCat.id) || /výplat|mzda|plat/i.test(t.name||'') ));
@@ -628,9 +629,11 @@ function renderDashboard(){
   // Recent tx
   const rEl=document.getElementById('recentTxList');
   if(rEl){
-    const txs=getTx(S.curMonth,S.curYear,D).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+    //  v13.23: rozdělená účtenka jednou (dřív celek i každá část), přesun jedním řádkem ↔️ (dřív jako výdaj a příjem)
+    const _mt=getTx(S.curMonth,S.curYear,D), _odch=new Set(_mt.filter(t=>t.transferId&&t.type==='expense').map(t=>t.transferId));
+    const txs=_mt.filter(t=>(!t.splitId||t.splitParent)&&!(t.transferId&&t.type==='income'&&_odch.has(t.transferId))).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
     if(!txs.length)rEl.innerHTML='<div class="empty"><div class="et">Žádné transakce</div></div>';
-    else rEl.innerHTML=txs.map(t=>{const cat=getCat(t.catId,D.categories);return`<div class="tx-row"><div style="font-size:.9rem">${cat.icon}</div><div class="tx-info"><div class="tx-name">${escHtml(typeof ucetZobraz==='function'?ucetZobraz(t.name):t.name)}</div><div class="tx-meta">${fmtD(t.date)} · ${cat.name}</div></div><div class="tx-amt ${t.type==='income'?'inc':'exp'}">${t.type==='income'?'+':'-'}${fmtP(t.amount||t.amt||0)}</div></div>`;}).join('');
+    else rEl.innerHTML=txs.map(t=>{const cat=getCat(t.catId,D.categories);return`<div class="tx-row"><div style="font-size:.9rem">${cat.icon}</div><div class="tx-info"><div class="tx-name">${escHtml(typeof ucetZobraz==='function'?ucetZobraz(t.name):t.name)}</div><div class="tx-meta">${fmtD(t.date)} · ${cat.name}</div></div><div class="tx-amt ${t.transferId?'':t.type==='income'?'inc':'exp'}"${t.transferId?' style="color:#8ab4f8"':''}>${t.transferId?'↔ ':t.type==='income'?'+':'-'}${fmtP(t.amount||t.amt||0)}</div></div>`;}).join('');
   }
   // Treemap nahoře (kompaktní)
   renderDashTreemap(D);
@@ -652,7 +655,7 @@ function renderDashTreemap(D){
   // FIX-073 (Session 8): Přidat "Ostatní" bucket pro transakce bez kategorie (catId='', null, '?')
   const knownCatIds=new Set(expCats.map(c=>c.id));
   const othersTotal=(D.transactions||[])
-    .filter(t=>t.type==='expense'&&!t.isBalancing&&!knownCatIds.has(t.catId)&&!knownCatIds.has(t.category))
+    .filter(t=>t.type==='expense'&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t)&&!knownCatIds.has(t.catId)&&!knownCatIds.has(t.category))
     .filter(t=>{const d=new Date(t.date);return d.getMonth()===S.curMonth&&d.getFullYear()===S.curYear;})
     .reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
   if(othersTotal>0) cats.push({id:'_others',name:'Ostatní',color:'#94a3b8',icon:'❓',total:othersTotal});
@@ -2636,7 +2639,7 @@ function txUcetPojmenuj(cislo) {
     const nm = document.getElementById('txName');
     if (nm && nm.value && typeof ucetZobraz === 'function') nm.value = ucetZobraz(nm.value);
     txUcetBoxRender();
-    if (typeof renderPage === 'function') { try { renderPage(); } catch (e) {} }
+    if (typeof renderPage === 'function') { try { renderPage(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ui:txUcetPojmenuj');} }
   });
 }
 if (typeof window !== 'undefined') Object.assign(window, { txUcetBoxRender, txUcetPojmenuj });

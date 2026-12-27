@@ -14,6 +14,8 @@ const sb={console,Math,Date,JSON,Object,Array,String,Number,Boolean,RegExp,Map,S
  localStorage:{getItem:()=>null,setItem:noop,removeItem:noop},navigator:{language:'cs-CZ'},location:{href:'x',pathname:'/'},
  fetch:()=>Promise.resolve({ok:false,json:()=>Promise.resolve({})}),requestAnimationFrame:c=>setTimeout(c,0),
  IntersectionObserver:class{observe(){}disconnect(){}},confirm:()=>true,alert:noop};
+//  v13.23: u minulého měsíce se bere uložený snímek → test má „dnes“ = červenec 2026 (vybraný měsíc)
+sb.Date=class extends Date{constructor(...a){a.length?super(...a):super(2026,6,15);}static now(){return new Date(2026,6,15).getTime();}};
 sb.window=sb;sb.globalThis=sb;sb.self=sb;vm.createContext(sb);
 ['helpers.js','assets.js','debts.js','projects.js'].forEach(f=>{
   try{vm.runInContext(fs.readFileSync(f,'utf8'),sb,{filename:f});}

@@ -160,10 +160,10 @@ check('stupnice NEOŘEZÁVÁ – hodnota nad 200 se přizná',()=>{
 });
 check('u známky je vidět okno',()=>{
   assert(/_obrazV1Card\(D, months, _winTxt,/.test(src),'okno se do karty nepředává');
-  assert(/\$\{oknoTxt \|\| ''\}/.test(src),'karta okno nevypisuje');
+  assert(/okno \$\{v1\.mesicu\}/.test(src),'karta okno nevypisuje');
 });
-check('nemění se význam staré proměnné score',()=>{
-  assert(/const score = _sc\.score;/.test(src),'stará proměnná byla přepsána – tichá záměna 0–100 za 0–200');
+check('stará proměnná score 0–100 už neexistuje (v13.23)',()=>{
+  assert(!/const score = _sc\.score;/.test(src),'staré skóre 0–100 zůstalo vedle nového');
 });
 check('KLÍČOVÉ · úvodní blok stránky ukazuje NOVÝ obraz, ne starý pruh 0–100',()=>{
   //  Milan hlásil „Obraz je pořád nezměněn, škála 0–100": nová karta se sice
@@ -175,7 +175,7 @@ check('KLÍČOVÉ · úvodní blok stránky ukazuje NOVÝ obraz, ne starý pruh 
 });
 check('skóre se počítá JEDNOU a sdílí se mezi blokem a kartou',()=>{
   //  Dvojí výpočet by při rozdílu vyrobil dvě různá čísla na jedné stránce.
-  assert(/_obrazV1Card\(D, months, _winTxt, _v1\)/.test(src),'karta si počítá vlastní výsledek');
+  assert(/_obrazV1Card\(D, months, _winTxt, _v1, _hist\)/.test(src),'karta si počítá vlastní výsledek');
 });
 check('KLÍČOVÉ · stupnice se ukáže i BEZ DAT, jen prázdná',()=>{
   //  Milan po vymazání dat hlásil „stupnice se ani nezobrazila". Obraz měří

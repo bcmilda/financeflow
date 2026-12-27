@@ -1,4 +1,4 @@
-// FinanceFlow · v13.05 · premium.js · 2026-12-09
+// FinanceFlow · v13.23 · premium.js · 2026-12-23
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -386,7 +386,7 @@ function applyPlayMode() {
   });
 }
 window.applyPlayMode = applyPlayMode;
-document.addEventListener('DOMContentLoaded', () => { try { applyPlayMode(); } catch (e) {} });
+document.addEventListener('DOMContentLoaded', () => { try { applyPlayMode(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'premium:start');} });
 
 function goPremium() {
 
@@ -1357,7 +1357,7 @@ function getNextSablonaDate(s) {
 //  neodpovídá novým úpravám v porovnání s Transakcemi“): stejný výběr kategorie jako v transakci
 //  (NEJČASTĚJŠÍ + skupiny, debts.js catNejcastejsi/catDoSkupin) a podkategorie s vlastním textem.
 let _sabSub = '', _sabOpenGrp = null, _sabPickSel = null;
-function _sabCats() { const t = _sablonaType === 'debt' ? 'expense' : _sablonaType; return (S.categories || []).filter(c => c.type === t || c.type === 'both'); }
+function _sabCats() { const t = _sablonaType === 'debt' ? 'expense' : _sablonaType; return (S.categories || []).filter(c => (c.type === t || c.type === 'both') && (!c.archived || c.id === selCatId)); }
 function renderSablonaCatPicker() {
   const el=document.getElementById('sablonaCatPicker'); if(!el) return;
   const cats=_sabCats();
@@ -1614,11 +1614,11 @@ window.sablonaZapisTx = sablonaZapisTx;
 function processAutoSablony() {
   if(typeof viewingUid!=='undefined' && viewingUid) return;   // ne při prohlížení partnera
   //  v12.02: splátky ze šablon, jejichž den už nastal → snížit Zbývá u půjčky
-  try { if (typeof debtAplikujCekajiciSplatky === 'function' && debtAplikujCekajiciSplatky()) { save(); if (typeof renderPage === 'function') renderPage(); } } catch (e) {}
+  try { if (typeof debtAplikujCekajiciSplatky === 'function' && debtAplikujCekajiciSplatky()) { save(); if (typeof renderPage === 'function') renderPage(); } } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'premium:processAutoSablony');}
   //  S28 (v12.33): po spuštění srovnat datum/obchod transakcí s jejich naskenovanou účtenkou (opravené v editoru)
-  try { if (typeof rcptOpravVazby === 'function' && rcptOpravVazby()) { save(); if (typeof renderPage === 'function') renderPage(); } } catch (e) {}
+  try { if (typeof rcptOpravVazby === 'function' && rcptOpravVazby()) { save(); if (typeof renderPage === 'function') renderPage(); } } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'premium:processAutoSablony');}
   //  S28 (v12.35): staré účtenky se po spuštění rozdělí podle kategorií položek (jednou – pak už se nic nemění)
-  try { if (typeof rcptRozdelVse === 'function' && rcptRozdelVse()) { save(); if (typeof renderPage === 'function') renderPage(); } } catch (e) {}
+  try { if (typeof rcptRozdelVse === 'function' && rcptRozdelVse()) { save(); if (typeof renderPage === 'function') renderPage(); } } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'premium:processAutoSablony');}
   //  S23: transakce z účtenek vznikaly BEZ peněženky → zůstatek je neviděl.
   //  Doplní se jen při jediné peněžence (viz rpFixReceiptTxWallets v receipts.js).
   try{ if(typeof rpFixReceiptTxWallets==='function'){ const _n=rpFixReceiptTxWallets(); if(_n){ save(); if(typeof renderPage==='function') renderPage(); console.log('[S23] doplněna peněženka u',_n,'transakcí z účtenek'); } } }catch(e){ console.warn(e); }
@@ -1724,7 +1724,7 @@ async function loadSettings(uid) {
   try {
     const snap = await _get(_ref(_db, `users/${uid}/settings`));
     if(snap.exists()) _settings = Object.assign(_settings, snap.val());
-  } catch(e) {}
+  } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'premium:loadSettings');}
   applySettings();
   applyLanguage();
 }
@@ -1776,7 +1776,7 @@ function saveSettingsBtn() {
     showToast(_settings.lang==='en'?'✅ Settings saved!':'✅ Nastavení uloženo!');
   }
   // v8.60 (TODO-150): změna základní měny se projeví hned (překreslit aktuální stránku)
-  if(typeof renderPage === 'function') { try { renderPage(); } catch(_){} }
+  if(typeof renderPage === 'function') { try { renderPage(); } catch(_){ if(typeof ffChyba==='function')ffChyba(_,'premium:saveSettingsBtn');} }
 }
 
 const TRANSLATIONS = {
@@ -1880,34 +1880,6 @@ function applySettings() {
   if(lc)lc.style.display=_isLocalMode?'block':'none';
 }
 
-async function migrateToGoogle() {
-  if(!_isLocalMode) return;
-  // Save current local data to temp
-  const localData = Object.assign({}, S);
-  // Sign in with Google
-  if(!window._signInGoogle) { alert('Firebase se načítá...'); return; }
-  // Store data for after login
-  window._pendingMigration = localData;
-  window._signInGoogle();
-}
-function importDataPrompt() {
-  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
-  inp.onchange=e=>{
-    const f=e.target.files[0];if(!f)return;
-    const r=new FileReader();
-    r.onload=ev=>{
-      try{
-        const data=JSON.parse(ev.target.result);
-        if(!confirm('Přepsat všechna stávající data importovanými daty?'))return;
-        S=Object.assign({transactions:[],debts:[],categories:[],bank:{startBalance:0},birthdays:[],wishes:[],wallets:[],payTypes:[],sablony:[],projects:[]},data);
-        S.curMonth=new Date().getMonth();S.curYear=new Date().getFullYear();
-        save();renderPage();alert('✅ Data úspěšně importována!');
-      }catch(e){alert('Chyba: soubor není platný JSON');}
-    };
-    r.readAsText(f);
-  };
-  inp.click();
-}
 //  S28 (v12.37, audit bod 23): stará confirmDeleteAllData (bez potvrzovacího slova SMAZAT) smazána – platí
 //  verze v settings.js, která se načítá později; kdyby settings.js někdy selhal, nebezpečnější kopie by ožila.
 function exportCSV() {
@@ -1942,8 +1914,6 @@ function exportCSV() {
   if(typeof showToast==='function') showToast(`📊 Exportováno ${txs.length} transakcí`);
   if(typeof closeModal==='function') closeModal('modalExportCsv');
 }
-function showPrivacyPolicy() { openPrivacyPolicy(); }
-function showTerms() { openTerms(); }
 
 // ══════════════════════════════════════════════════════
 //  v9.75 (TODO-210): RECENZE PŘÍMO V APLIKACI
@@ -1977,7 +1947,7 @@ function rateApp() {
         if (t) t.textContent = 'Upravit hodnocení';
       }
     }).catch(() => {});
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'premium:rateApp');}
 }
 
 function _openReviewModal() {
@@ -2079,10 +2049,6 @@ function reviewStatsHTML() {
   </div>`;
 }
 
-//  Až bude aplikace na Google Play, odsud se uživatel pošle i tam.
-function openPlayStoreReview() {
-  window.open('https://play.google.com/store/apps/details?id=cz.financeflow.app', '_blank');
-}
 
 function openPrivacyPolicy() {
   document.getElementById('modalPrivacy').classList.add('open');
@@ -2529,7 +2495,7 @@ function computeFinancialScore(D, _m, _y, _cfg) {
       // hodnotí se jen tehdy, když má uživatel aspoň jednu kategorii s limitem
       s5avail = (D.categories||[]).some(c=>(c.healthPct>0)||(c.healthAmt>0));
       s5sub = s5avail ? mscInterpV2(SV2.S5, budgetPct) : null;
-    } catch(e){}
+    } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'premium:computeFinancialScore');}
   }
   const s5label = !s5avail ? '⏳ Zatím nezměřeno' :
     s5sub>=80?`🟢 Rozpočet drží (${budgetPct}/100)`:s5sub>=45?`🟡 Rozpočet ${budgetPct}/100`:`🔴 Limity překročeny (${budgetPct}/100)`;

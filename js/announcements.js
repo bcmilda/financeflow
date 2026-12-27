@@ -1,4 +1,4 @@
-// FinanceFlow · v11.20 · announcements.js · 2026-10-02
+// FinanceFlow · v13.23 · announcements.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  OZNÁMENÍ / NOTIFIKACE – FinanceFlow (Session 11)
 // ══════════════════════════════════════════════════════
@@ -273,7 +273,7 @@ function markAnnouncementsSeen() {
     const newestLocal = getLocalNotifications()[0]?.createdAt || 0;
     const newest = Math.max(newestAdmin, newestLocal);
     if (newest) localStorage.setItem(_announceSeenKey(), String(newest));
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'announcements:markAnnouncementsSeen');}
   updateAnnounceBadge(0);
 }
 function unreadAnnouncementsCount() {
@@ -465,7 +465,7 @@ async function initAnnouncementsBadge() {
     else { await loadAnnouncements(); }
     await loadPersonalNotifs();
     await ensureWelcomeNotification();
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'announcements:initAnnouncementsBadge');}
   updateAnnounceBadge();
 }
 
@@ -673,7 +673,7 @@ async function ensureWelcomeNotification() {
 
 // Auto-refresh badge po startu (až je auth pravděpodobně k dispozici)
 function _announceAutoInit() {
-  setTimeout(() => { try { initAnnouncementsBadge(); } catch (e) {} }, 3500);
+  setTimeout(() => { try { initAnnouncementsBadge(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'announcements:_announceAutoInit');} }, 3500);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _announceAutoInit);
 else _announceAutoInit();

@@ -1,4 +1,4 @@
-// FinanceFlow · v10.47 · push.js · 2026-09-04
+// FinanceFlow · v13.23 · push.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  FinanceFlow – Web Push klient (Session 11, v7.41)
 //  Povolení notifikací + subscription přes PushManager +
@@ -152,7 +152,7 @@ async function pushUpdateUI() {
     setSwitch(false, true); return;
   }
   let on = false;
-  try { const reg = await _reg(); const sub = reg ? await reg.pushManager.getSubscription() : null; on = !!sub && Notification.permission === 'granted'; } catch (e) {}
+  try { const reg = await _reg(); const sub = reg ? await reg.pushManager.getSubscription() : null; on = !!sub && Notification.permission === 'granted'; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'push:pushUpdateUI');}
   stateEl.innerHTML = on
     ? 'Zapnuto · <a onclick="event.stopPropagation();pushTest()" style="text-decoration:underline;cursor:pointer">poslat test</a>'
     : 'Vypnuto – ťukni pro zapnutí';
@@ -164,9 +164,9 @@ window.pushUpdateUI = pushUpdateUI;
 
 // Po startu zaktualizuj stav přepínače
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { pushUpdateUI(); } catch (e) {} }, 2500));
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { pushUpdateUI(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'push:start');} }, 2500));
 } else {
-  setTimeout(() => { try { pushUpdateUI(); } catch (e) {} }, 2500);
+  setTimeout(() => { try { pushUpdateUI(); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'push:start');} }, 2500);
 }
 
 // ══════════════════════════════════════════════════════
@@ -197,7 +197,7 @@ async function loadNotifPrefs() {
     try {
       const s = await _get(_ref(_db, `users/${window._currentUser.uid}/notifPrefs`));
       if (s.exists()) { _notifPrefs = { ...NOTIF_PREF_DEFAULTS, ...s.val() }; localStorage.setItem(_notifPrefsKey(), JSON.stringify(_notifPrefs)); }
-    } catch (e) {}
+    } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'push:loadNotifPrefs');}
   }
   return _notifPrefs;
 }
@@ -207,7 +207,7 @@ async function setNotifPref(key, val) {
   _notifPrefs[key] = val;
   try { localStorage.setItem(_notifPrefsKey(), JSON.stringify(_notifPrefs)); } catch (e) {}   // FIX-323
   if (window._currentUser && window._db) {
-    try { await _set(_ref(_db, `users/${window._currentUser.uid}/notifPrefs/${key}`), val); } catch (e) {}
+    try { await _set(_ref(_db, `users/${window._currentUser.uid}/notifPrefs/${key}`), val); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'push:setNotifPref');}
   }
 }
 
@@ -225,7 +225,7 @@ async function openNotifSettings() {
 
   const pushBlocked = (typeof Notification !== 'undefined' && Notification.permission === 'denied');
   let pushOn = false;
-  try { const reg = await _reg(); const s = reg ? await reg.pushManager.getSubscription() : null; pushOn = !!s && Notification.permission === 'granted'; } catch (e) {}
+  try { const reg = await _reg(); const s = reg ? await reg.pushManager.getSubscription() : null; pushOn = !!s && Notification.permission === 'granted'; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'push:openNotifSettings');}
   const p = _notifPrefs || NOTIF_PREF_DEFAULTS;
   const dim = (!pushOn || pushBlocked) ? 'opacity:.45;pointer-events:none' : '';
   let _analyticsOn = false;

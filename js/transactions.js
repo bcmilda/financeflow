@@ -1,4 +1,4 @@
-// FinanceFlow · v12.76 · transactions.js · 2026-11-25
+// FinanceFlow · v13.23 · transactions.js · 2026-12-23
 //  BANK
 // ══════════════════════════════════════════════════════
 function renderBank(){
@@ -196,7 +196,7 @@ function renderPredLineChartSimple(year,D){
   let ytdRun=0, predpRun=0, odhadRun=0, ytdEnded=false;
   for(let m=0;m<12;m++){
     labels.push(CZ_M[m].slice(0,3));
-    const act=getTx(m,year,D).filter(t=>t.type===_pm && !t.isBalancing).reduce((a,t)=>a+txCZK(t,D),0); // v8.61 (TODO-151) · S23: typ dle přepínače
+    const act=getTx(m,year,D).filter(t=>t.type===_pm && !t.isBalancing && !t.splitParent && !isTransferTx(t)).reduce((a,t)=>a+txCZK(t,D),0); // v8.61 (TODO-151) · S23: typ dle přepínače
     const pred=expCats.reduce((a,cat)=>{const p=predictCat(cat.id,null,m,year,D,_pm);return a+(p||0);},0);
     const isRealMonth = isPast(m,year)||isCur(m,year);
     // YTD: jen skutečnost, končí aktuálním měsícem
@@ -281,7 +281,7 @@ function renderSeasChart(year,D){
   const canvas=document.getElementById('seasChart');if(!canvas)return;
   // Reálný měsíční výdaj (průměr přes dostupné roky pro daný měsíc)
   const byMonth=Array(12).fill(0), cnt=Array(12).fill(0);
-  (D.transactions||[]).filter(t=>t.type==='expense'&&!t.splitParent).forEach(t=>{
+  (D.transactions||[]).filter(t=>t.type==='expense'&&!t.splitParent&&!t.isBalancing&&!isTransferTx(t)).forEach(t=>{   // v13.23: bez přesunů
     const d=new Date(t.date);byMonth[d.getMonth()]+=txCZK(t,D);cnt[d.getMonth()]++; // v8.61
   });
   // průměrný měsíční výdaj jako základ indexu
@@ -517,7 +517,7 @@ function renderPaceChart(D){
   const daysInMonth=new Date(cy, cm+1, 0).getDate();
   // aktuální měsíc: kumulativní výdaje po dnech
   const curDaily=Array(32).fill(0);
-  getTx(cm,cy,D).filter(t=>t.type==='expense'&&!t.isBalancing).forEach(t=>{const d=new Date(t.date).getDate();curDaily[d]+=Math.abs(txCZK(t,D));}); // v8.61
+  getTx(cm,cy,D).filter(t=>t.type==='expense'&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t)).forEach(t=>{const d=new Date(t.date).getDate();curDaily[d]+=Math.abs(txCZK(t,D));}); // v8.61
   const curCum=[0]; for(let d=1;d<=31;d++) curCum[d]=curCum[d-1]+curDaily[d];
   const todayDay=(cm===today.getMonth()&&cy===today.getFullYear())?today.getDate():daysInMonth;
   // historie: posledních 6 měsíců (mimo aktuální) – průměr kumulativní útraty ke každému dni
@@ -525,7 +525,7 @@ function renderPaceChart(D){
   for(let k=1;k<=6;k++){
     let m=cm-k,y=cy; while(m<0){m+=12;y--;}
     const md=Array(32).fill(0); let any=false;
-    getTx(m,y,D).filter(t=>t.type==='expense'&&!t.isBalancing).forEach(t=>{const d=new Date(t.date).getDate();md[d]+=Math.abs(txCZK(t,D));any=true;}); // v8.61
+    getTx(m,y,D).filter(t=>t.type==='expense'&&!t.isBalancing&&!t.splitParent&&!isTransferTx(t)).forEach(t=>{const d=new Date(t.date).getDate();md[d]+=Math.abs(txCZK(t,D));any=true;}); // v8.61
     if(!any) continue;
     histMonthsCount++;
     let c=0; for(let d=1;d<=31;d++){c+=md[d];histCumByDay[d]+=c;}

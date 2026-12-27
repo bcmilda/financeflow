@@ -1,4 +1,4 @@
-// FinanceFlow · v13.16 · ai.js · 2026-12-17
+// FinanceFlow · v13.23 · ai.js · 2026-12-23
 //  AI RÁDCE
 // ══════════════════════════════════════════════════════
 // Worker URL – sem doplňte URL po vytvoření Workeru
@@ -115,8 +115,8 @@ function buildFinanceContext(){
   // Projekty
   const projects = (D.projects||[]).filter(p=>!p.closed);
   const projDetails = projects.map(p=>{
-    const ptxs = (D.transactions||[]).filter(t=>t.projectId===p.id);
-    const pspent = ptxs.filter(t=>t.type==='expense').reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
+    const ptxs = getProjectTxs(p.id, D);   // v13.23: rozdělená účtenka jednou
+    const pspent = ptxs.filter(t=>t.type==='expense'&&!t.transferId).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
     return `${p.name}: utraceno ${fmt(pspent)} Kč${p.budget?'/rozpočet '+fmt(p.budget)+' Kč':''}`;
   }).join(', ');
 
@@ -198,7 +198,7 @@ function aiPredpocty(D, walletTotal) {
       const a = _payoffSim('avalanche', 0), b = _payoffSim('snowball', 0);
       if (a && b) r.push(`- Splácení dluhů beze změny splátek: Avalanche (nejvyšší úrok první) ${a.months} měsíců, úroky celkem ${fmt(a.totalInterest)} Kč; Sněhová koule (nejmenší dluh první) ${b.months} měsíců, úroky ${fmt(b.totalInterest)} Kč; rozdíl na úrocích ${fmt(Math.abs(b.totalInterest - a.totalInterest))} Kč.`);
     }
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'ai:aiPredpocty');}
   return 'PŘEDPOČÍTÁNO APLIKACÍ (tato čísla používej tak, jak jsou; sám nic nepřepočítávej ani nedopočítávej):\n' + r.join('\n');
 }
 window.aiPredpocty = aiPredpocty; window.aiSporeniFV = aiSporeniFV;

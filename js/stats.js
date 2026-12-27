@@ -1,4 +1,4 @@
-// FinanceFlow · v13.14 · stats.js · 2026-12-16
+// FinanceFlow · v13.23 · stats.js · 2026-12-23
 
 // S19 (TODO-219, Milan): v maticích zůstávají HOLÁ čísla přepočtená do základní měny,
 //   symbol je jednou v popisku tabulky. Samostatné hodnoty (souhrny, karty rodiny)
@@ -231,14 +231,14 @@ function renderStats(){
       const prevY=curY-1;
       const yearTotal=expCats.reduce((a,c)=>a+statCatSum(c.id,null,D),0);
       // Výdaje za předchozí rok
-      const prevYearTotal=(D.transactions||[]).filter(t=>new Date(t.date).getFullYear()===prevY&&t.type==='expense'&&!t.splitParent).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
+      const prevYearTotal=(D.transactions||[]).filter(t=>new Date(t.date).getFullYear()===prevY&&t.type==='expense'&&!t.splitParent&&!t.isBalancing&&!isTransferTx(t)).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
       const diff=prevYearTotal>0?Math.round((yearTotal-prevYearTotal)/prevYearTotal*100):null;
       if(diff!==null)html+=`<div class="insight-item ${diff>5?'bad':diff<-5?'good':'warn'}"><div class="insight-icon">${diff>5?'📈':diff<-5?'📉':'↔️'}</div><div class="insight-text">Roční výdaje ${diff>0?'vzrostly o':'klesly o'} <strong>${Math.abs(diff)}%</strong> vs. ${prevY}</div></div>`;
       if(yearTotal>0)html+=`<div class="insight-item info"><div class="insight-icon">📅</div><div class="insight-text">Celkové výdaje ${curY}: <strong>${fmtB(yearTotal)}</strong></div></div>`;
     } else {
       // all — celkový pohled
-      const allTotal=(D.transactions||[]).filter(t=>t.type==='expense'&&!t.splitParent).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
-      const allIncome=(D.transactions||[]).filter(t=>t.type==='income'&&!t.splitParent).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
+      const allTotal=(D.transactions||[]).filter(t=>t.type==='expense'&&!t.splitParent&&!t.isBalancing&&!isTransferTx(t)).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
+      const allIncome=(D.transactions||[]).filter(t=>t.type==='income'&&!t.splitParent&&!t.isBalancing&&!isTransferTx(t)).reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A
       if(allTotal>0)html+=`<div class="insight-item info"><div class="insight-icon">💸</div><div class="insight-text">Celkové výdaje za vše: <strong>${fmtB(allTotal)}</strong></div></div>`;
       if(allIncome>0)html+=`<div class="insight-item good"><div class="insight-icon">💰</div><div class="insight-text">Celkové příjmy za vše: <strong>${fmtB(allIncome)}</strong></div></div>`;
       const balance=allIncome-allTotal;
@@ -512,10 +512,19 @@ function renderCatPage(){
 
   // Rozdělení dle typu pro header skupiny.
   // _catSection: „Virtuální přesun" (typ 'both') patří vizuálně do Přesunů.
-  const expCats=cats.filter(c=>_catSection(c)==='expense');
-  const incCats=cats.filter(c=>_catSection(c)==='income');
-  const bothCats=cats.filter(c=>_catSection(c)==='both');
-  const transferCats=cats.filter(c=>_catSection(c)==='transfer');
+  //  v13.23: archivované zvlášť dole s tlačítkem Obnovit (dřív se archivace jen uložila a obnovit nešla)
+  const _akt=cats.filter(c=>!c.archived), archiv=cats.filter(c=>c.archived);
+  const expCats=_akt.filter(c=>_catSection(c)==='expense');
+  const incCats=_akt.filter(c=>_catSection(c)==='income');
+  const bothCats=_akt.filter(c=>_catSection(c)==='both');
+  const transferCats=_akt.filter(c=>_catSection(c)==='transfer');
+  const archivHTML=!archiv.length?'':`<div id="catArchiv" style="margin-top:14px;padding-top:6px;border-top:1px dashed var(--border)">
+    <div style="font-size:.68rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;padding:6px 2px 4px">📦 Archivované (${archiv.length})</div>
+    <div style="font-size:.72rem;color:var(--text3);padding:0 2px 8px;line-height:1.45">V nabídkách se neukazují, starší transakce je mají dál.</div>
+    ${archiv.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;opacity:.85">
+      <span style="font-size:1.05rem">${c.icon||'📦'}</span><span style="flex:1;min-width:0;font-size:.86rem;font-weight:600">${escHtml(c.name)}</span>
+      ${ro?'':`<button class="btn btn-ghost btn-sm" onclick="unarchiveCat('${c.id}')" style="font-size:.76rem">↩ Obnovit</button>`}
+    </div>`).join('')}</div>`;
 
   // Množina sdílených kategorií pro rychlé vyhledání
   const sharedCatIds = new Set(cats.flatMap(c=>c.shared||[]));
@@ -620,7 +629,7 @@ function renderCatPage(){
     renderGroup(incCats,  '💰 Příjmy') +
     renderGroup(expCats,  '💸 Výdaje') +
     renderGroup(bothCats, '↔️ Příjem i výdaj') +
-    renderGroup(transferCats, '🔄 Přesuny (investice, rezerva, spoření)');
+    renderGroup(transferCats, '🔄 Přesuny (investice, rezerva, spoření)') + archivHTML;
 }
 
 function toggleCatExpand(id){
@@ -700,7 +709,7 @@ function moveCatUp(id, ev){
   if(i<0) return;
   // najdi PŘEDCHOZÍ kategorii ve stejné sekci (ne jen sousední prvek pole)
   let j=-1;
-  for(let k=i-1;k>=0;k--){ if(_catSection(cats[k])===_catSection(cats[i])){ j=k; break; } }
+  for(let k=i-1;k>=0;k--){ if(!cats[k].archived&&_catSection(cats[k])===_catSection(cats[i])){ j=k; break; } }
   if(j<0) return; // už první ve své sekci
   [cats[i],cats[j]]=[cats[j],cats[i]];
   save();renderCatPage();
@@ -717,7 +726,7 @@ function moveCatDown(id, ev){
   const i=cats.findIndex(c=>c.id===id);
   if(i<0) return;
   let j=-1;
-  for(let k=i+1;k<cats.length;k++){ if(_catSection(cats[k])===_catSection(cats[i])){ j=k; break; } }
+  for(let k=i+1;k<cats.length;k++){ if(!cats[k].archived&&_catSection(cats[k])===_catSection(cats[i])){ j=k; break; } }
   if(j<0) return; // už poslední ve své sekci
   [cats[i],cats[j]]=[cats[j],cats[i]];
   save();renderCatPage();
@@ -1132,6 +1141,7 @@ function unarchiveCat(id){
   if(viewingUid) return;
   const c=(S.categories||[]).find(x=>x.id===id); if(!c) return;
   delete c.archived; save(); renderPage();
+  if(typeof showToast==='function') showToast(`↩ „${c.name}“ je zpátky v nabídkách`);
 }
 window.unarchiveCat=unarchiveCat;
 
@@ -1531,7 +1541,7 @@ function renderSdileni(){
   }
   // FIX-319: panel domácnosti se dopisuje asynchronně (členství se čte z Firebase).
   //   Side-render ve vlastním try/catch – když se nenačte, zbytek sekce funguje dál.
-  try { if(typeof renderHouseholdBox==='function') renderHouseholdBox(); } catch(e){}
+  try { if(typeof renderHouseholdBox==='function') renderHouseholdBox(); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'stats:renderSdileni');}
 }
 
 function updateShareSetting(key, value) {
@@ -1639,7 +1649,7 @@ async function createHousehold(nazev){
     await _set(_ref(_db,`households/${hid}/members/${uid}`), true);
     await _set(_ref(_db,`users/${uid}/householdId`), hid);
     _householdCache = null;
-    if(typeof _shWrite==='function'){ try{ await _shWrite(uid); }catch(e){} }
+    if(typeof _shWrite==='function'){ try{ await _shWrite(uid); }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'stats:createHousehold');} }
     if(typeof showToast==='function') showToast('🏠 Domácnost založena');
     renderSdileni();
     return await getMyHousehold();
@@ -1663,7 +1673,7 @@ async function joinHousehold(hid){
     await _set(_ref(_db,`households/${hid}/members/${uid}`), true);
     await _set(_ref(_db,`users/${uid}/householdId`), hid);
     _householdCache = null;
-    if(typeof _shWrite==='function'){ try{ await _shWrite(uid); }catch(e){} }
+    if(typeof _shWrite==='function'){ try{ await _shWrite(uid); }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'stats:joinHousehold');} }
     if(typeof showToast==='function') showToast('🏠 Jsi v domácnosti');
     return true;
   }catch(e){

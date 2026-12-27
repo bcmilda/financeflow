@@ -1,4 +1,4 @@
-// FinanceFlow · v12.65 · report-mesicni.js · 2026-11-22
+// FinanceFlow · v13.23 · report-mesicni.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  S24 (v11.27, TODO-317 F2, Milan): MĚSÍČNÍ REPORT NA SKUTEČNÝCH DATECH
 //  cesta: Report (🗂️) → „📄 Měsíční report"   (matice kategorií = druhá záložka)
@@ -111,11 +111,11 @@ function mesReportData(D, m, y) {
   // skóre
   let skore = null, skoreMM = null;
   try { const sc = computeFinancialScore(D, m, y); const z = scoreZobrazeni(sc); skore = { tot: z.tot, max: z.max, comps: sc.components, grade: sc.grade };
-        const sp = computeFinancialScore(D, pm.m, pm.y); skoreMM = scoreZobrazeni(sp).tot; } catch (e) {}
+        const sp = computeFinancialScore(D, pm.m, pm.y); skoreMM = scoreZobrazeni(sp).tot; } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'report-mesicni:mesReportData');}
   // peněženky dnes, dluhy, cíle
   //  S28 (v12.14, FIX-495): b = zůstatek v MĚNĚ peněženky, bk = v Kč (součty a AI podklady sčítaly
   //  eura s korunami: 100 € + 10 000 Kč = „10 100 Kč“).
-  const penezenky = (typeof getWallets === 'function' ? getWallets(D) : []).map(w => { let b = 0; try { b = computeWalletBalance(w.id, D); } catch (e) {}
+  const penezenky = (typeof getWallets === 'function' ? getWallets(D) : []).map(w => { let b = 0; try { b = computeWalletBalance(w.id, D); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'report-mesicni:mesReportData');}
     const cur = w.currency || 'CZK'; return { n: w.name, b, cur, bk: cur !== 'CZK' && typeof toCZK === 'function' ? toCZK(b, cur) : b }; });
   //  S28 (v12.31, audit bod 8): splátka přes sdílený výpočet (rozpis splátek, týdenní frekvence) – dřív jen
   //  d.payment, takže půjčka se splátkami v rozpisu měla v Reportu i AI shrnutí 0 Kč (skóre počítalo 4 500 Kč).
@@ -132,7 +132,7 @@ function mesReportData(D, m, y) {
   if (polozky.length) {
     const ut = typeof taxUtrataPodkategorie === 'function' ? taxUtrataPodkategorie(polozky, D) : null;
     let infl = null, inflPod = [];
-    try { const col = _inflCollect(); const c = _inflCompute(col.obs); infl = c.yoy != null ? { v: c.yoy, typ: 'meziročně' } : (c.firstLast != null ? { v: c.firstLast, typ: 'od první ceny' } : null); inflPod = _inflPodlePodkategorii(col.obs).slice(0, 6); } catch (e) {}
+    try { const col = _inflCollect(); const c = _inflCompute(col.obs); infl = c.yoy != null ? { v: c.yoy, typ: 'meziročně' } : (c.firstLast != null ? { v: c.firstLast, typ: 'od první ceny' } : null); inflPod = _inflPodlePodkategorii(col.obs).slice(0, 6); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'report-mesicni:mesReportData');}
     const ceny = typeof taxCenyVyvoj === 'function' ? taxCenyVyvoj(vsePol, D).polozky.filter(p => p.zmena != null).slice(0, 6) : [];
     const shr = typeof taxShrinkflace === 'function' ? taxShrinkflace(vsePol, D) : [];
     const ob = {}; ucty.forEach(r => { ob[r.store || 'Ostatní'] = (ob[r.store || 'Ostatní'] || 0) + (parseFloat(r.total) || 0); });
@@ -140,9 +140,9 @@ function mesReportData(D, m, y) {
     ucet = { n: ucty.length, celkem: ut ? ut.celkem : 0, ut, infl, inflPod, ceny, shr,
       obchody: Object.entries(ob).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => [n, Math.round(v / obS * 100)]) };
     //  v12.07 (Milan: „Report 2 – trend od začátku roku, max 12 měsíců“): obchody měsíce + trend od ledna
-    try { if (typeof obchodyReportData === 'function') ucet.obch = obchodyReportData(D, m, y); } catch (e) {}
+    try { if (typeof obchodyReportData === 'function') ucet.obch = obchodyReportData(D, m, y); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'report-mesicni:mesReportData');}
     //  v12.12 (Milan: „porovnání s minulým měsícem + 3 největší celkové nákupy a 3 nejmenší (obchody)“)
-    try { ucet.nakupy = rpReportNakupy(D, m, y); } catch (e) {}
+    try { ucet.nakupy = rpReportNakupy(D, m, y); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'report-mesicni:mesReportData');}
   }
   // výhled příštího měsíce (pravidla): příjmy ze šablon / průměr, výdaje průměr 3M, pásmo = výkyv 6 měsíců
   const v6 = rok.slice(-6).map(x => x.v), mean6 = v6.reduce((a, b) => a + b, 0) / 6;
@@ -263,7 +263,7 @@ async function mesReportAIZajisti(rd, generovat, znovu) {
   if (!u || !u.getIdToken || u.uid === 'local') return null;
   const otisk = await mesReportAIOtisk(data);
   let ulozeny = null;
-  try { if (window._db && window._get && window._ref) { const sn = await window._get(window._ref(window._db, `users/${u.uid}/reportAI/${ym}`)); ulozeny = sn.exists() ? sn.val() : null; } } catch (e) {}
+  try { if (window._db && window._get && window._ref) { const sn = await window._get(window._ref(window._db, `users/${u.uid}/reportAI/${ym}`)); ulozeny = sn.exists() ? sn.val() : null; } } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'report-mesicni:mesReportAIZajisti');}
   if (!znovu && ulozeny && ulozeny.otisk === otisk) { _rpAI[ym] = { json, ai: ulozeny }; return ulozeny; }
   if (!generovat) { if (!(_rpAIStav[ym] && _rpAIStav[ym].stav === 'chyba')) _rpAIStav[ym] = ulozeny ? { stav: 'zastarale', kdy: ulozeny.kdy } : { stav: 'nic' }; return null; }
   _rpAIStav[ym] = { stav: 'pise' };

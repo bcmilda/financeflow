@@ -1,4 +1,4 @@
-// FinanceFlow · v12.81 · pruvodce.js · 2026-11-26
+// FinanceFlow · v13.23 · pruvodce.js · 2026-12-23
 //  v12.46: oddíly 5–8 (Auto a domácnost, Přehledy, Rodina, Nástroje) – celkem 8 oddílů, 32 kapitol
 // ══════════════════════════════════════════════════════
 //  S29 (v12.45, Milan): 🧭 PRŮVODCE APLIKACÍ
@@ -308,9 +308,9 @@ const PRUVODCE = [
       chyby: ['Přesuny zapsané jako výdaje nafouknou TOP kategorie – přesun mezi peněženkami výdaj není.'],
       navazuje: ['tagy', 'report', 'obraz'] },
     { id: 'obraz', nazev: 'Finanční obraz', cesta: 'Plánování → 📈 Finanční obraz',
-      co: 'Dlouhodobý pohled: trendy za 6 měsíců, <b>Kam směřuju</b>, finanční nezávislost (Financial Freedom Ratio), inflace životního stylu, ušlý zisk z peněz, které nepracují.',
+      co: 'Dlouhodobý pohled: trendy za 6 měsíců, <b>Kam směřuju</b>, míra finanční nezávislosti, inflace životního stylu, ušlý zisk z peněz, které nepracují.',
       proc: 'Report řeší jednotlivé měsíce, obraz ukazuje směr. Pomáhá s rozhodnutími typu „spořit, splácet, nebo investovat“.',
-      priklad: { text: 'Financial Freedom Ratio = pasivní příjem ÷ měsíční výdaje.',
+      priklad: { text: 'Míra finanční nezávislosti = pasivní příjem ÷ měsíční výdaje.',
         radky: [['Pasivní příjem (dividendy, pronájem)', '3 000 Kč'], ['Výdaje', '30 000 Kč'], ['Finanční nezávislost', '10 %']],
         pozn: 'Pasivní příjem appka pozná podle charakteru příjmové kategorie.' },
       kroky: ['Otevři <b>Plánování → 📈 Finanční obraz</b>.', 'Projdi číslované karty shora dolů.', 'U pasivních příjmů (dividendy, pronájem) nastav v kategorii Charakter příjmu „🌱 Pasivní“.'],

@@ -17,7 +17,13 @@
 
 Na začátku každého sezení si přečti následující soubory, než začneš cokoliv dělat:
 
-1. Tento soubor (`CLAUDE.md`)
+1. Tento soubor (`CLAUDE.md`), hned potom [`OTEVRENE-UKOLY.md`](OTEVRENE-UKOLY.md) – co je na řadě, co čeká na Milana a co nedělat (od Session 31)
+   - **Pravidla z v13.23 (S31):**
+     - Součty příjmů a výdajů jen přes `incSum` / `expSum`, u vlastní smyčky filtr `txDoSouctu(t)`. Samotné `t.type === 'expense'` započítá přesuny a rozdělené účtenky dvakrát (chyba Kalendáře a Projektů do v13.22).
+     - Prázdný `catch {}` nepsat: `catch (e) { if(typeof ffChyba==='function')ffChyba(e,'soubor:funkce'); }` (konzole + Sentry).
+     - Finanční obraz má jedno skóre 0–200 (`computeObrazV1`), vývoj `obrazV1Historie`, body složek `obrazV1Prispevky`.
+     - Anonymní přihlášení ve Firebase používá FinanceFlow Inbox – nevypínat; vynucení App Check pro databázi by ho odstřihlo.
+     - Archivovaná kategorie (`c.archived`) nepatří do nabídek, ve starých transakcích zůstává.
 2. **Firebase Security Rules** — [`database.rules.json`](https://github.com/bcmilda/financeflow/blob/dev/.github/workflows/database.rules.json) — pravidla přístupu k Realtime Database
 3. **Cloudflare Worker** — [`worker.js`](https://github.com/bcmilda/financeflow/blob/dev/cloudflare-worker/worker.js) — proxy vrstva mezi aplikací a externími API
 

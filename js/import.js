@@ -1,4 +1,4 @@
-// FinanceFlow · v13.15 · import.js · 2026-12-16
+// FinanceFlow · v13.23 · import.js · 2026-12-23
 //  IMPORT DAT
 // ══════════════════════════════════════════════════════
 function renderImport() {
@@ -281,52 +281,6 @@ async function parseXLSX(buffer) {
   return xlsxRadky(td.decode(z[listy[0]]), z['xl/sharedStrings.xml'] ? td.decode(z['xl/sharedStrings.xml']) : '');
 }
 
-function parseXLSXBasic(buffer) {
-  // Rozbal ZIP (XLSX je ZIP)
-  try {
-    const bytes = new Uint8Array(buffer);
-    const str = String.fromCharCode(...bytes.slice(0, 4));
-    if(str !== 'PK\x03\x04') throw new Error('Neplatný Excel soubor');
-
-    // Použijeme jednoduché regex parsing ze ZIP obsahu
-    const text = new TextDecoder('utf-8', {fatal:false}).decode(bytes);
-
-    // Extrahuj shared strings
-    const ssMatch = text.match(/<sst[^>]*>([\s\S]*?)<\/sst>/);
-    const sharedStrings = [];
-    if(ssMatch) {
-      const siMatches = ssMatch[1].matchAll(/<si>([\s\S]*?)<\/si>/g);
-      for(const m of siMatches) {
-        const tMatch = m[1].match(/<t[^>]*>([^<]*)<\/t>/g);
-        const val = tMatch ? tMatch.map(t=>t.replace(/<[^>]+>/g,'')).join('') : '';
-        sharedStrings.push(val);
-      }
-    }
-
-    // Extrahuj první sheet
-    const sheetMatch = text.match(/<sheetData>([\s\S]*?)<\/sheetData>/);
-    if(!sheetMatch) return [];
-
-    const rows = [];
-    const rowMatches = sheetMatch[1].matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g);
-    for(const rowM of rowMatches) {
-      const cells = [];
-      const cellMatches = rowM[1].matchAll(/<c\s([^>]*)>([\s\S]*?)<\/c>/g);
-      for(const cellM of cellMatches) {
-        const attrs = cellM[1];
-        const content = cellM[2];
-        const vMatch = content.match(/<v>([^<]*)<\/v>/);
-        const val = vMatch ? vMatch[1] : '';
-        const isShared = attrs.includes('t="s"');
-        cells.push(isShared ? (sharedStrings[parseInt(val)]||'') : val);
-      }
-      if(cells.some(c=>c)) rows.push(cells);
-    }
-    return rows;
-  } catch(e) {
-    throw new Error('Excel parsing selhal: ' + e.message);
-  }
-}
 
 // ── Mapování sloupců dle banky/formátu ──
 function mapImportRows(rows, bank) {

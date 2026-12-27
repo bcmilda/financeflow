@@ -1,4 +1,4 @@
-// FinanceFlow · v13.05 · pristi.js · 2026-12-09
+// FinanceFlow · v13.23 · pristi.js · 2026-12-23
 // ══════════════════════════════════════════════════════
 //  PŘÍŠTÍ MĚSÍC (TODO-211) – predikce příjmů + kalendář jednoho měsíce dopředu.
 //  Tarif: FREE. Horizont: JEN příští měsíc (delší výhled řeší „Kam směřuju").
@@ -516,31 +516,6 @@ function pristiAddCustom(type) {
   if (t) t.textContent = type === 'income' ? 'Příjem, se kterým počítáš' : 'Výdaj, se kterým počítáš';
 }
 
-//  Původní zadávání do vlastní evidence. Nové položky se už nezakládají;
-//  funkce zůstává kvůli datům zapsaným před v10.86 – ta jde dál zobrazit
-//  a smazat přes pristiDelCustom.
-function pristiAddCustomLegacy(type) {
-  if (typeof viewingUid !== 'undefined' && viewingUid) return;
-  if (!_pristiLast) return;
-  const jeP = type === 'income';
-  const name = prompt(jeP ? 'Název příjmu (např. Vratka daní, Zakázka)' : 'Název výdaje (např. Zubař, Servis auta)', '');
-  if (name === null) return;
-  if (!String(name).trim()) { if (typeof showToast === 'function') showToast('Zadej název'); return; }
-  const av = prompt(`Částka (${curSym()})`, '');
-  if (av === null) return;
-  const amount = parseFloat(String(av).replace(/\s/g, '').replace(',', '.'));
-  if (!isFinite(amount) || amount <= 0) { if (typeof showToast === 'function') showToast('Zadej kladnou částku'); return; }
-  const dv = prompt('Který den v měsíci? (1–31)', '15');
-  if (dv === null) return;
-  const day = Math.max(1, Math.min(31, parseInt(dv) || 15));
-  // uživatel zadává v základní měně → ukládáme v CZK (vnitřní jednotka appky)
-  const rateBack = (typeof czkToBase === 'function' && czkToBase(100) !== 0) ? (100 / czkToBase(100)) : 1;
-  pristiCfgWrite(_pristiLast.ym, c => {
-    c.custom.push({ id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-                    type: jeP ? 'income' : 'expense', name: String(name).trim().slice(0, 60),
-                    amount: Math.round(amount * rateBack), day });
-  });
-}
 
 function pristiDelCustom(idEnc) {
   if (typeof viewingUid !== 'undefined' && viewingUid) return;
@@ -867,5 +842,5 @@ if (!PRISTI_ENABLED) {
     document.addEventListener('DOMContentLoaded', () => {
       const n = document.getElementById('navPristi'); if (n) n.style.display = 'none';
     });
-  } catch (e) {}
+  } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'pristi:start');}
 }
