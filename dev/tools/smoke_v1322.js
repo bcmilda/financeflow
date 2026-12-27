@@ -40,6 +40,6 @@ t('podivné id seznamu (sdílená data) se ignoruje', ctx.nakupSeznamy().length 
 console.log('── napojení ──');
 t('stránka ukazuje jen otevřený seznam', /_nakupItems = nakupVSeznamu\(D\.nakupList, _akt\);/.test(nk) && /el\.innerHTML = `\$\{nakupSeznamyHTML\(D\)\}/.test(nk));
 t('nová položka do otevřeného seznamu, úprava nechá seznam i „v košíku“', /if \(sz !== NAKUP_HLAVNI\) obj\.seznam = sz;/.test(nk) && /if \(pred && pred\.inCart\) obj\.inCart = true;/.test(nk));
-t('Vysypat košík jen v otevřeném seznamu', /i\.inCart && nakupSeznamPolozky\(i\) === _akt\) i\.inCart = false;/.test(nk));
+t('Vysypat košík jen v otevřeném seznamu', /i\.inCart && nakupSeznamPolozky\(i\) === _akt\) \{ i\.inCart = false;/.test(nk));
 t('okno položky má výběr Seznam (přesun mezi seznamy)', /id="nakupItemSeznamBox"[^>]*><label>Seznam<\/label><select class="fi" id="nakupItemSeznam">/.test(html));
 console.log(`\nVýsledek: ${ok} ✅ · ${ko} ❌`); process.exit(ko ? 1 : 0);

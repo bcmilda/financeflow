@@ -1,4 +1,4 @@
-// FinanceFlow · database rules · aplikace v12.92 · 2026-12-01 (v12.92: leads – zápis zavřen, stránka lepsi-uver.html zrušena; dříve S28: audit body 17+18 - zapis jen na urovni polozky, bez mazani sdilenych uzlu; Premium trial jen jednou; AI citac mimo users/; kliky +1, hlasy komunity jeden na uzivatele. Test: tools/test_pravidla_firebase.js)
+// FinanceFlow · database rules · aplikace v13.24 · 2026-12-27 (v13.24: users/{uid}/widget - nakupni seznam na plose telefonu; v12.92: leads – zápis zavřen, stránka lepsi-uver.html zrušena; dříve S28: audit body 17+18 - zapis jen na urovni polozky, bez mazani sdilenych uzlu; Premium trial jen jednou; AI citac mimo users/; kliky +1, hlasy komunity jeden na uzivatele. Test: tools/test_pravidla_firebase.js)
 {
   "rules": {
     "users": {
@@ -167,6 +167,23 @@
             "text": { ".validate": "newData.isString() && newData.val().length <= 1000" },
             "title": { ".validate": "newData.isString() && newData.val().length <= 300" },
             "app": { ".validate": "newData.isString() && newData.val().length <= 100" }
+          }
+        },
+        // S31 (v13.24): widget nakupniho seznamu na plose (FinanceFlow Inbox). Web zapisuje vytah do widget/nakup,
+        // sparovany telefon ho smi CIST a do widget/akce smi jen zapsat odskrtnuti {k, at, dev}. Nic jineho z uctu
+        // necte, vytah nemeni a vzkazy nemaze (maze je web po zpracovani). Odpojeny telefon neprecte nic.
+        "widget": {
+          ".read": "auth != null && root.child('inboxLinks').child(auth.uid).child('uid').val() === $uid",
+          ".write": "auth.uid === $uid",
+          "akce": {
+            "$id": {
+              ".write": "auth != null && root.child('inboxLinks').child(auth.uid).child('uid').val() === $uid && newData.exists()",
+              ".validate": "$id.length <= 60 && newData.hasChildren(['k','at','dev']) && newData.child('dev').val() === auth.uid",
+              "k": { ".validate": "newData.isBoolean()" },
+              "at": { ".validate": "newData.isNumber() && newData.val() <= now + 600000" },
+              "dev": { ".validate": "newData.isString() && newData.val().length <= 128" },
+              "$jine": { ".validate": false }
+            }
           }
         }
       }

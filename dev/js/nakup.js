@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · nakup.js · 2026-12-23
+// FinanceFlow · v13.24 · nakup.js · 2026-12-27
 // ══════════════════════════════════════════════════════
 //  NÁKUPNÍ SEZNAM + HLÍDAČ CEN + PLÁNY A CÍLE – FinanceFlow v6.49
 // ══════════════════════════════════════════════════════
@@ -1219,6 +1219,7 @@ function saveNakupItem() {
     const sz = (sel && sel.value) || (pred ? nakupSeznamPolozky(pred) : nakupAktivniSeznam(S));
     if (sz !== NAKUP_HLAVNI) obj.seznam = sz;
     if (pred && pred.inCart) obj.inCart = true;
+    if (pred && pred.inCartAt) obj.inCartAt = pred.inCartAt;
     if (pred && pred.addedAt) obj.addedAt = pred.addedAt; }
 
   if (!S.nakupList) S.nakupList = [];
@@ -1246,7 +1247,7 @@ function nakupDelete(id) {
 function nakupToggleCart(id) {
   if (viewingUid) return;
   const it = (S.nakupList || []).find(i => i.id === id); if (!it) return;
-  it.inCart = !it.inCart;
+  it.inCart = !it.inCart; it.inCartAt = Date.now();   // v13.24: čas změny – rozhodne proti odškrtnutí z plochy
   save();
   renderNakupSeznam();
 }
@@ -1254,7 +1255,7 @@ function nakupClearCart() {
   if (viewingUid) return;
   if (!confirm('Vysypat košík? Všechny zaškrtnuté položky se vrátí do seznamu.')) return;
   const _akt = nakupAktivniSeznam(S);   // v13.22: jen otevřený seznam
-  (S.nakupList || []).forEach(i => { if (i.inCart && nakupSeznamPolozky(i) === _akt) i.inCart = false; });
+  (S.nakupList || []).forEach(i => { if (i.inCart && nakupSeznamPolozky(i) === _akt) { i.inCart = false; i.inCartAt = Date.now(); } });
   save();
   renderNakupSeznam();
 }
@@ -1613,3 +1614,88 @@ if(typeof saveGoal==='function') window.saveGoal = saveGoal;
 if(typeof saveGoalDeposit==='function') window.saveGoalDeposit = saveGoalDeposit;
 if(typeof saveNakupItem==='function') window.saveNakupItem = saveNakupItem;
 if(typeof renderNakup==='function') window.renderNakup = renderNakup;
+
+
+// ══════════════════════════════════════════════════════
+//  v13.24 · WIDGET NÁKUPNÍHO SEZNAMU NA PLOŠE TELEFONU (Milan: „widget, nejlépe i s odškrtáváním přímo z plochy“)
+//  Widget je v Android appce FinanceFlow Inbox. Ta se do databáze hlásí svým anonymním účtem a k tvým datům
+//  nemůže. Proto web zapisuje malý VÝTAH a telefon mu nechává vzkazy:
+//    users/{uid}/widget/nakup = {kdy, seznamy:[{id, nazev, polozky:[{id, n, q?, k}]}]}   píše web, telefon čte
+//    users/{uid}/widget/akce/{idPolozky} = {k, at, dev}                                  píše telefon, web zpracuje a smaže
+//  Kdo telefon spárovaný nemá, tomu se nic nezapisuje. Skutečný seznam (S.nakupList) mění jen web.
+//  Vzkaz se smaže až PO uložení seznamu do cloudu – spadne-li appka mezitím, odškrtnutí se neztratí.
+// ══════════════════════════════════════════════════════
+const NAKUP_WIDGET_ID = /^[\w-]{1,60}$/;
+let _nwUid = null, _nwSig = '', _nwAkce = {}, _nwHotove = new Map(), _nwRef = null, _nwCekam = null, _nwOdkazHotov = false;
+
+//  Čisté funkce (testuje tools/smoke_widget_nakup.js)
+function nakupWidgetVytah(D) {
+  return nakupSeznamy(D).slice(0, 20).map(x => ({ id: String(x.id), nazev: String(x.nazev || '').slice(0, 40),
+    polozky: nakupVSeznamu(D.nakupList, x.id).filter(i => i && i.name && NAKUP_WIDGET_ID.test(String(i.id))).slice(0, 200)
+      .map(i => ({ id: String(i.id), n: String(i.name).slice(0, 80), ...(i.qty > 1 ? { q: +i.qty } : {}), k: !!i.inCart })) }));
+}
+//  Použije vzkazy na seznam. Novější změna ve webu má přednost. Vrací {zmeneno, hotove: [[id, at]]}.
+function nakupWidgetPouzij(L, akce) {
+  let zmeneno = 0; const hotove = [];
+  Object.entries(akce || {}).forEach(([id, a]) => {
+    if (!a || typeof a !== 'object') { hotove.push([id, null]); return; }
+    const it = (L || []).find(i => i && String(i.id) === id);
+    if (it && !!it.inCart !== !!a.k && (+a.at || 0) > (+it.inCartAt || 0)) { it.inCart = !!a.k; it.inCartAt = +a.at || Date.now(); zmeneno++; }
+    hotove.push([id, a.at]);
+  });
+  return { zmeneno, hotove };
+}
+
+function _nwMuze() {
+  return !!(_nwUid && window._currentUser && window._currentUser.uid === _nwUid
+    && !(typeof _isLocalMode !== 'undefined' && _isLocalMode) && typeof _dw !== 'undefined' && _dw.ready
+    && !(typeof _ffOdpojeno === 'function' && _ffOdpojeno()));
+}
+//  Spustí se po načtení dat ze serveru (app.js _remoteApply) a po spárování telefonu.
+async function nakupWidgetStart(znovu) {
+  _nakupWidgetOdkaz();
+  const uid = window._currentUser && window._currentUser.uid;
+  if (!uid || (typeof _isLocalMode !== 'undefined' && _isLocalMode)) return;
+  if (_nwUid === uid && !znovu && (!_nwRef || _splitRefs.indexOf(_nwRef) >= 0)) return;
+  _nwUid = uid; _nwSig = ''; _nwAkce = {}; _nwHotove = new Map(); _nwRef = null;
+  try {
+    const z = await _get(_ref(_db, `users/${uid}/inboxZarizeni`));
+    if (_nwUid !== uid || !z.exists()) return;                       // žádný spárovaný telefon
+    const r = _ref(_db, `users/${uid}/widget/akce`);
+    const cb = _onValue(r, s => { _nwAkce = (s.exists() && s.val()) || {}; _nwZpracuj(); });
+    _nwRef = { ref: r, ev: 'value', cb }; _splitRefs.push(_nwRef);   // odhlášení ho odpojí s ostatními
+    await nakupWidgetZapis();
+  } catch (e) { if (typeof ffChyba === 'function') ffChyba(e, 'nakup:nakupWidgetStart'); }
+}
+function _nwZpracuj() {
+  clearTimeout(_nwCekam); _nwCekam = null;
+  if (!Object.keys(_nwAkce).length) return;
+  //  prohlížím partnera nebo ještě nejsou data → zkusit za chvíli (save() by nic neuložil)
+  if ((typeof viewingUid !== 'undefined' && viewingUid) || !_nwMuze()) { _nwCekam = setTimeout(_nwZpracuj, 5000); return; }
+  const v = nakupWidgetPouzij(S.nakupList, _nwAkce);
+  v.hotove.forEach(([id, at]) => _nwHotove.set(id, at));
+  if (!v.zmeneno) { nakupWidgetZapis(); return; }
+  save();                                                            // po uložení zavolá saveToFirebase → nakupWidgetZapis
+  if (typeof curPage !== 'undefined' && curPage === 'nakup' && typeof ffRenderBezpecne === 'function') ffRenderBezpecne('widget');
+}
+//  Zapíše výtah (jen když se změnil) a smaže zpracované vzkazy – jedním zápisem, ať widget neproblikne.
+async function nakupWidgetZapis() {
+  if (!_nwRef || !_nwMuze()) return;
+  const v = nakupWidgetVytah(S), sig = JSON.stringify(v), up = {}, mazu = [];
+  if (sig !== _nwSig) up.nakup = { kdy: Date.now(), seznamy: v };
+  _nwHotove.forEach((at, id) => { const a = _nwAkce[id]; if (!a || at == null || a.at === at) { up['akce/' + id] = null; mazu.push(id); } });
+  if (!Object.keys(up).length) return;
+  const predtim = _nwSig; _nwSig = sig; mazu.forEach(id => _nwHotove.delete(id));
+  try { await _update(_ref(_db, `users/${_nwUid}/widget`), up); }
+  catch (e) { _nwSig = predtim; if (typeof ffChyba === 'function') ffChyba(e, 'nakup:nakupWidgetZapis'); }
+}
+//  Klepnutí na název widgetu otevře appku rovnou na nákupním seznamu (/app?page=nakup).
+function _nakupWidgetOdkaz() {
+  if (_nwOdkazHotov) return; _nwOdkazHotov = true;
+  try {
+    const u = new URL(location.href); if (u.searchParams.get('page') !== 'nakup') return;
+    u.searchParams.delete('page'); history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    setTimeout(() => showPagePremium('nakup', document.querySelector('.nav-item[onclick*="\'nakup\'"]')), 0);
+  } catch (e) { if (typeof ffChyba === 'function') ffChyba(e, 'nakup:_nakupWidgetOdkaz'); }
+}
+Object.assign(window, { nakupWidgetVytah, nakupWidgetPouzij, nakupWidgetStart, nakupWidgetZapis });

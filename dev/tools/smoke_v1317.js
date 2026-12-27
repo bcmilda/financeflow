@@ -19,7 +19,7 @@ t('jiný řádek téže účtenky se stejnou zkratkou se počítá',c.f(k('Kaufl
 t('uložená verze upravované účtenky se nepočítá (jen kopie v editoru)',c.f(k('Kaufland','KLC Fazole 450g'),'8590000000017',{id:'r1',store:'Kaufland',items:[{name:'KLC Fazole 450g',ean:'8590000000017'}]},0)===0);
 console.log('── napojení v eanPrirad ──');
 const pr=pick(ean,'eanPrirad');
-t('oprava = starý kód není v předchozích druzích, zmizí ze seznamu a zapamatuje se jako odmítnutý',/const opravaSkenu = !!\(stary && klic0 && eanStaryKodJinde\(klic0, stary, r, cil\.i\) === 0\);/.test(pr)
+t('oprava = starý kód není v předchozích druzích, zmizí ze seznamu a zapamatuje se jako odmítnutý',/const opravaSkenu = !!\(stary && klic0 && !cil\.dalsiDruh && eanStaryKodJinde\(klic0, stary, r, cil\.i\) === 0\);/.test(pr)
   &&/if \(stary && !opravaSkenu\) predtim\.push/.test(pr)&&/delete d0\[stary\]; _eanDruhyUloz\(klic0, d0\);/.test(pr)&&/eanZapamatujOdmitnuti\(klic0, stary\)/.test(pr));
 t('hláška „Kód opraven – starý kód u položky nahrazen“',/Kód opraven – starý kód u položky nahrazen/.test(pr));
 t('pojistka (kód u jiné zkratky ve stejném obchodě) i u „Přiřadit k položce z účtenky“',/eanKodJinde\(v\.ean, x\.obchod, x\.raw\)/.test(pick(ean,'eanPriradKPolozce')));

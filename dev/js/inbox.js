@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · inbox.js · 2026-12-23
+// FinanceFlow · v13.24 · inbox.js · 2026-12-27
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -37,7 +37,8 @@ function _inboxStahnoutHTML(zar) {
       <li>V appce <b>Přístup k oznámením</b> přečti upozornění, dej „Souhlasím“ a v nastavení Androidu zapni FinanceFlow Inbox.</li>
       <li>V appce klepni na <b>Propojit s FinanceFlow</b> – ukáže 8místný kód. Opiš ho sem do pole níže a dej 🔗 Propojit telefon.</li>
       <li>V appce zaškrtni svou <b>bankovní aplikaci</b>.</li>
-      <li>Do 📥 Doručených přijde „1,00 Kč TESTOVACI PLATBA“ – tu zahoď a počkej na skutečnou platbu kartou.</li></ol>`;
+      <li>Do 📥 Doručených přijde „1,00 Kč TESTOVACI PLATBA“ – tu zahoď a počkej na skutečnou platbu kartou.</li>
+      <li>🛒 Chceš <b>nákupní seznam na ploše</b>? V appce v bodě 5 klepni na „Přidat widget na plochu“. Položky odškrtneš přímo na ploše.</li></ol>`;
   return `<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--border2)">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <a class="btn btn-sm btn-primary" href="${INBOX_APK_URL}" target="_blank" rel="noopener" download style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">
@@ -551,6 +552,7 @@ async function inboxParuj() {
     await _inboxFetch(`inboxLinks/${p.devUid}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid, code: kod, kdy: { '.sv': 'timestamp' } }) });
     await _inboxFetch(`users/${uid}/inboxZarizeni/${p.devUid}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: String(p.name || 'Telefon').slice(0, 60), kdy: { '.sv': 'timestamp' } }) });
     if (typeof showToast === 'function') showToast('📲 Telefon propojen – notifikace z banky budou chodit sem');
+    if (typeof nakupWidgetStart === 'function') nakupWidgetStart(true);   // v13.24: výtah seznamu pro widget
     await inboxNacti(); inboxRender();
   } catch (e) { alert('Propojení se nepovedlo: ' + (e && e.message || e)); }
 }

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · app.js · 2026-12-23
+// FinanceFlow · v13.24 · app.js · 2026-12-27
 var _auth, _db, _provider;
 
 // ── TODO-006: Globální error handler ──
@@ -1746,6 +1746,7 @@ function _remoteApply(){
     //  S25 (v11.52): JEN poprvé. Dřív se tu přepočítaly podpisy z celého lokálního stavu
     //  a neodeslané změny se tím tvářily jako uložené (viz bod 2 výše).
     if(!_dw.ready && typeof _dwSeed==='function') _dwSeed();
+    if(typeof nakupWidgetStart==='function') nakupWidgetStart();   // v13.24: widget nákupního seznamu (FinanceFlow Inbox)
     try { saveSnapshot(); } catch(e){ if(typeof ffChyba==='function')ffChyba(e,'app:_remoteApply');}
     if(viewingUid === null){
       if(typeof ffRenderBezpecne === 'function') ffRenderBezpecne('vzdalene');
@@ -2265,6 +2266,7 @@ async function saveToFirebase() {
       try { if(_hasPartners()) await _shWrite(uid); }
       catch(e){ console.warn('[shared] zápis výřezu selhal:', e); }
       setSyncStatus('ok');
+      if(typeof nakupWidgetZapis==='function') nakupWidgetZapis();   // v13.24
       publishCommunityStats(getData());
       return;
     }
@@ -2328,6 +2330,8 @@ async function saveToFirebase() {
     try { if(_hasPartners()) await _shWrite(uid); }
     catch(e){ console.warn('[shared] zápis výřezu selhal:', e); }
     setSyncStatus('ok');
+    //  v13.24: výtah pro widget až po uložení seznamu (bez spojení se seznam neuložil → ani výtah)
+    if(!jenTx && typeof nakupWidgetZapis==='function') nakupWidgetZapis();
     publishCommunityStats(getData());
   } catch(e) {
     setSyncStatus('error');

@@ -234,6 +234,29 @@ const T2 = [
   ['B9 útok: obchod se značkou HTML v katalogu', () => W(ATT, 'catalog/items/mleko/latestStore', '<img src=x onerror=alert(1)>'), false],
   ['B1 útok: obchod se značkou HTML u ceny', () => W(U1, 'catalog/prices/mleko/r9', { price: 20, date: '2026-11-01', store: '<script>', uid: 'u1' }), false],
 ];
+// ── S31 (v13.24): widget nákupního seznamu na ploše telefonu ──
+const dbWid = withData('users/u1/widget', { nakup: { kdy: NOW, seznamy: [{ id: 'hlavni', nazev: 'Nákup', polozky: [{ id: 'p1', n: 'Mléko', k: false }] }] }, akce: { p1: { k: true, at: NOW - 1000, dev: 'telefon1' } } });
+const AKCE = { k: true, at: NOW, dev: 'telefon1' };
+const CIZI_TEL = { uid: 'telefon2', provider: 'anonymous', token: {} };
+T2.push(
+  ['widget: spárovaný telefon přečte výtah seznamu', () => dbWid.as(PHONE).read('users/u1/widget/nakup', NOW), true],
+  ['widget: spárovaný telefon přečte své vzkazy', () => dbWid.as(PHONE).read('users/u1/widget/akce', NOW), true],
+  ['widget: spárovaný telefon odškrtne položku', () => W(PHONE, 'users/u1/widget/akce/p1', AKCE), true],
+  ['widget: spárovaný telefon odškrtnutí změní', () => W(PHONE, 'users/u1/widget/akce/p1', { ...AKCE, k: false }, dbWid), true],
+  ['widget útok: telefon čte transakce', () => dbWid.as(PHONE).read('users/u1/data/transactions', NOW), false],
+  ['widget útok: telefon čte celý účet', () => dbWid.as(PHONE).read('users/u1', NOW), false],
+  ['widget útok: telefon přepíše výtah', () => W(PHONE, 'users/u1/widget/nakup', { kdy: NOW }, dbWid), false],
+  ['widget útok: telefon přepíše celý widget', () => W(PHONE, 'users/u1/widget', { nakup: 1 }, dbWid), false],
+  ['widget útok: telefon smaže vzkaz', () => W(PHONE, 'users/u1/widget/akce/p1', null, dbWid), false],
+  ['widget útok: vzkaz s textem navíc', () => W(PHONE, 'users/u1/widget/akce/p1', { ...AKCE, text: 'x' }), false],
+  ['widget útok: vzkaz s textem místo ano/ne', () => W(PHONE, 'users/u1/widget/akce/p1', { ...AKCE, k: 'x' }), false],
+  ['widget útok: vzkaz z budoucnosti (přebil by web navždy)', () => W(PHONE, 'users/u1/widget/akce/p1', { ...AKCE, at: NOW + 30 * DEN }), false],
+  ['widget útok: nespárovaný telefon čte', () => dbWid.as(CIZI_TEL).read('users/u1/widget/nakup', NOW), false],
+  ['widget útok: nespárovaný telefon odškrtne', () => W(CIZI_TEL, 'users/u1/widget/akce/p1', { ...AKCE, dev: 'telefon2' }), false],
+  ['widget útok: spárovaný telefon čte cizí účet', () => dbWid.as(PHONE).read('users/obet/widget/nakup', NOW), false],
+  ['widget appka: majitel zapíše výtah a smaže vzkaz naráz', () => UPD(U1, 'users/u1/widget', { nakup: { kdy: NOW, seznamy: [] }, 'akce/p1': null }, dbWid), true],
+  ['widget appka: majitel čte vzkazy', () => dbWid.as(U1).read('users/u1/widget/akce', NOW), true],
+);
 if (rezim !== 'puvodni') T2.forEach(([popis, fn, ocek]) => T.push([popis, fn, null, ocek]));
 
 let ok = 0, bad = 0;

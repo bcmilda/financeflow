@@ -24,7 +24,7 @@ const c={console,S,window:{},Date,
   eanDotaz:async b=>{dotazy.push(b);return {ok:true,alias:{pocet:1}}},save(){c.ulozeno=(c.ulozeno||0)+1},showToast(m){c.toast=m},confirm:()=>true,
   eanZavri(){},rpRender(){c.prekresleno=(c.prekresleno||0)+1},document:{getElementById:()=>null},getData:()=>S};
 c.window=c; vm.createContext(c);   // v13.17: + eanStaryKodJinde (oprava přeskenování)
-vm.runInContext(['eanKontrola','eanAliasKlic','eanDruhy','eanDruhyKody','eanJeViceDruhu','_eanDruhyUloz','eanDruhPridej','eanDruhOdeber','eanDruhNakupu',
+vm.runInContext('const _eanHlasy=new Set();'+['eanKontrola','eanAliasKlic','eanKomunitaSilne','eanHlasDruhu','eanHlasOdeber','eanDruhy','eanDruhyKody','eanJeViceDruhu','_eanDruhyUloz','eanDruhPridej','eanDruhOdeber','eanDruhNakupu',
   '_eanOdmitnutoMa','eanKodProKlic','eanAliasPro','eanObchodySestry','eanZapamatujOdmitnuti','_eanOdmitnute','eanPrirad','eanPriradKPolozce','eanStaryKodJinde'].map(n=>pick(es,n)).join('\n')+'\nvar _eanSestry=null,_eanSestryPodpis="";'
   +'\nlet _eanAliasy={}, _eanZamky={}, _eanStav={}, _eanProdukty={};',c);
 vm.runInContext(['_rpDruhNazev','_rpDruhKlicVse','_rpDruhKlic','rpDruhyPodRadkem','rpDruhyHTML','rpDruhVyber','rpDruhNevim','rpDruhRozbal','rpDruhOdeber','rpKodNazev','_rpSlova','_rpGramaz','rpKodSedi','rpKodRadekHTML'].map(n=>pick(rc,n)).join('\n')
@@ -45,7 +45,7 @@ console.log('── sken jiného kódu v editoru = další druh, nic se nepřep�
   t('položka dostane nový kód',it.ean===COC&&it.eanNazev==='BL Luštěninové čočkové chipsy');
   t('zkratka vede ke 2 výrobkům (první doplněn z tvého dřívějšího kódu)',c.eanDruhyKody(K).length===2&&c.eanDruhyKody(K).includes(CIZ)&&c.eanDruhyKody(K).includes(COC),S.uiCfg.eanDruhy);
   t('starší účtenky zůstaly (cizrnové)',S.receipts.every(r=>r.items[0].ean===CIZ));
-  t('komunitě se přidání druhu NEposílá (worker by prvnímu kódu ubral hlas)',dotazy.length===0,dotazy);
+  t('další druh dostane vlastní hlas (akce druh), ne opravu, která by prvnímu ubrala',dotazy.length===1&&dotazy[0].akce==='druh'&&!dotazy[0].potvrdit,dotazy);
   t('hláška „přidán další druh“',/další druh/.test(c.toast||''));
 
   console.log('── 2+ druhy: nic se nedoplní samo ──');
@@ -73,7 +73,7 @@ console.log('── sken jiného kódu v editoru = další druh, nic se nepřep�
   console.log('── samostatný sken „Přiřadit k položce z účtenky“ ──');
   vm.runInContext(`window._eanKandidati=[{klic:${JSON.stringify(K)},obchod:'Billa',raw:'BL Luštěninové chipsy 65g',stav:'jiny'}]; _eanStav={vysledek:{ean:'${HRA}',produkt:${JSON.stringify(PROD[HRA])}}}`,c);
   await c.eanPriradKPolozce(0);
-  t('jiný kód u zkratky = další (3.) druh, starší účtenky beze změny, komunitě nic',c.eanDruhyKody(K).length===3&&S.receipts.every(r=>r.items[0].ean===CIZ)&&dotazy.length===0);
+  t('jiný kód u zkratky = další (3.) druh, starší účtenky beze změny, komunitě jen vlastní hlas',c.eanDruhyKody(K).length===3&&S.receipts.every(r=>r.items[0].ean===CIZ)&&dotazy.every(d=>d.akce==='druh'),dotazy);
 
   console.log('── omyl: ✕ Odebrat ze zkratky ──');
   c._editReceipt={store:'Billa',items:[{name:'BL Luštěninové chipsy 65g',price:35.9,ean:HRA}]};
@@ -92,6 +92,6 @@ console.log('── sken jiného kódu v editoru = další druh, nic se nepřep�
   vm.runInContext(`_eanStav={cil:{i:0,obchod:'Albert',raw:'MILENA COKO 32G'},vysledek:{ean:'${CIZ}',produkt:null}}`,c);
   await c.eanPrirad();
   t('první kód: spojení se uloží komunitě jako dřív (potvrdit)',dotazy.length===1&&dotazy[0].potvrdit===true);
-  t('napojení: editor kreslí výběr, automatika i Mapa ho respektují',/\$\{rpDruhyPodRadkem\(it, i\)\}/.test(rc)&&/if \(eanJeViceDruhu\(klic\)\) return null;/.test(es)&&/eanJeViceDruhu\(k\)\) return '';/.test(es));
+  t('napojení: editor kreslí výběr, automatika i Mapa ho respektují',/\$\{rpDruhyPodRadkem\(it, i\)\}/.test(rc)&&/if \(eanJeViceDruhu\(klic, true\)\) return null;/.test(es)&&/eanJeViceDruhu\(k, true\)\) return '';/.test(es));
   console.log(`\n${ok} ✅  ${bad} ❌`); process.exit(bad?1:0);
 })();
