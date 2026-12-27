@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · ean-sken.js · 2026-12-23
+// FinanceFlow · v13.24 · ean-sken.js · 2026-12-27
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -289,10 +289,10 @@ function eanZprava(t, chyba) {
 }
 
 //  Z editoru účtenky (index položky).
-async function eanSkenuj(i) {
+async function eanSkenuj(i, dalsiDruh) {
   const r = window._editReceipt; const it = r?.items?.[i];
   if (!it) return;
-  return eanSkenujPolozku({ raw: it.name || '', obchod: r.store || '', ean: it.ean || '', eanNazev: it.eanNazev || '', i });
+  return eanSkenujPolozku({ raw: it.name || '', obchod: r.store || '', ean: it.ean || '', eanNazev: it.eanNazev || '', i, ...(dalsiDruh ? { dalsiDruh: true } : {}) });
 }
 //  Obecně (editor i karta v Mapě položek): cil = {raw, obchod, ean?, i?, hotovo?(ean, produkt)}.
 async function eanSkenujPolozku(cil) {
@@ -866,12 +866,17 @@ async function eanPrirad() {
   //  a nový sken ho NAHRADÍ (zmizí i ze seznamu druhů a komunita ho téhle zkratce znovu nenabídne).
   //  Má-li starý kód i jiný nákup (jogurt: jeden název, víc příchutí), je to opravdu další druh → přidá se.
   const stary = (it && it.ean && String(it.ean) !== v.ean) ? String(it.ean) : '';
-  const opravaSkenu = !!(stary && klic0 && eanStaryKodJinde(klic0, stary, r, cil.i) === 0);
+  //  v13.24 (Milan: „je zachována možnost mít více EAN kódů u stejného názvu?“): „📷 Jiný“ ve výběru druhů je
+  //  VŽDY další druh – dřív se jediný nákup prvního druhu vzal jako omyl a druh zmizel.
+  const opravaSkenu = !!(stary && klic0 && !cil.dalsiDruh && eanStaryKodJinde(klic0, stary, r, cil.i) === 0);
+  window._eanNahrazeno = null;
   const predtim = [];
   if (stary && !opravaSkenu) predtim.push({ ean: it.ean, n: it.eanNazev || '' });
   if (klic0 && _eanAliasy && _eanAliasy[klic0] && _eanAliasy[klic0].ean && String(_eanAliasy[klic0].ean) !== v.ean
       && !(opravaSkenu && String(_eanAliasy[klic0].ean) === stary)) predtim.push(String(_eanAliasy[klic0].ean));
   if (opravaSkenu) {
+    //  v13.24: u řádku položky jde jedním klepnutím vrátit („to byl jiný druh“)
+    window._eanNahrazeno = { klic: klic0, stary, novy: v.ean, nazev: (it && it.eanNazev) || _eanNazevZCache(stary) || '', i: cil.i };
     const d0 = Object.assign({}, eanDruhy(klic0)); delete d0[stary]; _eanDruhyUloz(klic0, d0);
     if (typeof eanZapamatujOdmitnuti === 'function') eanZapamatujOdmitnuti(klic0, stary);
   }
@@ -903,6 +908,18 @@ async function eanPrirad() {
   if (typeof cil.hotovo === 'function') cil.hotovo(v.ean, p);
   if (typeof showToast === 'function') showToast(hlaska);
 }
+
+//  v13.24: nahrazený kód byl ve skutečnosti další druh (jahodový / mango pod jednou zkratkou) → nechat oba.
+function eanNechOba() {
+  const n = window._eanNahrazeno; if (!n) return;
+  window._eanNahrazeno = null;
+  eanZrusOdmitnuti(n.klic, n.stary);
+  eanDruhPridej(n.klic, n.novy, _eanNazevZCache(n.novy), [{ ean: n.stary, n: n.nazev }]);
+  if (typeof save === 'function') save();
+  if (typeof rpRender === 'function') rpRender();
+  if (typeof showToast === 'function') showToast('🔀 Zkratka teď vede k ' + eanDruhyKody(n.klic).length + ' druhům');
+}
+window.eanNechOba = eanNechOba;
 
 Object.assign(window, { eanSkenuj, eanSkenujPolozku, eanZFotky, eanSvetlo, eanZavri, eanPrirad, eanStartKamery });
 

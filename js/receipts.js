@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · receipts.js · 2026-12-23
+// FinanceFlow · v13.24 · receipts.js · 2026-12-27
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -5373,6 +5373,7 @@ async function _analyzeMultiReceipt() {
     try {
       const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
       receipt = validateReceiptJSON(parsed); // TODO-008
+      rcptPismenoDphHlas(rcptOdeberPismenoDph(receipt));   // v13.24
     } catch(e) {
       throw new Error('Claude nevrátil validní JSON: ' + e.message + '. Zkuste čitelnější foto.');
     }
@@ -6181,6 +6182,40 @@ function rpVratkyOdecti() {
 }
 window.rcptVratkyNavrh = rcptVratkyNavrh; window.rcptVratkyOprav = rcptVratkyOprav; window.rpVratkyOdecti = rpVratkyOdecti;
 
+// ══════════════════════════════════════════════════════
+//  v13.24 (Milan: „účtenka z obchodu, kam běžně chodím, měla připsané písmeno C, tím pádem se paměť nespárovala“)
+//  Některé pokladny tisknou za položkou písmeno sazby DPH (A, B, C…). Do názvu nepatří: zkratka je pak pro paměť
+//  jiná a kód ani kategorie se nedoplní. Písmeno se odebere, jen když je to jisté:
+//   • má ho většina účtenky (aspoň 3 položky a 60 %), nebo
+//   • stejnou zkratku bez písmene už z tohoto obchodu znáš.
+//  Neodebere se, když ho má zkratka v tomto obchodě běžně i v dřívějších účtenkách (paměť je pod ní), ani
+//  u vitamínů („Vitamín C“). Původní písmeno zůstává u položky (it.pismenoDph).
+// ══════════════════════════════════════════════════════
+const RCPT_DPH_RE = /^(.*[^\s].*?)\s+([A-G])$/i;
+function rcptOdeberPismenoDph(r, D) {
+  if (!r || !Array.isArray(r.items) || !r.items.length) return 0;
+  const nk = t => (typeof normKey === 'function' ? normKey(t) : String(t || '').toLowerCase().trim());
+  const no = o => (typeof normalizeStoreName === 'function' ? normalizeStoreName(o || '') : String(o || '').toLowerCase().trim());
+  const kand = r.items.filter(it => it && it.name && RCPT_DPH_RE.test(it.name) && !/vitam/i.test(it.name));
+  if (!kand.length) return 0;
+  const hromadne = kand.length >= 3 && kand.length >= r.items.length * 0.6;
+  const obchod = no(r.store), zname = new Set();
+  D = D || (typeof S !== 'undefined' ? S : null) || {};
+  (D.receipts || []).forEach(x => { if (x && x !== r && no(x.store) === obchod) (x.items || []).forEach(it => { if (it && it.name) zname.add(nk(it.name)); }); });
+  let n = 0;
+  kand.forEach(it => {
+    const m = it.name.match(RCPT_DPH_RE), bez = m[1].trim();
+    if (bez.length < 3 || zname.has(nk(it.name))) return;
+    if (!hromadne && !zname.has(nk(bez))) return;
+    it.pismenoDph = m[2].toUpperCase(); it.name = bez; n++;
+  });
+  return n;
+}
+function rcptPismenoDphHlas(n) {
+  if (n && typeof showToast === 'function') showToast(`Písmeno DPH na konci názvu odebráno (${n}×), ať se položky spárují s pamětí`);
+}
+window.rcptOdeberPismenoDph = rcptOdeberPismenoDph; window.rcptPismenoDphHlas = rcptPismenoDphHlas;
+
 function validateReceiptJSON(r) {
   if(!r || typeof r !== 'object') throw new Error('Odpověď není objekt');
   // store – fallback na 'Neznámý obchod'
@@ -6386,6 +6421,12 @@ function rpKodSedi(raw, nazev, produkt) {
     return { ok: false, proc: 'název nesedí se zkratkou' };
   return { ok: true };
 }
+//  v13.24: nový sken nahradil starý kód (v13.17 – bere se jako oprava). Byl-li to jiný druh, jedno klepnutí nechá oba.
+function rpNahrazenoHTML(it, i) {
+  const n = window._eanNahrazeno;
+  if (!n || n.i !== i || !it || String(it.ean || '') !== n.novy) return '';
+  return `<button onclick="eanNechOba()" style="background:none;border:none;padding:2px 0 2px 2px;font-size:.66rem;line-height:1.35;color:#93c5fd;text-align:left;cursor:pointer;text-decoration:underline;white-space:normal">↩ Starý kód${n.nazev ? ' (' + escHtml(n.nazev) + ')' : ''} byl nahrazen. Je to jiný druh? Nechat oba</button>`;
+}
 function rpKodRadekHTML(it, i) {
   //  v11.94: zkratka vede k víc výrobkům → místo jednoho řádku výběr druhu
   const r = window._editReceipt;
@@ -6464,7 +6505,7 @@ function rpDruhyHTML(it, i, klic) {
     }
   });
   h += `<div style="display:flex;gap:4px;margin-top:3px">
-    <button onclick="eanSkenuj(${i})" style="${btn};background:var(--surface2);border:1px solid var(--border)">📷 Jiný</button>
+    <button onclick="eanSkenuj(${i},true)" style="${btn};background:var(--surface2);border:1px solid var(--border)">📷 Jiný</button>
     <button onclick="rpDruhNevim(${i})" style="${btn};background:${vybrany ? 'var(--surface2)' : '#fbbf2422'};border:1px solid var(--border);color:#a8aec8">Nevím</button></div></div>`;
   return h;
 }
@@ -6928,7 +6969,7 @@ function rpRender() {
                 style="flex:1;min-width:0;background:transparent;border:none;border-bottom:1px ${rpIsGenericName(it.name)?'dashed #60a5fa':'dotted #4b5674'};color:var(--text);font-size:.74rem;font-weight:600;letter-spacing:.02em;padding:2px 0"
                 autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             </label>
-            ${kodRadek}
+            ${kodRadek}${rpNahrazenoHTML(it, i)}
           </div>
           <div class="rp-k-kat" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 18px;gap:6px;align-items:center">
             <select id="rp_cat_${i}" aria-label="Kategorie" style="${_pole};border:1.5px solid ${it.itemCatId?color:'var(--border)'};padding:8px 6px;font-size:.78rem;min-width:0">
@@ -7656,6 +7697,7 @@ async function _analyzeReceipt(file) {
     }
     if(!receipt.store && !receipt.total) throw new Error('Účtenka nebyla rozpoznána. Ujistěte se že foto je ostré a dobře osvětlené.');
     if (typeof rcptPobockaNorm === 'function') rcptPobockaNorm(receipt);   // S25: pobočka (město, kraj)
+    rcptPismenoDphHlas(rcptOdeberPismenoDph(receipt));   // v13.24
 
     if(typeof ffCekaniKonec==='function') ffCekaniKonec();
     if(status) status.style.display='none';
