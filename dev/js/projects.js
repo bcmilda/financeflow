@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · projects.js · 2026-12-23
+// FinanceFlow · v13.26 · projects.js · 2026-12-28
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -4854,11 +4854,12 @@ function obrazV1Prispevky(v1){
 }
 function _obrazSlozkaPopis(s){
   const d = s.detail || {}, c = (v,n) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(n == null ? 1 : n).replace('.', ',');
-  if(s.klic === 'prijem') return `příjem po odečtení inflace ${c(d.realny)} % ročně`;
+  if(s.klic === 'prijem') return (d.okno && d.rust != null ? `průměrný příjem za poslední ${d.okno} měs. proti předchozím ${d.okno} měs.: ${c(d.rust)} % · ` : '')
+    + `přepočteno na rok a po odečtení inflace ${c(d.realny)} %`;
   if(s.klic === 'styl') return Math.abs(d.zmena) < 0.05 ? 'výdaje se drží, rezerva vydrží stejně dlouho'
     : `${d.zmena > 0 ? 'díky nižším' : 'kvůli vyšším'} výdajům rezerva vydrží o ${Math.abs(d.zmena).toFixed(1).replace('.', ',')} měs. ${d.zmena > 0 ? 'déle' : 'méně'}`;
   if(s.klic === 'jmeni') return `čisté jmění ${d.delta >= 0 ? '+' : '−'}${fmtB(Math.round(Math.abs(d.delta)))} za okno`;
-  if(s.klic === 'koncentrace') return `nejvíc jde do: ${escHtml(d.kategorie || '')} (${Math.round(d.podil)} % výdajů)`;
+  if(s.klic === 'koncentrace') return `největší výdajová kategorie: <b class="obraz-kat" style="color:#fcd34d">${escHtml(d.kategorie || '')}</b> · ${Math.round(d.podil)} % výdajů`;
   return '';
 }
 const _bodu = n => { const a = Math.abs(n); return a === 1 ? 'bod' : a >= 2 && a <= 4 ? 'body' : 'bodů'; };
@@ -4948,28 +4949,32 @@ function _obrazV1Card(D, mesicu, oknoTxt, hotove, historie){
 
   // ── z čeho se skládá ──
   const P = obrazV1Prispevky(v1), nejStrop = Math.max(1, ...Object.values(P).map(x => x.strop));
-  const znak = b => (b > 0 ? '+' : b < 0 ? '−' : '') + Math.abs(b);
+  //  v13.26 (Milan: „malé mezery u +/− 33“): znaménko s mezerou, písmena dál od sebe
+  const cislo = (b, barva, vel) => `<span style="font-family:Syne,sans-serif;font-weight:800;font-size:${vel || '.95rem'};letter-spacing:.04em;color:${barva};white-space:nowrap">${b > 0 ? '+' : b < 0 ? '−' : ''}<span style="margin-left:${b ? '.22em' : '0'}">${Math.abs(b)}</span></span>`;
+  //  šedé vysvětlivky na vlastním podkladu, ať jsou čitelné (Milan)
+  const pozn = t => `<div style="display:inline-block;max-width:100%;box-sizing:border-box;font-size:.74rem;color:#d3d8e8;background:var(--surface3);border-radius:7px;padding:4px 9px;margin-top:6px;line-height:1.5">${t}</div>`;
+  const vahaTxt = t => `<span style="font-size:.72rem;color:#c9cede;white-space:nowrap">${t}</span>`;
   const slozkyHTML = v1.slozky.map(s => {
     const p = P[s.klic];
     if(!s.avail || !p) return `
-      <div style="padding:7px 0;opacity:.75">
-        <div style="display:flex;justify-content:space-between;gap:8px;font-size:.78rem"><span>${s.nazev}</span><span style="font-size:.7rem;color:#a8aec8">nezměřeno</span></div>
-        ${s.duvod ? `<div style="font-size:.66rem;color:#8b93ad;line-height:1.45;margin-top:2px">${s.duvod}</div>` : ''}
+      <div style="padding:9px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span style="font-size:.8rem;min-width:0;color:#c9cede">${s.nazev}</span>${vahaTxt('nezměřeno')}</div>
+        ${s.duvod ? pozn(s.duvod) : ''}
       </div>`;
-    const b = p.body, barva = b > 0 ? 'var(--income)' : b < 0 ? 'var(--expense)' : '#a8aec8';
-    const sedy = p.strop / nejStrop * 50, sir = Math.min(sedy, Math.abs(b) / nejStrop * 50);
+    const b = p.body, barva = b > 0 ? 'var(--income)' : b < 0 ? 'var(--expense)' : '#c9cede';
+    const sedy = p.strop / nejStrop * 50, sir = Math.min(sedy, Math.abs(b) / nejStrop * 50), popis = _obrazSlozkaPopis(s);
     return `
-      <div style="padding:7px 0">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-          <span style="font-size:.78rem;min-width:0">${s.nazev}</span>
-          <span style="font-family:Syne,sans-serif;font-weight:800;font-size:.9rem;color:${barva};white-space:nowrap">${znak(b)}</span>
+      <div style="padding:9px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;gap:12px;align-items:baseline">
+          <span style="font-size:.8rem;flex:1;min-width:0">${s.nazev}</span>
+          ${vahaTxt(`váha ${p.strop} %`)}<span style="min-width:54px;text-align:right">${cislo(b, barva)}</span>
         </div>
-        <div style="position:relative;height:14px;margin-top:4px">
-          <div style="position:absolute;top:0;bottom:0;left:${(50-sedy).toFixed(1)}%;right:${(50-sedy).toFixed(1)}%;background:var(--surface3);border-radius:5px"></div>
-          ${b ? `<div style="position:absolute;top:0;bottom:0;${b>0?'left':'right'}:50%;width:${sir.toFixed(1)}%;background:${barva};border-radius:${b>0?'0 5px 5px 0':'5px 0 0 5px'}"></div>` : ''}
-          <div style="position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#8b93ad"></div>
+        <div title="Složka může přidat nebo ubrat nejvýš ${p.strop} bodů" style="position:relative;height:12px;margin-top:6px">
+          <div style="position:absolute;top:0;bottom:0;left:${(50-sedy).toFixed(1)}%;right:${(50-sedy).toFixed(1)}%;background:#343b4f;border-radius:6px"></div>
+          ${b ? `<div style="position:absolute;top:0;bottom:0;${b>0?'left':'right'}:50%;width:${sir.toFixed(1)}%;background:${barva};border-radius:${b>0?'0 6px 6px 0':'6px 0 0 6px'}"></div>` : ''}
+          <div style="position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#a8aec8"></div>
         </div>
-        <div style="font-size:.66rem;color:#a8aec8;margin-top:3px;line-height:1.45">nejvýš ±${p.strop} · ${_obrazSlozkaPopis(s)}</div>
+        ${popis ? pozn(popis) : ''}
       </div>`;
   }).join('');
 
@@ -4991,14 +4996,14 @@ function _obrazV1Card(D, mesicu, oknoTxt, hotove, historie){
       : `${cesta}${sloupce}${karty}
         ${mereno.length < 2 ? `<div style="font-size:.74rem;color:#a8aec8;line-height:1.55;margin-bottom:10px">Vývoj po měsících se ukáže, až půjde změřit aspoň dva měsíce.</div>` : ''}
         <div style="font-size:.76rem;color:#c9cede;font-weight:700;margin:14px 0 2px">Z čeho se dnešní skóre skládá</div>
-        <div style="font-size:.7rem;color:#a8aec8;margin-bottom:4px;line-height:1.5">Základ 100 a k tomu čtyři složky. Šedý pruh = kolik může složka nejvýš přidat nebo ubrat.</div>`}
-      <div style="max-width:560px">${slozkyHTML}
-        ${v1.hodnota !== null && v1.bonus > 0 ? `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:.78rem"><span>💪 Práce navíc${v1.bonusDetail && v1.bonusDetail.prumer!=null?` <span style="font-size:.66rem;color:#a8aec8">(průměrně ${v1.bonusDetail.prumer} h měsíčně)</span>`:''}</span><span style="font-family:Syne,sans-serif;font-weight:800;color:var(--income)">+${v1.bonus}</span></div>` : ''}
+        <div style="font-size:.74rem;color:#c9cede;margin-bottom:4px;line-height:1.55">Základ je 100 bodů a k tomu čtyři složky. Váha říká, kolik bodů může složka nejvíc přidat nebo ubrat: váha 30 % = od −30 do +30. Šedý pruh je celé to rozpětí, barevný je tvůj výsledek.</div>`}
+      <div>${slozkyHTML}
+        ${v1.hodnota !== null && v1.bonus > 0 ? `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:.78rem"><span>💪 Práce navíc${v1.bonusDetail && v1.bonusDetail.prumer!=null?` <span style="font-size:.74rem;color:#c9cede">(průměrně ${v1.bonusDetail.prumer} h měsíčně)</span>`:''}</span>${cislo(v1.bonus, 'var(--income)')}</div>` : ''}
         ${v1.hodnota !== null ? `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0 0;margin-top:4px;border-top:1px solid var(--border);font-size:.8rem;font-weight:700"><span>Součet se základem 100</span><span style="font-family:Syne,sans-serif;font-weight:800;color:${v1.znamka.color}">${v1.hodnota}</span></div>` : ''}
       </div>
-      ${v1.hodnota !== null && v1.pokryti < 100 ? `<div style="font-size:.68rem;color:#8b93ad;margin-top:7px;line-height:1.5">Podloženo z ${v1.pokryti} % — ${v1.chybi.join(', ')} se zatím nedá změřit, jeho váhu nesou ostatní složky.</div>` : ''}
+      ${v1.hodnota !== null && v1.pokryti < 100 ? `${pozn(`Podloženo z ${v1.pokryti} %: ${v1.chybi.join(', ')} – zatím nejde změřit. ${v1.chybi.length > 1 ? 'Jejich' : 'Jeho'} váhu nesou ostatní složky (běžné váhy: příjem 30 %, životní styl 25 %, čisté jmění 30 %, koncentrace 15 %), proto jedna složka teď pohne skórem víc než obvykle.`)}` : ''}
       ${nwmText ? `<div style="font-size:.72rem;color:#a8aec8;line-height:1.55;margin-top:8px">${nwmText}</div>` : ''}
-      ${prijem && prijem.avail ? `<div style="font-size:.68rem;color:#8b93ad;line-height:1.5;margin-top:5px">
+      ${prijem && prijem.avail ? `<div style="font-size:.72rem;color:#c9cede;line-height:1.55;margin-top:7px">
         Růst příjmu ${prijem.hruby>=0?'+':'−'}${Math.abs(prijem.hruby).toFixed(1).replace('.',',')} % ročně, po očištění o inflaci
         ${prijem.realny>=0?'+':'−'}${Math.abs(prijem.realny).toFixed(1).replace('.',',')} %. Reference: ${prijem.popisInflace}.</div>` : ''}
     </div>
@@ -7336,6 +7341,7 @@ function obrazRealnyRustPrijmu(D, mesicu){
   return {
     avail: true,
     sub: mscInterpV2(_OBRAZ_V1.prijem, realny),
+    okno: n, rust: rustHruby,      // v13.26: karta ukáže, z čeho roční tempo vzniklo
     realny, hruby: rocni, inflace: ref.hodnota, zdrojInflace: ref.zdroj, popisInflace: ref.popis,
   };
 }
