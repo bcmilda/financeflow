@@ -110,13 +110,13 @@ console.log('smoke_s21.js');
   ok('TODO-236 · vyplnění příznak zase shodí', /onboardingSkipped = false/.test(onb));
   ok('TODO-236 · modal jde otevřít z checklistu', /window\.openOnboardingModal = openOnboardingModal/.test(onb));
   ok('TODO-236 · checklist má krok „Dokonči úvodní nastavení“',
-     /Dokonči úvodní nastavení[\s\S]{0,200}openOnboardingModal\(\)/.test(ui));
+     /Dokonči úvodní nastavení[\s\S]{0,200}openOnboardingModal\(\)/.test(onb));
   ok('TODO-236 · kdo onboardingem neprošel, krok má rovnou hotový (undefined !== true)',
-     /done: st\.onboardingSkipped !== true/.test(ui));
-  ok('TODO-236 · checklist má krok na dotaz po půjčce', /Řekni, jestli máš půjčku/.test(ui));
+     /done: st\.onboardingSkipped !== true/.test(onb));
+  ok('TODO-236 · checklist má krok na dotaz po půjčce', /Řekni, jestli máš půjčku/.test(onb));
   // Checklist a skóre musí stát na TÉŽE podmínce, jinak si budou protiřečit
   ok('TODO-236 · podmínka je shodná s _debtsKnown v premium.js',
-     /done: \(D\.debts\|\|\[\]\)\.length > 0 \|\| st\.hasDebts === false \|\| st\.hasDebts === true/.test(ui) &&
+     /done: \(D\.debts \|\| \[\]\)\.length > 0 \|\| st\.hasDebts === false \|\| st\.hasDebts === true/.test(onb) &&
      /debts\.length>0[\s\S]{0,120}_settings\.hasDebts === false/.test(pre));
   ok('TODO-236 · přeskočení překreslí stránku, ať se krok objeví hned',
      /onboardingSkip[\s\S]{0,600}renderPage\(\)/.test(onb));

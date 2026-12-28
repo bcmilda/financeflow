@@ -78,15 +78,11 @@ t('lišta Zpět do návodu: nad tlačítkem +, pod formuláři', /#pruvodceLista
 console.log('── menu a Dashboard ──');
 t('🧭 Průvodce je první v Přehledu', /<div class="nav-label">Přehled<\/div>\s*<div class="nav-item" onclick="showPage\('pruvodce',this\)">/.test(H));
 t('stránka, skript, titulek a vykreslení', /id="page-pruvodce"/.test(H) && /<script src="js\/pruvodce\.js\?v=[0-9a-f]{16}"/.test(H) && /pruvodce:'🧭 Průvodce aplikací'/.test(APP) && /curPage==='pruvodce'&&typeof renderPruvodce==='function'\)renderPruvodce\(\)/.test(UI));
-const o = { document: { getElementById: id => id === 'onboardCard' ? o.el : null }, el: { innerHTML: '' }, localStorage: { getItem: () => null }, viewingUid: null, _settings: {},
-  _chkFoldHTML: (k, r) => r.join(''), pruvodceKapitola: () => {} };
-vm.createContext(o); vm.runInContext(vyber(UI, 'renderOnboardingCard') + '\nthis.r=renderOnboardingCard;', o);
-o.r({ transactions: [], wallets: [{ id: 'w1' }], sablony: [], receipts: [], categories: [], debts: [] });
-const karta = o.el.innerHTML;
-t('Dashboard → 🚀 Začínáme: peněženky, pravidelné platby a první účtenka jako kroky', /🚀 Začínáme/.test(karta) && /Založ peněženky a zůstatek ke dni/.test(karta) && /Přidej pravidelné platby/.test(karta) && /Naskenuj první účtenku/.test(karta));
-const navody = [...karta.matchAll(/pruvodceKapitola\('([a-zA-Z]+)'\)/g)].map(m => m[1]);
-t('📖 Návod u kroků vede na existující kapitoly', navody.length >= 8 && navody.every(id => c._prKap(id)), navody);
-t('peněženka založená = krok hotový (✅), odkaz na celý průvodce', /✅/.test(karta) && /pruvodceKapitola\(null\)/.test(karta));
+//  v13.27: karta 🚀 Začínáme → 🌱 Cesta nováčka (onboarding.js); obsah hlídá smoke_novacek.js, tady jen odkazy do Průvodce
+const ONB = require('fs').readFileSync([require('path').join(__dirname, 'onboarding.js'), require('path').join(__dirname, '../js/onboarding.js')].find(p => require('fs').existsSync(p)), 'utf8');
+const navody = [...ONB.matchAll(/navod: '([a-zA-Z]+)'/g)].map(m => m[1]);
+t('📖 Návod u kroků Cesty nováčka vede na existující kapitoly', navody.length >= 9 && navody.every(id => c._prKap(id)), navody);
+t('Dashboard kreslí pruh Cesty nováčka a Cesta odkazuje na celý průvodce', /novacekPruhHTML\(D\)/.test(UI) && /pruvodceKapitola\(null\)/.test(ONB));
 
 console.log(`\nprůvodce: ${ok} ✓  ${bad} ✗`);
 process.exit(bad ? 1 : 0);

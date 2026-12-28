@@ -1,4 +1,4 @@
-// FinanceFlow · v10.60 · advisor.js · 2026-09-12
+// FinanceFlow · v13.27 · advisor.js · 2026-12-28
 // ══════════════════════════════════════════════════════
 //  REPORT PRO FINANČNÍHO PORADCE – FinanceFlow v6.51
 //  TODO-059 · Záložka "📋 Poradce" v Měsíčním reportu
@@ -71,7 +71,7 @@ function advisorBuildData(D) {
     let m = curM - i, y = curY; if (m < 0) { m += 12; y--; }
     baseInc += incSum(getTx(m, y, D));
   }
-  baseInc = Math.round(baseInc / 3);
+  baseInc = Math.round(baseInc / ((typeof prijemOkno === 'function' && prijemOkno(D, curM, curY)) || 3));   // v13.27: nováček
 
   // Předchozí měsíc pro trend
   let pm = curM - 1, py = curY; if (pm < 0) { pm = 11; py--; }

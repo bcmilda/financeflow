@@ -40,7 +40,7 @@ t('nebalené (🥕) bere obecný název stejnou cestou', /const t = _nutriTaxInf
 
 console.log('── taxonomie: „pecen“ ──');
 const TX = JSON.parse(R('data/taxonomie.json'));
-t('past „pecen“ → chléb, verze taxonomie 1.6 a nová adresa (cache)', TX.pasti.pecen === 'chléb' && TX.meta.verze === '1.6' && /taxonomie\.json\?v=1\.6-20261202/.test(R('js/taxonomie.js')));
+t('past „pecen“ → chléb, verze taxonomie 1.7 a nová adresa (cache)', TX.pasti.pecen === 'chléb' && TX.meta.verze === '1.7' && /taxonomie\.json\?v=1\.7-20261228/.test(R('js/taxonomie.js')));
 
 console.log(`\n${ok} ✅ · ${bad} ❌`);
 process.exit(bad ? 1 : 0);

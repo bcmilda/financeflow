@@ -17,7 +17,7 @@
   });
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>FinanceFlow v13.26</title>
+<title>FinanceFlow v13.27</title>
 <meta name="description" content="Rodinné finance pod kontrolou – příjmy, výdaje, půjčky, projekty, AI analýzy">
 <meta name="theme-color" content="#0f1117">
 <meta name="mobile-web-app-capable" content="yes">
@@ -265,7 +265,7 @@
 
 <!-- SIDEBAR -->
 <nav class="sidebar" id="sidebar">
-  <div class="sidebar-logo">Finance<span>Flow</span><small>v13.26 · <span id="sidebarTierLabel">Free</span></small></div>
+  <div class="sidebar-logo">Finance<span>Flow</span><small>v13.27 · <span id="sidebarTierLabel">Free</span></small></div>
   
   <!-- User info -->
   <!-- TODO-233 (Milan): spouštěčem účtu je celý blok se jménem a ikonou,
@@ -298,6 +298,7 @@
   <div class="nav-group">
     <div class="nav-label">Přehled</div>
     <div class="nav-item" onclick="showPage('pruvodce',this)"><span class="nav-icon">🧭</span> Průvodce</div>
+    <div class="nav-item" id="navCesta" style="display:none" onclick="showPage('cesta',this)"><span class="nav-icon">🌱</span> Cesta nováčka</div>
     <div class="nav-item active" onclick="showPage('prehled',this)"><span class="nav-icon">📊</span> Dashboard</div>
     <div class="nav-item" onclick="showPage('transakce',this)"><span class="nav-icon">💳</span> Transakce</div>
     <div class="nav-item" onclick="showPage('kalendar',this)"><span class="nav-icon">📅</span> Kalendář</div>
@@ -677,6 +678,10 @@
   <!-- FINANČNÍ SIMULACE ŽIVOTA -->
   <!-- S27 (v11.90): 🧮 Kalkulačky (js/kalkulacky.js) -->
   <!-- v12.45 (S29): 🧭 Průvodce aplikací – pruvodce.js -->
+  <!-- v13.27 (S31, TODO-421): 🌱 Cesta nováčka – onboarding.js -->
+  <div class="page" id="page-cesta">
+    <div id="cestaContent"></div>
+  </div>
   <div class="page" id="page-pruvodce">
     <div id="pruvodceContent"></div>
   </div>
@@ -1122,7 +1127,7 @@
       <!-- v12.96: nové logo – zlaté srdce-mince s EKG (tools/logo_ikony.py) -->
       <img src="icons/icon-192.png?v=1298" alt="" width="96" height="96" style="display:block;margin:0 auto 12px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.35)">
       <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-.03em">Finance<span style="color:var(--income)">Flow</span></div>
-      <div style="font-size:.8rem;color:var(--text3);margin-top:4px">Verze 13.26</div>
+      <div style="font-size:.8rem;color:var(--text3);margin-top:4px">Verze 13.27</div>
       <div style="font-size:.75rem;color:var(--text3);margin-top:6px">Vytvořeno s ❤️ a AI</div>
     </div>
 
@@ -2284,10 +2289,10 @@ window.addEventListener('error', function(e){
   }
 }, true);
 </script>
-<script src="js/app.js?v=e573402323b160f7" onerror="window._ffScriptFail&&window._ffScriptFail('js/app.js')"></script>
-<script src="js/helpers.js?v=eaaf41fbd6c6cd7b" onerror="window._ffScriptFail&&window._ffScriptFail('js/helpers.js')"></script>
+<script src="js/app.js?v=c4e263f4b6ae30fa" onerror="window._ffScriptFail&&window._ffScriptFail('js/app.js')"></script>
+<script src="js/helpers.js?v=9d8696f3a97794cc" onerror="window._ffScriptFail&&window._ffScriptFail('js/helpers.js')"></script>
 <script src="js/ikony.js?v=c06d5167d73df290" onerror="window._ffScriptFail&&window._ffScriptFail('js/ikony.js')"></script>
-<script src="js/ui.js?v=420c7e19b1ce6966" onerror="window._ffScriptFail&&window._ffScriptFail('js/ui.js')"></script>
+<script src="js/ui.js?v=a719fa41c0ad7e54" onerror="window._ffScriptFail&&window._ffScriptFail('js/ui.js')"></script>
 <script src="js/transactions.js?v=e8fc59fdb84c3e08" onerror="window._ffScriptFail&&window._ffScriptFail('js/transactions.js')"></script>
 <script src="js/report.js?v=d4042033b083053b" onerror="window._ffScriptFail&&window._ffScriptFail('js/report.js')"></script>
 <script src="js/review.js?v=b47f356b0fb66a37" onerror="window._ffScriptFail&&window._ffScriptFail('js/review.js')"></script>
@@ -2298,12 +2303,12 @@ window.addEventListener('error', function(e){
 <script src="js/ai.js?v=601577b77be91b1a" onerror="window._ffScriptFail&&window._ffScriptFail('js/ai.js')"></script>
 <script src="js/dotazy.js?v=20dc63bddd82e721" onerror="window._ffScriptFail&&window._ffScriptFail('js/dotazy.js')"></script>
 <script src="js/obchody.js?v=f999fee12da93878" onerror="window._ffScriptFail&&window._ffScriptFail('js/obchody.js')"></script>
-<script src="js/premium.js?v=b4911a04d347e82f" onerror="window._ffScriptFail&&window._ffScriptFail('js/premium.js')"></script>
-<script src="js/i18n.js?v=48d9f89e5ffc20f0" onerror="window._ffScriptFail&&window._ffScriptFail('js/i18n.js')"></script>
-<script src="js/onboarding.js?v=1ca396ed6ccd56db" onerror="window._ffScriptFail&&window._ffScriptFail('js/onboarding.js')"></script>
-<script src="js/projects.js?v=576b674cedf2b442" onerror="window._ffScriptFail&&window._ffScriptFail('js/projects.js')"></script>
+<script src="js/premium.js?v=c2d347b153524bb5" onerror="window._ffScriptFail&&window._ffScriptFail('js/premium.js')"></script>
+<script src="js/i18n.js?v=5e4f19047ee8c127" onerror="window._ffScriptFail&&window._ffScriptFail('js/i18n.js')"></script>
+<script src="js/onboarding.js?v=a66423c00b4c6e31" onerror="window._ffScriptFail&&window._ffScriptFail('js/onboarding.js')"></script>
+<script src="js/projects.js?v=2af7ff9a557c41d4" onerror="window._ffScriptFail&&window._ffScriptFail('js/projects.js')"></script>
 <script src="js/poznamky.js?v=e3f1ea64b95e10b9" onerror="window._ffScriptFail&&window._ffScriptFail('js/poznamky.js')"></script>
-<script src="js/taxonomie.js?v=9fb7d197ee1bd6c1" onerror="window._ffScriptFail&&window._ffScriptFail('js/taxonomie.js')"></script>
+<script src="js/taxonomie.js?v=979451718acd4c41" onerror="window._ffScriptFail&&window._ffScriptFail('js/taxonomie.js')"></script>
 <script src="js/ceny-kraje.js?v=efd74792830fe7ac" onerror="window._ffScriptFail&&window._ffScriptFail('js/ceny-kraje.js')"></script>
 <script src="js/statistika-polozek.js?v=e911a8c13f52a38f" onerror="window._ffScriptFail&&window._ffScriptFail('js/statistika-polozek.js')"></script>
 <script src="js/receipts.js?v=021594d3a8e793a8" onerror="window._ffScriptFail&&window._ffScriptFail('js/receipts.js')"></script>
@@ -2324,14 +2329,14 @@ window.addEventListener('error', function(e){
 <script src="js/coicop-ai.js?v=869df69a057e66a8" onerror="window._ffScriptFail&&window._ffScriptFail('js/coicop-ai.js')"></script>
 <script src="js/report-mesicni.js?v=c784e7652ee1c189" onerror="window._ffScriptFail&&window._ffScriptFail('js/report-mesicni.js')"></script>
 <script src="js/assets.js?v=adbf5b0ebc32690a" onerror="window._ffScriptFail&&window._ffScriptFail('js/assets.js')"></script>
-<script src="js/advisor.js?v=dab3896c82038bc7" onerror="window._ffScriptFail&&window._ffScriptFail('js/advisor.js')"></script>
+<script src="js/advisor.js?v=de7c91a2b81445cb" onerror="window._ffScriptFail&&window._ffScriptFail('js/advisor.js')"></script>
 <script src="js/kalendar.js?v=cab11d3f018ebc88" onerror="window._ffScriptFail&&window._ffScriptFail('js/kalendar.js')"></script>
 <script src="js/vyplatnice.js?v=5a6d03cda912eddf" onerror="window._ffScriptFail&&window._ffScriptFail('js/vyplatnice.js')"></script>
 <script src="js/kalkulacky.js?v=c088228a9f0570bd" onerror="window._ffScriptFail&&window._ffScriptFail('js/kalkulacky.js')"></script>
 <script src="js/donate.js?v=d076783dd3e6597a" onerror="window._ffScriptFail&&window._ffScriptFail('js/donate.js')"></script>
 <script src="js/ucet.js?v=c6e09b79d85f4c14" onerror="window._ffScriptFail&&window._ffScriptFail('js/ucet.js')"></script>
 <script src="js/announcements.js?v=262dd4ff9adac1fd" onerror="window._ffScriptFail&&window._ffScriptFail('js/announcements.js')"></script>
-<script src="js/pruvodce.js?v=bdc5fa108de4f816" onerror="window._ffScriptFail&&window._ffScriptFail('js/pruvodce.js')"></script>
+<script src="js/pruvodce.js?v=0b4a2461a1e367af" onerror="window._ffScriptFail&&window._ffScriptFail('js/pruvodce.js')"></script>
 <script src="js/nutri.js?v=32afb2b682c391e4" onerror="window._ffScriptFail&&window._ffScriptFail('js/nutri.js')"></script>
 <script src="js/tracker.js?v=86232ea3410b73b3" onerror="window._ffScriptFail&&window._ffScriptFail('js/tracker.js')"></script>
 <script src="js/denik-kniha.js?v=635a5d975b13ae44" onerror="window._ffScriptFail&&window._ffScriptFail('js/denik-kniha.js')"></script>
@@ -2339,7 +2344,7 @@ window.addEventListener('error', function(e){
 <script src="js/vyziva.js?v=f2678be1f594a13f" onerror="window._ffScriptFail&&window._ffScriptFail('js/vyziva.js')"></script>
 <script src="js/temata.js?v=63357b736d962690" onerror="window._ffScriptFail&&window._ffScriptFail('js/temata.js')"></script>
 <!-- v13.15 (A13): admin.js se načítá líně (ffNactiAdmin v js/spolecne.js) – jen adminovi a pro Poznámky k vydání -->
-<meta name="ff-admin-src" content="js/admin.js?v=561f6731e2db9f9a">
+<meta name="ff-admin-src" content="js/admin.js?v=61e96d7396a22225">
 <script src="js/spolecne.js?v=5efb73c7bf4631e4" onerror="window._ffScriptFail&&window._ffScriptFail('js/spolecne.js')"></script>
 <script src="js/import.js?v=c8e6f01d772b7200" onerror="window._ffScriptFail&&window._ffScriptFail('js/import.js')"></script>
 <script src="js/push.js?v=1df8af023ad5c0b4" onerror="window._ffScriptFail&&window._ffScriptFail('js/push.js')"></script>

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.26 · projects.js · 2026-12-28
+// FinanceFlow · v13.27 · projects.js · 2026-12-28
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -480,6 +480,21 @@ function catVahaPrijmu(cat) {
   return cat.stable === true ? 1 : 0;
 }
 window.catVahaPrijmu = catVahaPrijmu;
+//  v13.27 (TODO-421, audit A9): KOLIK MĚSÍCŮ PŘÍJMU UŽ APPKA ZNÁ (1–3 měsíce před zadaným).
+//  Průměr „za 3 měsíce“ se nováčkovi dělil třemi, i když má data za jeden: výplata 42 000 → základ 14 000 Kč
+//  a z něj třetinové limity i Skóre. Počítá se od PRVNÍHO měsíce s příjmem: měsíce předtím neexistují, ale měsíc
+//  bez příjmu potom (ztráta práce) se počítá jako nula – průměr má klesnout. 0 = žádný dřívější příjem.
+//  typ 'expense' = totéž pro výdaje (doporučené limity kategorií).
+function prijemOkno(D, mes, rok, typ) {
+  const kon = rok * 12 + mes; let prvni = Infinity;
+  ((D && D.transactions) || []).forEach(t => {
+    if (!t || t.type !== (typ || 'income') || t.isBalancing || t.splitParent || !t.date) return;
+    const ym = +String(t.date).slice(0, 4) * 12 + (+String(t.date).slice(5, 7) - 1);
+    if (ym < prvni && !(typeof isTransferTx === 'function' && isTransferTx(t))) prvni = ym;
+  });
+  return Math.max(0, Math.min(3, kon - prvni));
+}
+window.prijemOkno = prijemOkno;
 function computeBaseIncome(D, mes, rok) {
   //  S28 (v12.31, audit bod 6): volitelně pro zadaný měsíc (Měsíční report za vybraný měsíc) – jinak
   //  jako dřív 3 měsíce před zobrazeným měsícem (S.curMonth).
@@ -491,11 +506,15 @@ function computeBaseIncome(D, mes, rok) {
   D = D || getData();
   const _bm = Number.isInteger(mes) ? mes : S.curMonth, _by = Number.isInteger(rok) ? rok : S.curYear;
   const incCats = (D.categories||[]).filter(c => c.type==='income' || c.type==='both');
+  //  v13.27: nováček – dělí se jen měsíci, za které už nějaká data jsou; v úplně prvním měsíci se bere
+  //  skutečně přijatý příjem tohoto měsíce (dřív 0 → žádné limity ani skóre).
+  const _okno = typeof prijemOkno === 'function' ? prijemOkno(D, _bm, _by) : 3;
+  const _od = _okno ? 1 : 0, _do = _okno ? 3 : 0, _delit = _okno || 1;
 
   // Spočítej průměr příjmů za poslední 3 měsíce pro každou kategorii
   const catAvgs = incCats.map(cat => {
     let total = 0;
-    for(let i=1;i<=3;i++){
+    for(let i=_od;i<=_do;i++){
       let m=_bm-i, y=_by; if(m<0){m+=12;y--;}
       const txs=getTx(m,y,D);
       //  S28 (v12.36, audit bod 9): stejné vyřazení jako incSum – vyrovnání (VYR. z importu výpisu), rodič
@@ -506,7 +525,7 @@ function computeBaseIncome(D, mes, rok) {
                         .reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A: základ příjmu vstupuje do S1/DTI/DSTI/S3/S4
       total+=monthInc;
     }
-    const avg=total/3;
+    const avg=total/_delit;
     // Urči váhu: uložená stabilityWeight má přednost, jinak výchozí z incomeChar
     const weight = catVahaPrijmu(cat);   // v12.34: sdílené s výhledem příjmů v Měsíčním reportu
     return {catId:cat.id, avg, weight};
@@ -518,7 +537,7 @@ function computeBaseIncome(D, mes, rok) {
 
   // Fallback: žádná kategorie s váhou > 0 → průměr všech příjmů za 3M
   let incTotal=0, incMonths=0;
-  for(let i=1;i<=3;i++){
+  for(let i=_od;i<=_do;i++){
     let m=_bm-i, y=_by; if(m<0){m+=12;y--;}
     const mi=incSum(getTx(m,y,D));
     if(mi>0){incTotal+=mi;incMonths++;}
@@ -576,10 +595,12 @@ function _autoLimitsSuggest(){
   const base=computeBaseIncome(D);
   const cats=(D.categories||[]).filter(c=>(c.type==='expense'||c.type==='both')&&!c.isSaving);
   const r2=v=>Math.round(v*100)/100;
+  //  v13.27: nováček – průměr jen z měsíců, které už mají výdaje; v prvním měsíci z toho běžícího
+  const _vo=typeof prijemOkno==='function'?prijemOkno(D,S.curMonth,S.curYear,'expense'):3;
   const rows=cats.map(c=>{
     let t=0;
-    for(let i=1;i<=3;i++){ let m=S.curMonth-i,y=S.curYear; if(m<0){m+=12;y--;} t+=getActual(c.id,null,m,y,D); }
-    return {id:c.id, name:c.name, icon:c.icon||'📋', cur:c.healthPct||0, avg:t/3};
+    for(let i=_vo?1:0;i<=(_vo?3:0);i++){ let m=S.curMonth-i,y=S.curYear; if(m<0){m+=12;y--;} t+=getActual(c.id,null,m,y,D); }
+    return {id:c.id, name:c.name, icon:c.icon||'📋', cur:c.healthPct||0, avg:t/(_vo||1)};
   });
   const totalAvg=rows.reduce((a,r)=>a+r.avg,0);
   const hasHistory = base>0 && totalAvg>0;
@@ -1180,7 +1201,7 @@ function renderReport() {
     <span style="min-width:54px;text-align:center;font-weight:700;color:${isCustom?'var(--bank)':'var(--text)'}">${curN+' měs.'}</span>
     <button onclick="reportSetMonths(${Math.min(12,curN+1)})" style="width:26px;height:26px;border:none;border-radius:7px;background:var(--surface2);color:var(--text);cursor:pointer;font-size:1rem;line-height:1">+</button>
     <span style="font-size:.68rem">(1–12)</span>
-  </div>`}`;
+  </div>`}` + (typeof novacekReportHTML === 'function' ? novacekReportHTML() : '');   // v13.27: 🌱 Sbírám data
 
   // Záložka Poradce
   if (_reportPeriod === 'advisor') {
@@ -1348,7 +1369,7 @@ function renderReport() {
       <div class="stat-card balance"><div class="stat-label">Saldo</div><div class="stat-value ${saldo>=0?'up':'down'}">${fmtB(saldo)}</div>
         <div class="stat-sub" style="font-size:.68rem">${saldo>=0?'zůstalo ti':'utratil jsi víc, než přišlo'}</div></div>`;
       })()}
-      <div class="stat-card bank"><div class="stat-label">Základ příjmu</div><div class="stat-value bankc">${fmtB(scores.baseIncome)}</div><div class="stat-sub" style="font-size:.68rem">prům. 3 měs.</div></div>
+      <div class="stat-card bank"><div class="stat-label">Základ příjmu</div><div class="stat-value bankc">${fmtB(scores.baseIncome)}</div><div class="stat-sub" style="font-size:.68rem">${(()=>{const _n=typeof prijemOkno==='function'?prijemOkno(D,S.curMonth,S.curYear):3; return _n===0?'přijato tento měsíc':_n===1?'z minulého měsíce':`prům. ${_n} měs.`;})()}</div></div>
     </div>
 
     ${(()=>{ // S24 (v11.18, TODO-307): karty útraty – srovnání se stejně dlouhým předchozím obdobím
@@ -1483,7 +1504,7 @@ function renderReport() {
       </div>
     </div>
 
-    <div class="report-section-title">🏆 8 · Celkové finanční zdraví</div>
+    <div class="report-section-title">🏆 8 · Celkové finanční zdraví ${typeof novacekStitek==='function'?novacekStitek(D):''}</div>
     <div class="grid2" style="margin-bottom:16px;align-items:start">
       <div class="card" style="text-align:center;padding:24px">
         ${(nMonths >= 2)
@@ -3193,7 +3214,8 @@ function radarPrijemMesice(D, m, y, now){
   const hlTx=hlavniZ(inc), skutecne=Math.round(sum(inc)), hlavni=Math.round(sum(hlTx));
   let aS=0, aH=0;
   for(let i=1;i<=3;i++){ let mm=m-i, yy=y; while(mm<0){mm+=12;yy--;} const it=(getTx(mm,yy,D)||[]).filter(jePrijem); aS+=sum(it); aH+=sum(hlavniZ(it)); }
-  const prumer=Math.round(aS/3), prumerHlavni=Math.round(aH/3);
+  const _del=(typeof prijemOkno==='function'&&prijemOkno(D,m,y))||3;   // v13.27: nováček – jen měsíce s daty
+  const prumer=Math.round(aS/_del), prumerHlavni=Math.round(aH/_del);
   const out={skutecne, hlavni, ostatni:skutecne-hlavni, prumer, prumerHlavni, stav:'skutecnost', castka:skutecne, castkaHlavni:hlavni, ocekavany:null, cekamDo:null};
   if(!(m===now.getMonth() && y===now.getFullYear())) return out;
   const prislo = hl.size ? hlTx.length>0 : (prumerHlavni>0 ? hlavni>=prumerHlavni*0.5 : skutecne>0);
@@ -6703,12 +6725,12 @@ function simulaceVychozi(D) {
   D = D || getData();
   const baseIncome = computeBaseIncome(D) || 0;
   const baseExp = (() => {
-    let total = 0;
+    let total = 0, n = 1;   // v13.27: nováček – dělí se od prvního měsíce s výdaji, ne vždy třemi
     for(let i=0;i<3;i++){
       let m=S.curMonth-i,y=S.curYear; if(m<0){m+=12;y--;}
-      total += expSum(getTx(m,y,D));
+      const v = expSum(getTx(m,y,D)); total += v; if(v>0) n = i+1;
     }
-    return Math.round(total/3);
+    return Math.round(total/n);
   })();
   const totalDebt = (D.debts||[]).reduce((a,d)=>a+(d.remaining||0),0);
   // FIX-296 (S21): scénář „splatím dluh dřív" nemá co měřit, dokud dluh nemá úrok.

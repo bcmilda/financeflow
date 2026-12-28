@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · premium.js · 2026-12-23
+// FinanceFlow · v13.27 · premium.js · 2026-12-28
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -2719,7 +2719,7 @@ function renderFinancialScore(D) {
       </div>
       <!-- Info -->
       <div style="flex:1;min-width:140px">
-        <div style="font-size:.72rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Finanční skóre</div>
+        <div style="font-size:.72rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Finanční skóre ${typeof novacekStitek==='function'?novacekStitek(D):''}</div>
         <div style="font-family:Syne,sans-serif;font-size:1.4rem;font-weight:800;color:${grade.color}">${grade.emoji} ${grade.label}</div>
         <div style="font-size:.74rem;color:#a8aec8;margin-top:4px">Celkové hodnocení vaší finanční situace</div>
         ${sc.total===null ? '' : (()=>{ const nx=_scoreNextGrade(gTot, gMax);

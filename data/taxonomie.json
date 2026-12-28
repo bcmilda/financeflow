@@ -1,7 +1,7 @@
 {
  "meta": {
   "nazev": "Taxonomie výrobků FinanceFlow",
-  "verze": "1.6",
+  "verze": "1.7",
   "session": "S24 (T1, návrh ke kontrole)",
   "model": "raw z účtenky → výrobek (Mapa položek) → obecný název → podkategorie → oblast; COICOP u podkategorie, výjimka u obecného názvu",
   "coicop": "CZ-COICOP 2018 v zápisu ČSÚ (kódy z data/product-groups.json, spotřební koš 2026)",
@@ -945,6 +945,7 @@
       "kešu",
       "arašídy",
       "pistácie",
+      "směs ořechů",
       "slunečnicová semínka",
       "dýňová semínka",
       "lněné semínko",
@@ -985,6 +986,7 @@
       "kešu": "01.1.6.8.2",
       "arašídy": "01.1.6.8.8",
       "pistácie": "01.1.6.8.5",
+      "směs ořechů": "01.1.6.8.9",
       "slunečnicová semínka": "01.1.6.8.9",
       "dýňová semínka": "01.1.6.8.9",
       "lněné semínko": "01.1.6.8.9",

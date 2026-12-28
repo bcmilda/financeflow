@@ -1,4 +1,4 @@
-// FinanceFlow · v13.26 · admin.js · 2026-12-28
+// FinanceFlow · v13.27 · admin.js · 2026-12-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,12 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.27', datum: '2026-12-28', zmeny: [
+    '🌱 Cesta nováčka: nová stránka (menu Přehled, prvních 3 ukončených měsíců; potom přes 🧭 Průvodce) – sběr dat, 6 kroků, co už appka z dat umí, doladění. Na Dashboardu místo karty Začínáme malý pruh',
+    '🏷️ Štítek „🌱 Sbírám data · 2 ze 3“ na Dashboardu u Finančního skóre a v Měsíčním reportu (nahoře a u Celkového finančního zdraví)',
+    '✅ Základ příjmu nováčka: dělí se jen měsíci, za které jsou data (dřív vždy třemi – z výplaty 42 000 Kč vyšlo 14 000 Kč). Stejně tak doporučené limity, Do výplaty, Poradce a Simulace. Kdo má data déle, tomu se nic nemění',
+    '🥜 Druh „směs ořechů“ v Ořechy, semínka a sušené ovoce',
+  ]},
   { verze: 'v13.26', datum: '2026-12-28', zmeny: [
     '🎨 Finanční obraz → 1 · Cesta finančního zdraví → Z čeho se dnešní skóre skládá: vysvětlivky na podkladu a světlejším písmem, pruhy přes celou šířku, mezera mezi znaménkem a číslem, kategorie vlastní barvou',
     '💬 Tamtéž: místo „nejvýš ±33“ je vpravo „váha 33 %“ s vysvětlením. U příjmu je vidět, které měsíce se porovnávají a jak vzniklo roční tempo',
