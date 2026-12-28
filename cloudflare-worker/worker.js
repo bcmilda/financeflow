@@ -1,5 +1,5 @@
 /**
- * FinanceFlow · Cloudflare Worker · v13.25 · 2026-12-28  (S31 v13.25: čárové kódy – akce 'druh': víc druhů pod jednou zkratkou, každý má vlastní počítadlo potvrzení, odebrat umí i další druh · v13.02:limity chat Free 5 / Premium 40, AI komentář reportu Premium 5 · v13.01:fotka obalu / tabulky živin (ean_foto) Free 0 – jen Premium · v13.00:měsíční limity ean_ai (Free 20, Premium 100, admin 300) a coicop (10/30/60); seznam názvů pro AI v prompt cache (opakované volání za 10 %), náklady počítají i cache · v12.99:AI čítač měří tokeny u všech volání – i fotka obalu, zařazení výrobku z EAN, COICOP, AI komentář reportu a cenový alert; nový čítač volani_<typ>; zápis při souběhu zkusí znovu · AI zařazení výrobku nejvýš 1× za 30 dní na kód (dřív i při každé obnově karty) · karta, kterou Open Food Facts nezná, se po obnově označí kv 3 – appka ji pak neposílá znovu při každém spuštění · S30: 🥗 palmový olej + normalizované složky z OFF, kv 3 · OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
+ * FinanceFlow · Cloudflare Worker · v13.28 · 2026-12-28  (S31 v13.28: Stripe × body – obnovení předplatného nepřepíše měsíce za body, zrušení nechá Premium doběhnout; /partner-bonus – 50 bodů za partnera, každá dvojice jednou · v13.25: čárové kódy – akce 'druh': víc druhů pod jednou zkratkou, každý má vlastní počítadlo potvrzení, odebrat umí i další druh · v13.02:limity chat Free 5 / Premium 40, AI komentář reportu Premium 5 · v13.01:fotka obalu / tabulky živin (ean_foto) Free 0 – jen Premium · v13.00:měsíční limity ean_ai (Free 20, Premium 100, admin 300) a coicop (10/30/60); seznam názvů pro AI v prompt cache (opakované volání za 10 %), náklady počítají i cache · v12.99:AI čítač měří tokeny u všech volání – i fotka obalu, zařazení výrobku z EAN, COICOP, AI komentář reportu a cenový alert; nový čítač volani_<typ>; zápis při souběhu zkusí znovu · AI zařazení výrobku nejvýš 1× za 30 dní na kód (dřív i při každé obnově karty) · karta, kterou Open Food Facts nezná, se po obnově označí kv 3 – appka ji pak neposílá znovu při každém spuštění · S30: 🥗 palmový olej + normalizované složky z OFF, kv 3 · OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
  * Proxy pro Claude API – ověřuje Firebase token, rate limiting (ADR-041), volá Claude
  * Změny v6: Firebase Admin SDK (JWT/WebCrypto), per-type měsíční kvóty Free/Trial/Premium
  *
@@ -319,7 +319,8 @@ async function archivAuth(request) {
   const vd = await vr.json();
   const uid = vd.users?.[0]?.localId;
   if (!uid) return { err: json({ error: 'Uživatel nenalezen' }, 401) };
-  return { uid, prefix: `u/${uid}/` };
+  //  v13.28: e-mail a jeho ověření (bonus za partnera)
+  return { uid, prefix: `u/${uid}/`, email: vd.users[0].email || '', emailOk: vd.users[0].emailVerified === true };
 }
 
 //  Klíč smí ukazovat JEN do vlastní složky. Bez téhle kontroly by „../" nebo
@@ -1705,8 +1706,10 @@ async function handleCoicop(request, env, cors) {
 const REF_BODY_ZA_MESIC = 500;
 const REF_MESIC_MS = 30 * 86400000;
 //  Čistá funkce (testy): kolik bodů má uživatel k dispozici a na kolik měsíců to stačí.
-function refZustatek(conversions, redeemed) {
-  const ziskano = Object.values(conversions || {}).reduce((a, c) => a + ((c && c.confirmed === true && Number(c.points) > 0) ? Number(c.points) : 0), 0);
+//  v13.28: bonusy = referralBonus/{uid} (body za partnera, zapisuje jen worker).
+function refZustatek(conversions, redeemed, bonusy) {
+  const potvrzene = o => Object.values(o || {}).reduce((a, c) => a + ((c && c.confirmed === true && Number(c.points) > 0) ? Number(c.points) : 0), 0);
+  const ziskano = potvrzene(conversions) + potvrzene(bonusy);
   const uplatneno = Object.values(redeemed || {}).reduce((a, r) => a + ((r && Number(r.points) > 0) ? Number(r.points) : 0), 0);
   const zbyva = Math.max(0, ziskano - uplatneno);
   return { ziskano, uplatneno, zbyva, mesicu: Math.floor(zbyva / REF_BODY_ZA_MESIC) };
@@ -1720,6 +1723,123 @@ function refPremiumPo(premium, mesicu, nyni) {
   p.premiumUntil = konec + mesicu * REF_MESIC_MS;
   p.zdroj = p.zdroj || 'referral';
   return p;
+}
+// ══════════════════════════════════════════════════════
+//  S31 (v13.28): STRIPE × BODY
+//  Stripe při každé platbě nastavoval premiumUntil přesně na konec zaplaceného období, takže měsíce získané za
+//  body platícímu zákazníkovi při nejbližším obnovení zmizely (a kdo si koupil předplatné s běžícím Premium za
+//  body, přišel o zbytek hned). Nově se čas za body drží zvlášť v premiumBody/{uid} = {ms, sub} – píše jen
+//  worker, uživatel na uzel nedosáhne – a přičítá se ZA konec zaplaceného období.
+//  Čistá funkce (testy). akt = předplatné už běží; jinak se zbytek Premium za body převede do ms.
+// ══════════════════════════════════════════════════════
+function stripeBezi(premium, zaznam) {
+  const p = premium || {};
+  if (zaznam && zaznam.sub) return true;
+  //  předplatné založené před v13.28 (bez záznamu): platí, pokud po něm nepřišlo zrušení
+  return !!p.stripeSubscriptionId && !(Number(p.canceledAt) > (Number(p.updatedAt) || 0));
+}
+function stripePremiumPo(premium, zaznam, obdobiDoMs, subId, nyni) {
+  const p = premium || {}, konec = Number(obdobiDoMs);
+  if (!(konec > 0)) throw new Error('Stripe: chybí konec období');
+  const ms = stripeBezi(p, zaznam) ? Math.max(0, Number(zaznam && zaznam.ms) || 0)
+    : ((p.type === 'premium' || p.type === 'pro') ? Math.max(0, (Number(p.premiumUntil) || 0) - nyni) : 0);
+  return { premiumUntil: konec + ms, zaznam: { ms, sub: String(subId || 'ano') } };
+}
+//  Konec předplatného: Premium doběhne do konce zaplaceného období (podmínky v legal.html) a k tomu čas za body.
+function stripePoZruseni(premium, nyni) {
+  const p = premium || {}, bezi = (p.type === 'premium' || p.type === 'pro') && Number(p.premiumUntil) > nyni;
+  return bezi ? { type: p.type, premiumUntil: Number(p.premiumUntil), canceledAt: nyni, stripeSubscriptionId: null }
+              : { type: 'free', premiumUntil: 0, canceledAt: nyni, stripeSubscriptionId: null };
+}
+//  Konec zaplaceného období – novější verze Stripe API ho má u položky, ne u předplatného.
+function stripeKonecObdobi(sub) {
+  const s = Number(sub && sub.current_period_end) || Number(sub && sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].current_period_end);
+  return s > 0 ? s * 1000 : 0;
+}
+async function stripeZapis(uid, sub, navic, env) {
+  const S = env.FIREBASE_DB_SECRET, nyni = Date.now();
+  const cti = async c => { const r = await fetch(`${FIREBASE_DB_URL}/${c}.json?auth=${S}`); if (!r.ok) throw new Error(`Firebase read → ${r.status}`); return r.json(); };
+  const premium = await cti(`users/${uid}/premium`), zaznam = await cti(`premiumBody/${uid}`);
+  const N = stripePremiumPo(premium, zaznam, stripeKonecObdobi(sub), sub && sub.id, nyni);
+  //  Nejdřív záznam času za body, pak Premium: při opakovaném doručení události vyjde stejný výsledek.
+  const z = await fetch(`${FIREBASE_DB_URL}/premiumBody/${uid}.json?auth=${S}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(N.zaznam) });
+  if (!z.ok) throw new Error(`Firebase write → ${z.status}`);
+  await writePremium(uid, { type: planFromPriceId((sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].price && sub.items.data[0].price.id) || '', env),
+    premiumUntil: N.premiumUntil, stripeSubscriptionId: (sub && sub.id) || null, canceledAt: null, updatedAt: nyni, ...navic }, env);
+}
+
+// ══════════════════════════════════════════════════════
+//  S31 (v13.28, Milan: „Bonus za partnera: 50 bodů, jednou“): POST /partner-bonus {partner: uid zvoucího}
+//  Dřív bonus zapisoval prohlížeč pozvaného do cizího účtu – pravidla to zakazují, takže se nikdy nepřipsal.
+//  Volá POZVANÝ. Body dostane ten, kdo pozvánku poslal. Ochrany proti zneužití:
+//   • obě strany musí mít toho druhého v partnerech a propojení vzniklo pozvánkou (token),
+//   • každá dvojice jednou bez ohledu na směr – partnerBonus/{dvojice}, založení je atomické,
+//   • pozvaný má ověřený e-mail; stejný e-mail se u téhož zvoucího počítá jednou (smazaný a znovu založený účet),
+//   • body se připíšou až po 14 dnech a 5 transakcích pozvaného,
+//   • nejvýš REF_PARTNER_MAX partnerů na účet (jeden měsíc Premium se z toho sám nasbírat nedá).
+//  Uzly partnerBonus a referralBonus zapisuje jen worker.
+// ══════════════════════════════════════════════════════
+const REF_PARTNER_BODY = 50, REF_PARTNER_MAX = 5, REF_PARTNER_CEKA_MS = 14 * 86400000, REF_PARTNER_TX = 5;
+//  Čistá funkce (testy): co udělat. v = { ja, partner, uNej, uMne, emailOk, par, zaznam, bonusy, otisk, tx, nyni }
+function partnerBonusRozhodni(v) {
+  if (!v.partner || v.partner === v.ja) return { stav: 'neplatny' };
+  if (!v.uNej || !v.uMne) return { stav: 'nepropojeno' };
+  if (v.par) {   // dvojice už bonus má – jde jen potvrdit po čekací době
+    if (v.par.owner !== v.partner || v.par.partner !== v.ja) return { stav: 'uz-udelen' };
+    if (!v.zaznam) return { stav: 'zaloz' };
+    if (v.zaznam.confirmed === true) return { stav: 'hotovo' };
+    if (v.nyni < Number(v.zaznam.addedTs) + REF_PARTNER_CEKA_MS || v.tx < REF_PARTNER_TX) return { stav: 'ceka' };
+    return { stav: 'potvrd' };
+  }
+  if (typeof v.uNej !== 'object' || typeof v.uNej.token !== 'string' || !v.uNej.token) return { stav: 'bez-pozvanky' };
+  if (!v.emailOk) return { stav: 'neovereny-email' };
+  const b = Object.values(v.bonusy || {}).filter(Boolean);
+  if (b.some(x => x.h && x.h === v.otisk)) return { stav: 'uz-udelen' };
+  if (b.length >= REF_PARTNER_MAX) return { stav: 'strop' };
+  return { stav: 'zaloz' };
+}
+async function handlePartnerBonus(request, env, cors) {
+  const a = await archivAuth(request);
+  if (a.err) return new Response(a.err.body, { status: a.err.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  const DB = env.FIREBASE_DB_URL || FIREBASE_DB_URL, S = env.FIREBASE_DB_SECRET;
+  if (!S) return json({ error: 'Server není nastavený' }, 500, cors);
+  const body = await request.json().catch(() => ({}));
+  const ja = a.uid, partner = String((body && body.partner) || '');
+  if (!/^[A-Za-z0-9_-]{6,128}$/.test(partner) || partner === ja) return json({ error: 'Neplatný partner' }, 400, cors);
+  const get = async (p, q) => { const r = await fetch(`${DB}/${p}.json?auth=${S}${q || ''}`); if (!r.ok) throw new Error(`čtení ${r.status}`); return r.json(); };
+  const put = (p, v, h) => fetch(`${DB}/${p}.json?auth=${S}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(h || {}) }, body: JSON.stringify(v) });
+  try {
+    const dvojice = [ja, partner].sort().join('_'), nyni = Date.now();
+    const [uNej, uMne, par, bonusy] = await Promise.all([get(`users/${partner}/partners/${ja}`), get(`users/${ja}/partners/${partner}`),
+      get(`partnerBonus/${dvojice}`), get(`referralBonus/${partner}`)]);
+    const zaznam = (bonusy && bonusy[ja]) || null;
+    //  transakce se počítají, jen když na nich záleží
+    let tx = 0;
+    if (zaznam && zaznam.confirmed !== true && nyni >= Number(zaznam.addedTs) + REF_PARTNER_CEKA_MS)
+      tx = Object.keys((await get(`users/${ja}/data/transactions`, '&shallow=true')) || {}).length;
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(S + '|partner|' + String(a.email).toLowerCase()));
+    const otisk = [...new Uint8Array(d)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+    const R = partnerBonusRozhodni({ ja, partner, uNej, uMne, emailOk: a.emailOk, par, zaznam, bonusy, otisk, tx, nyni });
+    if (R.stav === 'zaloz') {
+      if (!par) {
+        const c = await put(`partnerBonus/${dvojice}`, { owner: partner, partner: ja, at: nyni }, { 'if-match': 'null_etag' });
+        if (c.status === 412) return json({ ok: true, stav: 'uz-udelen' }, 200, cors);   // druhá strana byla rychlejší
+        if (!c.ok) return json({ error: 'Bonus se nepodařilo založit' }, 502, cors);
+      }
+      const w = await put(`referralBonus/${partner}/${ja}`, { points: REF_PARTNER_BODY, type: 'partner', confirmed: false, addedTs: nyni, h: otisk });
+      if (!w.ok) return json({ error: 'Bonus se nepodařilo zapsat' }, 502, cors);
+      return json({ ok: true, stav: 'ceka' }, 200, cors);
+    }
+    if (R.stav === 'potvrd') {
+      const w = await put(`referralBonus/${partner}/${ja}`, { ...zaznam, confirmed: true, confirmedTs: nyni });
+      if (!w.ok) return json({ error: 'Bonus se nepodařilo potvrdit' }, 502, cors);
+      return json({ ok: true, stav: 'hotovo' }, 200, cors);
+    }
+    return json({ ok: true, stav: R.stav }, 200, cors);
+  } catch (e) {
+    console.error('partner-bonus:', e);
+    return json({ error: 'Chyba serveru' }, 502, cors);
+  }
 }
 async function handleRedeemPoints(request, env, cors) {
   const a = await archivAuth(request);
@@ -1751,14 +1871,19 @@ async function handleRedeemPoints(request, env, cors) {
       if ((await put(`referralRedeemed/${uid}/${lk}`, zaznam)).ok) ledger[lk] = zaznam;
     }
   } catch (e) { return json({ error: 'Nepodařilo se ověřit dřívější uplatnění, zkus to později.' }, 502, cors); }
-  const Z = refZustatek(await get(`referrals/${kod}/conversions`), ledger);
+  const Z = refZustatek(await get(`referrals/${kod}/conversions`), ledger, await get(`referralBonus/${uid}`));
   if (Z.mesicu < 1) return json({ error: `Zatím nemáš dost bodů (${Z.zbyva} z ${REF_BODY_ZA_MESIC}).`, ...Z }, 400, cors);
   const nyni = Date.now(), body = Z.mesicu * REF_BODY_ZA_MESIC;
   //  Nejdřív záznam o uplatnění, pak Premium: kdyby druhý krok selhal, body nejdou uplatnit znovu a admin to vidí.
   const zap = await put(`referralRedeemed/${uid}/${nyni}`, { points: body, months: Z.mesicu, kdy: nyni });
   if (!zap.ok) return json({ error: 'Uplatnění se nepodařilo, zkus to znovu.' }, 502, cors);
-  const novy = refPremiumPo(await get(`users/${uid}/premium`), Z.mesicu, nyni);
-  const zp = await put(`users/${uid}/premium`, novy);
+  const stare = await get(`users/${uid}/premium`), zazBody = await get(`premiumBody/${uid}`);
+  const novy = refPremiumPo(stare, Z.mesicu, nyni);
+  //  v13.28: kdo platí přes Stripe, má čas za body i v premiumBody, ať ho nejbližší obnovení nepřepíše
+  let zb = { ok: true };
+  if (stripeBezi(stare, zazBody)) zb = await put(`premiumBody/${uid}`, { ms: Math.max(0, Number(zazBody && zazBody.ms) || 0) + Z.mesicu * REF_MESIC_MS,
+    sub: (zazBody && zazBody.sub) || String(stare.stripeSubscriptionId) });
+  const zp = zb.ok ? await put(`users/${uid}/premium`, novy) : zb;
   try {
     await put(`support/redeem_${uid}_${nyni}`, { type: 'points_redeem', auto: true, uid, email: '—', date: new Date(nyni).toISOString(), status: zp.ok ? 'done' : 'new',
       message: zp.ok ? `Automaticky aktivováno Premium na ${Z.mesicu} měs. za ${body} bodů (do ${new Date(novy.premiumUntil).toISOString().slice(0, 10)}).`
@@ -1825,6 +1950,11 @@ export default {
     //  S29 (v12.61): uplatnění bodů za doporučení – body počítá a Premium zapisuje server.
     if (request.method === 'POST' && new URL(request.url).pathname === '/redeem-points') {
       return handleRedeemPoints(request, env, corsHeaders);
+    }
+
+    //  S31 (v13.28): bonus za partnera – volá pozvaný, body dostane zvoucí.
+    if (request.method === 'POST' && new URL(request.url).pathname === '/partner-bonus') {
+      return handlePartnerBonus(request, env, corsHeaders);
     }
 
     if (request.method === 'POST' && new URL(request.url).pathname === '/stripe-webhook') {
@@ -2787,13 +2917,7 @@ async function handleStripeWebhook(request, env, cors) {
       if (obj.mode === 'subscription' && obj.subscription) {
         const sub = await stripeApi(`subscriptions/${obj.subscription}`, env);
         const priceId = sub.items?.data?.[0]?.price?.id || '';
-        await writePremium(uid, {
-          type: planFromPriceId(priceId, env),
-          premiumUntil: sub.current_period_end * 1000,
-          stripeCustomerId: obj.customer,
-          stripeSubscriptionId: obj.subscription,
-          updatedAt: Date.now(),
-        }, env);
+        await stripeZapis(uid, sub, { stripeCustomerId: obj.customer }, env);   // v13.28: konec období + čas za body
         if (obj.customer) await saveCustomerUidMap(obj.customer, uid, env);
         await logPremiumEvent(uid, { event: 'checkout', priceId, amount: obj.amount_total,
           currency: obj.currency, customer: obj.customer, subscription: obj.subscription }, env);
@@ -2808,16 +2932,14 @@ async function handleStripeWebhook(request, env, cors) {
       }
     }
 
-    if (event.type === 'invoice.paid' && obj.subscription) {
+    //  v13.28: novější verze Stripe API má číslo předplatného v parent.subscription_details
+    const fakturaSub = obj && (obj.subscription || obj.parent?.subscription_details?.subscription);
+    if (event.type === 'invoice.paid' && fakturaSub) {
       const uid = await lookupUidByCustomer(obj.customer, env);
       if (uid) {
-        const sub = await stripeApi(`subscriptions/${obj.subscription}`, env);
+        const sub = await stripeApi(`subscriptions/${fakturaSub}`, env);
         const priceId = sub.items?.data?.[0]?.price?.id || '';
-        await writePremium(uid, {
-          type: planFromPriceId(priceId, env),
-          premiumUntil: sub.current_period_end * 1000,
-          updatedAt: Date.now(),
-        }, env);
+        await stripeZapis(uid, sub, {}, env);   // v13.28: konec období + čas za body
         await logPremiumEvent(uid, { event: 'renewal', priceId, amount: obj.amount_paid,
           currency: obj.currency, customer: obj.customer, invoice: obj.id }, env);
       }
@@ -2826,7 +2948,15 @@ async function handleStripeWebhook(request, env, cors) {
     if (event.type === 'customer.subscription.deleted') {
       const uid = await lookupUidByCustomer(obj.customer, env);
       if (uid) {
-        await writePremium(uid, { type: 'free', premiumUntil: 0, canceledAt: Date.now() }, env);
+        //  v13.28: dřív se Premium vynulovalo hned – i s časem za body. Doběhne do premiumUntil (zaplacené období + body).
+        const S = env.FIREBASE_DB_SECRET, cti = async c => { const r = await fetch(`${FIREBASE_DB_URL}/${c}.json?auth=${S}`); if (!r.ok) throw new Error(`Firebase read → ${r.status}`); return r.json(); };
+        const p = await cti(`users/${uid}/premium`), z = await cti(`premiumBody/${uid}`);
+        //  zrušené STARÉ předplatné nesmí sebrat Premium z nového; smazaný účet (žádný uzel) se znovu nezakládá
+        const bezici = (z && z.sub) || (p && p.stripeSubscriptionId);
+        if (p && (!bezici || bezici === obj.id || bezici === 'ano')) {
+          await fetch(`${FIREBASE_DB_URL}/premiumBody/${uid}.json?auth=${S}`, { method: 'DELETE' });
+          await writePremium(uid, stripePoZruseni(p, Date.now()), env);
+        }
         await logPremiumEvent(uid, { event: 'canceled', customer: obj.customer }, env);
       }
     }

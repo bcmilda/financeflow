@@ -1,7 +1,7 @@
 // FinanceFlow · v10.78 · tools/smoke_obrazv1.js · 2026-09-16
 // S22 · Finanční obraz v1 – tři nové složky + skládací funkce.
 // Obraz měří ZMĚNU za okno (6M/12M/Celkově), ne úroveň. Neměřitelná složka
-// musí vypadnout z výpočtu i s váhou; nula by lhala, že se nic nezměnilo.
+// má od v13.28 v součtu 0 bodů a její váha se na ostatní nepřenáší (rozhodnutí Milana).
 const fs=require('fs'), vm=require('vm');
 let fails=0;
 const check=(n,f)=>{try{f();console.log('  ✅',n);}catch(e){fails++;console.log('  ❌',n,'→',e.message);}};
@@ -17,6 +17,9 @@ sb.window=sb;sb.globalThis=sb;sb.self=sb;vm.createContext(sb);
 ['helpers.js','assets.js','debts.js','projects.js'].forEach(f=>{
   try{vm.runInContext(fs.readFileSync(f,'utf8'),sb,{filename:f});}
   catch(e){console.error('❌ '+f+': '+e.message);process.exit(2);}});
+{ //  v13.28: rezervu počítá _s3Rezerva z premium.js (stejně jako ve Finančním skóre)
+  const pr=fs.readFileSync('premium.js','utf8'), kus=n=>{const i=pr.indexOf('function '+n+'(');return pr.slice(i,pr.indexOf('\n}\n',i)+2);};
+  vm.runInContext(kus('_s3Dlouhodobe')+'\n'+kus('_s3Rezerva'),sb); }
 sb.S={curMonth:6,curYear:2026,diary:{},payslips:[]};
 vm.runInContext("S=globalThis.S; save=()=>{}; _settings={lang:'cs'};",sb);
 
@@ -115,11 +118,13 @@ check('zlepšení dá víc než 100, zhoršení míň',()=>{
   assert(dobry.hodnota>100,'zlepšení dalo '+dobry.hodnota);
   assert(spatny.hodnota<100,'zhoršení dalo '+spatny.hodnota);
 });
-check('KLÍČOVÉ · neměřitelná složka vypadne i s váhou',()=>{
+check('KLÍČOVÉ · neměřitelná složka = 0 bodů, váha se nepřenáší',()=>{
   const v=volej('computeObrazV1',data({rezerva:0}));
-  //  styl (25 %) i jmění (30 %, chybí historie) vypadnou → zbývá 45 %
+  //  styl (25 %) i jmění (30 %, chybí historie) nejdou změřit → podloženo ze 45 %
   const zive=v.slozky.filter(s=>s.avail);
   const soucet=zive.reduce((a,s)=>a+s.vaha,0);
+  const cekam=Math.round(100+zive.reduce((a,s)=>a+s.vaha*s.detail.sub,0)/100+v.bonus);
+  assert(v.hodnota===cekam,'skóre '+v.hodnota+' ≠ '+cekam);
   assert(v.pokryti===soucet,'pokrytí '+v.pokryti+' ≠ součet vah živých '+soucet);
   assert(v.slozky.some(s=>!s.avail && s.sub===null),'neměřitelná složka dostala body');
 });

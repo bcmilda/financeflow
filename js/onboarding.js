@@ -1,4 +1,4 @@
-// FinanceFlow · v13.27 · onboarding.js · 2026-12-28
+// FinanceFlow · v13.28 · onboarding.js · 2026-12-28
 //  TODO-234: ONBOARDING KROK 1
 // ══════════════════════════════════════════════════════
 // Jediná stránka pro nového uživatele: jazyk, výchozí měna, typ peněženky
@@ -314,13 +314,16 @@ function novacekDoladeni(D) {
   const st = (typeof _settings !== 'undefined' && _settings) ? _settings : {}, kat = D.categories || [];
   const pouzite = new Set((D.transactions || []).filter(t => t && t.type === 'income').map(t => t.catId || t.category));
   const bez = kat.filter(c => c && (c.type === 'income' || c.type === 'both') && pouzite.has(c.id) && c.stable === undefined && (c.stabilityWeight === undefined || c.stabilityWeight === null));
+  //  v13.28 (TODO-414): výchozí charakter je předvyplněný → úkol zůstává jen kvůli vlastním kategoriím bez něj
+  const pouziteV = new Set((D.transactions || []).filter(t => t && t.type === 'expense' && !t.splitParent).map(t => t.catId || t.category));
+  const bezCh = kat.filter(c => c && (c.type === 'expense' || c.type === 'both') && pouziteV.has(c.id) && !(typeof catCharakter === 'function' ? catCharakter(c).c : c.expenseChar));
   return [
     { icon: '👋', nazev: 'Dokonči úvodní nastavení', sub: 'jazyk, měna, formát data, frekvence výplaty', done: st.onboardingSkipped !== true, go: 'openOnboardingModal()' },
     { icon: '🔄', nazev: 'Přidej pravidelné platby', sub: 'nájem, telefon, předplatné – zapíšou se samy v den splatnosti', done: (D.sablony || []).length > 0, go: "showPage('sablony')", navod: 'sablony' },
     { icon: '📆', nazev: 'Nastav den výplaty', sub: 'počítá se z něj, kolik máš na den do výplaty', done: (parseInt(st.firstDay) || 0) > 0 || (typeof radarDetectPaydayDay === 'function' && !!radarDetectPaydayDay(D)), go: "showPage('nastaveni')", navod: 'vyplata' },
     { icon: '🛡️', nazev: 'Urči nedotknutelnou rezervu', sub: 'denní limit ji nepustí k utracení', done: (parseInt(st.minReserve) || 0) > 0, go: "showPage('nastaveni')", navod: 'vyplata' },
     { icon: '🏦', nazev: 'Řekni, jestli máš půjčku nebo hypotéku', sub: 'bez toho skóre nezná zadluženost a vynechá ji', done: (D.debts || []).length > 0 || st.hasDebts === false || st.hasDebts === true, go: 'openOnboardingModal()', navod: 'pujcky' },
-    { icon: '🏷️', nazev: 'Nastav charakter výdajů u kategorií', sub: 'fixní nebo variabilní – aspoň u 3 kategorií', done: kat.filter(c => c && c.expenseChar).length >= 3, go: "showPage('kategorie')", navod: 'kategorie' },
+    { icon: '🏷️', nazev: 'Zkontroluj charakter výdajů u kategorií', sub: bezCh.length ? `chybí u „${bezCh.slice(0, 2).map(c => c.name).join('“, „')}“ – ostatní jsou předvyplněné` : 'fixní nebo variabilní – běžné kategorie jsou předvyplněné', done: bezCh.length === 0, go: "showPage('kategorie')", navod: 'kategorie' },
     { icon: '💼', nazev: 'Nastav stabilitu u příjmových kategorií', sub: bez.length ? `chybí u „${bez.slice(0, 2).map(c => c.name).join('“, „')}“ – Příští měsíc neví, jestli s tím příjmem počítat` : 'podle ní Příští měsíc pozná, s jakým příjmem počítat', done: bez.length === 0, go: "showPage('kategorie')" },
     { icon: '👨‍👩‍👧', nazev: 'Vyplň složení domácnosti', sub: 'pro srovnání s průměry ČSÚ', done: (parseInt(st.household_adults) || 0) > 0, go: "showPage('nastaveni')" },
   ];

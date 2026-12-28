@@ -17,7 +17,7 @@
   });
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>FinanceFlow v13.27</title>
+<title>FinanceFlow v13.28</title>
 <meta name="description" content="Rodinné finance pod kontrolou – příjmy, výdaje, půjčky, projekty, AI analýzy">
 <meta name="theme-color" content="#0f1117">
 <meta name="mobile-web-app-capable" content="yes">
@@ -265,7 +265,7 @@
 
 <!-- SIDEBAR -->
 <nav class="sidebar" id="sidebar">
-  <div class="sidebar-logo">Finance<span>Flow</span><small>v13.27 · <span id="sidebarTierLabel">Free</span></small></div>
+  <div class="sidebar-logo">Finance<span>Flow</span><small>v13.28 · <span id="sidebarTierLabel">Free</span></small></div>
   
   <!-- User info -->
   <!-- TODO-233 (Milan): spouštěčem účtu je celý blok se jménem a ikonou,
@@ -1127,7 +1127,7 @@
       <!-- v12.96: nové logo – zlaté srdce-mince s EKG (tools/logo_ikony.py) -->
       <img src="icons/icon-192.png?v=1298" alt="" width="96" height="96" style="display:block;margin:0 auto 12px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.35)">
       <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-.03em">Finance<span style="color:var(--income)">Flow</span></div>
-      <div style="font-size:.8rem;color:var(--text3);margin-top:4px">Verze 13.27</div>
+      <div style="font-size:.8rem;color:var(--text3);margin-top:4px">Verze 13.28</div>
       <div style="font-size:.75rem;color:var(--text3);margin-top:6px">Vytvořeno s ❤️ a AI</div>
     </div>
 
@@ -1203,7 +1203,7 @@
           <button class="btn btn-ghost btn-sm" onclick="copyShareLinkDirect()" style="flex-shrink:0;white-space:nowrap;font-weight:700">📋 Kopírovat</button>
           <button class="btn btn-accent btn-sm" onclick="shareVia('native')" style="flex-shrink:0;white-space:nowrap;font-weight:700">📤 Sdílet</button>
         </div>
-        <!-- Partner se spáruje automaticky přes stejný ?ref= odkaz výše (+50 bodů) -->
+        <!-- v13.28: partner se propojuje jen pozvánkou (Sdílení → Vytvořit pozvánku), ne doporučovacím odkazem -->
         <div id="shareSection"><div class="empty"><div class="et">Načítám...</div></div></div>
       </div>
     </div>
@@ -2298,15 +2298,15 @@ window.addEventListener('error', function(e){
 <script src="js/review.js?v=b47f356b0fb66a37" onerror="window._ffScriptFail&&window._ffScriptFail('js/review.js')"></script>
 <script src="js/inflace.js?v=af6d37c5113f42f3" onerror="window._ffScriptFail&&window._ffScriptFail('js/inflace.js')"></script>
 <script src="js/charts.js?v=2009d0eab810da7e" onerror="window._ffScriptFail&&window._ffScriptFail('js/charts.js')"></script>
-<script src="js/stats.js?v=e62639ffe6c9b3d2" onerror="window._ffScriptFail&&window._ffScriptFail('js/stats.js')"></script>
+<script src="js/stats.js?v=81845b1d5ea9f017" onerror="window._ffScriptFail&&window._ffScriptFail('js/stats.js')"></script>
 <script src="js/debts.js?v=d926f093d6b91066" onerror="window._ffScriptFail&&window._ffScriptFail('js/debts.js')"></script>
 <script src="js/ai.js?v=601577b77be91b1a" onerror="window._ffScriptFail&&window._ffScriptFail('js/ai.js')"></script>
 <script src="js/dotazy.js?v=20dc63bddd82e721" onerror="window._ffScriptFail&&window._ffScriptFail('js/dotazy.js')"></script>
 <script src="js/obchody.js?v=f999fee12da93878" onerror="window._ffScriptFail&&window._ffScriptFail('js/obchody.js')"></script>
 <script src="js/premium.js?v=c2d347b153524bb5" onerror="window._ffScriptFail&&window._ffScriptFail('js/premium.js')"></script>
 <script src="js/i18n.js?v=5e4f19047ee8c127" onerror="window._ffScriptFail&&window._ffScriptFail('js/i18n.js')"></script>
-<script src="js/onboarding.js?v=a66423c00b4c6e31" onerror="window._ffScriptFail&&window._ffScriptFail('js/onboarding.js')"></script>
-<script src="js/projects.js?v=2af7ff9a557c41d4" onerror="window._ffScriptFail&&window._ffScriptFail('js/projects.js')"></script>
+<script src="js/onboarding.js?v=02be7a2d74bac7f3" onerror="window._ffScriptFail&&window._ffScriptFail('js/onboarding.js')"></script>
+<script src="js/projects.js?v=eedac8f68a0f626f" onerror="window._ffScriptFail&&window._ffScriptFail('js/projects.js')"></script>
 <script src="js/poznamky.js?v=e3f1ea64b95e10b9" onerror="window._ffScriptFail&&window._ffScriptFail('js/poznamky.js')"></script>
 <script src="js/taxonomie.js?v=979451718acd4c41" onerror="window._ffScriptFail&&window._ffScriptFail('js/taxonomie.js')"></script>
 <script src="js/ceny-kraje.js?v=efd74792830fe7ac" onerror="window._ffScriptFail&&window._ffScriptFail('js/ceny-kraje.js')"></script>
@@ -2315,7 +2315,7 @@ window.addEventListener('error', function(e){
 <script src="js/ean-sken.js?v=4fe48c1f260d15e5" onerror="window._ffScriptFail&&window._ffScriptFail('js/ean-sken.js')"></script>
 <script src="js/offline-sync.js?v=106d6c1b26be7767" onerror="window._ffScriptFail&&window._ffScriptFail('js/offline-sync.js')"></script>
 <script src="js/settings.js?v=344ee80998fd1ed9" onerror="window._ffScriptFail&&window._ffScriptFail('js/settings.js')"></script>
-<script src="js/share.js?v=34a29debe4f0155a" onerror="window._ffScriptFail&&window._ffScriptFail('js/share.js')"></script>
+<script src="js/share.js?v=4a1a6ca75e815517" onerror="window._ffScriptFail&&window._ffScriptFail('js/share.js')"></script>
 <script src="js/sms-import.js?v=d70e5ae66b451ab9" onerror="window._ffScriptFail&&window._ffScriptFail('js/sms-import.js')"></script>
 <script src="js/inbox.js?v=3c2d8d3998e56c1d" onerror="window._ffScriptFail&&window._ffScriptFail('js/inbox.js')"></script>
 <script src="js/duplicates.js?v=35db5538cf11ac6d" onerror="window._ffScriptFail&&window._ffScriptFail('js/duplicates.js')"></script>
@@ -2344,7 +2344,7 @@ window.addEventListener('error', function(e){
 <script src="js/vyziva.js?v=f2678be1f594a13f" onerror="window._ffScriptFail&&window._ffScriptFail('js/vyziva.js')"></script>
 <script src="js/temata.js?v=63357b736d962690" onerror="window._ffScriptFail&&window._ffScriptFail('js/temata.js')"></script>
 <!-- v13.15 (A13): admin.js se načítá líně (ffNactiAdmin v js/spolecne.js) – jen adminovi a pro Poznámky k vydání -->
-<meta name="ff-admin-src" content="js/admin.js?v=61e96d7396a22225">
+<meta name="ff-admin-src" content="js/admin.js?v=2f01a469ed8095e5">
 <script src="js/spolecne.js?v=5efb73c7bf4631e4" onerror="window._ffScriptFail&&window._ffScriptFail('js/spolecne.js')"></script>
 <script src="js/import.js?v=c8e6f01d772b7200" onerror="window._ffScriptFail&&window._ffScriptFail('js/import.js')"></script>
 <script src="js/push.js?v=1df8af023ad5c0b4" onerror="window._ffScriptFail&&window._ffScriptFail('js/push.js')"></script>
