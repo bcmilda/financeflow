@@ -31,7 +31,7 @@ D.h[k(2027,1)] = 128; const h = _obrazV1Card(D, 6, '', v1(128, [40, -20, 60, 20]
 t('6M = 6 sloupců (ne 3)', (h.match(/z 200 · /g) || []).length === 6, (h.match(/z 200 · /g) || []).length);
 t('před 6 měs. 90 → dnes 128, +38 bodů', /90 před 6 měs\. → 128 dnes \+38 bodů za 6 měsíců/.test(txt), txt.slice(0, 200));
 t('pod grafem Měsíční skóre a 6měsíční skóre trendu', txt.indexOf('Měsíční skóre') > txt.indexOf('Vývoj po měsících') && /6měsíční skóre trendu za 6 měsíců \+38 bodů · stabilní růst/.test(txt), txt);
-t('Z čeho se skládá: základ 100, žádné ±15 na 0–100', /Základ 100 a k tomu čtyři složky/.test(txt) && !/Základ 50/.test(src));
+t('Z čeho se skládá: základ 100, žádné ±15 na 0–100', /Základ je 100 bodů a k tomu čtyři složky/.test(txt) && !/Základ 50/.test(src));
 D.h[k(2027,1)] = null; t('bez dat karta nespadne', /Až budeš mít pár měsíců/.test(_obrazV1Card(D, 6, '', v1(null, [null, null, null, null], { chybi: ['x'] }))));
 console.log('── názvy podle Milana ──');
 [['Měsíční skóre'], ['6měsíční'], ['💎 Tempo růstu čistého jmění'], ['🚀 Růst majetku'], ['🏖️ Míra finanční nezávislosti'], ["_sub('Dynamika příjmů'"], ["_sub('Kontrola výdajů'"], ["_sub('Míra zachycení přírůstku příjmu'"], ["_sub('Tempo snižování dluhu'"]].forEach(([x]) => t(x, src.includes(x)));

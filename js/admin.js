@@ -1,4 +1,4 @@
-// FinanceFlow · v13.25 · admin.js · 2026-12-28
+// FinanceFlow · v13.26 · admin.js · 2026-12-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,10 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.26', datum: '2026-12-28', zmeny: [
+    '🎨 Finanční obraz → 1 · Cesta finančního zdraví → Z čeho se dnešní skóre skládá: vysvětlivky na podkladu a světlejším písmem, pruhy přes celou šířku, mezera mezi znaménkem a číslem, kategorie vlastní barvou',
+    '💬 Tamtéž: místo „nejvýš ±33“ je vpravo „váha 33 %“ s vysvětlením. U příjmu je vidět, které měsíce se porovnávají a jak vzniklo roční tempo',
+  ]},
   { verze: 'v13.25', datum: '2026-12-28', zmeny: [
     '🔀 Čárové kódy: každý druh pod jednou zkratkou (jogurt jahoda, mango) má v komunitě vlastní počítadlo potvrzení, každý člověk se počítá jednou. Dřív se další druh komunitě vůbec neposílal. Oprava omylu starému kódu hlas ubere, „Nechat oba“ ho vrátí. Nutný worker v13.25',
     '✅ Analýza účtenek → úprava účtenky: zkratka s víc druhy ukáže místo foťáku zelenou fajfku a pod položkou výběr druhu – i když druhy potvrdili jen ostatní (aspoň 2 lidé u každého). Pod ▾ je vidět, kolikrát ho komunita potvrdila',

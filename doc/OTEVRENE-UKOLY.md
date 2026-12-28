@@ -1,6 +1,6 @@
 # Otevřené úkoly FinanceFlow
 
-> **Jediný aktuální přehled.** Stav k 2026-12-28 (Session 31, v13.25). Podrobnosti hledej v `todo.md` podle čísla.
+> **Jediný aktuální přehled.** Stav k 2026-12-28 (Session 31, v13.26). Podrobnosti hledej v `todo.md` podle čísla.
 > Co tu není, je hotové, zrušené nebo nahrazené. Staré sekce `todo.md` (před Session 30) jsou archiv.
 > Při dokončení úkolu řádek smazat a v `todo.md` označit ✅.
 
@@ -15,6 +15,8 @@
 ## Čeká na Milana (rozhodnutí)
 | Úkol | Otázka |
 |---|---|
+| TODO-368 | Finanční obraz → Dopad životního stylu hlásí „bez rezervy“, i když Finanční skóre rezervu zná (bere účty, hotovost, spoření a cíle; Obraz jen spořicí a investiční peněženky a jejich počáteční zůstatek). Ověřeno 28. 12. Sjednotit na `_s3Rezerva`? Skóre se změní |
+| Obraz – pokrytí | Nezměřená složka: přenést její váhu na ostatní (dnes), nebo počítat jako 0 bodů? Milanův prosinec: 206 × 151 |
 | Cizí peníze | Přepínač „🤝 Platím za někoho“ – Milan 27. 12.: „ještě probereme“. Nestavět, dokud neřekne |
 | Objednávky z e-shopů | PDF faktura + Sdílet do FinanceFlow (navrženo 23. 12.). Výběr souboru u účtenek PDF nabízí, ale nezpracuje ho |
 | TODO-378 | Názvy měr spoření: „Zbylo z příjmu“ × „Aktivně odloženo“ |
@@ -25,7 +27,7 @@
 | TODO-411, 412, 426 | Sesouhlasit s bankou · Plánovaný výdaj · Kolik jsem ušetřil |
 
 ## Dělá Milan
-- Nahrát na GitHub `dev` v13.23, v13.24 a v13.25 (na GitHubu `dev` je k 27. 12. v13.22), pravidla `database.rules.json` v13.24 a worker v13.25. Inbox 0.2.0 je nahraný a sestavený a smazat `lepsi-uver.html`.
+- Nahrát v13.26 (v13.25 je na GitHubu `dev` celá, ověřeno 28. 12.) a smazat `lepsi-uver.html`. Vyzkoušet widget na telefonu.
 - TODO-413 Google Play: uzavřený test a produkce. TODO-402 screenshoty pro landing. TODO-405 reset hesla z vlastní domény.
 - ⚠️ **Anonymní přihlášení ve Firebase NEVYPÍNAT** – přihlašuje se jím FinanceFlow Inbox.
 
@@ -36,7 +38,7 @@
 
 ## Údržba
 - TODO-424 App Check: pozor, Inbox jde do databáze přes REST bez App Check → **vynucení pro Realtime Database by ho odstřihlo**. Nejdřív vyřešit Inbox.
-- TODO-368 stará rezerva v `obrazDopadStylu` × `_s3Rezerva`. TODO-383 export CSV rozdělené účtenky bez peněženky. TODO-373 Obchody: rok podle vybraného měsíce.
+- TODO-383 export CSV rozdělené účtenky bez peněženky. TODO-373 Obchody: rok podle vybraného měsíce.
 - Mrtvý kód: zbývá asi 45 funkcí bez volání – buď je používá test, nebo je může volat administrace (nejde ověřit z příkazové řádky).
 - Složky AI nástrojů v repu (`.agents`, `.claude`, `skills` … 32× totéž) – na web už nejdou, z repa je může Milan smazat.
 
