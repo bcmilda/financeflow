@@ -1,4 +1,4 @@
-// FinanceFlow · v12.85 · chytre.js · 2026-11-28
+// FinanceFlow · v13.29 · chytre.js · 2026-12-29
 // ══════════════════════════════════════════════════════════════════════
 //  CHYTRÉ POHLEDY (S29, Milan 17. 11.: „něco, co ostatní aplikace nemají“) – čtyři karty nad daty, která appka už má:
 //   🏷️ Skutečné slevy        · cesta: Analýzy → 🧮 Inflace → karta „Skutečné slevy“
@@ -55,19 +55,23 @@ function chytreSlevyCard(obs) {
   const rok = Date.now() - 365 * 864e5, X = chytreSlevy(obs, rok);
   const dt = ts => { const d = new Date(ts); return `${d.getDate()}. ${d.getMonth() + 1}.`; };
   const c2 = v => new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' Kč';
+  //  v13.29 (Milan: výraznější nadpis, větší mezery mezi položkou a cenou): ceny ve vlastních sloupcích pod sebou
+  const sl = 'display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:14px;align-items:baseline';
+  const nadpis = (barva, t, h) => `<div style="margin-top:22px;font-size:1rem;font-weight:800;color:var(--text);border-left:4px solid ${barva};padding-left:10px;line-height:1.3">${t}</div><div style="${sl};padding:6px 0"><span></span>${h.map(x => `<span style="font-size:.74rem;color:#c9cede;text-align:right">${x}</span>`).join('')}</div>`;
+  const radek = (nazev, pod, a, b, barva) => `<div style="${sl};padding:10px 0;border-top:1px solid var(--border)"><span style="min-width:0;overflow-wrap:anywhere;font-size:.9rem;font-weight:600">${_chE(nazev)}${pod ? `<span style="display:block;font-size:.76rem;font-weight:400;color:#c9cede;margin-top:3px">${pod}</span>` : ''}</span><span style="text-align:right;white-space:nowrap;font-size:.84rem;color:#c9cede">${a}</span><b style="text-align:right;white-space:nowrap;font-size:.9rem;color:${barva}">${b}</b></div>`;
   let telo;
   if (!X.akci) telo = `<div style="font-size:.8rem;color:#a8aec8;line-height:1.55">Za posledních 12 měsíců nemáš na účtenkách žádnou položku v akci.</div>`;
   else if (!X.posouzeno) telo = `<div style="font-size:.8rem;color:#a8aec8;line-height:1.55">V akci jsi koupil ${X.akci}×, ale u žádné z těch položek zatím nemám cenu bez akce, takže nevím, kolik jsi ušetřil. Stačí tutéž věc jednou koupit za běžnou cenu.</div>`;
   else telo = `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-      <div style="background:var(--surface2);border-radius:10px;padding:10px;text-align:center"><div style="font-family:Syne;font-weight:800;font-size:1.15rem;color:var(--income)">${_chKc(X.usetreno)}</div><div style="font-size:.68rem;color:#a8aec8">opravdu ušetřeno za 12 měsíců</div></div>
-      <div style="background:var(--surface2);border-radius:10px;padding:10px;text-align:center"><div style="font-family:Syne;font-weight:800;font-size:1.15rem;color:${X.pocetFalesnych ? 'var(--expense)' : 'var(--text)'}">${X.pocetFalesnych} z ${X.posouzeno}</div><div style="font-size:.68rem;color:#a8aec8">„akcí“ za tvou běžnou cenu nebo dráž</div></div>
+      <div style="background:var(--surface2);border-radius:10px;padding:10px;text-align:center"><div style="font-weight:800;font-size:1.4rem;color:var(--income)">${_chKc(X.usetreno)}</div><div style="font-size:.78rem;color:#c9cede;margin-top:2px">opravdu ušetřeno za 12 měsíců</div></div>
+      <div style="background:var(--surface2);border-radius:10px;padding:10px;text-align:center"><div style="font-weight:800;font-size:1.4rem;color:${X.pocetFalesnych ? 'var(--expense)' : 'var(--text)'}">${X.pocetFalesnych} z ${X.posouzeno}</div><div style="font-size:.78rem;color:#c9cede;margin-top:2px">„akcí“ za tvou běžnou cenu nebo dráž</div></div>
     </div>
-    ${X.nej.length ? `<div style="font-size:.72rem;font-weight:700;color:#a8aec8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Kde sleva opravdu byla</div>
-    ${X.nej.map(r => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:.8rem;padding:6px 0;border-bottom:1px solid var(--border)"><span style="min-width:0;overflow-wrap:anywhere">${_chE(r.nazev)} <span style="color:#a8aec8;font-size:.7rem">běžně ${c2(r.bezna)}</span></span><b style="color:var(--income);white-space:nowrap">−${_chKc(r.usetreno)}</b></div>`).join('')}` : ''}
-    ${X.falesne.length ? `<div style="font-size:.72rem;font-weight:700;color:#a8aec8;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 4px">Akce, které akcemi nebyly</div>
-    ${X.falesne.map(r => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:.8rem;padding:6px 0;border-bottom:1px solid var(--border)"><span style="min-width:0;overflow-wrap:anywhere">${_chE(r.nazev)} <span style="color:#a8aec8;font-size:.7rem">${_chE(r.obchod)} · ${dt(r.ts)}</span></span><span style="white-space:nowrap;text-align:right">${c2(r.zaplaceno)}<br><span style="color:#a8aec8;font-size:.7rem">běžně ${c2(r.bezna)}</span></span></div>`).join('')}` : ''}
-    <div style="font-size:.7rem;color:#a8aec8;margin-top:10px;line-height:1.5">Běžná cena = prostřední z cen, které jsi za tutéž položku zaplatil bez akce. Sleva se počítá proti ní, ne proti ceně na cenovce.${X.bezSrovnani ? ` ${X.bezSrovnani} ${X.bezSrovnani === 1 ? 'akční nákup nejde' : (X.bezSrovnani < 5 ? 'akční nákupy nejdou' : 'akčních nákupů nejde')} posoudit – tu věc jsi ještě nekoupil za běžnou cenu.` : ''}</div>`;
+    ${X.nej.length ? nadpis('var(--income)', 'Kde sleva opravdu byla', ['běžná cena', 'ušetřeno'])
+      + X.nej.map(r => radek(r.nazev, '', c2(r.bezna), `− ${_chKc(r.usetreno)}`, 'var(--income)')).join('') : ''}
+    ${X.falesne.length ? nadpis('var(--expense)', 'Akce, které akcemi nebyly', ['běžná cena', 'zaplaceno'])
+      + X.falesne.map(r => radek(r.nazev, `${_chE(r.obchod)} · ${dt(r.ts)}`, c2(r.bezna), c2(r.zaplaceno), 'var(--text)')).join('') : ''}
+    <div style="font-size:.78rem;color:#c9cede;margin-top:14px;line-height:1.55">Běžná cena = prostřední z cen, které jsi za tutéž položku zaplatil bez akce. Sleva se počítá proti ní, ne proti ceně na cenovce.${X.bezSrovnani ? ` ${X.bezSrovnani} ${X.bezSrovnani === 1 ? 'akční nákup nejde' : (X.bezSrovnani < 5 ? 'akční nákupy nejdou' : 'akčních nákupů nejde')} posoudit – tu věc jsi ještě nekoupil za běžnou cenu.` : ''}</div>`;
   return `<div class="card" style="margin-bottom:14px" id="chytreSlevy"><div class="card-header"><span class="card-title">🏷️ Skutečné slevy</span></div><div class="card-body">${telo}</div></div>`;
 }
 

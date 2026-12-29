@@ -3,9 +3,8 @@ const fs=require('fs');const IN=fs.readFileSync(process.argv[2]||'inflace.js','u
 let ok=0,bad=0;const T=(n,c)=>{c?ok++:(bad++,console.log('❌',n));};
 const cut=n=>{const a=IN.indexOf('function '+n+'(');let i=IN.indexOf('{',a),d=0;for(;i<IN.length;i++){if(IN[i]==='{')d++;else if(IN[i]==='}'){d--;if(!d)break;}}return IN.slice(a,i+1);};
 eval(IN.slice(IN.indexOf('const _median'),IN.indexOf('\n',IN.indexOf('const _median'))).replace('const _median','global._median'));
-eval(IN.slice(IN.indexOf('const INFL_MIN_POLOZEK'),IN.indexOf('\n',IN.indexOf('const INFL_MIN_POLOZEK'))).replace('const ','var ').replace(/, INFL/,'; var INFL'));
 global.INFL_SKOK_MAX=2.5;global._inflOtisk=o=>o.key+'|'+o.date+'|'+o.unitPrice;   // v12.49: podezřelé ceny
-['_inflExtractUnit','_inflCompute','_inflOficialniCard','_inflCollect','_inflOznacPodezrele'].forEach(n=>eval(cut(n).replace('function '+n,'global.'+n+'=function')));
+['_inflExtractUnit','_inflCompute','_inflCollect','_inflOznacPodezrele'].forEach(n=>eval(cut(n).replace('function '+n,'global.'+n+'=function')));
 global.COICOP_GROUPS_DEF=[{id:1,name:'Potraviny a nealkoholické nápoje',icon:'🛒'},{id:4,name:'Bydlení, voda, energie, paliva',icon:'🏠'}];
 global.normalizeStoreName=x=>x;
 const rada=[];for(let k=12;k>=0;k--){const d=new Date(2026,7-k,1);rada.push({obd:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,inflace:2+k*0.1});}
@@ -18,30 +17,7 @@ const dnes=_inflCompute(obs,ts('2026-08-31'));
 T('osobní inflace k datu (+10 %)',Math.round(dnes.yoy)===10&&dnes.yoyCount===6);
 T('k dřívějšímu datu nevidí budoucí nákupy',_inflCompute(obs,ts('2025-12-31')).yoyCount===0);
 T('bez data se chová jako dřív (zpětná kompatibilita)',typeof _inflCompute(obs).yoy==='number');
-let h=_inflOficialniCard(obs);
-T('karta s oficiální inflací za poslední měsíc (+2,0 %)',/Oficiální inflace ČSÚ/.test(h)&&/\+2 %/.test(h));
-T('graf: modrá oficiální + oranžová osobní',/stroke="#60a5fa"/.test(h)&&/stroke="#fb923c"/.test(h));
-T('13 měsíců na ose',(h.match(/<circle[^>]*fill="#60a5fa"/g)||[]).length===13);
-T('oddíly COICOP s názvy z appky',/🛒 Potraviny a nealkoholické nápoje/.test(h)&&/🏠 Bydlení/.test(h));
-T('oddíl potraviny: ČSÚ +4,1 %, ty +10 %',/\+4,1 %/.test(h)&&/\+10 %/.test(h));
-T('oddíl bez tvých položek ukáže „–"',(h.match(/title="Málo srovnatelných položek v tomto oddílu"/g)||[]).length===1);
-//  v12.36 (audit bod 13): bez průměrné roční míry (starší worker) je rozdíl proti meziroční jen orientační
-T('bez průměrné roční míry: rozdíl jen orientačně',/orientačně – oficiální číslo je meziroční/.test(h)&&/meziročně \(orientačně\)/.test(h));
-S.cnbInflaceRadaPrumer=rada.map(x=>({obd:x.obd,inflace:Math.round((x.inflace-0.5)*10)/10}));
-S.cnbInflaceOddilyPrumer={'01':{mira:3.6,nazev:'Potraviny'},'04':{mira:2.5,nazev:'Bydlení'}};
-const h2=_inflOficialniCard(obs);
-T('rozdíl: zdražuje ti to víc než průměru (proti průměrné roční míře)',/zdražuje ti to víc než průměru/.test(h2)&&/průměrná roční míra/.test(h2)&&/\+1,5 %/.test(h2));
-T('oddíly se srovnávají s průměrnou roční mírou',/\+3,6 %/.test(h2)&&!/\+4,1 %/.test(h2));
-delete S.cnbInflaceRadaPrumer; delete S.cnbInflaceOddilyPrumer;
-// málo položek → osobní čára se nekreslí a poradí se proč
-const malo=obs.slice(0,4);h=_inflOficialniCard(malo);
-T('pod 5 položek: bez osobní čáry + vysvětlení',!/stroke="#fb923c"/.test(h)&&/aspoň 5 stejných položek/.test(h));
-// bez dat z ČSÚ
-let volano=0;global.nactiInflaciCSU=()=>{volano++;};
-S.cnbInflaceRada=null;h=_inflOficialniCard(obs);
-T('bez dat ČSÚ: „Načítám…" a spustí načtení',/Načítám oficiální data ČSÚ/.test(h)&&volano===1);
-S.cnbInflaceChyba=Date.now();h=_inflOficialniCard(obs);
-T('při chybě: poctivá hláška, nenačítá dokola',/nepodařilo načíst/.test(h)&&volano===1);
+// v13.29: karta „Tvoje inflace vs. oficiální“ zanikla (jedna karta 📈, testuje ji smoke_v1329.js)
 // oddíl z kategorie položky
 S.receipts=[{store:'X',date:'2026-08-10',total:10,category:'Bydlení',items:[{name:'Jogurt',price:10,qty:1,itemCatId:'j'},{name:'Žárovka',price:50,qty:1}]}];
 const col=_inflCollect();

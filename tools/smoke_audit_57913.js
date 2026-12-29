@@ -74,9 +74,9 @@ const ocek = Math.round(body.slice(-12).reduce((a, b) => a + b.raw, 0) / 12 * 10
 t('worker: průměrná roční míra = průměr 12 meziročních měr, 13 bodů z 24 měsíců', pr.length === 13 && pr[12].obd === '2026-09' && pr[12].mira === ocek, pr && pr.slice(-2));
 t('… při rostoucí inflaci je nižší než meziroční (proto se nesmí míchat)', pr[12].mira < body[23].mira);
 t('worker vrací prumerRocni, radaPrumer, oddilyPrumer (cache inflace-v7 od v12.49)', /prumerRocni:/.test(WK) && /radaPrumer, oddilyPrumer/.test(WK) && /inflace-v7/.test(WK));
-const karta = vyber(IN, '_inflOficialniCard');
-t('karta srovnává s průměrnou roční mírou, bez ní meziroční jen orientačně', /const rada = _pr \|\| S\.cnbInflaceRada/.test(karta) && /orientačně – oficiální číslo je meziroční/.test(karta));
-t('popis tvé inflace odpovídá výpočtu (12 měsíců proti předchozím 12)', /stejná metoda jako průměrná roční míra/.test(karta) && !/meziroční inflace porovnává stejný nákup dnes a před rokem/.test(IN));
+const karta = vyber(IN, '_inflHlavniCard');   // v13.29: srovnává meziroční s meziročním; průměrná roční jen ve vysvětlení
+t('karta srovnává stejné veličiny (meziroční proti meziroční)', /const cr = \(S\.cnbInflaceRada \|\| \[\]\)\.find/.test(karta) && /_inflRetezZmena\(Ro, T - 12, T\)/.test(karta));
+t('průměrná roční míra je jen ve vysvětlení', (karta.match(/cnbInflacePrumer/g) || []).length === 2 && /Potřebuje 24 měsíců/.test(karta));
 const cO = { S: { cnbInflace: 2.5, cnbInflacePrumer: 2.0, cnbInflaceObd: '2026-09' }, OBRAZ_INFLACE_FIX: 3, OBRAZ_INFLACE_MIN_POLOZEK: 5 };
 vm.createContext(cO); vm.runInContext(vyber(PJ, 'obrazInflaceRef'), cO);
 const ref = cO.obrazInflaceRef();

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.28 · admin.js · 2026-12-28
+// FinanceFlow · v13.29 · admin.js · 2026-12-29
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,14 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.29', datum: '2026-12-29', zmeny: [
+    '📈 Inflace → Tvoje inflace a ČSÚ: jedna karta místo tří. Za měsíc, od začátku a meziročně, vždy ty a ČSÚ za stejné období. Klepnutí na dlaždici přepne graf, klepnutí na měsíc ukáže jeho čísla',
+    '✅ Inflace: „od začátku“ se počítá od prvního měsíce, kde máš aspoň 5 stejných položek. Dřív dlaždice ukázala „–“, ale graf přitom kreslil čáru z pár položek',
+    '✅ Inflace: na meziroční číslo stačí 13 měsíců účtenek, i po skupinách výdajů (dřív 24)',
+    '🧭 Inflace → Pohyb cen: počet výrobků ve vlastním sloupci (3×), poznámka o první ceně jednou nahoře',
+    '🏷️ Inflace → Skutečné slevy: výrazné nadpisy, běžná cena a úspora ve sloupcích pod sebou',
+    '🎁 O aplikaci → Sdílet FinanceFlow: připisuje se i 100 bodů, když pozvaný používá aplikaci měsíc, a 300 bodů 14 dní po jeho první platbě za Premium',
+  ]},
   { verze: 'v13.28', datum: '2026-12-28', zmeny: [
     '🧭 Finanční obraz → 1 · Cesta finančního zdraví: co nejde změřit, má 0 bodů a svou váhu nepřenáší na ostatní složky. Příjem tak přidá nebo ubere nejvýš 30 bodů, koncentrace nejvýš 15. Změní se i starší měsíce v grafu',
     '🛒 Finanční obraz → Dopad životního stylu: rezerva se počítá stejně jako ve Finančním skóre – hotovost, účty, spoření, rezervní aktiva i peníze v cílech. Dřív hlásil „bez rezervy“, i když jsi ji měl',

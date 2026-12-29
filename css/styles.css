@@ -1,4 +1,4 @@
-/* FinanceFlow · v12.88 · styles.css · 2026-11-28 */
+/* FinanceFlow · v13.29 · styles.css · 2026-12-29 */
 :root{
   --bg:#0f1117;--bg2:#151820;--surface:#1a1d27;--surface2:#1f2330;--surface3:#252a38;
   --border:#2e3347;--border2:#3a4158;
@@ -896,3 +896,7 @@ img, svg, canvas { max-width: 100%; }
 /* v12.50: Tracker – viditelný vstup do detailu (Milan: „grafy a statistiky nikde nevidím“) */
 .trk-detail-btn{font:inherit;font-size:.78rem;font-weight:600;min-height:38px;margin-top:4px;border-radius:10px;border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer;text-align:center}
 .trk-detail-btn:hover{border-color:var(--trk)}
+
+/* v13.29: Inflace → Pohyb cen – na telefonu bez pruhu, ať se vejde název, počet i změna */
+.infl-pohyb{--infl-sl:minmax(0,1.3fr) 64px minmax(0,1fr) 84px}
+@media (max-width:600px){.infl-pohyb{--infl-sl:minmax(0,1fr) 58px 76px}.infl-pohyb .infl-pruh{display:none}}
