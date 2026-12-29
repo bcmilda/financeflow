@@ -22,10 +22,10 @@ console.log('── příspěvky složek ──');
 const v1 = (hod, subs, o) => Object.assign({ hodnota: hod, zaklad: 100, bonus: 0, mesicu: 6, pokryti: 100, chybi: [], znamka: { label: 'Zlepšuješ se', emoji: '📈', color: '#60a5fa' },
   slozky: [['prijem', 30], ['styl', 25], ['jmeni', 30], ['koncentrace', 15]].map(([klic, vaha], i) => ({ klic, vaha, nazev: klic, avail: subs[i] != null, sub: subs[i], duvod: 'proč', detail: subs[i] == null ? null : { avail: true, sub: subs[i], realny: 4.2, hruby: 7, zmena: 0.3, delta: 26000, podil: 28, kategorie: 'Bydlení', popisInflace: 'r' } })) }, o);
 const soucet = v => v.zaklad + (v.bonus || 0) + Object.values(obrazV1Prispevky(v)).reduce((a, x) => a + x.body, 0);
-let chyb = 0; for (let i = 0; i < 4000; i++) { const s = [0,0,0,0].map(() => Math.random() < .12 ? null : Math.random() * 200 - 100), W = [30,25,30,15], z = s.map((x, j) => x == null ? 0 : W[j]).reduce((a, b) => a + b, 0); if (!z) continue; const b = Math.floor(Math.random() * 15), hod = Math.round(100 + s.reduce((a, x, j) => a + (x == null ? 0 : W[j] * x), 0) / z + b); if (soucet(v1(hod, s, { bonus: b })) !== hod) chyb++; }
+let chyb = 0; for (let i = 0; i < 4000; i++) { const s = [0,0,0,0].map(() => Math.random() < .12 ? null : Math.random() * 200 - 100), W = [30,25,30,15], z = s.map((x, j) => x == null ? 0 : W[j]).reduce((a, b) => a + b, 0); if (!z) continue; const b = Math.floor(Math.random() * 15), hod = Math.round(100 + s.reduce((a, x, j) => a + (x == null ? 0 : W[j] * x), 0) / 100 + b); if (soucet(v1(hod, s, { bonus: b })) !== hod) chyb++; }
 t('součet složek + 100 + práce navíc = zobrazené skóre (4 000 náhodných případů)', chyb === 0, chyb);
 t('nejvýš ±30 / ±25 / ±30 / ±15', Object.values(obrazV1Prispevky(v1(100, [0, 0, 0, 0]))).map(x => x.strop).join() === '30,25,30,15');
-t('chybí-li složka, její váhu nesou ostatní', obrazV1Prispevky(v1(100, [0, null, 0, 0])).prijem.strop === 40);
+t('chybí-li složka, ostatním se váha nezvýší (v13.28)', obrazV1Prispevky(v1(100, [0, null, 0, 0])).prijem.strop === 30);
 console.log('── karta ──');
 D.h[k(2027,1)] = 128; const h = _obrazV1Card(D, 6, '', v1(128, [40, -20, 60, 20])), txt = h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 t('6M = 6 sloupců (ne 3)', (h.match(/z 200 · /g) || []).length === 6, (h.match(/z 200 · /g) || []).length);

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · ui.js · 2026-12-23
+// FinanceFlow · v13.27 · ui.js · 2026-12-28
 //  RENDER ROUTER
 // ══════════════════════════════════════════════════════
 // TODO-093 (Session 10): stav pro centrální debounce (deklarováno před renderPage
@@ -55,6 +55,8 @@ function renderPage(){
   if(curPage==='detektor')renderDetektor();
   if(curPage==='simulace')renderSimulace();
   if(curPage==='kalkulacky'&&typeof renderKalkulacky==='function')renderKalkulacky();  // S27 (v11.90): 🧮 Kalkulačky
+  if(typeof novacekMenu==='function')novacekMenu();                                  // v13.27: 🌱 v menu jen prvních 3 měsíců
+  if(curPage==='cesta'&&typeof renderCesta==='function')renderCesta();                // v13.27: 🌱 Cesta nováčka
   if(curPage==='pruvodce'&&typeof renderPruvodce==='function')renderPruvodce();  // v12.45 (S29): 🧭 Průvodce aplikací
   if(curPage==='uctenky')renderUctenky();
   if(curPage==='nakup')renderNakup();
@@ -364,91 +366,11 @@ function _chkFoldHTML(key, doneRows){
     </div>${open?`<div style="margin-top:5px">${doneRows.join('')}</div>`:''}`;
 }
 
+//  v13.27 (TODO-421): karta 🚀 Začínáme (12 úkolů) = malý pruh 🌱 Cesta nováčka se 6 kroky; zbylé úkoly jsou na
+//  stránce Cesta nováčka jako Doladění (onboarding.js).
 function renderOnboardingCard(D){
   const el = document.getElementById('onboardCard'); if(!el) return;
-  let hidden = false;
-  try { hidden = localStorage.getItem('ff_onboardHide2') === '1'; } catch(e){}
-  if(hidden || viewingUid){ el.innerHTML=''; return; }
-
-  const st = (typeof _settings !== 'undefined' && _settings) ? _settings : {};
-  //  v12.45 (S29, Milan: „co udělat na začátku, nastavit peněženky a úvěry, používat skener“): karta se jmenuje
-  //  🚀 Začínáme, přibyly kroky peněženky, pravidelné platby a první účtenka; každý krok má 📖 Návod
-  //  (kapitola Průvodce, pruvodce.js) a dole odkaz na celý průvodce. Odškrtávání zůstává automatické.
-  const steps = [
-    { icon:'👛', label:'Založ peněženky a zůstatek ke dni', sub:'běžný účet, hotovost, spořicí účet – bez nich appka neví, kolik máš',
-      done: (D.wallets||[]).length > 0, go:"showPage('penezenky')", navod:'penezenky' },
-    { icon:'➕', label:'Zapiš první transakci', sub:'ručně, z účtenky nebo importem výpisu',
-      done: (D.transactions||[]).length > 0, go:"showPage('transakce')", navod:'zapis' },
-    { icon:'🔄', label:'Přidej pravidelné platby', sub:'nájem, telefon, předplatné – zapíšou se samy v den splatnosti',
-      done: (D.sablony||[]).length > 0, go:"showPage('sablony')", navod:'sablony' },
-    { icon:'📸', label:'Naskenuj první účtenku', sub:'appka rozepíše položky a začne hlídat ceny',
-      done: (D.receipts||[]).length > 0, go:"showPage('uctenky')", navod:'uctenka' },
-    { icon:'📆', label:'Nastav den výplaty', sub:'pohání Runway do výplaty a týdenní tempo',
-      done: (parseInt(st.firstDay)||0) > 0 || (typeof radarDetectPaydayDay==='function' && !!radarDetectPaydayDay(D)),
-      go:"showPage('nastaveni')", navod:'vyplata' },
-    { icon:'🛡️', label:'Urči nedotknutelnou rezervu', sub:'denní limit ji nepustí k utracení',
-      done: (parseInt(st.minReserve)||0) > 0, go:"showPage('nastaveni')", navod:'vyplata' },
-    { icon:'🏷️', label:'Nastav charakter výdajů u kategorií', sub:'fixní vs variabilní – aspoň u 3 kategorií',
-      done: (D.categories||[]).filter(c=>c && c.expenseChar).length >= 3, go:"showPage('kategorie')", navod:'kategorie' },
-    { icon:'🎯', label:'Nastav limity kategorií', sub:'automatické % rozdělení podle tvých výdajů',
-      done: (D.categories||[]).filter(c=>c && (c.type==='expense'||c.type==='both') && (c.healthPct>0 || c.healthAmt>0)).length >= 3,
-      go:"openAutoLimitsModal()", navod:'kategorie' },
-    { icon:'👨‍👩‍👧', label:'Vyplň složení domácnosti', sub:'pro srovnání s průměry ČSÚ',
-      done: (parseInt(st.household_adults)||0) > 0, go:"showPage('nastaveni')" },
-    //  S23 (Milan): „nastav u příjmů charakter a stabilitu" patří sem, ne do
-    //  textu na kartě Příští měsíc. Hlídají se jen příjmové kategorie, do kterých
-    //  už něco PŘIŠLO – výchozí sada stabilitu má, chybí typicky u vlastních.
-    //  Bez ní Příští měsíc neví, jestli s příjmem počítat.
-    (()=>{
-      const pouzite = new Set((D.transactions||[]).filter(t=>t && t.type==='income').map(t=>t.catId||t.category));
-      const bez = (D.categories||[]).filter(c=>c && (c.type==='income'||c.type==='both') && pouzite.has(c.id)
-        && c.stable===undefined && (c.stabilityWeight===undefined || c.stabilityWeight===null));
-      return { icon:'💼', label:'Nastav stabilitu u příjmových kategorií',
-        sub: bez.length ? `chybí u „${bez.slice(0,2).map(c=>c.name).join('“, „')}“ — Příští měsíc neví, jestli s tím příjmem počítat`
-                        : 'podle ní Příští měsíc pozná, s jakým příjmem počítat',
-        done: bez.length===0, go:"showPage('kategorie')" };
-    })(),
-    // TODO-236 (S21, Milan): co se v onboardingu přeskočí, má skončit tady.
-    //   Pro uživatele, kteří onboardingem nikdy neprošli, je `onboardingSkipped`
-    //   undefined → krok je rovnou hotový a nikoho neotravuje (SKILL 31:
-    //   chybějící příznak neznamená „přeskočeno").
-    { icon:'👋', label:'Dokonči úvodní nastavení', sub:'jazyk, měna, formát data, frekvence výplaty',
-      done: st.onboardingSkipped !== true, go:"openOnboardingModal()" },
-    // Odpověď na otázku po půjčce odemyká S2 (zadluženost) ve Finančním skóre.
-    //   Podmínka je ZÁMĚRNĚ stejná jako `_debtsKnown` v premium.js – checklist
-    //   nesmí tvrdit něco jiného než skóre, které na tomtéž stojí.
-    { icon:'🏦', label:'Řekni, jestli máš půjčku nebo hypotéku', sub:'bez toho skóre nezná zadluženost a vynechá ji',
-      done: (D.debts||[]).length > 0 || st.hasDebts === false || st.hasDebts === true,
-      go:"openOnboardingModal()", navod:'pujcky' },
-  ];
-  const doneCount = steps.filter(s=>s.done).length;
-  if(doneCount === steps.length){ el.innerHTML=''; return; }
-  const pct = Math.round(doneCount/steps.length*100);
-
-  el.innerHTML = `
-  <div class="card" style="margin-bottom:14px;border:1px solid rgba(96,165,250,.35)">
-    <div class="card-header">
-      <span class="card-title">🚀 Začínáme (${doneCount}/${steps.length})</span>
-      <button onclick="dismissOnboarding()" style="background:none;border:1px solid var(--border);border-radius:8px;color:#a8aec8;font-size:.7rem;font-weight:600;cursor:pointer;padding:4px 10px" title="Skrýt průvodce (trvale)">Skrýt</button>
-    </div>
-    <div class="card-body">
-      <div style="height:7px;background:var(--surface3);border-radius:5px;overflow:hidden;margin-bottom:12px">
-        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#60a5fa,#4ade80);transition:width .3s"></div>
-      </div>
-      ${(()=>{ const _r = s=>`
-      <div onclick="${s.done?'':s.go}" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;margin-bottom:5px;min-width:0;${s.done?'opacity:.5':'background:var(--surface2);cursor:pointer'}">
-        <span style="font-size:1rem;flex-shrink:0">${s.done?'✅':s.icon}</span>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:.82rem;font-weight:600;${s.done?'text-decoration:line-through;color:#a8aec8':''}">${s.label}</div>
-          ${s.done?'':`<div style="font-size:.68rem;color:#a8aec8">${s.sub}</div>`}
-        </div>
-        ${s.navod&&typeof pruvodceKapitola==='function'?`<button onclick="event.stopPropagation();pruvodceKapitola('${s.navod}')" title="Návod v Průvodci" style="flex-shrink:0;background:none;border:1px solid rgba(96,165,250,.45);border-radius:8px;color:#93c5fd;font-size:.68rem;font-weight:600;padding:5px 8px;cursor:pointer">📖 Návod</button>`:''}
-        ${s.done?'':'<span style="color:var(--text3);flex-shrink:0">›</span>'}
-      </div>`;
-        return steps.filter(s=>!s.done).map(_r).join('') + _chkFoldHTML('onboard', steps.filter(s=>s.done).map(_r)); })()}
-      ${typeof pruvodceKapitola==='function'?`<button onclick="pruvodceKapitola(null)" style="margin-top:8px;background:none;border:none;color:#93c5fd;font-size:.8rem;font-weight:600;cursor:pointer;padding:8px 0">🧭 Celý průvodce aplikací →</button>`:''}
-    </div>
-  </div>`;
+  el.innerHTML = typeof novacekPruhHTML === 'function' ? novacekPruhHTML(D) : '';
 }
 function dismissOnboarding(){
   try { localStorage.setItem('ff_onboardHide2','1'); } catch(e){}

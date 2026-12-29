@@ -1,4 +1,4 @@
-// FinanceFlow · v13.26 · admin.js · 2026-12-28
+// FinanceFlow · v13.28 · admin.js · 2026-12-28
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,21 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.28', datum: '2026-12-28', zmeny: [
+    '🧭 Finanční obraz → 1 · Cesta finančního zdraví: co nejde změřit, má 0 bodů a svou váhu nepřenáší na ostatní složky. Příjem tak přidá nebo ubere nejvýš 30 bodů, koncentrace nejvýš 15. Změní se i starší měsíce v grafu',
+    '🛒 Finanční obraz → Dopad životního stylu: rezerva se počítá stejně jako ve Finančním skóre – hotovost, účty, spoření, rezervní aktiva i peníze v cílech. Dřív hlásil „bez rezervy“, i když jsi ji měl',
+    '🔎 Finanční obraz → Z čeho se dnešní skóre skládá: větší nadpis, názvy složek i součet a silná čára přes celou šířku',
+    '🏷️ Kategorie: běžné kategorie mají předvyplněný charakter výdaje (Bydlení pravidelné, palivo variabilní, STK nepravidelná…), takže Finanční radar → Od výplaty k výplatě už neukazuje vše jako „Neurčeno“. Co si nastavíš v ✎ sám, má vždy přednost',
+    '🤝 Sdílení & partneři → pozvánka: propojení účtů přes odkaz znovu funguje a nejdřív se zeptá, jestli chceš své finance zpřístupnit',
+    '🎁 O aplikaci → Sdílet FinanceFlow: 50 bodů za partnera, kterého pozveš (jednou, po 14 dnech a 5 transakcích)',
+    '💳 Premium: měsíce získané za body už nepřepíše obnovení předplatného a po zrušení předplatného ještě doběhnou',
+  ]},
+  { verze: 'v13.27', datum: '2026-12-28', zmeny: [
+    '🌱 Cesta nováčka: nová stránka (menu Přehled, prvních 3 ukončených měsíců; potom přes 🧭 Průvodce) – sběr dat, 6 kroků, co už appka z dat umí, doladění. Na Dashboardu místo karty Začínáme malý pruh',
+    '🏷️ Štítek „🌱 Sbírám data · 2 ze 3“ na Dashboardu u Finančního skóre a v Měsíčním reportu (nahoře a u Celkového finančního zdraví)',
+    '✅ Základ příjmu nováčka: dělí se jen měsíci, za které jsou data (dřív vždy třemi – z výplaty 42 000 Kč vyšlo 14 000 Kč). Stejně tak doporučené limity, Do výplaty, Poradce a Simulace. Kdo má data déle, tomu se nic nemění',
+    '🥜 Druh „směs ořechů“ v Ořechy, semínka a sušené ovoce',
+  ]},
   { verze: 'v13.26', datum: '2026-12-28', zmeny: [
     '🎨 Finanční obraz → 1 · Cesta finančního zdraví → Z čeho se dnešní skóre skládá: vysvětlivky na podkladu a světlejším písmem, pruhy přes celou šířku, mezera mezi znaménkem a číslem, kategorie vlastní barvou',
     '💬 Tamtéž: místo „nejvýš ±33“ je vpravo „váha 33 %“ s vysvětlením. U příjmu je vidět, které měsíce se porovnávají a jak vzniklo roční tempo',

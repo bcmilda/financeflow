@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · share.js · 2026-12-23
+// FinanceFlow · v13.28 · share.js · 2026-12-28
 // ══════════════════════════════════════════════════════
 //  SDÍLENÍ & REFERRAL SYSTÉM – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -25,15 +25,18 @@ const POINTS_PER_PREMIUM_MONTH = 500;   // musí sedět s REF_BODY_ZA_MESIC ve w
 //  (referralRedeemed/{uid}, zapisuje jen worker). Číslo users/{uid}/referral/earned si uživatel smí přepsat,
 //  proto je už jen mezipaměť pro zobrazení – o Premium rozhoduje worker (/redeem-points) stejným výpočtem.
 // ══════════════════════════════════════════════════════
-function refBody(conversions, redeemed) {
-  const cv = (conversions && typeof conversions === 'object') ? Object.values(conversions) : [];
-  const ziskano = cv.reduce((a, c) => a + ((c && c.confirmed === true && Number(c.points) > 0) ? Number(c.points) : 0), 0);
+//  v13.28: + body za partnera (referralBonus/{uid}, zapisuje jen worker). cekaPartner = body, které se teprve připíšou.
+function refBody(conversions, redeemed, bonusy) {
+  const cv = (conversions && typeof conversions === 'object') ? Object.values(conversions) : [], bn = Object.values(bonusy || {}).filter(Boolean);
+  const ziskano = cv.concat(bn).reduce((a, c) => a + ((c && c.confirmed === true && Number(c.points) > 0) ? Number(c.points) : 0), 0);
   const uplatneno = Object.values(redeemed || {}).reduce((a, r) => a + ((r && Number(r.points) > 0) ? Number(r.points) : 0), 0);
-  return { earned: Math.max(0, ziskano - uplatneno), conversions: cv.filter(c => c && c.confirmed === true).length, ziskano, uplatneno };
+  return { earned: Math.max(0, ziskano - uplatneno), conversions: cv.filter(c => c && c.confirmed === true).length, ziskano, uplatneno,
+    cekaPartner: bn.reduce((a, c) => a + (c.confirmed === true ? 0 : Number(c.points) || 0), 0) };
 }
 async function refNactiBody(code, uid) {
-  const [c, r] = await Promise.all([_get(_ref(_db, `referrals/${code}/conversions`)), _get(_ref(_db, `referralRedeemed/${uid}`)).catch(() => null)]);
-  return refBody(c && c.exists() ? c.val() : null, r && r.exists() ? r.val() : null);
+  const [c, r, b] = await Promise.all([_get(_ref(_db, `referrals/${code}/conversions`)), _get(_ref(_db, `referralRedeemed/${uid}`)).catch(() => null),
+    _get(_ref(_db, `referralBonus/${uid}`)).catch(() => null)]);
+  return refBody(c && c.exists() ? c.val() : null, r && r.exists() ? r.val() : null, b && b.exists() ? b.val() : null);
 }
 window.refBody = refBody;
 
@@ -88,6 +91,7 @@ async function initReferral() {
       {
         const B = await refNactiBody(_myRefCode, uid);
         const totalEarned = B.earned, convCount = B.conversions;
+        _refStats.cekaPartner = B.cekaPartner;
         if (totalEarned !== _refStats.earned || convCount !== _refStats.conversions) {
           _refStats.earned = totalEarned;
           _refStats.conversions = convCount;
@@ -107,7 +111,8 @@ async function initReferral() {
   // Zkontroluj příchozí referral kód z URL
   checkIncomingRef();
   // Zkontroluj příchozí partner odkaz (?partnerOf=UID)
-  if(typeof checkIncomingPartner === 'function') checkIncomingPartner();
+  if(typeof checkIncomingPartner === 'function') await checkIncomingPartner();
+  setTimeout(() => partnerBonusZkus(), 6000);   // v13.28: bonus zvoucímu (založení, po 14 dnech potvrzení)
 }
 
 async function generateRefCode(uid) {
@@ -149,8 +154,9 @@ async function checkIncomingRef() {
     }).catch(() => {});
   }
 
-  // SJEDNOCENÍ (S11): jeden odkaz dělá i partnerské párování.
-  // Resolve owner UID z referrals/{ref}/uid → spáruj jako partnery + bonus.
+  //  v13.28: doporučovací odkaz (?ref=) už NEZKOUŠÍ propojit účty jako partnery (pairPartners z S11). Pravidla to
+  //  stejně nepustila a nemělo by se to dít: odkaz se posílá veřejně a propojení zpřístupní finance. K propojení
+  //  slouží jen pozvánka partnera (?partnerOf=…&t=…), která se na to výslovně zeptá.
   if (window._db && window._currentUser && ref !== _myRefCode) {
     try {
       const ownerSnap = await _get(_ref(_db, `referrals/${ref}/uid`));
@@ -172,33 +178,10 @@ async function checkIncomingRef() {
             if (!_rbSnap.exists()) await _set(_ref(_db, `users/${_myUid}/referredBy`), { code: ref, via: 'link', enteredAt: new Date().toISOString() });
           } catch(_rbe) { if(typeof ffChyba==='function')ffChyba(_rbe,'share:checkIncomingRef');}
         } catch(ce) { console.warn('conversion write:', ce); }
-        await pairPartners(ownerUid, window._currentUser.uid);
       }
-    } catch(e) { console.warn('ref→partner pairing:', e); }
+    } catch(e) { console.warn('ref konverze:', e); }
   }
 }
-
-// Spáruj dva uživatele jako partnery + udělí bonus majiteli odkazu (dedup)
-async function pairPartners(ownerUid, myUid) {
-  const dedupeKey = `partner_bonus/${ownerUid}_${myUid}`;
-  try {
-    const snap = await _get(_ref(_db, dedupeKey));
-    if (snap.exists()) return; // bonus už udělen
-    await _update(_ref(_db), {
-      [`users/${ownerUid}/partners/${myUid}`]: { addedAt: new Date().toISOString(), via: 'refLink' },
-      [`users/${myUid}/partners/${ownerUid}`]: { addedAt: new Date().toISOString(), via: 'refLink' },
-    });
-    const earnedRef = _ref(_db, `users/${ownerUid}/referral/earned`);
-    const earnedSnap = await _get(earnedRef);
-    const current = earnedSnap.exists() ? (earnedSnap.val() || 0) : 0;
-    await _set(earnedRef, current + PARTNER_BONUS_PTS);
-    await _set(_ref(_db, dedupeKey), { partnerUid: myUid, addedAt: new Date().toISOString(), points: PARTNER_BONUS_PTS });
-    window.history.replaceState({}, '', window.location.pathname);
-    if (typeof showToast === 'function') showToast('✅ Byl/a jsi přidán/a jako partner!');
-    if (typeof renderPage === 'function') setTimeout(renderPage, 500);
-  } catch(e) { console.warn('pairPartners:', e); }
-}
-window.pairPartners = pairPartners;
 
 // S14: ADMIN – ruční připsání referral bodů aktuálnímu účtu (ověření zobrazení + zpětné připsání).
 // Zapíše „manuální" konverzi do vlastního referrals/{kód}/conversions a hned ji nárokuje do earned.
@@ -326,7 +309,7 @@ window.renderReferralCodeRow = renderReferralCodeRow;
 // ══════════════════════════════════════════════════════
 //  PARTNER LINK – sdílení s bonusovými body
 // ══════════════════════════════════════════════════════
-const PARTNER_BONUS_PTS = 50; // body za přidaného partnera
+const PARTNER_BONUS_PTS = 50; // body za přidaného partnera – musí sedět s REF_PARTNER_BODY ve workeru
 
 function getPartnerUrl() {
   const uid = window._currentUser?.uid;
@@ -358,11 +341,16 @@ async function checkIncomingPartner() {
   if(partnerOfUid === window._currentUser.uid) return; // nesmí přidat sám sebe
 
   const myUid = window._currentUser.uid;
-  const dedupeKey = `partner_bonus/${partnerOfUid}_${myUid}`;
   try {
-    // Dedup – pokud již byl bonus udělen, skip
-    const snap = await _get(_ref(_db, dedupeKey));
-    if(snap.exists()) return;
+    //  v13.28: tady se dřív jako první četl uzel partner_bonus/…, který v pravidlech databáze není → čtení bylo
+    //  zamítnuté a celé propojení přes pozvánku tím skončilo dřív, než začalo. Teď rozhoduje, jestli už partnera mám.
+    const uz = await _get(_ref(_db, `users/${myUid}/partners/${partnerOfUid}`));
+    if(uz.exists() && !inviteToken){ window.history.replaceState({}, '', window.location.pathname); return; }
+    //  Propojení zpřístupní moje finance druhému člověku – nesmí proběhnout pouhým otevřením odkazu.
+    if(!uz.exists() && !confirm('Pozvánka k propojení účtů\n\nČlověk, který ti poslal tento odkaz, uvidí tvoje transakce a přehledy a ty uvidíš jeho. Potvrď jen tehdy, když ho znáš.\n\nPropojit účty?')){
+      window.history.replaceState({}, '', window.location.pathname);
+      return;
+    }
 
     // FIX-308 (S21): tenhle `update` byl ATOMICKY ODSOUZENÝ K NEÚSPĚCHU. Zapisoval
     //   i do `users/{partnerOfUid}/partners/...`, tedy do CIZÍHO podstromu, kam mám
@@ -397,22 +385,42 @@ async function checkIncomingPartner() {
                             : '🔗 Zpřístupnil jsi svá data. Aby ses viděl i ty, ať ti pošle pozvánku.');
     }
 
-    // Credit bonus bodů majiteli odkazu
-    const earnedRef = _ref(_db, `users/${partnerOfUid}/referral/earned`);
-    const earnedSnap = await _get(earnedRef);
-    const current = earnedSnap.exists() ? (earnedSnap.val() || 0) : 0;
-    await _set(earnedRef, current + PARTNER_BONUS_PTS);
-
-    // Dedup záznam
-    await _set(_ref(_db, dedupeKey), { partnerUid: myUid, addedAt: new Date().toISOString(), points: PARTNER_BONUS_PTS });
+    //  v13.28: bonus zvoucímu připisuje worker (dřív prohlížeč zapisoval do cizího účtu, což pravidla zakazují)
+    if(oboustranne) partnerBonusZkus(partnerOfUid);
 
     // Vyčisti URL parametr
     window.history.replaceState({}, '', window.location.pathname);
-    if(typeof showToast === 'function') showToast('✅ Byl/a jsi přidán/a jako partner!');
     if(typeof renderPage === 'function') setTimeout(renderPage, 500);
-  } catch(e) { console.warn('checkIncomingPartner:', e); }
+  } catch(e) {
+    console.warn('checkIncomingPartner:', e);
+    if(typeof showToast === 'function') showToast('⚠️ Propojení se nepovedlo, otevři pozvánku znovu');
+  }
 }
 window.checkIncomingPartner = checkIncomingPartner;
+
+//  v13.28 (Milan: „Bonus za partnera: 50 bodů, jednou“): POZVANÝ požádá worker o bonus pro toho, kdo ho pozval.
+//  Worker všechno ověří sám (/partner-bonus); appka si jen pamatuje, kdy se má zeptat znovu: hotové stavy nikdy,
+//  čekající (14 dní + 5 transakcí) jednou denně.
+const PARTNER_BONUS_KONEC = ['hotovo', 'uz-udelen', 'bez-pozvanky', 'strop', 'neplatny'];
+async function partnerBonusZkus(jen) {
+  if(!window._db || !window._currentUser || (typeof _isLocalMode !== 'undefined' && _isLocalMode)) return;
+  const u = window._currentUser, K = 'ff_partner_bonus_' + u.uid;
+  let pam = {}; try { pam = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch(e) { pam = {}; }
+  try {
+    const snap = await _get(_ref(_db, `users/${u.uid}/partners`));
+    const moji = Object.keys(snap.exists() ? (snap.val() || {}) : {}).filter(p => p !== u.uid && (!jen || p === jen)).slice(0, 10);
+    for(const p of moji){
+      const z = pam[p];
+      if(!jen && z && (PARTNER_BONUS_KONEC.includes(z.stav) || Date.now() - (z.kdy || 0) < 86400000)) continue;
+      const r = await fetch((typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://misty-limit-0523.bc-milda.workers.dev') + '/partner-bonus',
+        { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ partner: p }) });
+      const d = await r.json().catch(() => ({}));
+      if(r.ok && d.stav) pam[p] = { stav: d.stav, kdy: Date.now() };
+    }
+    try { localStorage.setItem(K, JSON.stringify(pam)); } catch(e) { /* plné úložiště – zeptá se znovu příště */ }
+  } catch(e) { console.warn('partner bonus:', e); }
+}
+window.partnerBonusZkus = partnerBonusZkus;
 function getShareUrl() {
   const base = SHARE_BASE_URL;
   const code = _myRefCode;
@@ -716,9 +724,11 @@ async function loadRefStats() {
       if (g.conversions && typeof g.conversions === 'object') {
         const B = await refNactiBody(_myRefCode, window._currentUser.uid);
         _refStats.conversions = B.conversions;
-        _refStats.earned = B.earned;
+        _refStats.earned = B.earned; _refStats.cekaPartner = B.cekaPartner;
       } else {
+        const B = await refNactiBody(_myRefCode, window._currentUser.uid);   // v13.28: body za partnera i bez registrací
         _refStats.conversions = g.conversions || _refStats.conversions;
+        _refStats.earned = B.earned; _refStats.cekaPartner = B.cekaPartner;
       }
     }
   } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'share:loadRefStats');}
@@ -834,6 +844,10 @@ async function renderShareSection() {
         <div style="display:flex;justify-content:space-between;font-size:.78rem">
           <span style="color:var(--text2)">Za každou registraci přes tvůj odkaz</span>
           <span style="font-weight:700;color:var(--income)">+${SHARE_REWARDS.signup} bodů</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:10px;font-size:.78rem">
+          <span style="color:var(--text2)">Propojí se s tebou přes pozvánku partnera <span style="color:#a8aec8">(jednou, připíše se po 14 dnech používání)</span>${_refStats.cekaPartner > 0 ? `<br><span style="color:#fcd34d">⏳ čeká na připsání: ${_refStats.cekaPartner} bodů</span>` : ''}</span>
+          <span style="font-weight:700;color:var(--income);white-space:nowrap">+${PARTNER_BONUS_PTS} bodů</span>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:.78rem">
           <span style="color:var(--text2)">Přihlašuje se měsíc aktivně</span>

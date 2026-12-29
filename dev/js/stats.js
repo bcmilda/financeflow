@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · stats.js · 2026-12-23
+// FinanceFlow · v13.28 · stats.js · 2026-12-28
 
 // S19 (TODO-219, Milan): v maticích zůstávají HOLÁ čísla přepočtená do základní měny,
 //   symbol je jednou v popisku tabulky. Samostatné hodnoty (souhrny, karty rodiny)
@@ -540,8 +540,9 @@ function renderCatPage(){
       const expanded=!!_catExpanded[c.id];
       const isFirst=idxInGroup===0;
       const isLast=idxInGroup===groupCats.length-1;
+      const ech = catCharakter(c);   // v13.28: vlastní, nebo výchozí charakter výdaje
       const charLabel = isIncome&&c.incomeChar ? (INCOME_CHAR_LABELS[c.incomeChar]||'')
-                      : isExpense&&c.expenseChar&&c.expenseChar!=='none' ? (EXPENSE_CHAR_LABELS[c.expenseChar]||'') : '';
+                      : isExpense&&ech.c&&ech.c!=='none' ? (EXPENSE_CHAR_LABELS[ech.c]||'')+(ech.vychozi?' <span style="color:#a8aec8">(výchozí)</span>':'') : '';
 
       // Fáze 2: COICOP kruh
       const ccircle = coicopCircle(c.coicop);
@@ -613,7 +614,7 @@ function renderCatPage(){
               const sharedBdr = sharedCat ? `border:1px dashed ${hexA('#f5b942',.6)};` : `border:1px solid ${hexA(c.color,.4)};`;
               const aiMark = (!ro && typeof coicopAiZnacka==='function') ? coicopAiZnacka(c, s) : '';
               //  v13.08: vlastní charakter podkategorie – ikonka (🔄 📊 🎲 1️⃣ ⬜) s popisem
-              const subCh = isExpense ? (catSubCharMapa(c)[s]||'') : '';
+              const subCh = isExpense ? (ech.s[s]||'') : '';
               const chMark = subCh ? `<span title="Charakter výdaje: ${EXPENSE_CHAR_LABELS[subCh]}" style="font-size:.72rem">${EXPENSE_CHAR_LABELS[subCh].split(' ')[0]}</span>` : '';
               return `<span style="font-size:.78rem;padding:4px 10px;background:${hexA(c.color,.18)};${sharedBdr}border-radius:12px;color:var(--text);font-weight:500;display:inline-flex;align-items:center;gap:4px">${typeof escHtml==='function'?escHtml(s):s}${chMark}${subCircle}${sharedMark}${aiMark}</span>`;
             }).join('')}
@@ -917,15 +918,65 @@ function catSubCharMapa(c){
   (Array.isArray(c&&c.subChar)?c.subChar:[]).forEach(x=>{ if(x&&x.s&&x.c&&EXPENSE_CHAR_LABELS[x.c]) m[x.s]=x.c; });
   return m;
 }
-//  Charakter výdaje transakce: vlastní u podkategorie → kategorie → ''. fn.hasChar = aspoň něco je nastavené.
+//  v13.28 (TODO-414, Milan: „Charakter výdaje, ano můžeš předvyplnit“): výchozí charakter u kategorií ze
+//  základní sady. Platí, JEN dokud si ho člověk u kategorie nenastaví sám – nic se neukládá ani nepřepisuje.
+//  Pozná se podle názvu (přejmenovaná nebo vlastní kategorie výchozí charakter nemá). c = kategorie, ostatní
+//  klíče = charakter → podkategorie, které se od ní liší.
+const VYCHOZI_CHARAKTER = {
+  'Jídlo & Nákupy':{c:'variable'},
+  'Doprava':{c:'variable', irregular:['Letadlo']},
+  'Bydlení':{c:'regular', irregular:['Daň z nemovitosti','Popelnice','Kominík','Servis kotle'], onetime:['Deposit']},
+  'Zdraví':{c:'irregular', variable:['Léky'], regular:['Gym']},
+  'Zábava':{c:'variable', regular:['Streaming'], irregular:['Pernamentka fotbal']},
+  'Dárky':{c:'irregular'},
+  'Auto':{c:'variable', regular:['Pojištění auta','Havarijní pojištění'], irregular:['Opravy','STK','Dálniční známka']},
+  'Banka':{c:'regular', irregular:['Kurzové poplatky']},
+  'Finanční úřad':{c:'irregular', regular:['Daňová záloha']},
+  'Dítě':{c:'variable', regular:['Školka/škola','Kroužky','Kapesné','Dětské spoření'], irregular:['Dárky']},
+  'Domácí potřeby':{c:'variable', irregular:['Spotřebiče','Dekorace','Nábytek','Opravy domácnosti']},
+  'Dovolená & Relax':{c:'irregular'},
+  'Elektronika':{c:'irregular'},
+  'Jídlo & Pití':{c:'variable', irregular:['Catering']},
+  'Letenka':{c:'irregular'},
+  'Nákup':{c:'variable'},
+  'Oblečení':{c:'irregular'},
+  'Opravy':{c:'irregular'},
+  'Alkohol':{c:'variable'},
+  'Pojištění':{c:'regular', irregular:['Cestovní pojištění']},
+  'Pošta':{c:'irregular'},
+  'Sebevzdělání':{c:'irregular'},
+  'Předplatné':{c:'regular'},
+  'Půjčka':{c:'regular', onetime:['Kamarádovi']},
+  'Rekonstrukce':{c:'onetime'},
+  'Služby':{c:'irregular', regular:['Účetnictví','Úklid']},
+  'Splátka':{c:'regular'},
+  'Telefon':{c:'regular', irregular:['Roaming','Oprava telefonu','Příslušenství'], onetime:['Nový telefon']},
+  'Ubytování':{c:'irregular'},
+  'Ztráta':{c:'onetime'},
+  'Fitness & Posilovna':{c:'regular', variable:['Osobní trenér','Suplementy'], irregular:['Sportovní vybavení']},
+  'Poplatky':{c:'irregular'},
+  'Cigarety':{c:'variable'},
+  'Domácí mazlíček':{c:'variable', irregular:['Pelíšek/Výbava','Veterinář','Psí hotel']},
+  'Péče o sebe':{c:'variable'},
+};
+//  Platný charakter kategorie: { c, s:{podkategorie: charakter}, vychozi }. Vlastní nastavení má vždy přednost.
+function catCharakter(c){
+  const s=catSubCharMapa(c);
+  if(!c||c.expenseChar) return {c:(c&&c.expenseChar)||'', s, vychozi:false};
+  const v=(c.type==='income'||c.type==='transfer')?null:VYCHOZI_CHARAKTER[String(c.name||'').trim()];
+  if(!v) return {c:'', s, vychozi:false};
+  const vs={}; ['regular','variable','irregular','onetime'].forEach(k=>(v[k]||[]).forEach(x=>{ vs[x]=k; }));
+  return {c:v.c, s:Object.assign(vs,s), vychozi:true};
+}
+//  Charakter výdaje transakce: vlastní u podkategorie → kategorie → výchozí → ''. fn.hasChar = aspoň něco je známé.
 function vydajCharakterFn(D){
   const by={};
-  ((D&&D.categories)||[]).forEach(c=>{ if(c&&c.id) by[c.id]={c:c.expenseChar||'', s:catSubCharMapa(c)}; });
+  ((D&&D.categories)||[]).forEach(c=>{ if(c&&c.id) by[c.id]=catCharakter(c); });
   const fn=t=>{ const k=t&&by[t.catId||t.category]; if(!k) return ''; return (t.subcat&&k.s[t.subcat])||k.c||''; };
   fn.hasChar=Object.values(by).some(k=>(k.c&&k.c!=='none')||Object.values(k.s).some(v=>v&&v!=='none'));
   return fn;
 }
-Object.assign(window,{catSubCharMapa,vydajCharakterFn});
+Object.assign(window,{catSubCharMapa,catCharakter,vydajCharakterFn});
 
 // Výchozí váha stability pro každý charakter příjmu (ADR-044)
 // Neoznačené = 0 (dle Milanovy specifikace)
@@ -1039,7 +1090,7 @@ function editCat(id){
   { const hl=document.getElementById('catHlavni'); if(hl) hl.checked=!!c.hlavniPrijem; } // S24 (v11.15)
   { const kr=document.getElementById('catReportKarta'); if(kr) kr.value=c.reportKarta||''; } // S24 (v11.21)
   const ic=document.getElementById('catIncomeChar'); if(ic) ic.value=c.incomeChar||'';
-  const ec=document.getElementById('catExpenseChar'); if(ec) ec.value=c.expenseChar||'';
+  const ec=document.getElementById('catExpenseChar'); if(ec) ec.value=c.expenseChar||(c.type==='income'||c.type==='transfer'?'':catCharakter(c).c);   // v13.28: předvyplněno výchozím
   // Slider – načti uloženou váhu, nebo výchozí z incomeChar
   const savedW = (c.stabilityWeight!==undefined&&c.stabilityWeight!==null)
     ? c.stabilityWeight
@@ -1047,7 +1098,7 @@ function editCat(id){
   const sl=document.getElementById('catStabilitySlider'); if(sl) sl.value=Math.round(savedW*100);
   const lb=document.getElementById('catStabilityLabel'); if(lb) lb.textContent=Math.round(savedW*100)+'%';
   _catSubsList=[...(c.subs||[])];
-  _catSubChar=catSubCharMapa(c);   // v13.08
+  _catSubChar=Object.assign({},catCharakter(c).s);   // v13.08 · v13.28 i výchozí podkategorií
   catSubRender();
   catTypeChanged();
   document.getElementById('catModalTitle').textContent='Upravit kategorii';

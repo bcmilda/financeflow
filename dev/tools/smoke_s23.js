@@ -75,15 +75,8 @@ try{
 const us=fs.readFileSync('ui.js','utf8');
 const uf=(n)=>{const a=us.indexOf('function '+n+'(');let i=us.indexOf('{',a),d=0;for(;i<us.length;i++){if(us[i]==='{')d++;else if(us[i]==='}'){d--;if(!d)break;}}return us.slice(a,i+1);};
 const LS={};global.localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=String(v);}};global.viewingUid=null;global._settings={firstDay:10,hasDebts:false};global.S={};
-eval(uf('_chkFoldOpen'));eval(uf('_chkFoldHTML'));eval(uf('renderOnboardingCard'));
-try{
-  const DD={transactions:[{type:'income',catId:'moje',amount:1},{type:'expense',catId:'cat1',amount:1}],categories:[{id:'moje',name:'Brigáda',type:'income'},{id:'cat7',name:'Výplata',type:'income',stable:true}],debts:[]};
-  renderOnboardingCard(DD);
-  T('checklist: hotové kroky nejsou ve výchozím stavu vidět', !/text-decoration:line-through/.test(card.innerHTML)&&/Hotovo \(\d\)/.test(card.innerHTML));
-  T('checklist: nový krok stabilita příjmů hlásí vlastní kategorii bez nastavení', /Nastav stabilitu u příjmových kategorií/.test(card.innerHTML)&&/Brigáda/.test(card.innerHTML));
-  LS['ff_chkDone_onboard']='1'; renderOnboardingCard(DD);
-  T('checklist: po rozbalení se hotové ukážou', /text-decoration:line-through/.test(card.innerHTML)&&/skrýt/.test(card.innerHTML));
-  DD.categories[0].stabilityWeight=0.3; LS['ff_chkDone_onboard']='0'; renderOnboardingCard(DD);
-  T('checklist: po nastavení stability krok zmizí mezi hotové', !/chybí u „Brigáda/.test(card.innerHTML));
-}catch(e){ T('render checklistu spadl: '+e.message,false); }
+//  v13.27: karta 🚀 Začínáme je nahrazená Cestou nováčka – stabilitu příjmů i sbalené hotové hlídá smoke_novacek.js
+eval(uf('_chkFoldOpen'));eval(uf('_chkFoldHTML'));
+T('měsíční checklist: hotové řádky jsou ve výchozím stavu sbalené', !/ŘÁDEK/.test(_chkFoldHTML('monthly',['ŘÁDEK']))&&/Hotovo \(1\)/.test(_chkFoldHTML('monthly',['ŘÁDEK'])));
+LS['ff_chkDone_monthly']='1'; T('měsíční checklist: po rozbalení se ukážou', /ŘÁDEK/.test(_chkFoldHTML('monthly',['ŘÁDEK'])));
 console.log(`S23: ${ok} OK, ${bad} chyb`);process.exit(bad?1:0);

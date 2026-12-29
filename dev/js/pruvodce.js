@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · pruvodce.js · 2026-12-23
+// FinanceFlow · v13.27 · pruvodce.js · 2026-12-28
 //  v12.46: oddíly 5–8 (Auto a domácnost, Přehledy, Rodina, Nástroje) – celkem 8 oddílů, 32 kapitol
 // ══════════════════════════════════════════════════════
 //  S29 (v12.45, Milan): 🧭 PRŮVODCE APLIKACÍ
@@ -7,7 +7,7 @@
 //  „V návodu je potřeba popis, příklady, přesměrování a návaznost na další karty.“
 //  Návrh: plátno „Průvodce aplikací – návrh“ (13. 11.). Milan: menu nahoře v Přehledu; odkazy „?“ z karet NE.
 //
-//  cesta: Přehled → 🧭 Průvodce (rozcestník → kapitola) · Dashboard → 🚀 Začínáme (ui.js renderOnboardingCard)
+//  cesta: Přehled → 🧭 Průvodce (rozcestník → kapitola) · Dashboard → 🌱 Cesta nováčka (onboarding.js)
 //
 //  Kapitola: Co to je · Proč · Příklad (s čísly) · Jak na to (kroky s cestou) · Otevřít (přesměrování na kartu
 //  nebo rovnou do formuláře, cílový prvek se zvýrazní) · Časté chyby · Navazuje (další kapitoly).
@@ -440,6 +440,7 @@ function _prRozcestnikHTML() {
         oninput="_prHledat=this.value;pruvodceVysledky()" style="font:inherit;font-size:.92rem;color:var(--text);background:transparent;border:none;flex:1;min-width:0;padding:10px 0;outline:none">
     </label>
     <div id="pruvodceVysledky">${_prVysledkyHTML(vys)}</div>
+    ${typeof renderCesta === 'function' ? `<button onclick="showPage('cesta')" style="${_prBtn}font-size:.86rem;font-weight:600;text-align:left;min-height:44px;padding:8px 14px;border:1px solid rgba(74,222,128,.35);background:rgba(74,222,128,.08);color:var(--text)">🌱 Cesta nováčka <span style="font-weight:400;color:#c9cede">– co nastavit na začátku a co už appka z tvých dat umí</span></button>` : ''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:.74rem;color:#a8aec8">Nejčastější:</span>${nejcastejsi.map(kapBtn).join('')}</div>
     ${PRUVODCE.map(o => { const n = o.kap.filter(k => pruvodcePrecteno(k.id)).length;
       return `<div class="card" style="margin:0"><div class="card-body" style="display:flex;flex-direction:column;gap:8px">

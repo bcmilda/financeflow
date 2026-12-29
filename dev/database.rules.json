@@ -1,4 +1,4 @@
-// FinanceFlow · database rules · aplikace v13.24 · 2026-12-27 (v13.24: users/{uid}/widget - nakupni seznam na plose telefonu; v12.92: leads – zápis zavřen, stránka lepsi-uver.html zrušena; dříve S28: audit body 17+18 - zapis jen na urovni polozky, bez mazani sdilenych uzlu; Premium trial jen jednou; AI citac mimo users/; kliky +1, hlasy komunity jeden na uzivatele. Test: tools/test_pravidla_firebase.js)
+// FinanceFlow · database rules · aplikace v13.28 · 2026-12-28 (v13.28: referralBonus, partnerBonus, premiumBody – body za partnera a cas za body pisi jen server; v13.24: users/{uid}/widget - nakupni seznam na plose telefonu; v12.92: leads – zápis zavřen, stránka lepsi-uver.html zrušena; dříve S28: audit body 17+18 - zapis jen na urovni polozky, bez mazani sdilenych uzlu; Premium trial jen jednou; AI citac mimo users/; kliky +1, hlasy komunity jeden na uzivatele. Test: tools/test_pravidla_firebase.js)
 {
   "rules": {
     "users": {
@@ -494,6 +494,15 @@
       ".read": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
       "$uid": { ".read": "auth.uid === $uid || auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'", ".write": false }
     },
+    // S31 (v13.28): body za partnera – zapisuje jen worker (/partner-bonus), majitel cte svoje.
+    "referralBonus": {
+      ".read": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
+      "$uid": { ".read": "auth.uid === $uid || auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'", ".write": false }
+    },
+    // S31 (v13.28): kazda dvojice partneru jednou (partnerBonus) a cas Premium za body u platiciho zakaznika
+    //   (premiumBody) – jen worker; uzivatel nesmi ani cist, jinak by si mohl cas dopsat.
+    "partnerBonus": { ".read": false, ".write": false },
+    "premiumBody": { ".read": false, ".write": false },
     "referral_clicks": {
       ".read": "auth.uid === 'LNEC8VNB2QPwIv6WWQ9lqgR4O5v1'",
       // S28 (audit bod 17): jen pridat novy zaznam

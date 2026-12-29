@@ -27,7 +27,7 @@ console.log('── worker /redeem-points ──');
 const h = grab(wk, 'handleRedeemPoints');
 t('trasa /redeem-points je zapojená', /pathname === '\/redeem-points'\) \{\s*return handleRedeemPoints\(request, env, corsHeaders\);/.test(wk));
 t('uid z ověřeného tokenu, kód musí patřit volajícímu', /const a = await archivAuth\(request\);/.test(h) && /const uid = a\.uid;/.test(h) && /const vlastnik = await get\(`referrals\/\$\{kod\}\/uid`\);\s*if \(vlastnik !== uid\) return json/.test(h));
-t('body bere z potvrzených konverzí a vlastní evidence uplatnění, ne z čísla od uživatele', /refZustatek\(await get\(`referrals\/\$\{kod\}\/conversions`\), ledger\)/.test(h) && !/referral\/earned/.test(h) && !/request\.json\(\)/.test(h));
+t('body bere z potvrzených konverzí a vlastní evidence uplatnění, ne z čísla od uživatele', /refZustatek\(await get\(`referrals\/\$\{kod\}\/conversions`\), ledger, await get\(`referralBonus\/\$\{uid\}`\)\)/.test(h) && !/referral\/earned/.test(h) && !/request\.json\(\)/.test(h));
 t('nejdřív zápis o uplatnění, pak Premium', h.indexOf('referralRedeemed/${uid}/${nyni}') > 0 && h.indexOf('referralRedeemed/${uid}/${nyni}') < h.indexOf('put(`users/${uid}/premium`'));
 t('zámek proti dvojímu klepnutí', /ff-ratelimit-redeem\/\$\{uid\}/.test(h) && /Žádost se už zpracovává/.test(h));
 t('dřívější ruční uplatnění (žádosti v podpoře) se započtou jednou', /v\.type !== 'points_redeem' \|\| v\.uid !== uid \|\| v\.auto === true/.test(h) && /if \(ledger\[lk\]\) continue;/.test(h) && /auto: true, uid/.test(h));

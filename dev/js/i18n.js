@@ -1,4 +1,4 @@
-// FinanceFlow · v13.12 · i18n.js · 2026-12-15
+// FinanceFlow · v13.27 · i18n.js · 2026-12-28
 // ══════════════════════════════════════════════════════
 //  ANGLICKÁ KOSTRA APPKY (v12.91, Milan – Google Play review)
 // ══════════════════════════════════════════════════════
@@ -854,6 +854,7 @@ const I18N_EN = {
   "práce navíc se počítá do Finančního obrazu": "extra work counts towards the Financial picture",
   "Průměr / měsíc": "Average / month",
   "Průvodce": "Guide",
+  "Cesta nováčka": "Getting started",
   "Push notifikace, cenové alerty, novinky": "Push notifications, price alerts, news",
   "Pá": "Fri",
   "Pár AI akcí navíc, když ti dojde měsíční limit.": "A few extra AI actions when you run out of your monthly limit.",

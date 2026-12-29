@@ -1,4 +1,4 @@
-// FinanceFlow · v13.26 · projects.js · 2026-12-28
+// FinanceFlow · v13.28 · projects.js · 2026-12-28
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -480,6 +480,21 @@ function catVahaPrijmu(cat) {
   return cat.stable === true ? 1 : 0;
 }
 window.catVahaPrijmu = catVahaPrijmu;
+//  v13.27 (TODO-421, audit A9): KOLIK MĚSÍCŮ PŘÍJMU UŽ APPKA ZNÁ (1–3 měsíce před zadaným).
+//  Průměr „za 3 měsíce“ se nováčkovi dělil třemi, i když má data za jeden: výplata 42 000 → základ 14 000 Kč
+//  a z něj třetinové limity i Skóre. Počítá se od PRVNÍHO měsíce s příjmem: měsíce předtím neexistují, ale měsíc
+//  bez příjmu potom (ztráta práce) se počítá jako nula – průměr má klesnout. 0 = žádný dřívější příjem.
+//  typ 'expense' = totéž pro výdaje (doporučené limity kategorií).
+function prijemOkno(D, mes, rok, typ) {
+  const kon = rok * 12 + mes; let prvni = Infinity;
+  ((D && D.transactions) || []).forEach(t => {
+    if (!t || t.type !== (typ || 'income') || t.isBalancing || t.splitParent || !t.date) return;
+    const ym = +String(t.date).slice(0, 4) * 12 + (+String(t.date).slice(5, 7) - 1);
+    if (ym < prvni && !(typeof isTransferTx === 'function' && isTransferTx(t))) prvni = ym;
+  });
+  return Math.max(0, Math.min(3, kon - prvni));
+}
+window.prijemOkno = prijemOkno;
 function computeBaseIncome(D, mes, rok) {
   //  S28 (v12.31, audit bod 6): volitelně pro zadaný měsíc (Měsíční report za vybraný měsíc) – jinak
   //  jako dřív 3 měsíce před zobrazeným měsícem (S.curMonth).
@@ -491,11 +506,15 @@ function computeBaseIncome(D, mes, rok) {
   D = D || getData();
   const _bm = Number.isInteger(mes) ? mes : S.curMonth, _by = Number.isInteger(rok) ? rok : S.curYear;
   const incCats = (D.categories||[]).filter(c => c.type==='income' || c.type==='both');
+  //  v13.27: nováček – dělí se jen měsíci, za které už nějaká data jsou; v úplně prvním měsíci se bere
+  //  skutečně přijatý příjem tohoto měsíce (dřív 0 → žádné limity ani skóre).
+  const _okno = typeof prijemOkno === 'function' ? prijemOkno(D, _bm, _by) : 3;
+  const _od = _okno ? 1 : 0, _do = _okno ? 3 : 0, _delit = _okno || 1;
 
   // Spočítej průměr příjmů za poslední 3 měsíce pro každou kategorii
   const catAvgs = incCats.map(cat => {
     let total = 0;
-    for(let i=1;i<=3;i++){
+    for(let i=_od;i<=_do;i++){
       let m=_bm-i, y=_by; if(m<0){m+=12;y--;}
       const txs=getTx(m,y,D);
       //  S28 (v12.36, audit bod 9): stejné vyřazení jako incSum – vyrovnání (VYR. z importu výpisu), rodič
@@ -506,7 +525,7 @@ function computeBaseIncome(D, mes, rok) {
                         .reduce((a,t)=>a+txCZK(t,D),0);  // FIX-252/A: základ příjmu vstupuje do S1/DTI/DSTI/S3/S4
       total+=monthInc;
     }
-    const avg=total/3;
+    const avg=total/_delit;
     // Urči váhu: uložená stabilityWeight má přednost, jinak výchozí z incomeChar
     const weight = catVahaPrijmu(cat);   // v12.34: sdílené s výhledem příjmů v Měsíčním reportu
     return {catId:cat.id, avg, weight};
@@ -518,7 +537,7 @@ function computeBaseIncome(D, mes, rok) {
 
   // Fallback: žádná kategorie s váhou > 0 → průměr všech příjmů za 3M
   let incTotal=0, incMonths=0;
-  for(let i=1;i<=3;i++){
+  for(let i=_od;i<=_do;i++){
     let m=_bm-i, y=_by; if(m<0){m+=12;y--;}
     const mi=incSum(getTx(m,y,D));
     if(mi>0){incTotal+=mi;incMonths++;}
@@ -576,10 +595,12 @@ function _autoLimitsSuggest(){
   const base=computeBaseIncome(D);
   const cats=(D.categories||[]).filter(c=>(c.type==='expense'||c.type==='both')&&!c.isSaving);
   const r2=v=>Math.round(v*100)/100;
+  //  v13.27: nováček – průměr jen z měsíců, které už mají výdaje; v prvním měsíci z toho běžícího
+  const _vo=typeof prijemOkno==='function'?prijemOkno(D,S.curMonth,S.curYear,'expense'):3;
   const rows=cats.map(c=>{
     let t=0;
-    for(let i=1;i<=3;i++){ let m=S.curMonth-i,y=S.curYear; if(m<0){m+=12;y--;} t+=getActual(c.id,null,m,y,D); }
-    return {id:c.id, name:c.name, icon:c.icon||'📋', cur:c.healthPct||0, avg:t/3};
+    for(let i=_vo?1:0;i<=(_vo?3:0);i++){ let m=S.curMonth-i,y=S.curYear; if(m<0){m+=12;y--;} t+=getActual(c.id,null,m,y,D); }
+    return {id:c.id, name:c.name, icon:c.icon||'📋', cur:c.healthPct||0, avg:t/(_vo||1)};
   });
   const totalAvg=rows.reduce((a,r)=>a+r.avg,0);
   const hasHistory = base>0 && totalAvg>0;
@@ -1180,7 +1201,7 @@ function renderReport() {
     <span style="min-width:54px;text-align:center;font-weight:700;color:${isCustom?'var(--bank)':'var(--text)'}">${curN+' měs.'}</span>
     <button onclick="reportSetMonths(${Math.min(12,curN+1)})" style="width:26px;height:26px;border:none;border-radius:7px;background:var(--surface2);color:var(--text);cursor:pointer;font-size:1rem;line-height:1">+</button>
     <span style="font-size:.68rem">(1–12)</span>
-  </div>`}`;
+  </div>`}` + (typeof novacekReportHTML === 'function' ? novacekReportHTML() : '');   // v13.27: 🌱 Sbírám data
 
   // Záložka Poradce
   if (_reportPeriod === 'advisor') {
@@ -1348,7 +1369,7 @@ function renderReport() {
       <div class="stat-card balance"><div class="stat-label">Saldo</div><div class="stat-value ${saldo>=0?'up':'down'}">${fmtB(saldo)}</div>
         <div class="stat-sub" style="font-size:.68rem">${saldo>=0?'zůstalo ti':'utratil jsi víc, než přišlo'}</div></div>`;
       })()}
-      <div class="stat-card bank"><div class="stat-label">Základ příjmu</div><div class="stat-value bankc">${fmtB(scores.baseIncome)}</div><div class="stat-sub" style="font-size:.68rem">prům. 3 měs.</div></div>
+      <div class="stat-card bank"><div class="stat-label">Základ příjmu</div><div class="stat-value bankc">${fmtB(scores.baseIncome)}</div><div class="stat-sub" style="font-size:.68rem">${(()=>{const _n=typeof prijemOkno==='function'?prijemOkno(D,S.curMonth,S.curYear):3; return _n===0?'přijato tento měsíc':_n===1?'z minulého měsíce':`prům. ${_n} měs.`;})()}</div></div>
     </div>
 
     ${(()=>{ // S24 (v11.18, TODO-307): karty útraty – srovnání se stejně dlouhým předchozím obdobím
@@ -1483,7 +1504,7 @@ function renderReport() {
       </div>
     </div>
 
-    <div class="report-section-title">🏆 8 · Celkové finanční zdraví</div>
+    <div class="report-section-title">🏆 8 · Celkové finanční zdraví ${typeof novacekStitek==='function'?novacekStitek(D):''}</div>
     <div class="grid2" style="margin-bottom:16px;align-items:start">
       <div class="card" style="text-align:center;padding:24px">
         ${(nMonths >= 2)
@@ -3193,7 +3214,8 @@ function radarPrijemMesice(D, m, y, now){
   const hlTx=hlavniZ(inc), skutecne=Math.round(sum(inc)), hlavni=Math.round(sum(hlTx));
   let aS=0, aH=0;
   for(let i=1;i<=3;i++){ let mm=m-i, yy=y; while(mm<0){mm+=12;yy--;} const it=(getTx(mm,yy,D)||[]).filter(jePrijem); aS+=sum(it); aH+=sum(hlavniZ(it)); }
-  const prumer=Math.round(aS/3), prumerHlavni=Math.round(aH/3);
+  const _del=(typeof prijemOkno==='function'&&prijemOkno(D,m,y))||3;   // v13.27: nováček – jen měsíce s daty
+  const prumer=Math.round(aS/_del), prumerHlavni=Math.round(aH/_del);
   const out={skutecne, hlavni, ostatni:skutecne-hlavni, prumer, prumerHlavni, stav:'skutecnost', castka:skutecne, castkaHlavni:hlavni, ocekavany:null, cekamDo:null};
   if(!(m===now.getMonth() && y===now.getFullYear())) return out;
   const prislo = hl.size ? hlTx.length>0 : (prumerHlavni>0 ? hlavni>=prumerHlavni*0.5 : skutecne>0);
@@ -4840,13 +4862,12 @@ function obrazV1Historie(D, mesicu, pocet){
   } finally { S.curMonth = cm; S.curYear = cy; }
   return out;
 }
-//  Kolik bodů která složka přidala: váha × výsledek (−100..+100) ÷ změřené váhy. Zaokrouhleno tak, aby součet
+//  Kolik bodů která složka přidala: váha × výsledek (−100..+100) ÷ 100. Zaokrouhleno tak, aby součet
 //  se základem 100 a bonusem dal přesně zobrazené skóre. strop = nejvíc, kolik složka může dát nebo ubrat.
 function obrazV1Prispevky(v1){
   const zive = (v1.slozky || []).filter(s => s.avail && s.detail && s.detail.sub != null);
-  const vah = zive.reduce((a,s) => a + s.vaha, 0);
-  if(!vah || v1.hodnota === null) return {};
-  const r = zive.map(s => ({ k: s.klic, p: s.vaha * s.detail.sub / vah, strop: Math.round(s.vaha / vah * 100) }));
+  if(!zive.length || v1.hodnota === null) return {};
+  const r = zive.map(s => ({ k: s.klic, p: s.vaha * s.detail.sub / 100, strop: s.vaha }));
   r.forEach(x => { x.b = Math.round(x.p); });
   let zbyva = (v1.hodnota - v1.zaklad - (v1.bonus || 0)) - r.reduce((a,x) => a + x.b, 0);
   r.slice().sort((a,b) => Math.abs(b.p - b.b) - Math.abs(a.p - a.b)).forEach(x => { if(zbyva){ const d = Math.sign(zbyva); x.b += d; zbyva -= d; } });
@@ -4958,7 +4979,7 @@ function _obrazV1Card(D, mesicu, oknoTxt, hotove, historie){
     const p = P[s.klic];
     if(!s.avail || !p) return `
       <div style="padding:9px 0;border-bottom:1px solid var(--border)">
-        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span style="font-size:.8rem;min-width:0;color:#c9cede">${s.nazev}</span>${vahaTxt('nezměřeno')}</div>
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span style="font-size:.9rem;font-weight:600;flex:1;min-width:0;color:#c9cede">${s.nazev}</span>${vahaTxt(`váha ${s.vaha} % · nezměřeno`)}<span style="min-width:54px;text-align:right">${cislo(0, '#a8aec8', '1.05rem')}</span></div>
         ${s.duvod ? pozn(s.duvod) : ''}
       </div>`;
     const b = p.body, barva = b > 0 ? 'var(--income)' : b < 0 ? 'var(--expense)' : '#c9cede';
@@ -4966,8 +4987,8 @@ function _obrazV1Card(D, mesicu, oknoTxt, hotove, historie){
     return `
       <div style="padding:9px 0;border-bottom:1px solid var(--border)">
         <div style="display:flex;gap:12px;align-items:baseline">
-          <span style="font-size:.8rem;flex:1;min-width:0">${s.nazev}</span>
-          ${vahaTxt(`váha ${p.strop} %`)}<span style="min-width:54px;text-align:right">${cislo(b, barva)}</span>
+          <span style="font-size:.9rem;font-weight:600;flex:1;min-width:0">${s.nazev}</span>
+          ${vahaTxt(`váha ${p.strop} %`)}<span style="min-width:54px;text-align:right">${cislo(b, barva, '1.05rem')}</span>
         </div>
         <div title="Složka může přidat nebo ubrat nejvýš ${p.strop} bodů" style="position:relative;height:12px;margin-top:6px">
           <div style="position:absolute;top:0;bottom:0;left:${(50-sedy).toFixed(1)}%;right:${(50-sedy).toFixed(1)}%;background:#343b4f;border-radius:6px"></div>
@@ -4995,13 +5016,13 @@ function _obrazV1Card(D, mesicu, oknoTxt, hotove, historie){
           ${v1.chybi.length ? `Zatím chybí: ${v1.chybi.join(', ')}.` : ''}</div>`
       : `${cesta}${sloupce}${karty}
         ${mereno.length < 2 ? `<div style="font-size:.74rem;color:#a8aec8;line-height:1.55;margin-bottom:10px">Vývoj po měsících se ukáže, až půjde změřit aspoň dva měsíce.</div>` : ''}
-        <div style="font-size:.76rem;color:#c9cede;font-weight:700;margin:14px 0 2px">Z čeho se dnešní skóre skládá</div>
-        <div style="font-size:.74rem;color:#c9cede;margin-bottom:4px;line-height:1.55">Základ je 100 bodů a k tomu čtyři složky. Váha říká, kolik bodů může složka nejvíc přidat nebo ubrat: váha 30 % = od −30 do +30. Šedý pruh je celé to rozpětí, barevný je tvůj výsledek.</div>`}
+        <div style="font-size:1.02rem;color:var(--text);font-weight:800;margin:20px 0 4px">Z čeho se dnešní skóre skládá</div>
+        <div style="font-size:.74rem;color:#c9cede;margin-bottom:4px;line-height:1.55">Základ je 100 bodů a k tomu čtyři složky. Váha říká, kolik bodů může složka nejvíc přidat nebo ubrat: váha 30 % = od −30 do +30. Šedý pruh je celé to rozpětí, barevný je tvůj výsledek. Co zatím nejde změřit, se počítá jako 0 bodů.</div>`}
       <div>${slozkyHTML}
-        ${v1.hodnota !== null && v1.bonus > 0 ? `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:.78rem"><span>💪 Práce navíc${v1.bonusDetail && v1.bonusDetail.prumer!=null?` <span style="font-size:.74rem;color:#c9cede">(průměrně ${v1.bonusDetail.prumer} h měsíčně)</span>`:''}</span>${cislo(v1.bonus, 'var(--income)')}</div>` : ''}
-        ${v1.hodnota !== null ? `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0 0;margin-top:4px;border-top:1px solid var(--border);font-size:.8rem;font-weight:700"><span>Součet se základem 100</span><span style="font-family:Syne,sans-serif;font-weight:800;color:${v1.znamka.color}">${v1.hodnota}</span></div>` : ''}
+        ${v1.hodnota !== null && v1.bonus > 0 ? `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;font-size:.9rem;font-weight:600"><span>💪 Práce navíc${v1.bonusDetail && v1.bonusDetail.prumer!=null?` <span style="font-size:.74rem;color:#c9cede;font-weight:400">(průměrně ${v1.bonusDetail.prumer} h měsíčně)</span>`:''}</span>${cislo(v1.bonus, 'var(--income)', '1.05rem')}</div>` : ''}
+        ${v1.hodnota !== null ? `<div id="obrazSoucet" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0 2px;margin-top:-1px;border-top:2px solid #a8aec8"><span style="font-size:1.02rem;font-weight:800">Součet se základem 100</span><span style="font-family:Syne,sans-serif;font-weight:800;font-size:1.9rem;line-height:1;letter-spacing:.02em;color:${v1.znamka.color}">${v1.hodnota}</span></div>` : ''}
       </div>
-      ${v1.hodnota !== null && v1.pokryti < 100 ? `${pozn(`Podloženo z ${v1.pokryti} %: ${v1.chybi.join(', ')} – zatím nejde změřit. ${v1.chybi.length > 1 ? 'Jejich' : 'Jeho'} váhu nesou ostatní složky (běžné váhy: příjem 30 %, životní styl 25 %, čisté jmění 30 %, koncentrace 15 %), proto jedna složka teď pohne skórem víc než obvykle.`)}` : ''}
+      ${v1.hodnota !== null && v1.pokryti < 100 ? `${pozn(`Podloženo z ${v1.pokryti} %. Zatím nejde změřit: ${v1.chybi.join(', ')} – v součtu ${v1.chybi.length > 1 ? 'mají' : 'má'} 0 bodů a na ostatní složky se ${v1.chybi.length > 1 ? 'jejich' : 'její'} váha nepřenáší.`)}` : ''}
       ${nwmText ? `<div style="font-size:.72rem;color:#a8aec8;line-height:1.55;margin-top:8px">${nwmText}</div>` : ''}
       ${prijem && prijem.avail ? `<div style="font-size:.72rem;color:#c9cede;line-height:1.55;margin-top:7px">
         Růst příjmu ${prijem.hruby>=0?'+':'−'}${Math.abs(prijem.hruby).toFixed(1).replace('.',',')} % ročně, po očištění o inflaci
@@ -6703,12 +6724,12 @@ function simulaceVychozi(D) {
   D = D || getData();
   const baseIncome = computeBaseIncome(D) || 0;
   const baseExp = (() => {
-    let total = 0;
+    let total = 0, n = 1;   // v13.27: nováček – dělí se od prvního měsíce s výdaji, ne vždy třemi
     for(let i=0;i<3;i++){
       let m=S.curMonth-i,y=S.curYear; if(m<0){m+=12;y--;}
-      total += expSum(getTx(m,y,D));
+      const v = expSum(getTx(m,y,D)); total += v; if(v>0) n = i+1;
     }
-    return Math.round(total/3);
+    return Math.round(total/n);
   })();
   const totalDebt = (D.debts||[]).reduce((a,d)=>a+(d.remaining||0),0);
   // FIX-296 (S21): scénář „splatím dluh dřív" nemá co měřit, dokud dluh nemá úrok.
@@ -7361,12 +7382,10 @@ function obrazDopadStylu(D, mesicu){
   if(ted.mesicu < 2 || drive.mesicu < 2 || ted.prumer <= 0 || drive.prumer <= 0){
     return { avail:false, duvod:'Na porovnání výdajů chybí dost měsíců s daty.' };
   }
-  //  Rezerva: spořicí/investiční peněženky + rezervní aktiva (jako S3 ve skóre).
-  const wal = (D.wallets||[]).filter(w=>w.type==='savings'||w.type==='investment');
-  let rezerva = wal.reduce((a,w)=>a+(w.balance||0),0);
-  if(typeof assetTier === 'function'){
-    rezerva += (D.assets||[]).filter(a=>assetTier(a)==='reserve').reduce((a,x)=>a+(x.value||0),0);
-  }
+  //  v13.28 (Milan: „sjednoť rezervu s Finančním skóre“, TODO-368): rezervu počítá _s3Rezerva (premium.js) – hotovost,
+  //  účty, spoření, rezervní aktiva a peníze odložené v cílech, u minulého měsíce ke konci toho měsíce. Dřív tu byly
+  //  jen spořicí a investiční peněženky s uloženým zůstatkem, takže Obraz hlásil „bez rezervy“, když ji skóre znalo.
+  const rezerva = (typeof _s3Rezerva === 'function') ? (_s3Rezerva(D, S.curMonth, S.curYear, ted.prumer).castka || 0) : 0;
   if(rezerva <= 0){
     return { avail:false, duvod:'Bez rezervy nejde říct, o kolik měsíců se zkrátila.' };
   }
@@ -7424,8 +7443,10 @@ function obrazKoncentrace(D, mesicu){
 //  SKLÁDACÍ FUNKCE – Finanční obraz v1
 //  Základ 100, rozsah 0–200, NEOŘEZÁVÁ se (hodnota nad 200 je legitimní
 //  a stupnice ji ukáže za běžným pásmem).
-//  Neměřitelná složka vypadne z čitatele i jmenovatele, váha se rozpustí mezi
-//  zbylé. Pod prahem pokrytí (40 %) nebo pod dvěma měřitelnými složkami se
+//  v13.28 (Milan: „kategorie, které nejsou změřené, budou mít 0 a jejich váha se
+//  nebude přenášet na ostatní“): neměřitelná složka = 0 bodů. Každá složka tak
+//  může pohnout skórem nejvýš o svou váhu (příjem ±30 …), ať je změřeno cokoli.
+//  Pod prahem pokrytí (40 %) nebo pod dvěma měřitelnými složkami se
 //  známka NEUKÁŽE – u metriky změny je „nemám co porovnat" častý stav.
 //  ══════════════════════════════════════════════════════
 function computeObrazV1(D, mesicu){
@@ -7450,7 +7471,7 @@ function computeObrazV1(D, mesicu){
 
   let hodnota = null;
   if(!podPrahem){
-    const vazeny = zive.reduce((a,x) => a + x.w * x.r.sub, 0) / pokryti;   // −100..+100
+    const vazeny = zive.reduce((a,x) => a + x.w * x.r.sub, 0) / 100;   // Σ vah = 100, nezměřené = 0 → −100..+100
     hodnota = Math.round(CFG.zaklad + vazeny + bonus);
   }
 
@@ -7494,8 +7515,8 @@ function computeObrazV1(D, mesicu){
 //       počítat jeden fakt dvakrát.
 //
 //  Vyžaduje řadu `netWorth` z měsíčních snímků – tu appka začala ukládat až
-//  v téhle verzi. Bez ní složka NENÍ měřitelná a z váženého průměru vypadne
-//  i s váhou (ne nula – nula by tvrdila, že jmění stagnuje).
+//  v téhle verzi. Bez ní složka NENÍ měřitelná: v součtu má 0 bodů a na kartě
+//  je u ní „nezměřeno“ (v13.28; dřív vypadla i s váhou).
 // ══════════════════════════════════════════════════════
 const _NWM_PODIL_VYDAJE = 70, _NWM_PODIL_ZRYCHLENI = 30;
 const _NWM_KOTVY_MESICE = [ {x:-3,b:-100},{x:-1,b:-50},{x:0,b:0},{x:1,b:35},{x:3,b:75},{x:6,b:100} ];
