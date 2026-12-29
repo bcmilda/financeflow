@@ -1,4 +1,4 @@
-// FinanceFlow · v13.28 · onboarding.js · 2026-12-28
+// FinanceFlow · v13.30 · onboarding.js · 2026-12-29
 //  TODO-234: ONBOARDING KROK 1
 // ══════════════════════════════════════════════════════
 // Jediná stránka pro nového uživatele: jazyk, výchozí měna, typ peněženky
@@ -53,7 +53,7 @@ function renderOnboardingModal() {
   const w = (Array.isArray(S.wallets) && S.wallets.length) ? S.wallets[0] : null;
 
   el.innerHTML = `
-    <div style="font-size:.84rem;color:var(--text2);line-height:1.55;margin-bottom:16px">Pár rychlých otázek, ať se appka od začátku chová podle tebe. Všechno můžeš kdykoli změnit v Nastavení.</div>
+    <div style="font-size:.84rem;color:var(--text2);line-height:1.55;margin-bottom:16px">Pár rychlých otázek, ať se aplikace od začátku chová podle tebe. Všechno můžeš kdykoli změnit v Nastavení.</div>
 
     <div class="frow">
       <div class="fg"><label>🌍 Jazyk</label>
@@ -129,7 +129,7 @@ function renderOnboardingModal() {
       <label>🏦 Máš aktivní půjčku nebo hypotéku?</label>
       <div style="font-size:.72rem;color:var(--text3);margin-bottom:6px;line-height:1.5">
         Ovlivňuje jen to, jestli Finanční skóre umí spočítat zadluženost –
-        appka to jinak nikde nehodnotí.
+        aplikace to jinak nikde nehodnotí.
       </div>
       <div class="type-toggle" style="grid-template-columns:1fr 1fr 1fr">
         <div class="tt" id="onbDebtYes" onclick="onbSetHasDebts('true')">Ano</div>
@@ -208,7 +208,7 @@ function onboardingSkip() {
   _settings.onboardingLater = true;
   _persistOnboardingSettings();
   closeModal('modalOnboarding');
-  if (typeof showToast === 'function') showToast(_settings.lang === 'en' ? 'Shows again next time you open the app' : 'Ukáže se znovu při dalším spuštění appky');
+  if (typeof showToast === 'function') showToast(_settings.lang === 'en' ? 'Shows again next time you open the app' : 'Ukáže se znovu při dalším spuštění aplikace');
   if (typeof renderPage === 'function') renderPage();   // ať se krok v checklistu objeví hned
 }
 
@@ -283,11 +283,11 @@ function novacekKroky(D, dnes) {
   const kd = `${st.konec.getDate()}. ${st.konec.getMonth() + 1}.`;
   return [
     { id: 'penezenky', nazev: 'Peněženky a počáteční zůstatek', navod: 'penezenky', done: W.some(w => w && (w.balanceDate || (+w.balance || 0) !== 0)),
-      hotovo: `${W.length} ${_ncSkl(W.length, 'peněženka', 'peněženky', 'peněženek')}`, sub: 'bez zůstatku appka neví, kolik máš', tl: 'Nastavit zůstatek', go: "showPage('penezenky')" },
+      hotovo: `${W.length} ${_ncSkl(W.length, 'peněženka', 'peněženky', 'peněženek')}`, sub: 'bez zůstatku aplikace neví, kolik máš', tl: 'Nastavit zůstatek', go: "showPage('penezenky')" },
     { id: 'zapis', nazev: 'První transakce', navod: 'zapis', done: T > 0, hotovo: `${T} ${_ncSkl(T, 'zápis', 'zápisy', 'zápisů')}`,
       sub: 'ručně, z účtenky nebo importem výpisu', tl: 'Zapsat', go: "showPage('transakce')" },
     { id: 'hlavni', nazev: '⭐ Hlavní příjem označený', navod: 'vyplata', done: hl.length > 0, hotovo: `${hl.map(c => c.name).join(', ')} – z ní se počítá cyklus Do výplaty`,
-      sub: 'appka pak pozná výplatu od ostatních příjmů', tl: kand ? `⭐ Označit „${kand.name}“` : 'Otevřít kategorie', go: kand ? `novacekOznacHlavni('${kand.id}')` : "showPage('kategorie')" },
+      sub: 'aplikace pak pozná výplatu od ostatních příjmů', tl: kand ? `⭐ Označit „${kand.name}“` : 'Otevřít kategorie', go: kand ? `novacekOznacHlavni('${kand.id}')` : "showPage('kategorie')" },
     { id: 'limity', nazev: 'Limity kategorií', navod: 'kategorie', done: limitu >= 3, hotovo: `${limitu} kategorií s limitem`,
       sub: st.mesicu ? (st.mesicu === 1 ? 'doporučím je podle tvého ukončeného měsíce' : `doporučím je podle tvých ${Math.min(3, st.mesicu)} měsíců`) : 'doporučím je podle toho, co už máš zapsané', tl: 'Nastavit limity', go: 'openAutoLimitsModal()' },
     { id: 'uctenka', nazev: 'První naskenovaná účtenka', navod: 'uctenka', done: R > 0, hotovo: `${R} ${_ncSkl(R, 'účtenka', 'účtenky', 'účtenek')}`,

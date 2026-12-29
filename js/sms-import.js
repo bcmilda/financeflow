@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · sms-import.js · 2026-12-23
+// FinanceFlow · v13.30 · sms-import.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  SMS / NOTIFIKACE IMPORT – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -525,7 +525,7 @@ function renderSmsImport() {
         <span style="font-size:.6rem;background:rgba(251,191,36,.2);color:var(--debt);padding:1px 6px;border-radius:4px;font-weight:700;letter-spacing:.03em">BETA</span>
       </div>
       <div style="font-size:.72rem;color:var(--debt);background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.2);border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.45">
-        ⚠️ Zatím <strong>ruční</strong> – text notifikace musíš zkopírovat a vložit. Automatické čtení notifikací z jiných aplikací prohlížeč neumožňuje (řešením by byla nativní Android appka).
+        ⚠️ Zatím <strong>ruční</strong> – text notifikace musíš zkopírovat a vložit. Automatické čtení notifikací z jiných aplikací prohlížeč neumožňuje (řešením by byla nativní Android aplikace).
       </div>
       <div style="font-size:.76rem;color:var(--text3);margin-bottom:10px;line-height:1.5">
         Zkopíruj text SMS nebo push notifikace z banky a vlož sem. Podporujeme:<br>

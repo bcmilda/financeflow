@@ -1,4 +1,4 @@
-// FinanceFlow · v13.25 · receipts.js · 2026-12-28
+// FinanceFlow · v13.30 · receipts.js · 2026-12-29
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -4040,7 +4040,7 @@ function mapaUzivKartaHTML(i, produkt) {
   //  Obal – přední strana: tvůj opis → fotka obalu. U kódu i fotka, vždy i ruční opis (Milan).
   const obal = lok.nazevObal || (p && p.nazevObal) || '';
   //  v13.11: název karty bere nejdřív přední stranu obalu (eanNazevVyrobku) – štítek „používá se v appce“ i tady
-  const _obalVAppce = obal && obal === titul ? ' · používá se v appce' : '';
+  const _obalVAppce = obal && obal === titul ? ' · používá se v aplikaci' : '';
   vyr += pRadek('nazevObal', obal, lok.nazevObal ? '✍️ opsáno ručně' + _obalVAppce : obal ? '📸 z fotky obalu' + _obalVAppce : '',
     z.ean && produkt ? fotoBtn('obal', obal ? '📸 Vyfotit znovu' : '📸 Vyfotit') : '');   // v13.17: fotoBtn vrací '' (focení skryté)
   //  Obal – CZ popisek. S kódem: fotka popisku → tvůj (opsaný, i pro komunitu) → český z přední strany →
@@ -4051,7 +4051,7 @@ function mapaUzivKartaHTML(i, produkt) {
       : p && p.nazevCs && p.nazevCsZdroj === 'foto' ? [p.nazevCs, '📸 česky z přední strany']
       : p && p.nazevCesky && p.nazev ? [p.nazev, 'český název z databáze']
       : p && p.nazevCs ? [p.nazevCs, p.nazevCsZdroj === 'admin' ? 'schválený komunitou' : 'návrh AI – ověř podle popisku'] : null;
-    vyr += `<div class="mk-r"><span class="l">Obal – CZ popisek</span><span class="v" id="mk_${e(z.ean)}">${cz ? `<b>${e(cz[0])}</b><span class="mk-sub">${cz[1]}${cz[0] === titul ? ' · používá se v appce' : ''}</span>` : MK_PRAZDNE}
+    vyr += `<div class="mk-r"><span class="l">Obal – CZ popisek</span><span class="v" id="mk_${e(z.ean)}">${cz ? `<b>${e(cz[0])}</b><span class="mk-sub">${cz[1]}${cz[0] === titul ? ' · používá se v aplikaci' : ''}</span>` : MK_PRAZDNE}
       ${akce(`<button class="mk-btn-link" style="margin:0" onclick="eanNazevUprav('${e(z.ean)}','mk_${e(z.ean)}')">${ikTxt(cz ? '✎ Opravit' : '✎ Doplnit ručně', 'upravit')}</button>`, p && p.nazevPopisek ? '' : fotoBtn('popisek', '📸 Vyfotit popisek'))}</span></div>`;
   } else if (z.ean) vyr += mkR('Obal – CZ popisek', MK_PRAZDNE, '⏳ načítám…');
   else vyr += pRadek('nazevPopisek', lok.nazevPopisek || '', lok.nazevPopisek ? '✍️ opsáno ručně' : '');
@@ -4067,7 +4067,7 @@ function mapaUzivKartaHTML(i, produkt) {
   const vyrPod = z.ean
     ? ((typeof eanNazvyHTML === 'function' && produkt && czChybi ? `<div style="margin-top:8px">${eanNazvyHTML(p || {}, z.ean, 'mk')}</div>` : '')
       )   // v11.57: fotky obalu jsou u řádků názvů, živiny v bloku Balení a složení
-    : `<div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin-top:6px">Na účtence je jen zkratka. Políčka můžeš opsat z obalu ručně (uloží se jen tobě), nebo naskenuj čárový kód – doplní přesný název, značku, složení, Nutri-Score a živiny pro všechny a appka pak pozná stejný výrobek i v jiném obchodě.</div>`;
+    : `<div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin-top:6px">Na účtence je jen zkratka. Políčka můžeš opsat z obalu ručně (uloží se jen tobě), nebo naskenuj čárový kód – doplní přesný název, značku, složení, Nutri-Score a živiny pro všechny a aplikace pak pozná stejný výrobek i v jiném obchodě.</div>`;
 
   // ── ZAŘAZENÍ ──
   let zar;
@@ -4336,7 +4336,7 @@ function mapaPrerazeniTlacitko() {
   const skr = Object.keys((S.uiCfg && S.uiCfg.prerazeniNe) || {}).length;
   if(!n) return skr ? `<div style="font-size:.7rem;color:#8b93ad">🔄 Skryté návrhy přeřazení: ${skr} · <button class="mk-btn-link" style="margin:0;font-size:.7rem" onclick="mapaPrerazeniVratSkryte()">zobrazit znovu</button></div>` : '';
   return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-    <span style="flex:1;min-width:200px;font-size:.78rem;line-height:1.45;color:var(--text)">🔄 <b>${n} položek ve starých účtenkách</b> je v jiné kategorii, než kam je appka zařazuje dnes.</span>
+    <span style="flex:1;min-width:200px;font-size:.78rem;line-height:1.45;color:var(--text)">🔄 <b>${n} položek ve starých účtenkách</b> je v jiné kategorii, než kam je aplikace zařazuje dnes.</span>
     <button class="btn btn-sm" onclick="mapaPrerazeniNahled()">Zkontrolovat</button></div>`;
 }
 
@@ -4371,10 +4371,10 @@ function mapaPrerazeniNahled() {
   o.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;width:100%;max-width:520px">
     <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:1rem;color:var(--text)">🔄 Opravit kategorii u starých účtenek</div>
       <button onclick="${zavri}" style="background:none;border:none;color:#a8aec8;font-size:1.3rem;cursor:pointer">✕</button></div>
-    <div style="font-size:.74rem;color:#a8aec8;margin:6px 0 4px;line-height:1.5">Tyhle položky jsou na starších účtenkách v jiné rozpočtové kategorii, než kam je appka zařazuje dnes. Zaškrtnuté se přeřadí (i ve statistikách a rozpočtech), ostatní zůstanou, jak jsou. Částky ani účtenky se nemění.</div>
+    <div style="font-size:.74rem;color:#a8aec8;margin:6px 0 4px;line-height:1.5">Tyhle položky jsou na starších účtenkách v jiné rozpočtové kategorii, než kam je aplikace zařazuje dnes. Zaškrtnuté se přeřadí (i ve statistikách a rozpočtech), ostatní zůstanou, jak jsou. Částky ani účtenky se nemění.</div>
     ${radky.length ? '' : '<div style="font-size:.78rem;color:var(--text2);padding:10px 0">Nic k přeřazení.</div>'}
     ${sekce('✅ Jisté – tvoje volba, komunitní mapa nebo čárový kód', '', jiste)}
-    ${sekce('🧭 Odhad podle názvu – zkontroluj', 'Appka tu jen hádá podle názvu z účtenky. Zaškrtni jen to, co sedí.', odhad)}
+    ${sekce('🧭 Odhad podle názvu – zkontroluj', 'Aplikace tu jen hádá podle názvu z účtenky. Zaškrtni jen to, co sedí.', odhad)}
     ${vyn.length ? `<div style="font-size:.72rem;font-weight:700;color:#a8aec8;margin:12px 0 2px">Vynecháno automaticky</div>
       <div style="font-size:.68rem;color:#8b93ad;line-height:1.5">Položky z restaurace a změny jen podkategorie (podkategorie bývá podle obchodu, ne podle výrobku) – ${vyn.length}× (${vynNazvy.slice(0, 4).map(escHtml).join(', ')}${vynNazvy.length > 4 ? ' …' : ''})</div>` : ''}
     <div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-primary" id="przTlacitko" style="flex:1" onclick="mapaPrerazeniProvestVyber()"${radky.length ? '' : ' disabled'}>✅ Přeřadit vybrané</button>
@@ -6522,7 +6522,7 @@ function rpDruhRozbal(i, e) {
 async function rpDruhOdeber(i, e) {
   const r = window._editReceipt, it = r && r.items && r.items[i]; if (!it) return;
   const klic = _rpDruhKlicVse(it); const nazev = _rpDruhNazev(e, eanDruhy(klic));   // v12.79
-  if (typeof confirm === 'function' && !confirm(`Odebrat „${nazev}“ ze zkratky „${it.name}“?\n\nKód zmizí i z tvých účtenek s touto zkratkou a appka ho k ní už sama nenabídne.`)) return;
+  if (typeof confirm === 'function' && !confirm(`Odebrat „${nazev}“ ze zkratky „${it.name}“?\n\nKód zmizí i z tvých účtenek s touto zkratkou a aplikace ho k ní už sama nenabídne.`)) return;
   const zbylo = eanDruhOdeber(klic, e);
   //  rozpracovaná účtenka je kopie – i v ní kód pryč
   (r.items || []).forEach(x => { if (x && String(x.ean || '') === String(e) && eanAliasKlic(r.store || '', x.name || '') === klic) { delete x.ean; delete x.eanNazev; } });
@@ -6965,7 +6965,7 @@ function rpRender() {
             <label style="display:flex;align-items:center;gap:6px;font-size:.7rem;color:#a8aec8">
               <span style="white-space:nowrap">🧾 z účtenky:</span>
               <input id="rp_name_${i}" value="${(it.name||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}" placeholder="text řádku z účtenky"
-                title="${rpIsGenericName(it.name)?'Obecný název (oddělení, ne výrobek) – do sledování cen se nepočítá.':'Text řádku přesně z účtenky – podle něj appka pozná výrobek příště. Oprav jen překlep ve čtení.'}"
+                title="${rpIsGenericName(it.name)?'Obecný název (oddělení, ne výrobek) – do sledování cen se nepočítá.':'Text řádku přesně z účtenky – podle něj aplikace pozná výrobek příště. Oprav jen překlep ve čtení.'}"
                 style="flex:1;min-width:0;background:transparent;border:none;border-bottom:1px ${rpIsGenericName(it.name)?'dashed #60a5fa':'dotted #4b5674'};color:var(--text);font-size:.74rem;font-weight:600;letter-spacing:.02em;padding:2px 0"
                 autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             </label>
@@ -7035,7 +7035,7 @@ function rpRender() {
   let _eanTip = '';
   try { if(!localStorage.getItem('ff_eanTipSkryt') && !r.items.some(x=>x.ean)) _eanTip =
     '<div style="display:flex;gap:8px;align-items:flex-start;background:#60a5fa14;border:1px solid #60a5fa44;border-radius:9px;padding:8px 10px;margin-bottom:8px;font-size:.74rem;line-height:1.45;color:var(--text);max-width:600px">'
-    + '<span>📷</span><span style="flex:1"><b>Tip:</b> klepni na 📷 u položky a vyfoť čárový kód z obalu. Appka zjistí přesný název, značku, složení a Nutri-Score a pozná stejný výrobek i v jiných obchodech.</span>'
+    + '<span>📷</span><span style="flex:1"><b>Tip:</b> klepni na 📷 u položky a vyfoť čárový kód z obalu. Aplikace zjistí přesný název, značku, složení a Nutri-Score a pozná stejný výrobek i v jiných obchodech.</span>'
     + '<button onclick="try{localStorage.setItem(\'ff_eanTipSkryt\',\'1\')}catch(e){};this.parentNode.remove()" style="background:none;border:1px solid var(--border);border-radius:6px;color:#a8aec8;font-size:.68rem;padding:2px 7px;cursor:pointer">Rozumím</button></div>'; } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:rpRender');}
   el.innerHTML = _eanTip + html + rpNakupHTML(r, D);   // v12.42: bez min-width – karta se vejde na šířku telefonu
   //  S27 (v11.93): názvy výrobků k položkám s kódem, které ještě nejsou načtené → načíst a překreslit
@@ -8553,7 +8553,7 @@ function rpRenderCheck(){
         <div style="font-size:.68rem;color:#a8aec8;line-height:1.5;margin-top:4px">
           ${chybi ? 'Nejspíš analyzéru unikla položka, nebo je na účtence záloha na lahve.'
                   : 'Nejspíš analyzér nezapočítal slevu, nebo přečetl nějakou cenu dvakrát.'}
-          Projdi položky níž — appka sama nic nepřepisuje.
+          Projdi položky níž — aplikace sama nic nepřepisuje.
         </div>
         ${(()=>{
           //  S23 (Milan): Kaufland i po novém skenu slevu nezachytil. Prompt

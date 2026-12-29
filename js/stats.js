@@ -1,4 +1,4 @@
-// FinanceFlow · v13.28 · stats.js · 2026-12-28
+// FinanceFlow · v13.30 · stats.js · 2026-12-29
 
 // S19 (TODO-219, Milan): v maticích zůstávají HOLÁ čísla přepočtená do základní měny,
 //   symbol je jednou v popisku tabulky. Samostatné hodnoty (souhrny, karty rodiny)
@@ -1251,7 +1251,7 @@ function renderFamilySummary(){
       el.innerHTML = `<div class="insight-item warn"><div class="insight-icon">📭</div><div class="insight-text">
         ${bezV.length===1?'Jeden člen domácnosti se':'Někteří členové domácnosti se'} od poslední aktualizace
         ${bezV.length===1?'ještě nepřihlásil':'ještě nepřihlásili'}, takže ${bezV.length===1?'jeho':'jejich'} data
-        zatím nejsou k dispozici. Stačí, aby si ${bezV.length===1?'appku otevřel':'appku otevřeli'} – pak se objeví sama.</div></div>`;
+        zatím nejsou k dispozici. Stačí, aby si ${bezV.length===1?'aplikaci otevřel':'aplikaci otevřeli'} – pak se objeví sama.</div></div>`;
       return;
     }
     el.innerHTML = ceka.length
@@ -1510,7 +1510,7 @@ function renderSdileni(){
 
       <!-- Slider nastavení -->
       <div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:#a8aec8;margin-bottom:6px">Co partner uvidí</div>
-      <div style="font-size:.72rem;color:#a8aec8;margin-bottom:10px;line-height:1.55">Vypnutá sekce se partnerovi <strong style="color:#c9cede">vůbec neodešle</strong> – nejde jen o schování v jeho appce. Co tu není vyjmenované, se nesdílí nikdy: deník, poznámky v kalendáři, Životní mapa ani nákupní seznam.</div>
+      <div style="font-size:.72rem;color:#a8aec8;margin-bottom:10px;line-height:1.55">Vypnutá sekce se partnerovi <strong style="color:#c9cede">vůbec neodešle</strong> – nejde jen o schování v jeho aplikaci. Co tu není vyjmenované, se nesdílí nikdy: deník, poznámky v kalendáři, Životní mapa ani nákupní seznam.</div>
       <!-- TODO-240 (Milan): Transakce mají tři úrovně, ne vypínač. Mezi „všechno"
            a „nic" je to, co většina domácností opravdu chce: kolik padlo na
            potraviny, ne co kdo v úterý koupil. -->
@@ -1929,7 +1929,7 @@ function catLiqHint() {
   const popis = { reserve: '🛟 likvidní rezervu', mid: '📈 střednědobá / investiční',
                   long: '🏠 dlouhodobá / fyzická', virtual: '📋 virtuální přesuny' };
   el.innerHTML = t && popis[t]
-    ? `${zaklad}<br>Podle názvu appka odhaduje <strong style="color:#c9cede">${popis[t]}</strong>. Nesedí-li to, vyber ručně.`
+    ? `${zaklad}<br>Podle názvu aplikace odhaduje <strong style="color:#c9cede">${popis[t]}</strong>. Nesedí-li to, vyber ručně.`
     : zaklad;
 }
 window.catLiqHint = catLiqHint;

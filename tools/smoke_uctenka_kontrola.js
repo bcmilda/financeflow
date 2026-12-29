@@ -110,7 +110,7 @@ check('kontrola se vykreslí hned po skenu, ne až v Historii',()=>{
 });
 check('částka se nikdy nepřepisuje sama – jen na klik',()=>{
   assert(/function rpUseReceiptTotal/.test(src), 'chybí oprava jedním klikem');
-  assert(/appka sama nic nepřepisuje/.test(src), 'uživateli se neřekne, že se nic neděje za jeho zády');
+  assert(/aplikace sama nic nepřepisuje/.test(src), 'uživateli se neřekne, že se nic neděje za jeho zády');
 });
 check('výchozí kategorie položek je Nákup, ne Ostatní',()=>{
   assert(/catName:\s*'Nákup'/.test(src), 'fallback pořád Ostatní');

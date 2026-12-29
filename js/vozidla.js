@@ -1,4 +1,4 @@
-// FinanceFlow · v13.13 · vozidla.js · 2026-12-16
+// FinanceFlow · v13.30 · vozidla.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  S24 (E1, Milan): VOZIDLA A TANKOVÁNÍ
 //  cesta: Majetek → 🚗 Vozidla  ·  formulář transakce → Auto › Palivo → ⛽ Tankování
@@ -309,7 +309,7 @@ function _tankUctenkyHTML(D) {
   const vych = voz.some(v => v.id === posl) ? posl : (voz.length ? voz[voz.length - 1].id : '');
   return `<div class="card" style="margin-bottom:12px;border:1px solid rgba(96,165,250,.4)"><div class="card-body">
     <div style="font-weight:800;color:var(--text);margin-bottom:4px">📷 Účtenky z benzínky → tankování (${L.length})</div>
-    <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin-bottom:8px">Litry, cenu za palivo i slevu na kupony appka vzala z účtenky. Doplň vozidlo a tachometr (nepovinné) – tankování se zapíše k transakci účtenky, ruční transakci nepotřebuješ.</div>
+    <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin-bottom:8px">Litry, cenu za palivo i slevu na kupony aplikace vzala z účtenky. Doplň vozidlo a tachometr (nepovinné) – tankování se zapíše k transakci účtenky, ruční transakci nepotřebuješ.</div>
     ${L.map(({ t, r, p }) => `<div style="border-top:1px solid var(--border);padding:8px 0">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.8rem"><span><b>${_vozEsc((t.date || '').split('-').reverse().join('. '))}</b> · ${_vozEsc(r.store || t.name || '')}</span>
         <span>${_vozEsc(p.nazev)} · <b>${_vozDes(p.litry, 2)} l</b> · ${_vozKc(p.kc)}${p.sleva > 0 ? ` <span style="color:var(--income)">· sleva ${_vozKc(p.sleva)}</span>` : ''}</span></div>
@@ -779,7 +779,7 @@ function vozidloDetail(id) {
         ${td(x.tachometr.toLocaleString('cs-CZ') + ' km')}${td('—')}${td('—')}${td('—')}${td('—')}${st.usetreno > 0 ? td('—') : ''}${td('—')}
         ${td(`<button onclick="vozidlaSprava();vozPocatekUprav('${_vozEsc(id || '')}')" title="Upravit počátek" style="background:none;border:1px solid var(--border);border-radius:7px;color:var(--text);cursor:pointer;padding:3px 8px">✏️</button>`)}</tr>`
       : `<tr style="border-bottom:1px solid var(--border)${x.cenaZaplacenoL && (x.cenaZaplacenoL < 15 || x.cenaZaplacenoL > 90) ? ';background:rgba(251,191,36,.08)' : ''}">
-        ${td(_vozEsc(x.datum.split('-').reverse().join('. ')) + (x.zacatek ? '<div style="font-size:.76rem;color:#60a5fa" title="Cena jde jen do Zaplaceno celkem – km před ním appka nezná">🏁 počátek sledování</div>' : ''), true)}
+        ${td(_vozEsc(x.datum.split('-').reverse().join('. ')) + (x.zacatek ? '<div style="font-size:.76rem;color:#60a5fa" title="Cena jde jen do Zaplaceno celkem – km před ním aplikace nezná">🏁 počátek sledování</div>' : ''), true)}
         ${td(x.tachometr ? x.tachometr.toLocaleString('cs-CZ') + ' km' : '—')}
         ${td(x.ujeto ? x.ujeto.toLocaleString('cs-CZ') + ' km' : '—')}
         ${td(x.litry ? _vozDes(x.litry, 2) + ' ' + jed : '—')}

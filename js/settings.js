@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · settings.js · 2026-12-23
+// FinanceFlow · v13.30 · settings.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  NASTAVENÍ – FinanceFlow v6.47
 //  Wallet-style sekce, PIN, Dark/Light mode,
@@ -798,7 +798,7 @@ function renderSettingsPage() {
           </label>
         </div>
         <div style="margin-left:38px;font-size:.72rem;color:var(--text3);line-height:1.5">
-          Co appka umí nového, tipy a občas nabídka Premium. Souhlas můžeš kdykoli odvolat
+          Co aplikace umí nového, tipy a občas nabídka Premium. Souhlas můžeš kdykoli odvolat
           tady nebo odkazem na konci každého e-mailu. ${_settings?.newsletterAt?`<span style="color:var(--text2)">Zapnuto ${new Date(_settings.newsletterAt).toLocaleDateString('cs-CZ')}.</span>`:''}
         </div>
       </div>

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · debts.js · 2026-12-23
+// FinanceFlow · v13.30 · debts.js · 2026-12-29
 //  ADD / EDIT TX
 // ══════════════════════════════════════════════════════
 //  v12.39: akce po úspěšném uložení formuláře (✎ Zapsat ručně z Doručených označí notifikaci jako vyřízenou
@@ -169,7 +169,7 @@ function updateTxCzkField(){
     //   nechá předvyplněný kurz ČNB, rozdíl vyjde nula a kurzová ztráta se nikde
     //   neukáže. Přesně na tohle narazil při prvním testu.
     h.textContent = wid
-      ? `Předvyplněno kurzem ČNB${_kdy} (1 ${cur} = ${rate} Kč). Přepiš podle výpisu z banky – z rozdílu appka spočítá, kolik tě směna stála navíc. Necháš-li to tak, kurzová ztráta vyjde nula.`
+      ? `Předvyplněno kurzem ČNB${_kdy} (1 ${cur} = ${rate} Kč). Přepiš podle výpisu z banky – z rozdílu aplikace spočítá, kolik tě směna stála navíc. Necháš-li to tak, kurzová ztráta vyjde nula.`
       : `Částku zadáváš v ${cur} (základní měna). Uloží se přepočet v Kč kurzem ČNB${_kdy} (1 ${cur} = ${rate} Kč) – přepiš podle výpisu, ať je vidět skutečná cena směny.`;
   }
 }
@@ -1806,13 +1806,13 @@ function showDebtSchedule(id) {
   const fmtDen=s2=>{ try{ return new Date(s2+'T12:00:00').toLocaleDateString('cs-CZ'); }catch(e){ return s2; } };
   const radek=(s2,cls,stav)=>'<div class="debt-schedule-row '+cls+'"><span>'+fmtDen(s2.date)+'</span><span style="text-align:right">'+fmt(s2.payment)+'</span><span style="text-align:right">'+fmt(s2.principal)+'</span><span style="text-align:right">'+fmt(s2.interest)+'</span><span style="text-align:right">'+fmt(s2.remaining)+'</span><span style="text-align:center">'+stav+'</span></div>';
   const minRows=plan.minule.slice(-240).map(s2=>{ const ok=mesZapl.has(s2.date.slice(0,7));
-    return radek(s2,'paid'+(ok?'':' bez'),ok?'✅':'<span title="V appce není zapsaná splátka navázaná na půjčku">·</span>'); }).join('');
+    return radek(s2,'paid'+(ok?'':' bez'),ok?'✅':'<span title="V aplikaci není zapsaná splátka navázaná na půjčku">·</span>'); }).join('');
   const dnesRow='<div id="schedDnes" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;margin:2px 0;background:var(--debt-bg);border:1px solid rgba(251,191,36,.45);border-radius:8px;font-size:.76rem;font-weight:700">'
     +'<span>📍 Dnes '+fmtDen(today)+'</span><span>zbývá '+fmtB(d.remaining||0)+(ocek!=null&&Math.abs(ocek-(d.remaining||0))>Math.max(500,(d.payment||0)*1.05)?' <span style="font-weight:400;color:var(--text3)">· podle plánu '+fmtB(ocek)+'</span>':'')+'</span></div>';
   const budRows=schedule.slice(0,120).map((s2,i)=>radek(s2,i===0?'current':'',i===0?'⏭️':'○')).join('');
   const pruh='<div style="margin:0 0 14px"><div style="display:flex;justify-content:space-between;font-size:.76rem;margin-bottom:5px"><span>Odplaceno <b>'+fmtB(odpl)+'</b> z '+fmtB(pujceno)+'</span><b>'+pct+' %</b></div>'
     +'<div style="height:8px;background:var(--surface3);border-radius:6px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,pct)+'%;background:var(--income)"></div></div>'
-    +'<div style="font-size:.7rem;color:var(--text3);margin-top:5px">Za sebou '+plan.minule.length+' splátek podle plánu · v appce zapsáno '+zapsano.length+' · zbývá '+schedule.length+' splátek</div></div>';
+    +'<div style="font-size:.7rem;color:var(--text3);margin-top:5px">Za sebou '+plan.minule.length+' splátek podle plánu · v aplikaci zapsáno '+zapsano.length+' · zbývá '+schedule.length+' splátek</div></div>';
   document.getElementById('scheduleContent').innerHTML=pruh+'<div class="sched-stats" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px"><div class="stat-card expense"><div class="stat-label">Ještě zaplatíte</div><div class="stat-value down">'+fmt(Math.round(totalPaid))+' Kč</div></div><div class="stat-card debt"><div class="stat-label">Z toho úroky</div><div class="stat-value warn">'+fmt(Math.round(totalInterest))+' Kč</div></div><div class="stat-card income"><div class="stat-label">Zbývá splátek</div><div class="stat-value up">'+schedule.length+'</div></div><div class="stat-card bank"><div class="stat-label">RPSN</div><div class="stat-value '+(rpsn>50?'down':rpsn>20?'warn':'up')+'">'+rpsn+'%</div><div style="font-size:.64rem;color:var(--text3);margin-top:2px">'+_debtRpsnPozn(d)+'</div></div></div>'
     +'<div class="debt-schedule-row header"><span>Datum</span><span style="text-align:right">Splátka</span><span style="text-align:right">Jistina</span><span style="text-align:right">Úrok</span><span style="text-align:right">Zbývá</span><span>Stav</span></div>'
     +'<div id="schedScroll" style="max-height:380px;overflow-y:auto">'+(plan.minule.length?'<div style="font-size:.68rem;color:var(--text3);padding:6px 8px">Minulé splátky podle plánu (✅ = v měsíci je zapsaná splátka)</div>':'')+minRows+dnesRow+budRows+'</div>'

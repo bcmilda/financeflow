@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · ucet.js · 2026-12-23
+// FinanceFlow · v13.30 · ucet.js · 2026-12-29
 // ══════════════════════════════════════════════════════════════════════
 //  MŮJ ÚČET (TODO-233, S21 – Milan)
 //  Nahrazuje modal „Upravit profil“. Spouštěčem je jméno a ikona úplně
@@ -124,7 +124,7 @@ function renderUcetPage() {
           <div style="font-size:.86rem;font-weight:600;color:${UCET_HODNOTA};margin-bottom:5px">🗑 Vymazat všechna data</div>
           <div style="font-size:.76rem;color:${UCET_POPISEK};line-height:1.6;margin-bottom:10px">
             Smaže transakce, účtenky, peněženky, dluhy, zálohy i tvůj výřez pro partnery.
-            <strong style="color:${UCET_HODNOTA}">Účet, tarif ani domácnost nezmizí</strong> – appka bude prázdná a začneš od nuly.
+            <strong style="color:${UCET_HODNOTA}">Účet, tarif ani domácnost nezmizí</strong> – aplikace bude prázdná a začneš od nuly.
           </div>
           <button class="btn btn-danger btn-sm" onclick="openDeleteDataModal()">Vymazat data</button>
         </div>

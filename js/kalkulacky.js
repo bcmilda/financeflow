@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · kalkulacky.js · 2026-12-23
+// FinanceFlow · v13.30 · kalkulacky.js · 2026-12-29
 // ══════════════════════════════════════════════════════════════════════
 //  🧮 KALKULAČKY (TODO-356 + TODO-355, Session 27)
 //  cesta: menu → Nástroje → 🧮 Kalkulačky
@@ -1012,7 +1012,7 @@ function renderKalkulacky() {
   const ae = document.activeElement;
   if (ae && el.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { if (window._kalk.otevrena) kalkPrepocti(window._kalk.otevrena); return; }
   el.innerHTML = (typeof tabIntro === 'function' ? tabIntro('kalkulacky', '🧮', 'Kalkulačky',
-      'Každá kalkulačka se předvyplní z tvých dat a hodnoty jde ručně změnit. Výsledek není jedno číslo, ale pásmo: appka si 2 000× „přehraje“ budoucnost tak, jak se tvoje výdaje skutečně měnily (metoda Monte Carlo). Počítá se k dnešku. Další kalkulačky budou přibývat.') : '')
+      'Každá kalkulačka se předvyplní z tvých dat a hodnoty jde ručně změnit. Výsledek není jedno číslo, ale pásmo: aplikace si 2 000× „přehraje“ budoucnost tak, jak se tvoje výdaje skutečně měnily (metoda Monte Carlo). Počítá se k dnešku. Další kalkulačky budou přibývat.') : '')
     + KALK_CSS + `<div id="kalkZavoj" class="kalk-zavoj" onclick="kalkZavri()"${window._kalk.otevrena ? '' : ' hidden'}></div>` + '<div class="kalk-grid">'
     + KALK_KARTY.concat(Object.keys(KALK_EXTRA).map(id => ({ id }))).map(k => _kalkKartaHTML(k, D)).join('')   // v12.59/v12.58: 📈 Co kdyby zdražilo, ⏱️ Skutečná hodinová mzda
     + '</div>'

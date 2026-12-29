@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · pristi.js · 2026-12-23
+// FinanceFlow · v13.30 · pristi.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  PŘÍŠTÍ MĚSÍC (TODO-211) – predikce příjmů + kalendář jednoho měsíce dopředu.
 //  Tarif: FREE. Horizont: JEN příští měsíc (delší výhled řeší „Kam směřuju").
@@ -476,7 +476,7 @@ function pristiSetStart() {
   const bankNow = (typeof computeBank === 'function') ? Math.round(computeBank(getData())) : null;
   const v = prompt(
     `Kolik ti bude na začátku období na účtu? (${curSym()})\n` +
-    (bankNow !== null ? `Aktuální stav podle appky: ${fmt(czkToBase(bankNow))}\n` : '') +
+    (bankNow !== null ? `Aktuální stav podle aplikace: ${fmt(czkToBase(bankNow))}\n` : '') +
     'Prázdné pole = počítat od nuly (jen tok za období).',
     cur != null ? String(Math.round(czkToBase(cur))) : (bankNow !== null ? String(Math.round(czkToBase(bankNow))) : '')
   );
@@ -670,7 +670,7 @@ function pristiRenderHTML(P) {
        jejich kategorie nemá nastavenou <strong style="color:#c9cede">váhu stability</strong> aspoň ${Math.round(PRISTI_STABLE_MIN * 100)} %, takže je beru jako nejisté.
        U výplaty klepni níže na <strong style="color:#fbbf24">⚖️ Nastavit váhu stability</strong> a zvol charakter „Pravidelný“ nebo posuň váhu – příjem se přesune mezi pravděpodobné a „Zbude odhadem“ s ním začne počítat.</span>`
       : `Zatím neumím říct, kolik ti přijde — nemám žádnou historii příjmů.
-       <strong style="color:#c9cede">Zapiš výplatu do transakcí</strong>; od příštího měsíce ji appka odhadne sama
+       <strong style="color:#c9cede">Zapiš výplatu do transakcí</strong>; od příštího měsíce ji aplikace odhadne sama
        z průměru posledních výplat. U mzdy, která je každý měsíc jiná, je průměr poctivější než pevná částka.
        <br><span style="color:#8b93ad">Příjem s pevnou částkou (nájem, renta, výživné) jde zadat přesně v
        <a href="#" onclick="showPage('sablony');return false" style="color:#60a5fa;text-decoration:none">Opakovaných šablonách</a>.

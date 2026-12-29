@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · vyplatnice.js · 2026-12-23
+// FinanceFlow · v13.30 · vyplatnice.js · 2026-12-29
 // ══════════════════════════════════════════════════════════════════════
 //  VÝPLATNICE – FÁZE 1 (TODO-257, S21 · Milan)
 //  Evidence výplatních pásek měsíc po měsíci. Model ověřený na čtyřech
@@ -725,7 +725,7 @@ function _vyplGrafy(zaznamy) {
              · oproti průměru ${_vyplCs(podily[i] - prumer).replace(/\s*$/, '')} pb` })}
       <div class="vg-pozn">Stupnice začíná na ${lo} %, aby byly rozdíly mezi měsíci vidět; čárkovaná čára je průměr.
         Kolik z hrubé mzdy je jisté: vyšší podíl znamená stabilnější příjem – pevnou část ti nikdo nesebere a počítá se do dovolené i náhrad.
-        Appka neříká, který podíl je správný; to závisí na tom, jestli ve firmě zůstaneš.</div>
+        Aplikace neříká, který podíl je správný; to závisí na tom, jestli ve firmě zůstaneš.</div>
     </div></div>`;
 
   html += _vyplOdvodyKarta(rada, vyp);
@@ -1265,7 +1265,7 @@ function vyplOtazka(id) {
   const el = typeof document !== 'undefined' && document.getElementById('vyplOdpoved');
   if (el) el.innerHTML = `<div class="vg-odp"><div class="vg-odp-q">${(VYPL_OTAZKY.find(o => o.id === id) || {}).q || ''}</div>${odp.html}
     ${odp.tab ? _vyplTabulka(odp.tab[0], odp.tab[1], odp.tab[2]) : ''}
-    <div style="font-size:.66rem;color:#8b93ad;margin-top:6px">Spočítáno appkou z tvých ${vse.length} pásek${odp.pohled ? ' · graf níž přepnut na „' + VYPL_POHLEDY[odp.pohled].label + '“' : odp.nastav ? ' · graf níž přepnut' : ''}.</div></div>`;
+    <div style="font-size:.66rem;color:#8b93ad;margin-top:6px">Spočítáno aplikací z tvých ${vse.length} pásek${odp.pohled ? ' · graf níž přepnut na „' + VYPL_POHLEDY[odp.pohled].label + '“' : odp.nastav ? ' · graf níž přepnut' : ''}.</div></div>`;
   if (odp.pohled) { window._vyplStav.mega = _vyplMegaZPohledu(odp.pohled); }
   if (odp.nastav) { window._vyplStav.mega = Object.assign(JSON.parse(JSON.stringify(_vyplMegaStav())), odp.nastav, odp.pohled ? {} : { pohled: '' }); }
   if (odp.pohled || odp.nastav) { _vyplStavUloz(); _vyplPrekresli('mega'); }
@@ -1338,7 +1338,7 @@ function vyplOdpoved(id, rada) {
   }
   if (id === 'konstanta') {
     const mz = rada.map(z => vyplMezniMesic(z)), plat = idx.filter(i => mz[i]);
-    if (!plat.length) return { html: 'U pásek s opsanými odvody to appka spočítat nedokáže.' };
+    if (!plat.length) return { html: 'U pásek s opsanými odvody to aplikace spočítat nedokáže.' };
     const skup = {}; plat.forEach(i => { const v = Math.round((1 - mz[i]) * 1000); (skup[v] = skup[v] || []).push(i); });
     const hodn = Object.keys(skup).map(Number).sort((a, b) => skup[b].length - skup[a].length);
     return { pohled: 'hrubaCista',
@@ -1623,9 +1623,9 @@ function _vyplRzObsah() {
       ${ted > new Date(+rok + 1, 1, 16) ? `⏰ <strong>Termín u zaměstnavatele (15. 2. ${+rok + 1}) už minul.</strong> ${prepl ? 'Přeplatek se dá ještě získat daňovým přiznáním (lhůta 3 roky) – zaměstnavatel ti vystaví potvrzení o zdanitelných příjmech. Pokud jsi o zúčtování požádal, přeplatek už máš ve výplatě za březen.' : ''}<br>` : ''}
       <strong>Jak na to:</strong> o roční zúčtování požádej zaměstnavatele do <strong>15. února ${+rok + 1}</strong> (podepsané Prohlášení poplatníka a doklady k odpočtům). Zaměstnavatel ho udělá do poloviny března a přeplatek
       vrátí ve výplatě za březen (přijde v dubnu). Jde to, jen když jsi v roce měl příjmy jen od zaměstnavatelů, u kterých jsi podepsal prohlášení, a žádné jiné zdanitelné příjmy (podnikání, nájem) – jinak se podává daňové přiznání.
-      ${r.bezi ? `<br>Rok ${rok} ještě běží – chybějící měsíce (od ${MESN[r.posl] || ''}) appka dopočítala průměrem tvých pásek.` : ''}
+      ${r.bezi ? `<br>Rok ${rok} ještě běží – chybějící měsíce (od ${MESN[r.posl] || ''}) aplikace dopočítala průměrem tvých pásek.` : ''}
       ${r.mesice.length < 12 && !r.bezi ? `<br>Za rok ${rok} je ${r.pasky} ${r.pasky < 5 ? 'pásky' : 'pásek'} (${r.mesice.map(m => CZ_M[+m.slice(5) - 1].slice(0, 3).toLowerCase()).join(', ')}). Měl-li jsi v ostatních měsících příjem od jiného zaměstnavatele, doplň ho výše.` : ''}
-      ${r.param.odhadParam ? `<br>⚠️ Pro rok ${rok} appka ještě nezná zákonné částky – počítá s posledními známými.` : ''}
+      ${r.param.odhadParam ? `<br>⚠️ Pro rok ${rok} aplikace ještě nezná zákonné částky – počítá s posledními známými.` : ''}
       ${r.opsane ? '<br>Část pásek má odvody opsané z jiné mzdové účtárny – výsledek ber orientačně.' : ''}
       Je to odhad podle pásek, ne daňové poradenství.
     </div>`;
@@ -1833,7 +1833,7 @@ function vyplOtevritForm(mKlic) {
     <div class="card-body">
       <div style="font-size:.72rem;color:${VYPL_POPISEK};line-height:1.55;margin-bottom:12px">
         Vyplň jen to, co na pásce je. <strong style="color:${VYPL_HODNOTA}">Prázdné pole u nepovinné položky
-        znamená „neproběhlo“, ne nulu</strong> — appka pak nebude hlásit propad příjmu tam, kde jsi jen
+        znamená „neproběhlo“, ne nulu</strong> — aplikace pak nebude hlásit propad příjmu tam, kde jsi jen
         nečerpal dovolenou.
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;align-items:end">
@@ -1961,10 +1961,10 @@ function vyplImportDialog() {
         ${krok(1, 'Vyfoť pásku nebo stáhni PDF z mzdového portálu (klidně víc měsíců najednou).')}
         ${krok(2, `Zkopíruj pokyn pro AI <button class="btn btn-accent btn-sm" style="margin-left:4px;font-size:.72rem" onclick="copyText(vyplAiPokyn(),'Pokyn pro AI zkopírován')">📋 Zkopírovat pokyn</button>`)}
         ${krok(3, 'Otevři ChatGPT, Claude nebo Gemini, vlož pokyn a přilož pásku.')}
-        ${krok(4, 'Odpověď (JSON) vlož do pole níž, nebo ji ulož jako soubor a nahraj. Appka každý měsíc přepočítá a porovná s hrubou, čistou a dobírkou z pásky.')}
+        ${krok(4, 'Odpověď (JSON) vlož do pole níž, nebo ji ulož jako soubor a nahraj. Aplikace každý měsíc přepočítá a porovná s hrubou, čistou a dobírkou z pásky.')}
         <details style="margin-top:4px"><summary style="font-size:.7rem;color:${VYPL_POPISEK};cursor:pointer">Ukázat pokyn</summary>
           <textarea readonly rows="8" style="width:100%;margin-top:6px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:8px;color:${VYPL_POPISEK};font-family:monospace;font-size:.66rem">${vyplAiPokyn().replace(/</g, '&lt;')}</textarea></details>
-        <div style="font-size:.68rem;color:${VYPL_POPISEK};margin-top:6px;line-height:1.5">Položky, které tvoje šablona nezná, AI popíše a appka je přidá – šablona se tak sama přizpůsobí tvé firmě.
+        <div style="font-size:.68rem;color:${VYPL_POPISEK};margin-top:6px;line-height:1.5">Položky, které tvoje šablona nezná, AI popíše a aplikace je přidá – šablona se tak sama přizpůsobí tvé firmě.
           Výplatnice obsahuje osobní údaje; posíláš ji do služby, kterou si vybereš ty.</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">

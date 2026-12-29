@@ -1,4 +1,4 @@
-// FinanceFlow · v12.82 · temata.js · 2026-11-27
+// FinanceFlow · v13.30 · temata.js · 2026-12-29
 // ══════════════════════════════════════════════════════════════════════
 //  S28 (v12.20, Milan): ⭐ SLEDOVANÁ TÉMATA – káva, pivo, Mac, kebab…
 //  „Hlavní je označit položku a přiřadit ji k tématu“ · „AI paměť by se hodila“ ·
@@ -255,7 +255,7 @@ function temataRender() {
   }).join('');
   box.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">⭐ Sledovaná témata · ${_temaEsc(mesNazev)}</span>${ro ? '' : `<button class="btn btn-sm" onclick="_temaForm={id:null};temataRender()">＋ Téma</button>`}</div>
     <div class="card-body">${form}
-      ${tem.length ? rows : `<div style="font-size:.76rem;color:#a8aec8;line-height:1.55">Sleduj, kolik tě stojí třeba káva, pivo nebo McDonald – bez změny kategorií. Založ téma (＋ Téma) a pak u položky účtenky (editor účtenky → ⭐) nebo u platby (Transakce → Upravit → ⭐) vyber, kam patří. Stejný název appka příště označí sama.</div>`}
+      ${tem.length ? rows : `<div style="font-size:.76rem;color:#a8aec8;line-height:1.55">Sleduj, kolik tě stojí třeba káva, pivo nebo McDonald – bez změny kategorií. Založ téma (＋ Téma) a pak u položky účtenky (editor účtenky → ⭐) nebo u platby (Transakce → Upravit → ⭐) vyber, kam patří. Stejný název aplikace příště označí sama.</div>`}
       ${tem.length ? `<div style="font-size:.68rem;color:#8b93ad;margin-top:8px;line-height:1.5">Témata jen ukazují, kolik tě stojí – kategorie, rozpočty, COICOP ani report nemění a nesčítají se (proto tu není součet). Bílá čárka = průměr 12 měsíců.</div>` : ''}
     </div></div>`;
 }
@@ -285,7 +285,7 @@ function _temaDetailHTML(D, x, s, ro) {
     <div style="font-weight:700;font-size:.8rem;margin-top:6px">Co jsem započítal (${s.mesic.length})</div>
     ${seznam || '<div style="font-size:.72rem;color:#8b93ad;padding:4px 0">Ve vybraném měsíci nic. Označ položku ⭐ v editoru účtenky nebo platbu v Transakce → Upravit.</div>'}
     ${s.kategorie.length ? `<div style="font-weight:700;font-size:.8rem;margin-top:10px">Kde to je v kategoriích</div>${s.kategorie.map(([n, v]) => `<div style="display:flex;justify-content:space-between;font-size:.74rem;padding:4px 0;color:#c2c7da"><span>${_temaEsc(n)}</span><b>${_temaKc(v)}</b></div>`).join('')}
-      <div style="font-size:.66rem;color:#8b93ad;margin-top:2px">Položky zůstávají ve svých kategoriích. ✕ = sem nepatří (appka zapomene i název).</div>` : ''}
+      <div style="font-size:.66rem;color:#8b93ad;margin-top:2px">Položky zůstávají ve svých kategoriích. ✕ = sem nepatří (aplikace zapomene i název).</div>` : ''}
     ${ro ? '' : `<div style="display:flex;gap:6px;margin-top:10px"><button class="btn btn-sm" onclick="event.stopPropagation();_temaForm={id:'${x.id}'};temataRender()">✎ Upravit</button><button class="btn btn-sm btn-ghost" style="color:#f87171" onclick="event.stopPropagation();if(confirm('Smazat téma ${_temaEsc(x.nazev).replace(/'/g, '')}? Platby i položky zůstanou, jen zmizí značka.')){temaSmaz('${x.id}');_temaOtev=null;temataRender()}">🗑 Smazat téma</button></div>`}
   </div>`;
 }

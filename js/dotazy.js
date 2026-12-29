@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · dotazy.js · 2026-12-23
+// FinanceFlow · v13.30 · dotazy.js · 2026-12-29
 // ══════════════════════════════════════════════════════════════════════
 //  🔎 ZEPTEJ SE SVÝCH DAT (Session 27, Milan: „najdi mi, kolik utrácím za kávu – kavárny, restaurace,
 //  nákup kávy v obchodě, zelené tagy káva/kafe“, „jak často chodím do obchodu“, „kolik kupuju pečiva“,
@@ -316,7 +316,7 @@ function dotazyRender() {
   if (ae && el.contains(ae) && ae.tagName === 'INPUT') return;   // píše se otázka – nepřestavovat
   const st = window._dotaz;
   el.innerHTML = `<div class="card"><div class="card-header"><span class="card-title">🔎 Zeptej se svých dat</span></div><div class="card-body">
-    <div style="font-size:.78rem;color:#a8aec8;line-height:1.5;margin-bottom:10px">Zeptej se vlastními slovy. AI otázku jen pochopí, čísla spočítá appka z tvých transakcí, účtenek, štítků a obchodů. Období i podobu výsledku můžeš po odpovědi přepnout.</div>
+    <div style="font-size:.78rem;color:#a8aec8;line-height:1.5;margin-bottom:10px">Zeptej se vlastními slovy. AI otázku jen pochopí, čísla spočítá aplikace z tvých transakcí, účtenek, štítků a obchodů. Období i podobu výsledku můžeš po odpovědi přepnout.</div>
     <div style="display:flex;gap:6px">
       <input id="dotazOtazka" class="fi" style="flex:1;min-width:0" placeholder="Kolik utrácím za kávu?" value="${_dotE(st.otazka)}" onkeydown="if(event.key==='Enter'){event.preventDefault();dotazZeptat()}">
       <button class="btn btn-primary" onclick="dotazZeptat()" ${st.bezi ? 'disabled' : ''}>${st.bezi ? '⏳' : 'Zeptat se'}</button>

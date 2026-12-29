@@ -1,4 +1,4 @@
-// FinanceFlow · v13.24 · inbox.js · 2026-12-27
+// FinanceFlow · v13.30 · inbox.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  S27 (Milan): 📲 FINANCEFLOW INBOX – NOTIFIKACE Z BANKY Z TELEFONU
 //  cesta: Import z banky (BETA) → 📲 Telefon
@@ -33,12 +33,12 @@ function _inboxStahnoutHTML(zar) {
       Máš-li ho už v telefonu, propoj ho kódem níže.</div>`;
   }
   const kroky = `<ol style="margin:6px 0 0 18px;padding:0;font-size:.74rem;color:#c2c7da;line-height:1.6">
-      <li>Odkaz otevři <b>v telefonu</b> (Android) a stažený soubor otevři. Android se zeptá na povolení „Instalovat neznámé aplikace“ pro prohlížeč – povol ho. Google Play Protect může varovat, protože appka není z obchodu: zvol „Přesto nainstalovat“.</li>
-      <li>V appce <b>Přístup k oznámením</b> přečti upozornění, dej „Souhlasím“ a v nastavení Androidu zapni FinanceFlow Inbox.</li>
-      <li>V appce klepni na <b>Propojit s FinanceFlow</b> – ukáže 8místný kód. Opiš ho sem do pole níže a dej 🔗 Propojit telefon.</li>
-      <li>V appce zaškrtni svou <b>bankovní aplikaci</b>.</li>
+      <li>Odkaz otevři <b>v telefonu</b> (Android) a stažený soubor otevři. Android se zeptá na povolení „Instalovat neznámé aplikace“ pro prohlížeč – povol ho. Google Play Protect může varovat, protože aplikace není z obchodu: zvol „Přesto nainstalovat“.</li>
+      <li>V aplikaci <b>Přístup k oznámením</b> přečti upozornění, dej „Souhlasím“ a v nastavení Androidu zapni FinanceFlow Inbox.</li>
+      <li>V aplikaci klepni na <b>Propojit s FinanceFlow</b> – ukáže 8místný kód. Opiš ho sem do pole níže a dej 🔗 Propojit telefon.</li>
+      <li>V aplikaci zaškrtni svou <b>bankovní aplikaci</b>.</li>
       <li>Do 📥 Doručených přijde „1,00 Kč TESTOVACI PLATBA“ – tu zahoď a počkej na skutečnou platbu kartou.</li>
-      <li>🛒 Chceš <b>nákupní seznam na ploše</b>? V appce v bodě 5 klepni na „Přidat widget na plochu“. Položky odškrtneš přímo na ploše.</li></ol>`;
+      <li>🛒 Chceš <b>nákupní seznam na ploše</b>? V aplikaci v bodě 5 klepni na „Přidat widget na plochu“. Položky odškrtneš přímo na ploše.</li></ol>`;
   return `<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--border2)">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <a class="btn btn-sm btn-primary" href="${INBOX_APK_URL}" target="_blank" rel="noopener" download style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">
@@ -645,7 +645,7 @@ function inboxRender() {
   };
   el.innerHTML = `<div class="card" style="margin-bottom:12px">
       <div style="font-weight:700;font-size:.9rem;color:var(--text);margin-bottom:4px">📲 Notifikace z telefonu <span style="font-size:.6rem;background:rgba(251,191,36,.2);color:var(--debt);padding:1px 6px;border-radius:4px;font-weight:700">BETA</span></div>
-      <div style="font-size:.74rem;color:#a8aec8;line-height:1.5">Android appka <b>FinanceFlow Inbox</b> čte notifikace jen z bankovních aplikací, které si v ní vybereš, a posílá je sem. Nic se nezapíše samo – každou platbu potvrdíš, spojíš s naskenovanou účtenkou, nebo zahodíš.</div>
+      <div style="font-size:.74rem;color:#a8aec8;line-height:1.5">Android aplikace <b>FinanceFlow Inbox</b> čte notifikace jen z bankovních aplikací, které si v ní vybereš, a posílá je sem. Nic se nezapíše samo – každou platbu potvrdíš, spojíš s naskenovanou účtenkou, nebo zahodíš.</div>
       ${_inboxStahnoutHTML(zar.length > 0)}
       ${zar.length ? `<div style="margin-top:8px">${zar.map(([dev, z]) => `<div style="display:flex;justify-content:space-between;align-items:center;font-size:.78rem;padding:4px 0;border-top:1px solid var(--border)">
           <span>📱 ${esc(z && z.name || 'Telefon')} <span style="color:#8b93ad">· propojeno ${z && z.kdy ? new Date(z.kdy).toLocaleDateString('cs-CZ') : ''}</span></span>
@@ -666,7 +666,7 @@ function inboxRender() {
           <span style="min-width:0">${r.druh === 'penezenka' ? (r.klic.startsWith('karta:') ? '💳' : '🏦') : '🧾'} ${esc(_inboxKlicText(r.klic))} → <b>${r.druh === 'penezenka' ? esc(_walN(r.wallet)) : esc(_catN(r.catId)) + (r.nazev ? ' · ' + esc(r.nazev) : '')}</b></span>
           <button class="btn btn-ghost btn-sm" style="font-size:.7rem;flex-shrink:0" title="Zapomenout" onclick="inboxZapomen('${r.druh}','${esc(r.klic)}')">✕</button></div>`;
       return `<details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700;font-size:.84rem;color:var(--text)">🧠 Zapamatované karty a účty (${z.length})</summary>
-        <div style="font-size:.7rem;color:#a8aec8;margin:6px 0 2px;line-height:1.5">Appka si to pamatuje při ✅ Přidat: karta nebo tvůj účet → peněženka, účet příjemce / odesílatele → kategorie a název, převod na tvůj účet → přesun. ✕ zapomene.</div>
+        <div style="font-size:.7rem;color:#a8aec8;margin:6px 0 2px;line-height:1.5">Aplikace si to pamatuje při ✅ Přidat: karta nebo tvůj účet → peněženka, účet příjemce / odesílatele → kategorie a název, převod na tvůj účet → přesun. ✕ zapomene.</div>
         ${z.map(radek).join('')}</details>`; })()}
     ${(() => { const jm = typeof ucetJmena === 'function' ? Object.entries(ucetJmena()) : [];   // v13.15 (TODO-419)
       return `<details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700;font-size:.84rem;color:var(--text)">🏷️ Pojmenované účty (${jm.length})</summary>
@@ -676,7 +676,7 @@ function inboxRender() {
           <button class="btn btn-ghost btn-sm" style="font-size:.7rem;flex-shrink:0" title="Změnit jméno (prázdné = zrušit)" onclick="inboxUcetPojmenuj('${esc(k)}')">✎</button></div>`).join('')}
         <button class="btn btn-sm" style="margin-top:6px;font-size:.74rem" onclick="inboxUcetPojmenuj('')">➕ Pojmenovat účet</button></details>`; })()}
     <div style="font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#a8aec8;margin:4px 0 8px">📥 Doručené (${cekaji.length})</div>
-    ${cekaji.length ? cekaji.map(karta).join('') : `<div style="font-size:.78rem;color:#8b93ad;margin-bottom:12px">${zar.length ? 'Zatím nic nového z telefonu.' : 'Propoj telefon – v appce FinanceFlow Inbox klepni na „Propojit s FinanceFlow“ a kód opiš sem.'}</div>`}`;
+    ${cekaji.length ? cekaji.map(karta).join('') : `<div style="font-size:.78rem;color:#8b93ad;margin-bottom:12px">${zar.length ? 'Zatím nic nového z telefonu.' : 'Propoj telefon – v aplikaci FinanceFlow Inbox klepni na „Propojit s FinanceFlow“ a kód opiš sem.'}</div>`}`;
 }
 //  v12.39 (Milan: „notifikace pro Revolut mi nedovoluje zapsat transakci“): ✎ Zapsat ručně dřív text jen
 //  vložil do pole „Vložit notifikaci z banky“ a notifikaci ZAHODIL – tam ho ale rozpoznával stejný parser,

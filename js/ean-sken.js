@@ -1,4 +1,4 @@
-// FinanceFlow · v13.25 · ean-sken.js · 2026-12-28
+// FinanceFlow · v13.30 · ean-sken.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -249,7 +249,7 @@ function eanOkno() {
       <div id="eanPolozka" style="font-size:.78rem;color:#a8aec8;margin-bottom:6px"></div>
       <div style="font-size:.72rem;color:#a8aec8;line-height:1.5;margin-bottom:10px;background:var(--surface2);border-radius:9px;padding:8px 10px">
         💡 Na účtence je jen zkratka. Čárový kód z obalu řekne, co to <b style="color:var(--text)">přesně je</b> – název, značku, gramáž, složení a Nutri-Score –
-        a appka pak pozná stejný výrobek i v jiném obchodě. Stačí jednou; ostatním uživatelům se kód ke stejné zkratce nabídne sám.</div>
+        a aplikace pak pozná stejný výrobek i v jiném obchodě. Stačí jednou; ostatním uživatelům se kód ke stejné zkratce nabídne sám.</div>
       <div id="eanKamera" style="position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;display:none">
         <video id="eanVideo" playsinline muted onclick="eanZaostri()" style="width:100%;height:100%;object-fit:cover"></video>
         <div style="position:absolute;left:10%;right:10%;top:42%;height:16%;border:2px solid #60a5fa;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.25);pointer-events:none"></div>
@@ -2347,7 +2347,7 @@ let _eanSpojeniQ = '';
 function eanSpojeniHTML() {
   return `<details class="card" id="eanSpojeniBox" style="margin-top:14px" ontoggle="if(this.open)eanSpojeniNacti()">
     <summary style="cursor:pointer;font-weight:700;font-size:.88rem;color:var(--text)">🔗 Moje spojení kódů <span id="eanSpojeniPocet" style="font-weight:400;color:#a8aec8"></span></summary>
-    <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin:6px 0 8px">Obchod + text z účtenky → čárový kód. Podle nich appka na nové účtence doplní kód sama (✅ místo 📷).
+    <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin:6px 0 8px">Obchod + text z účtenky → čárový kód. Podle nich aplikace na nové účtence doplní kód sama (✅ místo 📷).
       Doplní ho jen tehdy, když AI přečte text z účtenky stejně jako poprvé. Spojení se ukládá zvlášť – smazáním účtenky nezmizí.</div>
     <input type="search" class="fi" placeholder="🔍 Obchod, text z účtenky nebo kód (např. kaufland)" value="${typeof escHtml === 'function' ? escHtml(_eanSpojeniQ) : ''}"
       oninput="eanSpojeniHledej(this.value)" autocomplete="off" style="font-size:.82rem;margin-bottom:8px">

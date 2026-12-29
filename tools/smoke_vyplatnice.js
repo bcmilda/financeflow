@@ -156,8 +156,8 @@ ok('příplatek za svátek je v šabloně (nalezen v 05\/25)',
   ok('grafy · legenda vysvětluje všechny skupiny',
      /Příplatky \(So\+Ne, noční, svátek\)/.test(g) && /Přesčas \(mzda \+ příplatek\)/.test(g) && /Prémie \(měsíční\)/.test(g) && /Mimořádné odměny/.test(g) && /Pevná mzda/.test(g));
   ok('grafy · srážky vylučují průchozí položky', /!pruchozi\.has\(k\) && !klice\.includes\(k\)/.test(g));
-  ok('grafy · appka NEHODNOTÍ, který podíl je správný',
-     /Appka neříká, který podíl je správný/.test(g));
+  ok('grafy · aplikace NEHODNOTÍ, který podíl je správný',
+     /Aplikace neříká, který podíl je správný/.test(g));
   ok('grafy · dělení nulou při prázdné pásce ošetřeno', /r\.celkem \? r\.pevna \/ r\.celkem/.test(g));
 }
 

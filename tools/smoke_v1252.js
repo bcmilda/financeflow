@@ -22,7 +22,7 @@ let T = C.denikPredikceTabulka(C.Dd, 9, 2026);
 t('predikce se počítá živě, ne ze zmrazeného snímku (8 000, ne 6 000)', T.vydaje.pred === 8000 && T.zdroj === 'zivy', T.vydaje);
 HIST['jidlo|'] = 8500;   // zpětně doplněná data v předchozích měsících
 t('zpětné doplnění starších měsíců predikci upraví', C.denikPredikceTabulka(C.Dd, 9, 2026).vydaje.pred === 8500);
-t('snímek ze začátku měsíce zůstává jako poznámka', T.snimek && T.snimek.vydaje === 6000 && T.snimekJiny && /Na začátku měsíce \(snímek 1\. 10\. 2026\) appka čekala výdaje 6000 Kč/.test(C.denikPredZdrojText(T)));
+t('snímek ze začátku měsíce zůstává jako poznámka', T.snimek && T.snimek.vydaje === 6000 && T.snimekJiny && /Na začátku měsíce \(snímek 1\. 10\. 2026\) aplikace čekala výdaje 6000 Kč/.test(C.denikPredZdrojText(T)));
 t('podkategorie: řádky ↳ s predikcí, skutečností a rozdílem', JSON.stringify(T.prijmy.radky[0].pod) === JSON.stringify([{ nazev: 'Základní plat', pred: 30000, skut: 31680, rozdil: 1680 }]) && T.vydaje.radky[0].pod.map(p => p.nazev).join() === 'Nákup,Obědy');
 t('podkategorie bez historie ani útraty se vynechá (Prémie)', !T.prijmy.radky[0].pod.some(p => p.nazev === 'Prémie'));
 const h = C._denikPredTabHTML(C.Dd, 9, 2026);

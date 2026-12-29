@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · duplicates.js · 2026-12-23
+// FinanceFlow · v13.30 · duplicates.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  DETEKCE DUPLIKÁTŮ – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -466,7 +466,7 @@ function dupVseKresli() {
   o.innerHTML = `<div style="width:100%;max-width:560px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
     <div style="display:flex;align-items:center;gap:8px"><div style="font-weight:800;font-size:1rem;flex:1">⚠️ Podezřelé páry – všechny měsíce</div>
       <button onclick="dupVseZavri()" style="background:none;border:none;color:#a8aec8;font-size:1.3rem;cursor:pointer">✕</button></div>
-    <div style="font-size:.74rem;color:#a8aec8;margin:4px 0 8px;line-height:1.5">Stejná částka a stejný den, do 5 dní ve stejné kategorii, podobná částka (do 2 %, nejvýš 150 Kč) ve stejné kategorii stejný nebo vedlejší den, nebo podobný název do 5 dní. Shoda v %: 🔴 90 % a víc skoro jistě duplikát · 🟠 70–89 % pravděpodobně · 🟡 pod 70 % zkontroluj. Stejná platba po týdnech (předplatné, příspěvek) se nehlásí. U každého páru smaž tu navíc, nebo potvrď „Není duplikát“ – appka si to zapamatuje a pár už neukáže.</div>
+    <div style="font-size:.74rem;color:#a8aec8;margin:4px 0 8px;line-height:1.5">Stejná částka a stejný den, do 5 dní ve stejné kategorii, podobná částka (do 2 %, nejvýš 150 Kč) ve stejné kategorii stejný nebo vedlejší den, nebo podobný název do 5 dní. Shoda v %: 🔴 90 % a víc skoro jistě duplikát · 🟠 70–89 % pravděpodobně · 🟡 pod 70 % zkontroluj. Stejná platba po týdnech (předplatné, příspěvek) se nehlásí. U každého páru smaž tu navíc, nebo potvrď „Není duplikát“ – aplikace si to zapamatuje a pár už neukáže.</div>
     <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">${chip('vse', 'Vše')}${pocet.presun ? chip('presun', '↔️ Přesuny') : ''}${chip('exact', '🔴 Přesné')}${chip('delayed', '🟡 Možné')}${chip('fuzzy_name', '🟠 Podobné')}${pocet.polozka ? chip('polozka', '🧾 Z účtenky') : ''}${pocet.sablona ? chip('sablona', '🔁 Šablona') : ''}${pocet.podobna ? chip('podobna', '≈ Podobná částka') : ''}</div>
     ${h || '<div style="padding:24px 0;text-align:center;color:var(--text2);font-size:.84rem">✅ Žádné podezřelé páry</div>'}
     ${pary.length > 200 ? `<div style="font-size:.72rem;color:var(--text3);text-align:center;margin-top:6px">Zobrazeno prvních 200 z ${pary.length}.</div>` : ''}

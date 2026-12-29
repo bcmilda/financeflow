@@ -76,7 +76,7 @@ t('… při rostoucí inflaci je nižší než meziroční (proto se nesmí míc
 t('worker vrací prumerRocni, radaPrumer, oddilyPrumer (cache inflace-v7 od v12.49)', /prumerRocni:/.test(WK) && /radaPrumer, oddilyPrumer/.test(WK) && /inflace-v7/.test(WK));
 const karta = vyber(IN, '_inflHlavniCard');   // v13.29: srovnává meziroční s meziročním; průměrná roční jen ve vysvětlení
 t('karta srovnává stejné veličiny (meziroční proti meziroční)', /const cr = \(S\.cnbInflaceRada \|\| \[\]\)\.find/.test(karta) && /_inflRetezZmena\(Ro, T - 12, T\)/.test(karta));
-t('průměrná roční míra je jen ve vysvětlení', (karta.match(/cnbInflacePrumer/g) || []).length === 2 && /Potřebuje 24 měsíců/.test(karta));
+t('roční průměr proti průměrné roční míře ČSÚ (12 měsíců proti předchozím 12)', /S\.cnbInflaceRadaPrumer \|\| \[\]\)\.find/.test(karta) && /pr\(t - 11, t\) \/ pr\(t - 23, t - 12\)/.test(IN));
 const cO = { S: { cnbInflace: 2.5, cnbInflacePrumer: 2.0, cnbInflaceObd: '2026-09' }, OBRAZ_INFLACE_FIX: 3, OBRAZ_INFLACE_MIN_POLOZEK: 5 };
 vm.createContext(cO); vm.runInContext(vyber(PJ, 'obrazInflaceRef'), cO);
 const ref = cO.obrazInflaceRef();

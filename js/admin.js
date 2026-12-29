@@ -1,4 +1,4 @@
-// FinanceFlow · v13.29 · admin.js · 2026-12-29
+// FinanceFlow · v13.30 · admin.js · 2026-12-29
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -447,7 +447,7 @@ async function renderAdmin() {
             <div class="fg" style="flex:1"><label>Nadpis</label><input class="fi" id="welcomeTitle" placeholder="Vítej ve FinanceFlow!" maxlength="80"></div>
           </div>
           <div class="fg"><label>Vyber ikonu (klikni)</label><div id="welcomeIconPicker" style="display:flex;flex-wrap:wrap;gap:5px"></div></div>
-          <div class="fg"><label>Text (podporuje odřádkování)</label><textarea class="fi" id="welcomeBody" rows="6" placeholder="Krátké uvítání, co appka umí, případně návod..." style="resize:vertical" maxlength="2000"></textarea></div>
+          <div class="fg"><label>Text (podporuje odřádkování)</label><textarea class="fi" id="welcomeBody" rows="6" placeholder="Krátké uvítání, co aplikace umí, případně návod..." style="resize:vertical" maxlength="2000"></textarea></div>
           <div class="fg"><label>Vlož emotikon do textu (klikni)</label><div id="welcomeEmojiPicker" style="display:flex;flex-wrap:wrap;gap:5px"></div></div>
           <div style="display:flex;gap:10px;align-items:flex-end">
             <div class="fg" style="width:110px;flex-shrink:0"><label>Verze hlášky</label><input class="fi" id="welcomeVersion" placeholder="1" maxlength="12"></div>
@@ -620,6 +620,15 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.30', datum: '2026-12-29', zmeny: [
+    '📖 Deník → Vybarvování: nové Moje mise – týden bez jedné kategorie, vaření doma, po svých, odložená částka, počet účtenek, nákup podle seznamu nebo vlastní. Většinu vyhodnotí aplikace sama',
+    '📖 Deník → Vybarvování → Razítka měsíce: skutečná turistická razítka s obrázkem místo štítků',
+    '📖 Deník → Kronika: nová Sbírka razítek za celý rok',
+    '📖 Deník → Dlužníček: zaplacený dluh dostane razítko SPLACENO',
+    '📈 Inflace → Tvoje inflace a ČSÚ: vrácený Roční průměr (s grafem), rozdíl proti ČSÚ a tabulka Měsíc po měsíci. Když tvoje čísla nejdou počítat od ledna, je vidět aspoň ČSÚ od začátku roku',
+    '🔎 Inflace → Prohlédnout ceny: vysvětlení, co znamená „od první do poslední ceny“',
+    '✏️ V celé aplikaci je místo slova „appka“ slovo „aplikace“',
+  ]},
   { verze: 'v13.29', datum: '2026-12-29', zmeny: [
     '📈 Inflace → Tvoje inflace a ČSÚ: jedna karta místo tří. Za měsíc, od začátku a meziročně, vždy ty a ČSÚ za stejné období. Klepnutí na dlaždici přepne graf, klepnutí na měsíc ukáže jeho čísla',
     '✅ Inflace: „od začátku“ se počítá od prvního měsíce, kde máš aspoň 5 stejných položek. Dřív dlaždice ukázala „–“, ale graf přitom kreslil čáru z pár položek',
@@ -638,7 +647,7 @@ const VERZE_LOG = [
     '💳 Premium: měsíce získané za body už nepřepíše obnovení předplatného a po zrušení předplatného ještě doběhnou',
   ]},
   { verze: 'v13.27', datum: '2026-12-28', zmeny: [
-    '🌱 Cesta nováčka: nová stránka (menu Přehled, prvních 3 ukončených měsíců; potom přes 🧭 Průvodce) – sběr dat, 6 kroků, co už appka z dat umí, doladění. Na Dashboardu místo karty Začínáme malý pruh',
+    '🌱 Cesta nováčka: nová stránka (menu Přehled, prvních 3 ukončených měsíců; potom přes 🧭 Průvodce) – sběr dat, 6 kroků, co už aplikace z dat umí, doladění. Na Dashboardu místo karty Začínáme malý pruh',
     '🏷️ Štítek „🌱 Sbírám data · 2 ze 3“ na Dashboardu u Finančního skóre a v Měsíčním reportu (nahoře a u Celkového finančního zdraví)',
     '✅ Základ příjmu nováčka: dělí se jen měsíci, za které jsou data (dřív vždy třemi – z výplaty 42 000 Kč vyšlo 14 000 Kč). Stejně tak doporučené limity, Do výplaty, Poradce a Simulace. Kdo má data déle, tomu se nic nemění',
     '🥜 Druh „směs ořechů“ v Ořechy, semínka a sušené ovoce',
@@ -653,7 +662,7 @@ const VERZE_LOG = [
     '🧹 Skenování účtenky: písmeno DPH za názvem má jediné pravidlo – odebere se, jen když položku z toho obchodu znáš bez něj',
   ]},
   { verze: 'v13.24', datum: '2026-12-27', zmeny: [
-    '🛒 Nákupní seznam na ploše telefonu: widget v appce FinanceFlow Inbox 0.2.0, položky se odškrtávají přímo na ploše (i bez signálu). Web zapisuje jen výtah seznamu – názvy, počty a co je v košíku. Nutná nová pravidla Firebase',
+    '🛒 Nákupní seznam na ploše telefonu: widget v aplikaci FinanceFlow Inbox 0.2.0, položky se odškrtávají přímo na ploše (i bez signálu). Web zapisuje jen výtah seznamu – názvy, počty a co je v košíku. Nutná nová pravidla Firebase',
     '✅ Analýza účtenek → úprava účtenky → „📷 Jiný“ ve výběru druhů: vždy přidá další druh. Dřív mohl první druh (např. jahodový jogurt) zmizet',
     '➕ Analýza účtenek → úprava účtenky: když nový sken nahradí starý kód, pod položkou jde klepnout na „Je to jiný druh? Nechat oba“',
     '✅ Skenování účtenky: písmeno sazby DPH (A, B, C…) na konci názvu se odebere, aby se položka spárovala s pamětí. Vitamín C zůstává',
@@ -661,7 +670,7 @@ const VERZE_LOG = [
   { verze: 'v13.23', datum: '2026-12-23', zmeny: [
     '✅ Predikce → roční graf (YTD / Předpoklad / Odhad), stejný graf i v Grafech: skutečnost bez přesunů a rozdělená účtenka jen jednou',
     '✅ Dashboard → Poslední transakce: rozdělená účtenka jedním řádkem, přesun jedním řádkem ↔ (dřív jako výdaj a příjem). Měsíční úkol „Zapiš aspoň 20 transakcí“ přesuny a části účtenek nepočítá',
-    '🔧 Nový test součtů: projde celou appku i grafy a ověří, že přesun, rozdělená účtenka ani vyrovnání nezmění žádné číslo',
+    '🔧 Nový test součtů: projde celou aplikaci i grafy a ověří, že přesun, rozdělená účtenka ani vyrovnání nezmění žádné číslo',
     '🧭 Finanční obraz → 1 · Cesta finančního zdraví: jedno skóre 0–200 místo dvou (staré 0–100 zrušeno). Nahoře vývoj po měsících (6M = 6 sloupců, 12M = 12), pod ním Měsíční skóre a 6měsíční skóre trendu, dole z čeho se skóre skládá – plynule po bodech místo ±15',
     '✅ Finanční obraz: srovnání „před 6 měs.“ počítalo výdaje jako příjem – teď stejný výpočet jako dnešní skóre. U minulého měsíce se bere čisté jmění z toho měsíce, ne dnešní',
     '🏷️ Finanční obraz: české názvy – Měsíční skóre, 6měsíční skóre trendu, Tempo růstu čistého jmění, Růst majetku, Míra finanční nezávislosti, Dynamika příjmů, Kontrola výdajů, Míra zachycení přírůstku příjmu (nově s příkladem), Tempo snižování dluhu',
@@ -669,7 +678,7 @@ const VERZE_LOG = [
     '📦 Kategorie: archivovaná kategorie zmizí z nabídek (transakce, účtenka, šablony, Import z banky) a dole v sekci „📦 Archivované“ ji jde ↩ Obnovit – dřív se archivace jen uložila a vrátit ji nešlo',
     '🗑️ Projekty → ✎: projekt jde smazat (tlačítko chybělo). Transakce zůstanou, jen ztratí vazbu na projekt',
     '✅ Finanční radar → Projekce konce měsíce: ukazuje i výsledek „se známými platbami“ – výpočet dosud pokaždé tiše spadl',
-    '🔧 Tiché chyby: 165 míst, kde appka chybu spolkla, ji teď zapíše do konzole a do Sentry (bez osobních údajů, každé místo jednou za návštěvu)',
+    '🔧 Tiché chyby: 165 míst, kde aplikace chybu spolkla, ji teď zapíše do konzole a do Sentry (bez osobních údajů, každé místo jednou za návštěvu)',
     '🔧 Smazáno 31 nepoužívaných funkcí; na web se už nenahrávají pracovní složky z repozitáře',
     '✅ Kalendář → 💰 Finanční: přesuny mezi peněženkami se už nepočítají jako příjem a výdaj a rozdělená účtenka se nepočítá dvakrát (celek + části). Příjmy, Výdaje a Saldo sedí s Dashboardem. Klepnutí na den ukáže přesuny dole šedě s ↔️',
     '✅ Projekty: rozdělená účtenka se v projektu počítá jednou (dřív dvakrát) a přesun mezi peněženkami není útrata projektu',
@@ -697,18 +706,18 @@ const VERZE_LOG = [
     '⚡ Transakce se vykreslí asi 3,5× rychleji: hledání podezřelých duplicit (položka účtenky = jiná transakce) porovnává jen platby ze stejného a vedlejšího dne, ne každou účtenku se všemi transakcemi. Výsledek stejný (ověřeno na 8 letech dat)',
   ] },
   { verze: 'v13.17', datum: '2026-12-17', zmeny: [
-    '📷 Přeskenování položky v editoru účtenky kód NAHRADÍ (starý zmizí, appka ho té zkratce už nenabídne) – další druh (jogurt: jedna zkratka, víc příchutí) vznikne jen tehdy, když starý kód má i jiný nákup',
+    '📷 Přeskenování položky v editoru účtenky kód NAHRADÍ (starý zmizí, aplikace ho té zkratce už nenabídne) – další druh (jogurt: jedna zkratka, víc příchutí) vznikne jen tehdy, když starý kód má i jiný nákup',
     '📷 Pojistka „Pozor – tenhle kód už máš u jiné položky v tomto obchodě“ i u Přiřadit k položce z účtenky (samostatný sken)',
     '📸 Focení obalu a tabulky živin na kartě výrobku je skryté (stálo AI a nedělalo náhled) – ruční opis názvu a živin zůstává',
   ] },
   { verze: 'v13.16', datum: '2026-12-17', zmeny: [
     '⚡ Rychlejší výpočty (audit A4): transakce se jednou roztřídí podle měsíců a karty sahají rovnou do „šuplíku“ – s 8 lety dat se Dashboard, Měsíční report, Banka nebo Finanční obraz vykreslí desetkrát až padesátkrát rychleji. Čísla se nemění (ověřeno na všech stránkách proti v13.15)',
-    '💡 AI rádce → Rychlá kontrola zdarma: appka sama (bez AI a bez limitu) ukáže překročený nebo skoro vyčerpaný limit kategorie, největší nárůst proti průměru 3 předchozích měsíců a nejbližší splatnost do 7 dní. Klepnutím otevřeš stránku. AI jen na tlačítko „🤖 Vysvětli víc s AI“ a dostane tyhle nálezy jako podklad',
+    '💡 AI rádce → Rychlá kontrola zdarma: aplikace sama (bez AI a bez limitu) ukáže překročený nebo skoro vyčerpaný limit kategorie, největší nárůst proti průměru 3 předchozích měsíců a nejbližší splatnost do 7 dní. Klepnutím otevřeš stránku. AI jen na tlačítko „🤖 Vysvětli víc s AI“ a dostane tyhle nálezy jako podklad',
   ] },
   { verze: 'v13.15', datum: '2026-12-16', zmeny: [
     '🏷️ Pojmenované účty: číslo účtu protistrany jde pojmenovat (Plyn innogy, Jana…) – v okně transakce pod Názvem (🏷️ Pojmenovat účet), v Importu z banky u notifikace a v seznamu 🏷️ Pojmenované účty. Jméno se ukáže místo čísla v Transakcích, na Dashboardu i v Doručených a použije se při importu notifikací i CSV výpisu',
-    '🏷️ Při pojmenování appka nabídne přepsat i názvy dřívějších transakcí s tímto účtem; číslo účtu u nich zůstane uložené',
-    '⚡ Rychlejší start (audit A13): administrační modul (1,2 MB, pětina kódu appky) už nestahuje každý uživatel – jen admin a Poznámky k vydání v O aplikaci. Běžné funkce (rozdělení platby, tagy, filtr transakcí, Komunita) jsou v novém modulu spolecne.js',
+    '🏷️ Při pojmenování aplikace nabídne přepsat i názvy dřívějších transakcí s tímto účtem; číslo účtu u nich zůstane uložené',
+    '⚡ Rychlejší start (audit A13): administrační modul (1,2 MB, pětina kódu aplikace) už nestahuje každý uživatel – jen admin a Poznámky k vydání v O aplikaci. Běžné funkce (rozdělení platby, tagy, filtr transakcí, Komunita) jsou v novém modulu spolecne.js',
   ] },
   { verze: 'v13.14', datum: '2026-12-16', zmeny: [
     '🔒 Bezpečnost (audit A5): znaky < > se odstraní ze všech textů v datech (i účtenky, položky, štítky, popisy, data partnera a domácnosti) – vložené HTML se už nikde nevykoná',
@@ -727,8 +736,8 @@ const VERZE_LOG = [
   { verze: 'v13.11', datum: '2026-12-11', zmeny: [
     '✅ 📱 Import z banky: Revolut „Zaplaceno 6,70 € (7,26 US$) u …“ a „Poslali jste 8 € uživateli …“ se rozpoznají (dřív „nerozpoznáno“ jen se Zapsat ručně)',
     '✅ 📱 Import z banky: změna peněženky u jedné platby už nepřepíše zapamatovanou peněženku karty / účtu pro všechny další; korunová platba do eurové peněženky se nejdřív zeptá',
-    '✨ 🧾 Karta výrobku: název karty = český název z Open Food Facts, jinak Obal – přední strana, až potom CZ popisek; „používá se v appce“ u řádku, ze kterého název je; tlačítka ✎ Opravit vždy první',
-    '✨ 🧾 Editor účtenky → 📷 sken kódu k položce: když kód už máš u jiné položky ve stejném obchodě (např. kód čočky u „KLC Fazole“), appka se zeptá, jestli patří opravdu sem',
+    '✨ 🧾 Karta výrobku: název karty = český název z Open Food Facts, jinak Obal – přední strana, až potom CZ popisek; „používá se v aplikaci“ u řádku, ze kterého název je; tlačítka ✎ Opravit vždy první',
+    '✨ 🧾 Editor účtenky → 📷 sken kódu k položce: když kód už máš u jiné položky ve stejném obchodě (např. kód čočky u „KLC Fazole“), aplikace se zeptá, jestli patří opravdu sem',
   ] },
   { verze: 'v13.10', datum: '2026-12-10', zmeny: [
     '✅ 🧾 Analýza účtenek → 📷 Skenovat: dlouhá účtenka na víc fotkách padala na „Analýza trvala déle než 60 sekund“ – AI ji ale ještě četla (limit účtenek se odečetl, výsledek se zahodil). Teď 90 s na fotku + 45 s na každou další (nejvýš 4 min); čekací okno ukazuje reálný odhad',
@@ -757,7 +766,7 @@ const VERZE_LOG = [
     '✅ 📅 Budoucí platby (audit A10): štítek Zaplaceno / Nezaplaceno je pod částkou – na telefonu přetékal',
     '✅ 📅 Příští měsíc (audit A10): splátka kreditky patří mezi „Spoření a přesuny“, ne mezi výdaje (výdajem byl už nákup kartou)',
     '✅ 📊 Dashboard → Hrubý majetek: při skrytých dluzích jen „Dluhy skryty“ bez částky',
-    '✅ Načítání (audit A16): když se Firebase nenačte (blokátor, výpadek), appka ukáže srozumitelné upozornění místo pádu „Maximum call stack size exceeded“',
+    '✅ Načítání (audit A16): když se Firebase nenačte (blokátor, výpadek), aplikace ukáže srozumitelné upozornění místo pádu „Maximum call stack size exceeded“',
     '✅ Import z banky – SMS (audit A17): cizí měna kurzem ČNB ke dni platby jako u Doručených (dřív pevně EUR 25, USD 23, GBP 29); částka zůstává v měně platby',
   ] },
   { verze: 'v13.04', datum: '2026-12-09', zmeny: [
@@ -766,7 +775,7 @@ const VERZE_LOG = [
   { verze: 'v13.03', datum: '2026-12-09', zmeny: [
     '✅ 🤖 AI rádce → chat: posílá 6 posledních zpráv rozhovoru místo 10 – delší rozhovor je levnější',
     '✅ Import dat a Import z banky (audit A1): každá transakce má jiné id – dřív import stovek řádků dával stejná id a po synchronizaci část transakcí zmizela; synchronizace navíc dvě transakce se stejným id nepřepíše',
-    '✅ 🔒 PIN při spuštění (audit A2): tlačítko Zpět ho nezavře, obsah appky je pod ním zakrytý a PIN se ukáže hned (dřív po 0,8 s byla data vidět)',
+    '✅ 🔒 PIN při spuštění (audit A2): tlačítko Zpět ho nezavře, obsah aplikace je pod ním zakrytý a PIN se ukáže hned (dřív po 0,8 s byla data vidět)',
     '✅ 📅 Budoucí platby, 📡 Radar, Příští měsíc (audit A3): splátka půjčky se šablonou Dluh/Splátka už není 2× – v měsíci se šablonou se splátka z kalendáře půjčky vynechá',
     '✅ Sentry (audit A6): chybová hlášení už neobsahují e-mail – v souladu se zásadami soukromí',
   ] },
@@ -781,9 +790,9 @@ const VERZE_LOG = [
     '✅ Worker v13.00: seznam názvů výrobků (~6 000 tokenů) jde do prompt cache – opakované zařazení výrobku a fotka obalu do 5 minut platí za něj jen 10 %; odhad nákladů počítá i cache',
   ] },
   { verze: 'v12.99', datum: '2026-12-08', zmeny: [
-    '✅ 🛡️ Admin → karta 🌍 Komunitní aktivita & spotřeba AI: měsíc podle přepínače v appce + šipky ◀ ▶ v kartě; všechny druhy AI volání (fotka obalu, zařazení výrobku z EAN, výpis PDF, AI komentář reportu, COICOP) a u každého odhad nákladů',
+    '✅ 🛡️ Admin → karta 🌍 Komunitní aktivita & spotřeba AI: měsíc podle přepínače v aplikaci + šipky ◀ ▶ v kartě; všechny druhy AI volání (fotka obalu, zařazení výrobku z EAN, výpis PDF, AI komentář reportu, COICOP) a u každého odhad nákladů',
     '✅ Worker v12.99: tokeny a náklady se měří u všech AI volání (dřív chyběla fotka obalu, zařazení výrobku, COICOP, AI komentář reportu a cenové alerty); zápis čítače při souběhu zkusí znovu',
-    '✅ Worker v12.99: AI zařazení výrobku z čárového kódu nejvýš 1× za 30 dní na kód (dřív znovu při každé obnově karty bez zařazení); karta, kterou Open Food Facts nezná, se po obnově už neposílá při každém spuštění appky',
+    '✅ Worker v12.99: AI zařazení výrobku z čárového kódu nejvýš 1× za 30 dní na kód (dřív znovu při každé obnově karty bez zařazení); karta, kterou Open Food Facts nezná, se po obnově už neposílá při každém spuštění aplikace',
     '✅ 📅 Kalendář: částka ve dni se na úzkém telefonu zmenší, dokud se nevejde celá (dřív „−8 30…“)',
   ] },
   { verze: 'v12.98', datum: '2026-12-08', zmeny: [
@@ -792,7 +801,7 @@ const VERZE_LOG = [
     '✅ 💡 Detektor úspor → 📺 Předplatné: podle kategorie / podkategorie Předplatné (Členství), ne podle částky ani názvu',
     '✅ 🧾 Účtenky: 🎟️ Sleva na celý nákup jako samostatný řádek (kupón, body, „nad 1 500 Kč“) – ceny položek zůstanou, do kategorií poměrem, v 💸 Slevách „Kupóny a slevy na nákup“; 1+1 → 50 % na oba kusy (TODO-409)',
     '✅ 👛 Peněženky a karty → 💳 kreditka: výpisový cyklus banky (Výpis den, Splatit do, víkend = předchozí pátek), úrok % p.a. po splatnosti, 🤖 automatická platba z účtu (řádek karty, Dashboard, Budoucí platby)',
-    '✅ Ikona appky na celý čtverec (žádné bílé rohy), nový náhled odkazu img/og.jpg s logem',
+    '✅ Ikona aplikace na celý čtverec (žádné bílé rohy), nový náhled odkazu img/og.jpg s logem',
     '🛠️ Testy a komentáře bez skutečných čísel účtů a částek (repo je veřejné)',
   ] },
   { verze: 'v12.97', datum: '2026-12-07', zmeny: [
@@ -802,8 +811,8 @@ const VERZE_LOG = [
     '✅ 💡 Detektor úspor → ⛽ Benzín u stojanu: místo „úspory“ cena za litr v měsíci proti průměru 3 předchozích měsíců a kolik zdražení stálo peněženku; benzín už nepadá do Častého nákupu ani Zdražení položek',
   ] },
   { verze: 'v12.96', datum: '2026-12-07', zmeny: [
-    '✅ Nové logo „Finanční zdraví“: ikona appky = zlaté srdce-mince s EKG na fialovém podkladu (plocha telefonu, nainstalovaná appka, záložka prohlížeče, iPhone); ℹ️ O aplikaci ukazuje novou ikonu místo 💚',
-    '✅ Záložka prohlížeče má poprvé vlastní ikonu (favicon) – v appce i na úvodní stránce',
+    '✅ Nové logo „Finanční zdraví“: ikona aplikace = zlaté srdce-mince s EKG na fialovém podkladu (plocha telefonu, nainstalovaná aplikace, záložka prohlížeče, iPhone); ℹ️ O aplikaci ukazuje novou ikonu místo 💚',
+    '✅ Záložka prohlížeče má poprvé vlastní ikonu (favicon) – v aplikaci i na úvodní stránce',
     '✅ Google Play: nová ikona 512 × 512 a hlavní grafika 1024 × 500 s logem (oblouk FINANČNÍ ZDRAVÍ, srdce, účtenka s grafem)',
     '🛠️ Ikony i logo z jednoho zdroje: tools/logo_ikony.py (SVG → PNG), zdroje v doc/design/logo/; tools/play_grafika.py kreslí z něj',
   ] },
@@ -834,13 +843,13 @@ const VERZE_LOG = [
     '✅ 🧮 Kalkulačky → 📉 Nižší sazba (nová): kolik ušetříš, když zbytek půjčky převedeš na nižší úrok – stejná doba s nižší splátkou, nebo stejná splátka a splaceno dřív; poplatky za převod a jejich návratnost; předvyplní se půjčka s nejvyšším úrokem (jde vybrat jiná)',
     '✅ 💳 Půjčky → „📉 Kolik ušetřím při nižší sazbě? →“ (dřív „Najdeme vám výhodnější refinancování“) a okno ⏰ Kolik tě stojí odkládání otevírají tuhle kalkulačku s vybranou půjčkou',
     '🗑️ Stránka lepsi-uver.html zrušena (natvrdo zapsané sazby bank a formulář „náš poradce vám vyřídí refinancování“ = zprostředkování úvěru – Google Play, Finanční funkce); Firebase rules: zápis do leads zavřený',
-    '✅ 📥 Doručené → FinanceFlow Inbox: v appce z Google Play bez odkazu na stažení APK (Google nedovoluje nabízet instalaci appky mimo Play); propojení už nainstalovaného telefonu funguje dál; na webu beze změny',
+    '✅ 📥 Doručené → FinanceFlow Inbox: v aplikaci z Google Play bez odkazu na stažení APK (Google nedovoluje nabízet instalaci aplikace mimo Play); propojení už nainstalovaného telefonu funguje dál; na webu beze změny',
     '🚀 Nasazení: GitHub (smaž i lepsi-uver.html) + Firebase rules',
   ] },
   { verze: 'v12.91', datum: '2026-12-01', zmeny: [
     '✅ ⚙️ Nastavení → Lokalizace → Jazyk → English: přeloží se menu, nadpisy stránek a karet, tlačítka, formuláře, úvodní nastavení, Nastavení, Dashboard, Transakce, Půjčky, Finanční aktiva, výchozí kategorie, měsíce a dny (≈ 1 150 textů); podrobné vysvětlivky zůstávají česky. Přepnutí zpět na češtinu vrátí původní texty bez obnovení stránky',
     '✅ Slovenština odstraněna (překládala jen menu); kdo ji měl, má češtinu',
-    '✅ 👋 Úvodní nastavení: tlačítka „Hotovo“ a „Nechat na později“ – odložené se ukáže znovu při dalším spuštění appky, dokud nedáš Hotovo; jazyk se přepne hned při výběru; znovu ho otevřeš v ⚙️ Nastavení → Lokalizace → 👋 Otevřít úvodní nastavení',
+    '✅ 👋 Úvodní nastavení: tlačítka „Hotovo“ a „Nechat na později“ – odložené se ukáže znovu při dalším spuštění aplikace, dokud nedáš Hotovo; jazyk se přepne hned při výběru; znovu ho otevřeš v ⚙️ Nastavení → Lokalizace → 👋 Otevřít úvodní nastavení',
     '✅ ⚙️ Nastavení → ☁️ Automatické zálohy → 📂 Obnovit ze souboru: obnova ze staženého .json (stejně jako obnova z cloudu – před přepsáním se uloží snímek „před obnovou“)',
     '🧪 tools/demo_data.js: ukázková data pro review účet Google Play (3 měsíce transakcí, půjčka, aktivum, 4 účtenky, šablony, projekt, narozeniny, cíl) – jen vymyšlená data',
   ] },
@@ -898,7 +907,7 @@ const VERZE_LOG = [
   ] },
   { verze: 'v12.80', datum: '2026-11-26', zmeny: [
     '🐛 🧾 Analýza účtenek → editor účtenky: pole Druh mělo od v12.78 bílý rámeček a bílé písmo (rozbitý styl) – zase zelené jako dřív',
-    '✅ 🧾 Analýza účtenek → editor účtenky: appka si u výrobku pamatuje jen KATEGORII, ne podkategorii (Supermarket / Obchůdek bývá podle obchodu – rohlík pokaždé jinde)',
+    '✅ 🧾 Analýza účtenek → editor účtenky: aplikace si u výrobku pamatuje jen KATEGORII, ne podkategorii (Supermarket / Obchůdek bývá podle obchodu – rohlík pokaždé jinde)',
     '🐛 🧾 Analýza účtenek → 🧠 Učení → Kontrola přiřazení (Odhad podle názvu): „Mysli“ (müsli) se odhadovalo jako „myš“ = Elektronika. Krátké slovo (do 3 písmen) smí mít jen 1písmennou koncovku (sýr → sýry ano, myš → mysli ne); „mysli“ přidáno k cereáliím (taxonomie 1.5)',
     '✅ 🧾 Analýza účtenek → 🧾 Doklady → 🛡️ Záruka: kromě počtu měsíců jde zadat i konkrétní datum konce záruky (31.1.2027)',
     '✅ 🧾 Analýza účtenek → 🏪 Obchody v měsíci: u plateb z notifikací se ukazuje obchodník z banky, ne název, který dáš transakci (od teď; starší platby dál podle názvu)',
@@ -919,7 +928,7 @@ const VERZE_LOG = [
     '🐛 🧾 Analýza účtenek → 🗂 Historie → ✎: matoucí hláška „Rozdělaná účtenka ze skenu není uložená“ – teď řekne, že jde o NOVOU neuloženou účtenku v záložce Skenovat (obchod, datum, částka), a „Zrušit“ tě tam přepne, ať ji můžeš uložit',
   ] },
   { verze: 'v12.76', datum: '2026-11-25', zmeny: [
-    '🐛 📊 Predikce (i Příští měsíc, Finanční obraz, Radar, Deník, Report): občasný výdaj poprvé v historii (kominík 1× ročně) se dělil jen měsíci od svého prvního výskytu → další měsíc celá částka + sezónnost. Teď se rozpočítá na měsíce, které v appce sleduješ (nejvýš 12): 1 500 Kč / 10 = 150 Kč',
+    '🐛 📊 Predikce (i Příští měsíc, Finanční obraz, Radar, Deník, Report): občasný výdaj poprvé v historii (kominík 1× ročně) se dělil jen měsíci od svého prvního výskytu → další měsíc celá částka + sezónnost. Teď se rozpočítá na měsíce, které v aplikaci sleduješ (nejvýš 12): 1 500 Kč / 10 = 150 Kč',
     '🐛 📊 Predikce: pevné platby (nájem, zálohy na energie, předplatné, tarif – každý měsíc zhruba stejná částka) dostávaly sezónní přirážku (prosinec +35 %). Teď bez přirážky a poslední částkou, takže zdražení předplatného se projeví hned',
     '✅ 📊 Predikce: kategorie = součet podkategorií – nájem v Bydlení nezdraží jen proto, že je v kategorii i proměnlivý výdaj; štítek „+% sez.“ jen tam, kde přirážka v odhadu opravdu je; vysvětlivka v „Jak číst tabulku“',
     '⚡ 📊 Predikce: výpočet odhadů je mnohonásobně rychlejší (příprava dat jednou za vykreslení, ne při každém z tisíců výpočtů) – tabulka Predikce, Příští měsíc a Finanční obraz se načtou rychleji',
@@ -1027,7 +1036,7 @@ const VERZE_LOG = [
     zmeny: [
       "🛡️ BEZPEČNOSTNÍ OPRAVY 2 (kontrola S29, body B6–B10). Nasazení: pravidla Firebase → worker → GitHub.",
       "🎁 B10 Body za doporučení · cesta: Sdílení → Doporuč a získej Premium → 💎 Aktivovat Premium. Body si dřív šlo připsat přímo z konzole prohlížeče (vlastní konverze, libovolný počet bodů, okamžité potvrzení) a žádost o Premium šla adminovi s číslem, které si uživatel mohl napsat sám. Nově: konverzi zapisuje jen pozvaný, vždy za 50 bodů, jen s ověřeným e-mailem; potvrdit ji jde nejdřív 14 dní po vzniku (čas hlídá server). Body počítá worker a Premium prodlouží hned sám – bez ruční aktivace adminem. Admin dostane do podpory záznam pro přehled. Dřívější ruční uplatnění se započítají, aby šly body použít jen jednou.",
-      "✉️ B6 Trial jen s ověřeným e-mailem – kontroluje to nově i databáze, ne jen appka. Týká se jakékoli adresy (Seznam, Gmail…), nejen Google účtu. Účet bez e-mailu beze změny (AI má s limity Free).",
+      "✉️ B6 Trial jen s ověřeným e-mailem – kontroluje to nově i databáze, ne jen aplikace. Týká se jakékoli adresy (Seznam, Gmail…), nejen Google účtu. Účet bez e-mailu beze změny (AI má s limity Free).",
       "🏠 B8 Domácnost: kód domácnosti už nepřečte cizí uživatel, jen jeho majitel. Vstup přes pozvánku funguje dál.",
       "🔒 B7 Seznam všech kódů doporučení (s uid uživatelů) už nejde vypsat, jednotlivý kód ano.",
       "🧱 B9 Zápisy: podpora (zpráva do 5 000 znaků), affiliate a kliky na doporučení jen jednoduchá pole do 500 znaků; v katalogu jen položky a ceny, obchod u „naposledy viděno“ bez značek HTML a vypisovaný ošetřeně.",
@@ -1039,7 +1048,7 @@ const VERZE_LOG = [
     datum: '2026-11-17',
     zmeny: [
       "🛡️ BEZPEČNOSTNÍ OPRAVY (kontrola S29, zpráva v Projektu claude/BEZPECNOST-S29.md). Nasazení: pravidla Firebase → worker → GitHub.",
-      "🔴 B1 Cizí kód v Nákupním seznamu · cesta: Nákupní seznam → historie cen položky. Název obchodu u sdílené ceny se vypisoval bez ošetření a pravidla ho nehlídala. Appka ho teď vypisuje ošetřeně; pravidla dovolí jen text do 60 znaků bez značek, datum RRRR-MM-DD, cenu do 100 000 a žádná další pole.",
+      "🔴 B1 Cizí kód v Nákupním seznamu · cesta: Nákupní seznam → historie cen položky. Název obchodu u sdílené ceny se vypisoval bez ošetření a pravidla ho nehlídala. Aplikaceho teď vypisuje ošetřeně; pravidla dovolí jen text do 60 znaků bez značek, datum RRRR-MM-DD, cenu do 100 000 a žádná další pole.",
       "🔴 B2 Limit AI pro PDF výpis · worker. Typ bank_statement v tabulce limitů chyběl a dostával 999 volání měsíčně i na účtu Free. Doplněn (Free 2, trial a Premium 5); typ, který v tabulce není, má nově limit 0.",
       "🔴 B3 Kontaktní formulář · worker. Nejvýš 5 zpráv za hodinu na účet (Milan), pole se do e-mailu vkládají ošetřeně a s omezenou délkou, odpověď jde jen na adresu, která vypadá jako e-mail.",
       "🟠 B4 Souběžná volání AI · worker. Při kolizi zápisu se počítadlo zkusí započítat znovu (až 4×) a pak požadavek odmítne. Dřív prošel bez započtení.",
@@ -1053,12 +1062,12 @@ const VERZE_LOG = [
     verze: 'v12.59',
     datum: '2026-11-17',
     zmeny: [
-      "🐛 PÁD APPKY PO KLEPNUTÍ NA ODKAZ (Milan: „po kliknutí na Ohodnoť pár největších útrat spadne celá aplikace“) · cesta: Deník → list Kronika → ⭐ Stálo to za to? → Ohodnoť pár největších útrat (a Doplnit hodnocení →). Odkaz mířil na stránku, která neexistuje; appka nejdřív schovala všechny stránky a pak spadla. Teď otevře 💚 Měsíční report rovnou na hodnocení útrat.",
+      "🐛 PÁD APPKY PO KLEPNUTÍ NA ODKAZ (Milan: „po kliknutí na Ohodnoť pár největších útrat spadne celá aplikace“) · cesta: Deník → list Kronika → ⭐ Stálo to za to? → Ohodnoť pár největších útrat (a Doplnit hodnocení →). Odkaz mířil na stránku, která neexistuje; aplikace nejdřív schovala všechny stránky a pak spadla. Teď otevře 💚 Měsíční report rovnou na hodnocení útrat.",
       "🐛 Stejná chyba na dvou dalších místech · 💚 Měsíční report → 11 Z účtenek: odkazy „Přidat účtenku →“ a „Účtenkách → Zdražování →“ mířily na neexistující stránku. Teď otevřou Účtenky.",
       "🐛 Okno transakce → 📟 Energie a voda → tlačítko Měřidla: zavíralo okno, které neexistuje, a proto nic neudělalo. Teď zavře okno transakce a otevře Energie.",
-      "🛡️ Pojistka: odkaz na neznámou stránku už appku neshodí – nestane se nic a ukáže se hláška. Totéž pro zavření neznámého okna.",
+      "🛡️ Pojistka: odkaz na neznámou stránku už aplikaci neshodí – nestane se nic a ukáže se hláška. Totéž pro zavření neznámého okna.",
       "📈 Co kdyby zdražilo se přestěhovalo (Milan) · nově Nástroje → 🧮 Kalkulačky → karta dole, vedle Skutečné hodinové mzdy. V Inflaci zůstaly Skutečné slevy.",
-      "🧪 Testy: smoke_v1259.js (10 kontrol) nově hlídá celou appku – každý odkaz na stránku, každé otevření a zavření okna a každou funkci volanou z tlačítka. Celkem 237 testů bez chyby."
+      "🧪 Testy: smoke_v1259.js (10 kontrol) nově hlídá celou aplikaci – každý odkaz na stránku, každé otevření a zavření okna a každou funkci volanou z tlačítka. Celkem 237 testů bez chyby."
     ]
   },
   {
@@ -1093,7 +1102,7 @@ const VERZE_LOG = [
       "🟦 List Vybarvování: Dny bez útraty (kalendář měsíce, den bez výdaje se vybarví sám z transakcí), Týdny měsíce (útrata a dny bez útraty po týdnech), Razítka měsíce (V plusu, 5 dní bez útraty, 3 dny v řadě, Předsevzetí splněno, Úkoly hotové, Psal jsem každý den), Spořicí teploměr (vlastní cíl, deset dílků se vybarvuje klepnutím) a Výzva 52 týdnů (týden N = N × 10 Kč).",
       "✉️ List Obálky: jedna obálka na kategorii s limitem – kolik v ní v měsíci zbývá, přečerpané červeně a první. Pod nimi Vlepené účtenky měsíce (obchod, datum, počet položek, částka).",
       "🖨️ List Vyhodnocení → Na papír: Vytisknout měsíc, Prázdná šablona pro tužku a Celý rok jako kniha. Formát A5; jako tiskárnu jde zvolit Uložit jako PDF.",
-      "🔒 Zámek deníku · cesta: Deník → 🎨 Vzhled knihy → Zámek deníku. Bez zámku / stejný PIN jako při vstupu do aplikace / vlastní PIN jen pro Deník. Ukládá se jen otisk PINu. Je to clona, ne šifrování; odemčení platí do zavření appky nebo do tlačítka 🔒.",
+      "🔒 Zámek deníku · cesta: Deník → 🎨 Vzhled knihy → Zámek deníku. Bez zámku / stejný PIN jako při vstupu do aplikace / vlastní PIN jen pro Deník. Ukládá se jen otisk PINu. Je to clona, ne šifrování; odemčení platí do zavření aplikace nebo do tlačítka 🔒.",
       "📅 Úkolníček: u nového úkolu jde zadat termín; otevřený úkol po termínu je označený červeně.",
       "📄 Papír platí pro celou knihu (Milan: „nechápu ten nový papír“): světlé papíry (Školní sešit, Čtverečkovaný, Tečkovaný, Balicí papír) teď přebírají i původní karty Predikce, Skutečnost, tabulka a graf. Starobylá kniha a Noční je nechávají pergamenové.",
       "🧪 Testy: smoke_v1256.js (18 kontrol), celkem 234 testů bez chyby. Zbývá: sdílená stránka s partnerem (tlačítko Propojit – potřebuje nová pravidla Firebase), večerní připomínka (potřebuje úpravu workeru), týdenní list jako samostatná stránka."
@@ -1118,7 +1127,7 @@ const VERZE_LOG = [
     verze: 'v12.54',
     datum: '2026-11-16',
     zmeny: [
-      "⚖️ PŘÍŠTÍ MĚSÍC – VÁHA STABILITY (Milan: „ukazuje 0 u příjmů, i když je výplata zapsaná“) · cesta: Příští měsíc → 💰 Příjmy → řádek příjmu z historie → ⚖️ Nastavit váhu stability. Tlačítko otevře okno kategorie (Charakter příjmu + Váha stability příjmu); od 50 % se příjem počítá do „Zbude odhadem“. Místo věty „nemám žádnou historii příjmů“ teď appka řekne, že příjmy v historii jsou, jen jejich kategorie nemá váhu.",
+      "⚖️ PŘÍŠTÍ MĚSÍC – VÁHA STABILITY (Milan: „ukazuje 0 u příjmů, i když je výplata zapsaná“) · cesta: Příští měsíc → 💰 Příjmy → řádek příjmu z historie → ⚖️ Nastavit váhu stability. Tlačítko otevře okno kategorie (Charakter příjmu + Váha stability příjmu); od 50 % se příjem počítá do „Zbude odhadem“. Místo věty „nemám žádnou historii příjmů“ teď aplikace řekne, že příjmy v historii jsou, jen jejich kategorie nemá váhu.",
       "💸 PŘÍŠTÍ MĚSÍC – OD VÝPLATY K VÝPLATĚ (Milan: „změní se jen hlavička, data nereagují“) · cesta: Příští měsíc → přepínač 💸 Od výplaty k výplatě. Ověřeno: období a data plateb se měnila správně, ale odhad běžných výdajů se bral jen z prvního měsíce, takže vyšel stejně jako v kalendářním režimu. Nově se skládá z predikce obou měsíců podle počtu dní (8. 12. – 7. 1. = 24 dní prosince + 7 dní ledna). Den začátku cyklu se pozná i z výplaty bez váhy stability.",
       "🌍 KOMUNITNÍ PŘEHLED – PRŮMĚR 12 MĚSÍCŮ (Milan: „mělo by to být celoroční, ne v daném měsíci“) · cesta: Komunitní přehled → 🔢 Já vs. ČSÚ → 🇨🇿 Jak utrácíš proti průměru. ČSÚ uvádí roční průměr na měsíc, proto proti němu nově stojí tvůj průměr za posledních až 12 dokončených měsíců (rozběhnutý měsíc se nepočítá). Přepínačem 📅 jde zobrazit jen vybraný měsíc – u běžícího je u výdajů a úspor text ⏳ probíhá místo hodnocení.",
       "🔤 Komunitní přehled: slepený podtitulek („měsíční průměrměsíc“) nahradil jeden řádek s obdobím a režimem (osoba / domácnost). Dlaždice průměrů ČR jsou popsané jako příjem a výdaje domácnosti.",
@@ -1146,10 +1155,10 @@ const VERZE_LOG = [
     verze: 'v12.52',
     datum: '2026-11-15',
     zmeny: [
-      "📋 PREDIKCE × SKUTEČNOST SE PŘEPOČÍTÁVÁ ŽIVĚ (Milan: „zmrazení na začátku měsíce může být problém, pokud budu zpětně doplňovat data“) · cesta: Analýzy → 📖 Deník a 🗂️ Report → strana Predikce a skutečnost. Predikce měsíce se počítá vždy jen z transakcí PŘED ním (stejně jako stránka Predikce) – zpětně doplněná data se promítnou, transakce z tohoto měsíce ji neovlivní. Snímek ze začátku měsíce zůstává jako poznámka („na začátku měsíce appka čekala výdaje …“).",
+      "📋 PREDIKCE × SKUTEČNOST SE PŘEPOČÍTÁVÁ ŽIVĚ (Milan: „zmrazení na začátku měsíce může být problém, pokud budu zpětně doplňovat data“) · cesta: Analýzy → 📖 Deník a 🗂️ Report → strana Predikce a skutečnost. Predikce měsíce se počítá vždy jen z transakcí PŘED ním (stejně jako stránka Predikce) – zpětně doplněná data se promítnou, transakce z tohoto měsíce ji neovlivní. Snímek ze začátku měsíce zůstává jako poznámka („na začátku měsíce aplikace čekala výdaje …“).",
       "↳ PODKATEGORIE v tabulce Predikce × skutečnost (jako tabulka na stránce Predikce: Výplata → ↳ Základní plat, Ostatní příjmy → ↳ Příspěvek na cestu…). V Reportu nejvýš 30 řádků výdajů – podkategorie od největších kategorií, dokud se vejdou.",
       "📖 DENÍK PRO VŠECHNY (Milan: „není jen pro admina“) · menu Analýzy → 📖 Deník je vidět všem uživatelům.",
-      "🐛 DENÍK → „Kde jsi na cestě: Životní styl spotřebuje 0 % příjmu“ (Milan: „to bude chyba“) – byla. Částky v appce jsou kladné i u výdajů (směr určuje typ transakce), ale tady se dělilo podle znaménka → všechny výdaje se přičetly k příjmům, výdaje vyšly 0 a poměr 0 %. Teď stejné součty jako všude jinde (bez přesunů, vyrovnání, rodičů rozdělených plateb, v Kč) a bez běžícího měsíce.",
+      "🐛 DENÍK → „Kde jsi na cestě: Životní styl spotřebuje 0 % příjmu“ (Milan: „to bude chyba“) – byla. Částky v aplikaci jsou kladné i u výdajů (směr určuje typ transakce), ale tady se dělilo podle znaménka → všechny výdaje se přičetly k příjmům, výdaje vyšly 0 a poměr 0 %. Teď stejné součty jako všude jinde (bez přesunů, vyrovnání, rodičů rozdělených plateb, v Kč) a bez běžícího měsíce.",
       "📈 GRAFY (Milan: „nejde přiblížit roztažením prstů a posunout do stran; po otočení na šířku zůstanou stejně velké; rozlišení je horší“) · cesta: Analýzy → Grafy → Obecné, Měsíční, Roční, Všechny roky. Grafy se kreslí ve 2× vyšším rozlišení než displej (ostré i po přiblížení), dva prsty přibližují a posouvají stránku (dřív to graf blokoval), po otočení telefonu nebo změně šířky okna se překreslí na novou šířku.",
       "📊 MĚSÍČNÍ PŘEHLED a 📈 TEMPO VÝDAJŮ (Grafy → Měsíční) jsou větší: na telefonu 290 a 270 px místo 220 a 190, na šířku a na PC až 440 px; větší písmo os, na šířku popisek každého dne; opravené překrývání posledních dnů na ose („2930“).",
       "🚀 Nasazení: jen GitHub.",
@@ -1229,7 +1238,7 @@ const VERZE_LOG = [
       "🧩 PÁROVACÍ TABULKA · data/nutri-mapa.json: 257 obecných názvů z taxonomie → potravina (jen kódy, žádné hodnoty). 182 jistých párů se použije hned, 75 návrhů (chléb, jogurt, pivo, tvaroh, paprika…) až po potvrzení. Káva záměrně bez páru (hodnoty jsou na zrna, ne na nápoj).",
       "🔐 ADMIN → 🥕 NUTRIDATABÁZE · 📤 Nahrát CSV z nutridatabaze.cz (jednou; převede se v prohlížeči a uloží do workeru), přehled Ke kontrole / Napojené / Bez napojení, hledání, u každého názvu výběr z navržených potravin nebo „jiná potravina…“ z celé databáze, ✓ Potvrdit, 🚫 Bez napojení. Opravy platí pro všechny uživatele a nové nahrání CSV je nepřepíše.",
       "⚙️ WORKER (nasadit PRVNÍ): /nutri vrátí hodnoty jen vyžádaných potravin (max 60 na požadavek), /nutri-mapa jen jisté a potvrzené páry, nahrání a úpravy jen admin. Data leží jen v R2 (bucket ARCHIV, nutri/data.json a nutri/mapa.json) – licence NutriDatabáze zakazuje soubor šířit, do repa ani na web nejde. Nový klíč ani nastavení v Cloudflare není potřeba.",
-      "🧪 tools/smoke_nutri.js (36) – na v12.46 padá; upraveny smoke_uloziste_karta.js a smoke_ziviny_rucne.js. Chromium 390 px se skutečnými daty: karta mrkve 36 kcal / 100 g, jedlý podíl 61 %, citace; Živiny v nákupu 3 z 3 položek; Admin 1 136 potravin, 75 ke kontrole; appka si řekla jen o 3 potraviny.",
+      "🧪 tools/smoke_nutri.js (36) – na v12.46 padá; upraveny smoke_uloziste_karta.js a smoke_ziviny_rucne.js. Chromium 390 px se skutečnými daty: karta mrkve 36 kcal / 100 g, jedlý podíl 61 %, citace; Živiny v nákupu 3 z 3 položek; Admin 1 136 potravin, 75 ke kontrole; aplikace si řekla jen o 3 potraviny.",
     ],
   },
   {
@@ -1238,7 +1247,7 @@ const VERZE_LOG = [
     zmeny: [
       "🧭 PRŮVODCE – ODDÍLY 5–8 (Milan: „Dodělej teď oddíly 5–8“) · cesta: Přehled → 🧭 Průvodce. Přibylo 14 kapitol, celkem 8 oddílů a 32 kapitol. Auto a domácnost: Vozidla a tankování (⛽ u transakce Auto › Palivo, spotřeba z tachometru), Energie a voda (odhad vyúčtování, zálohy z transakcí). Přehledy: Dashboard a Finanční skóre (0–310, pět složek), Měsíční report a 🗂️ Report, Grafy a Statistiky, Finanční obraz, Detektor úspor, Tvoje inflace, Nákupní DNA a živiny. Rodina: Sdílení a partneři (🔗 pozvánka), Rodinný souhrn. Nástroje: Kalkulačky, Simulace života (A neinvestuji / B investuji / C splatím dluh dřív), Kurzy měn.",
       "📖 Každá nová kapitola má stejnou stavbu: Co to je · Proč · Příklad s čísly · Jak na to · Otevřít (Premium stránky – Grafy, 🗂️ Report, Inflace, Analýza účtenek, Sdílení, Rodinný souhrn – se otevírají stejně jako z menu) · Časté chyby · Navazuje. Hledání najde i nové kapitoly („tankovani“, „ziviny“). Poznámka „další oddíly přibudou“ z rozcestníku zmizela.",
-      "🧊 OPRAVA ZAMRZNUTÍ · cesta: Měřidla → 🚗 Vozidla a tankování, Měřidla → 📟 Energie a voda, formulář transakce (⛽ Tankování, záloha na měřidlo). Když se vozidla nebo měřidla nepodařilo načíst (uživatel ještě nepřihlášený nebo bez tokenu), appka se je snažila načíst znovu a znovu bez přestávky a stránka zamrzla. Teď se po neúspěšném pokusu nic neopakuje. Nalezeno při proklikávání Průvodce v Chromiu.",
+      "🧊 OPRAVA ZAMRZNUTÍ · cesta: Měřidla → 🚗 Vozidla a tankování, Měřidla → 📟 Energie a voda, formulář transakce (⛽ Tankování, záloha na měřidlo). Když se vozidla nebo měřidla nepodařilo načíst (uživatel ještě nepřihlášený nebo bez tokenu), aplikace se je snažila načíst znovu a znovu bez přestávky a stránka zamrzla. Teď se po neúspěšném pokusu nic neopakuje. Nalezeno při proklikávání Průvodce v Chromiu.",
       "🧪 tools/smoke_pruvodce.js (23) – na v12.45 padá (18 kapitol); tools/smoke_nacitani_smycka.js (4) – na v12.45 zamrzne. Chromium 390 px a 1350 px: všech 39 tlačítek Otevřít (stránka aktivní nebo formulář s typem, lišta Zpět do návodu), bez chyb a bez přetečení do stran.",
     ],
   },
@@ -1247,7 +1256,7 @@ const VERZE_LOG = [
     datum: '2026-11-13',
     zmeny: [
       "🧭 PRŮVODCE APLIKACÍ (Milan: „aplikace se komplikuje a má mnoho zákoutí – průvodce, co udělat na začátku, nastavit peněženky a úvěry, používat skener“; „popis, příklady, přesměrování a návaznost na další karty“) · cesta: Přehled → 🧭 Průvodce (první položka menu). Rozcestník s hledáním (i bez diakritiky, shoda v názvu první) a 4 oddíly, 18 kapitol: Začínáme (peněženky a zůstatek ke dni, den výplaty a rezerva, půjčky, pravidelné platby, kategorie), Každý den (výdaj a příjem, skener a editor účtenky, import z banky a výpisy, tagy a sledovaná témata), Peníze v pohybu (přesun, výběr z bankomatu, investice a spoření, cizí měna, cashback a vrácení peněz), Dluhy a plánování (splátka, úrok a RPSN, Budoucí platby, Příští měsíc, Finanční radar).",
-      "📖 KAPITOLA · Co to je · Proč · Příklad s čísly · Jak na to (kroky s cestou v appce) · tlačítko Otevřít (přenese na kartu a zvýrazní tlačítko, o které jde, nebo rovnou otevře formulář transakce se správným typem – např. Přesun → Do investic & spoření) · Časté chyby · Navazuje (odkazy na související kapitoly) · ✓ Mám hotovo / Další kapitola. Po Otevřít drží lišta dole „‹ Zpět do návodu“. Přečtené kapitoly se ukládají a synchronizují mezi zařízeními (uiCfg).",
+      "📖 KAPITOLA · Co to je · Proč · Příklad s čísly · Jak na to (kroky s cestou v aplikaci) · tlačítko Otevřít (přenese na kartu a zvýrazní tlačítko, o které jde, nebo rovnou otevře formulář transakce se správným typem – např. Přesun → Do investic & spoření) · Časté chyby · Navazuje (odkazy na související kapitoly) · ✓ Mám hotovo / Další kapitola. Po Otevřít drží lišta dole „‹ Zpět do návodu“. Přečtené kapitoly se ukládají a synchronizují mezi zařízeními (uiCfg).",
       "🚀 DASHBOARD → ZAČÍNÁME · dřívější karta „Dokonči nastavení“ se jmenuje Začínáme a má nové kroky: peněženky a zůstatek ke dni, pravidelné platby, první účtenka. U kroků je 📖 Návod (kapitola průvodce) a dole „🧭 Celý průvodce aplikací“. Odškrtávání zůstává automatické, Skrýt funguje jako dřív.",
       "ℹ️ O aplikaci ukazuje správnou verzi (zůstalo „Verze 12.42“ ve v12.43 a v12.44).",
       "🧪 tools/smoke_pruvodce.js (22) – na v12.44 padá; hlídá i to, že každé Otevřít míří na existující stránku, tlačítko nebo funkci. Chromium 390 px a 1350 px: všech 22 tlačítek Otevřít (stránka aktivní, cíl zvýrazněn, formulář s typem, lišta), Zpět do návodu, hledání, karta Začínáme s 9 návody; bez chyb a bez přetečení do stran.",
@@ -1257,7 +1266,7 @@ const VERZE_LOG = [
     verze: 'v12.44',
     datum: '2026-11-12',
     zmeny: [
-      "🔁 AUTOMATICKÝ ZÁPIS I U ČTVRTLETNÍ, ROČNÍ A TÝDENNÍ ŠABLONY (Milan: „Proč se automaticky zapisují jen měsíční šablony? A ne čtvrtletní atd.?“) · cesta: Opakované šablony → šablona s ✔ Automatické vytváření transakcí. Týdenní, dvoutýdenní, čtvrtletní a roční šablona s datem první platby se zapíše do transakcí v den splatnosti, stejně jako měsíční (dřív se nezapisovala vůbec, jen ji ukazovaly Budoucí platby). Do té doby ji Transakce ukazují jako 📅 naplánovanou. Když appku pár dní neotevřeš, zmeškané platby se doplní k jejich datu.",
+      "🔁 AUTOMATICKÝ ZÁPIS I U ČTVRTLETNÍ, ROČNÍ A TÝDENNÍ ŠABLONY (Milan: „Proč se automaticky zapisují jen měsíční šablony? A ne čtvrtletní atd.?“) · cesta: Opakované šablony → šablona s ✔ Automatické vytváření transakcí. Týdenní, dvoutýdenní, čtvrtletní a roční šablona s datem první platby se zapíše do transakcí v den splatnosti, stejně jako měsíční (dřív se nezapisovala vůbec, jen ji ukazovaly Budoucí platby). Do té doby ji Transakce ukazují jako 📅 naplánovanou. Když aplikaci pár dní neotevřeš, zmeškané platby se doplní k jejich datu.",
       "🛡️ BEZ ZPĚTNÉHO DOPLŇOVÁNÍ A DUPLICIT · Minulé měsíce se nedoplňují (stejně jako u měsíční šablony) – starší šablona začne zapisovat od listopadu. Smazaná zapsaná platba se znovu nezaloží. Když už v transakcích je stejná platba (název + datum, i ručně zapsaná), nezapíše se podruhé. Šablona bez data první platby se nezapisuje (seznam dál ukazuje „⚠️ doplň datum první platby“). Čtvrtletní splátka dluhu snižuje Zbývá jako měsíční.",
       "📅 PŘÍŠTĚ PO ZÁPISU · cesta: Opakované šablony → řádek šablony → „Příště“. Po zápisu dnešní platby ukazuje další splatnost (dřív v den zápisu „dnes“). 🔁 Opakovaná platba z transakce (v12.43) u čtvrtletní/roční/týdenní bere tuhle transakci jako vyřízenou první platbu.",
       "🧪 tools/smoke_v1244.js (25) – na v12.43 padá; upraveny smoke_dluhy_zmeny.js a smoke_sablony_prvni.js (nový text ve formuláři, zápis i z nové funkce). Chromium 390 px s datem 12. 11. 2026: týdenní od září zapsala 2. a 9. 11., Transakce ukazují naplánované 15. 11. (čtvrtletní), 16., 23., 30. 11. (týdenní); roční bez data první platby nic nezapsala; bez chyb.",
@@ -1280,7 +1289,7 @@ const VERZE_LOG = [
     verze: 'v12.42',
     datum: '2026-11-08',
     zmeny: [
-      "🧾 NOVÝ EDITOR ÚČTENKY (TODO-374, varianta B – vývoj dnešního editoru, návrh C1–C4) · cesta: Analýza účtenek → 📋 Historie → ✎ (i po skenu a z Transakce → klepnutí na účtenku). Položka je teď karta pod sebou, bez posouvání do stran. Tři názvy: Název (návrh AI, nebo tvůj – „upraveno tebou“, „vrátit návrh AI“), 🧾 z účtenky (text řádku doslova – podle něj appka pozná výrobek příště, opravuje se jen překlep) a ▮▮ karta výrobku z kódu.",
+      "🧾 NOVÝ EDITOR ÚČTENKY (TODO-374, varianta B – vývoj dnešního editoru, návrh C1–C4) · cesta: Analýza účtenek → 📋 Historie → ✎ (i po skenu a z Transakce → klepnutí na účtenku). Položka je teď karta pod sebou, bez posouvání do stran. Tři názvy: Název (návrh AI, nebo tvůj – „upraveno tebou“, „vrátit návrh AI“), 🧾 z účtenky (text řádku doslova – podle něj aplikace pozná výrobek příště, opravuje se jen překlep) a ▮▮ karta výrobku z kódu.",
       "🏷️ SLEVA U POLOŽKY · cesta: editor účtenky → položka. Jen u zlevněné položky: vpravo zaplacená částka, pod ní přeškrtnutá původní cena, zelený pruh „Sleva −X Kč · zaplaceno“ (jde upravit). U ostatních malé „+ sleva“. Nahoře pod Celkem „ušetřeno na slevách“, u skupiny „−X“.",
       "🌿 ZELENÝ TAG = „DRUH“ (Milan potvrdil) · cesta: editor účtenky → položka → pole Druh. Nápověda: druh zboží obecně (Čokoláda, Pečivo) – podle něj se porovnávají ceny a počítá inflace. Modrý #tag je jen tvoje třídění.",
       "# MODRÉ TAGY A POZNÁMKA K POLOŽCE · cesta: editor účtenky → položka → #. ☑ Vybrat označí víc položek a přidá jim jeden tag nebo poznámku najednou. Dole „Celý nákup“: modré tagy a poznámka k celé účtence, „Kam se účtenka zapíše“ (rozdělení podle kategorií, tagy, ušetřeno).",
@@ -1301,7 +1310,7 @@ const VERZE_LOG = [
     verze: 'v12.40',
     datum: '2026-11-08',
     zmeny: [
-      "💱 DORUČENÉ – CIZÍ MĚNA KURZEM ČNB (Milan: „proč se platba z Doručených přepočítává pevným kurzem, když máme kurzy od ČNB? Mám peněženku v eurech“) · cesta: Import z banky → 📥 Doručené → ✅ Přidat do Transakcí. Dřív 20 € = pevně 500 Kč a uložilo se jako korunová platba i do eurové peněženky. Teď jako ve formuláři: částka zůstává v měně platby (20 EUR) a Kč se spočtou kurzem ČNB ke dni platby (když lístek nejde stáhnout, aktuálním kurzem z appky). Přesun mezi peněženkami zůstává v Kč.",
+      "💱 DORUČENÉ – CIZÍ MĚNA KURZEM ČNB (Milan: „proč se platba z Doručených přepočítává pevným kurzem, když máme kurzy od ČNB? Mám peněženku v eurech“) · cesta: Import z banky → 📥 Doručené → ✅ Přidat do Transakcí. Dřív 20 € = pevně 500 Kč a uložilo se jako korunová platba i do eurové peněženky. Teď jako ve formuláři: částka zůstává v měně platby (20 EUR) a Kč se spočtou kurzem ČNB ke dni platby (když lístek nejde stáhnout, aktuálním kurzem z aplikace). Přesun mezi peněženkami zůstává v Kč.",
       "📅 ZPĚTNĚ ZADANÁ PLATBA V CIZÍ MĚNĚ (Milan: „přepočítá se kurzem toho data, nebo dnešního?“) · cesta: Transakce → + → peněženka/měna EUR → Datum v minulosti → pole „Skutečně v Kč“. Dřív dnešním kurzem (kurz dne se ukládal jen jako referenční údaj). Teď se po změně data stáhne kurzovní lístek ČNB toho dne, pole se jím předvyplní a nápověda řekne „kurzem ČNB ze dne 29.09.2026“. Když lístek do uložení nedorazí, Kč se přepočtou po uložení. Ručně přepsané Kč podle výpisu zůstávají.",
       "🧾 DATUM ÚČTENKY JE PRAVDA (Milan: účtenka z 29. 9. 2026, transakce v Transakcích 2. 10.) · cesta: Transakce / Analýza účtenek → Historie. Transakce účtenky má vždy datum účtenky – dřív se srovnalo, jen když transakce měla pořád staré datum účtenky, takže jednou rozjeté datum už zůstalo. Transakce, jejíž účtenka chybí (vazba vede na neuloženou účtenku), se po spuštění znovu napojí na účtenku stejného obchodu se stejnou částkou do ±7 dní, ke které žádná transakce nepatří – jen když je jediná; dostane její datum a položky.",
       "📋 HISTORIE ÚČTENEK – FILTR CENY A ODDĚLOVAČ MĚSÍCŮ · cesta: Analýza účtenek → 📋 Historie. Pole 💰 od Kč / 💰 do Kč a počet „2 z 63 účtenek“. Při řazení podle data žlutá čára s názvem měsíce, počtem a součtem viditelných účtenek („Září 2026 ── 2 účtenky · 449,70 Kč“).",
@@ -1327,8 +1336,8 @@ const VERZE_LOG = [
     zmeny: [
       "🧾 AUDIT BOD 11 · ZÁLOHA NA DAŇ 23 % · cesta: Výplatnice → dopočet výplaty (když páska nemá částku daně). Do 3× průměrné mzdy měsíčně (2026: 146 901 Kč) 15 %, z části nad ní 23 % – stejně jako roční zúčtování; hranice podle roku pásky. Dřív vždy 15 %: hrubá 200 000 Kč → záloha 30 000 místo 34 248 Kč, čistá mzda o 4 248 Kč vyšší. Mzdy pod hranicí beze změny.",
       "👥 AUDIT BOD 16 · KOMUNITNÍ PRŮMĚR PODLE VELIKOSTI DOMÁCNOSTI (Milan: „aplikace počet lidí v domácnosti zná – máme to v nastavení“) · cesta: Komunita → Já vs. komunita, Já vs. ČSÚ (bar 👥 Komunita). Příspěvek nese OECD ekvivalent ze Nastavení → Složení domácnosti (jen číslo, např. 2,1), worker počítá průměr na spotřební jednotku a každý ho vidí přepočtený na SVOU domácnost (v režimu Na osobu na jednotku). Rodina 9 000 Kč (2,1) a jednotlivec 3 000 Kč → 3 643 Kč na jednotku, pro rodinu 7 650 Kč. Průměr dál jen z lidí, kteří ve skupině utrácejí – nově s popiskem „průměr lidí, kteří za to utrácejí · 2 z 10“. Opravený popisek „Medián“ u kategorií – je to průměr. Projeví se po nasazení workeru a jakmile přispěvatelé otevřou novou verzi; do té doby se ukazuje původní průměr.",
-      "🇨🇿 INFLACE · cesta: Inflace → Tvoje inflace vs. oficiální. Appka se na /inflace ptá bez cache prohlížeče – odpověď workeru měla 24h platnost, a tak karta po nasazení nového workeru ukazovala den starou odpověď bez průměrné roční míry („meziročně (orientačně)“).",
-      "🧹 AUDIT BOD 23 – DOKONČENÍ · smazané staré uvítací okno ze S20 (#modalOnboard a obFillDefaults, obToggleFirstDay, obSetDebts, skipOnboarding, saveOnboarding v ui.js) – nikdy se neotevíralo; uvítání nového uživatele je onboarding.js. Smazaná i druhá showToast v duplicates.js (Milan: „ponech novější verzi“ – platila vždy ta z nakup.js). Chování appky se nemění.",
+      "🇨🇿 INFLACE · cesta: Inflace → Tvoje inflace vs. oficiální. Aplikacese na /inflace ptá bez cache prohlížeče – odpověď workeru měla 24h platnost, a tak karta po nasazení nového workeru ukazovala den starou odpověď bez průměrné roční míry („meziročně (orientačně)“).",
+      "🧹 AUDIT BOD 23 – DOKONČENÍ · smazané staré uvítací okno ze S20 (#modalOnboard a obFillDefaults, obToggleFirstDay, obSetDebts, skipOnboarding, saveOnboarding v ui.js) – nikdy se neotevíralo; uvítání nového uživatele je onboarding.js. Smazaná i druhá showToast v duplicates.js (Milan: „ponech novější verzi“ – platila vždy ta z nakup.js). Chování aplikace se nemění.",
       "☁️ WORKER v12.38 – komunitní agregát s průměrem na spotřební jednotku. Nasadit ručně. Rules beze změny.",
       "🧪 tools/smoke_audit_11_16.js (14) – na v12.37 padá; smoke_rocni_zuctovani a smoke_audit_10_23 upravené na nový kód. Chromium 390 px: páska 200 000 Kč → záloha 34 248, po slevě 31 678 Kč; Výplatnice, Komunita, Nastavení, AI rádce, Inflace bez chyb.",
     ],
@@ -1337,12 +1346,12 @@ const VERZE_LOG = [
     verze: 'v12.37',
     datum: '2026-11-06',
     zmeny: [
-      "💸 AUDIT BOD 12 · SKUTEČNÉ RPSN (Milan: „přidat na kartu půjčky poplatky a pojištění a počítat skutečné RPSN“) · cesta: Dluhy → ➕ / ✎ půjčka → 💸 Poplatky a pojištění; Dluhy → 📋 Splátkový kalendář (RPSN), Simulace splácení. Nová pole: poplatek za sjednání (jednorázově), vedení úvěru a povinné pojištění (měsíčně). RPSN podle zákona 257/2016 Sb. § 133 = sazba, při které se vyplacená částka rovná splátkám + všem poplatkům. Dřív jen splátky = efektivní úroková sazba. Úvěr 300 000 Kč, 12 %, 60 měsíců: 12,7 % bez poplatků, s poplatkem 3 000 Kč 13,2 %. RPSN se počítá podle smlouvy (celá jistina), takže u rozjeté půjčky jde započítat i jednorázový poplatek; pod číslem je vidět „vč. poplatků“ nebo „bez poplatků – doplň je na kartě“. Konsolidace ukazuje efektivní sazbu (poplatky nové půjčky appka nezná).",
-      "🔥 AUDIT BOD 14 · CENA PLYNU (Milan: „orientační přepočet koeficientem 10,55… může tam být i přepočet pro kWh s cenou za jednotku“) · cesta: Energie a voda → plynoměr → ⚙️ Nastavení. Pole se jmenuje „Cena za m³ (Kč)“ (podle jednotky měřidla) a u plynu přibyla cena z ceníku za kWh + koeficient kWh v 1 m³ (předvyplněno 10,55, přesný je na faktuře) – cenu za m³ appka dopočte sama. Po zapsání vyúčtování se cena dál počítá z něj (celkem Kč ÷ spotřeba). Detail plynoměru ukazuje i ≈ Kč/kWh a spotřebu letos v kWh. Dřív kdo opsal 2,50 Kč/kWh, měl odhad nákladů ~10× menší.",
+      "💸 AUDIT BOD 12 · SKUTEČNÉ RPSN (Milan: „přidat na kartu půjčky poplatky a pojištění a počítat skutečné RPSN“) · cesta: Dluhy → ➕ / ✎ půjčka → 💸 Poplatky a pojištění; Dluhy → 📋 Splátkový kalendář (RPSN), Simulace splácení. Nová pole: poplatek za sjednání (jednorázově), vedení úvěru a povinné pojištění (měsíčně). RPSN podle zákona 257/2016 Sb. § 133 = sazba, při které se vyplacená částka rovná splátkám + všem poplatkům. Dřív jen splátky = efektivní úroková sazba. Úvěr 300 000 Kč, 12 %, 60 měsíců: 12,7 % bez poplatků, s poplatkem 3 000 Kč 13,2 %. RPSN se počítá podle smlouvy (celá jistina), takže u rozjeté půjčky jde započítat i jednorázový poplatek; pod číslem je vidět „vč. poplatků“ nebo „bez poplatků – doplň je na kartě“. Konsolidace ukazuje efektivní sazbu (poplatky nové půjčky aplikace nezná).",
+      "🔥 AUDIT BOD 14 · CENA PLYNU (Milan: „orientační přepočet koeficientem 10,55… může tam být i přepočet pro kWh s cenou za jednotku“) · cesta: Energie a voda → plynoměr → ⚙️ Nastavení. Pole se jmenuje „Cena za m³ (Kč)“ (podle jednotky měřidla) a u plynu přibyla cena z ceníku za kWh + koeficient kWh v 1 m³ (předvyplněno 10,55, přesný je na faktuře) – cenu za m³ aplikace dopočte sama. Po zapsání vyúčtování se cena dál počítá z něj (celkem Kč ÷ spotřeba). Detail plynoměru ukazuje i ≈ Kč/kWh a spotřebu letos v kWh. Dřív kdo opsal 2,50 Kč/kWh, měl odhad nákladů ~10× menší.",
       "🎯 AUDIT BOD 10 · BONUS ZA SOUSTAVNOST · cesta: Dashboard → Finanční skóre → Konzistentní trend. U běžícího měsíce řetěz „výdaje klesají“ začíná minulým (dokončeným) měsícem – 6 dní listopadu mělo skoro vždy nižší výdaje než celý říjen a bonus dostal měsíc navíc.",
-      "🤖 AUDIT BOD 21 · AI RÁDCE · cesta: AI rádce → nahoře „AI RÁDCE · DNEŠNÍ TIP“. Tip se ptá AI nejvýš jednou denně a uloží se (synchronizuje se, telefon a počítač se neptají zvlášť); dřív se AI volala při KAŽDÉM otevření AI rádce. Kvůli dvěma prvkům se stejným označením se tip kreslil na Dashboard a na stránce AI rádce nebyl – teď jen na AI rádci. Text od AI se vkládá jako text (escapování), ne jako kód stránky. „AI poradce“ přejmenován na „AI rádce“ (tip, karta, chat, doporučení appky).",
+      "🤖 AUDIT BOD 21 · AI RÁDCE · cesta: AI rádce → nahoře „AI RÁDCE · DNEŠNÍ TIP“. Tip se ptá AI nejvýš jednou denně a uloží se (synchronizuje se, telefon a počítač se neptají zvlášť); dřív se AI volala při KAŽDÉM otevření AI rádce. Kvůli dvěma prvkům se stejným označením se tip kreslil na Dashboard a na stránce AI rádce nebyl – teď jen na AI rádci. Text od AI se vkládá jako text (escapování), ne jako kód stránky. „AI poradce“ přejmenován na „AI rádce“ (tip, karta, chat, doporučení aplikace).",
       "🔔 AUDIT BOD 22 · ODZNAK · cesta: O aplikaci → Oznámení. Řádek nastavení notifikací měl odznak se stejným označením jako menu, takže se nikdy neukázal – odstraněn (nepřečtené ukazuje řádek Zprávy a menu).",
-      "🧹 AUDIT BOD 23 · DVAKRÁT DEFINOVANÉ FUNKCE · smazány mrtvé kopie: getCurInst (helpers.js i debts.js – nikdo ji nevolal), maybeShowOnboarding v ui.js (platí onboarding.js), confirmDeleteAllData v premium.js (stará verze bez potvrzovacího slova SMAZAT; platí settings.js). showToast zatím zůstává obojí – Milan chce vidět srovnání. Chování appky se nemění.",
+      "🧹 AUDIT BOD 23 · DVAKRÁT DEFINOVANÉ FUNKCE · smazány mrtvé kopie: getCurInst (helpers.js i debts.js – nikdo ji nevolal), maybeShowOnboarding v ui.js (platí onboarding.js), confirmDeleteAllData v premium.js (stará verze bez potvrzovacího slova SMAZAT; platí settings.js). showToast zatím zůstává obojí – Milan chce vidět srovnání. Chování aplikace se nemění.",
       "☁️ WORKER v12.37 – …/inflace?obnovit=1 načte data od ČSÚ znovu (po úpravě výběru v DataStatu se nečeká 24 h na cache). Nasadit ručně.",
       "🧪 tools/smoke_audit_10_23.js (24) – na v12.36 padá. Chromium 390 px: RPSN v náhledu formuláře 13,2 % vč. poplatků, plynoměr 2,45 Kč/kWh × 10,55 = 25,85 Kč za m³, AI rádce otevřen 4× → 1 volání AI, tip s HTML jako text – bez chyb.",
     ],
@@ -1364,7 +1373,7 @@ const VERZE_LOG = [
     datum: '2026-11-06',
     zmeny: [
       "✂️ TRANSAKCE ÚČTENKY SE ROZDĚLÍ PODLE KATEGORIÍ POLOŽEK (Milan: „v editu účtenky může být více kategorií i podkategorií a Statistiky a další funkce s tím musí počítat… proč se to nepřenese do Transakcí?“ → „ano, proveď… u starých i nových účtenek“) · cesta: Transakce → řádek účtenky (📷 ✂️ N× ▾). Transakce účtenky měla jednu kategorii (tu s nejvíc penězi) a rozpočty, Statistiky, reporty, limity i Přehled četly jen ji – potraviny z účtenky s dárky se počítaly do Dárků. Teď se rozdělí stejně jako ✂️ Rozdělit: hlavní řádek drží zaplacenou částku, peněženku a vazbu na účtenku, části nesou kategorii + podkategorii a položky své skupiny. Zaokrouhlení hotovosti, vratné zálohy a slevy se rozpočítají poměrem, haléře sedí, peněženka se odečte jednou. Účtenka s jedinou kategorií položek se nedělí (dostane kategorii položek).",
-      "🔁 STARÉ ÚČTENKY · po spuštění appky se rozdělí všechny dosavadní transakce účtenek (jednou – pak už se nic nemění, id částí jsou stejná na telefonu i počítači). Přepočítává se i při každém uložení: změna kategorie položky v editoru účtenky nebo v 🗺️ Mapě položek (Přeřadit staré účtenky) se hned promítne. Ruční rozdělení zůstávají, jak jsou.",
+      "🔁 STARÉ ÚČTENKY · po spuštění aplikace se rozdělí všechny dosavadní transakce účtenek (jednou – pak už se nic nemění, id částí jsou stejná na telefonu i počítači). Přepočítává se i při každém uložení: změna kategorie položky v editoru účtenky nebo v 🗺️ Mapě položek (Přeřadit staré účtenky) se hned promítne. Ruční rozdělení zůstávají, jak jsou.",
       "📷 ÚPRAVA A MAZÁNÍ · cesta: Transakce → část účtenky → 📷. Kategorie části se mění v editoru účtenky (u položek), ne v transakci – místo ✕ má část 📷. Smazání části nebo hlavního řádku jde přes ochranu účtenky (originál se maže v Historii, kopie i se svými částmi). Na telefonu má část vlastní kartu (dřív se částka nevešla).",
       "🔎 FILTR KATEGORIE · cesta: Transakce → Filtr → kategorie. Část účtenky, jejíž hlavní řádek do filtru nepatří, se ukáže samostatně (filtr Jídlo & Nákupy ukáže potraviny z účtenky s dárky). Počet záznamů v hlavičce počítá rozdělenou platbu jednou. Filtr Období a hledání ve všech měsících ukazují i rozdělené platby (dřív zmizely).",
       "🛡️ NAVAZUJÍCÍ FUNKCE · Podezřelé (duplicity) a Doručené (notifikace z banky) porovnávají celou účtenku (hlavní řádek), ne její části; tankování z účtenky, kalkulačka zlozvyku a doplnění peněženky nepočítají nic dvakrát; Dotazy počítají rozdělenou účtenku jako jeden nákup; ⭐ téma u položky části se zapíše na správnou položku účtenky. Smazání ručně rozdělené platby smaže i její části (dřív zůstaly ve výdajích).",
@@ -1387,7 +1396,7 @@ const VERZE_LOG = [
     datum: '2026-11-06',
     zmeny: [
       "🧾 TRANSAKCE JDE S OPRAVENOU ÚČTENKOU (Milan: „jak to, že se mi v transakcích nezobrazuje transakce z naskenované účtenky 1. 10. 2026?“) · cesta: Analýza účtenek → 🧾 Historie → ✎ účtenka → Uložit změny (i ↔ Prohodit den a měsíc). Transakce se k upravené účtence hledala jen podle DATA a OBCHODU. Když se v editoru datum nebo obchod opravily, nenašla se: účtenka měla 1. 10. 2026, transakce zůstala na původně přečteném 10. 1. 2026 (v lednu), dál se jí nepropisovaly položky ani částka – a editor přesto hlásil „změny promítnuty i do transakcí“. Teď se hledá podle pevné vazby (receiptAddedAt, od S25), u starších podle data a obchodu PŘED úpravou; datum a obchod se do transakce propíšou (datum, které sis u transakce změnil sám, a přejmenovaný název zůstanou). Když se transakce nenajde, editor to řekne.",
-      "🩹 JIŽ ROZPOJENÉ DVOJICE · po spuštění appky (a při ukládání) dostane transakce s pevnou vazbou datum a obchod své účtenky – tvoje účtenka Lidl se tak sama vrátí do října.",
+      "🩹 JIŽ ROZPOJENÉ DVOJICE · po spuštění aplikace (a při ukládání) dostane transakce s pevnou vazbou datum a obchod své účtenky – tvoje účtenka Lidl se tak sama vrátí do října.",
       "🧪 tools/smoke_uctenka_vazba.js (10) – na v12.32 padá. Chromium 390 px (Praha): účtenka přečtená 10. 1. → ✎ → ↔ Prohodit → Uložit: transakce 1. 10. 2026 v říjnu (v12.32: zůstala 10. 1. 2026), bez chyb.",
     ],
   },
@@ -1395,7 +1404,7 @@ const VERZE_LOG = [
     verze: 'v12.32',
     datum: '2026-11-05',
     zmeny: [
-      "🧾 NÁZEV POLOŽKY DOSLOVA Z ÚČTENKY (Milan: „na účtence bylo ‚sušenky polom.hořké‘, v editoru ‚sušenky polomáčené hořké‘ – AI pozměnilo název, což vedlo k nepřiřazení známého výrobku… jinak tu bojujeme sami proti sobě“) · cesta: Analýza účtenek → 📷 sken účtenky → editor položek. Čtení účtenky nemělo pravidlo, jak psát název, a AI zkratky „pro čitelnost“ rozepisovalo. Výrobek se ale pozná podle spojení obchod + zkratka – rozepsaný název je pro appku jiná položka. Teď (worker, PRAVIDLO 8) se název opíše doslova se zkratkami a tečkami; výklad zkratky dá AI zvlášť a editor ho ukáže šedě pod názvem („≈ sušenky polomáčené hořké“). Výklad slouží i jako záloha pro zařazení do kategorie a COICOP, do názvu se nepřebírá.",
+      "🧾 NÁZEV POLOŽKY DOSLOVA Z ÚČTENKY (Milan: „na účtence bylo ‚sušenky polom.hořké‘, v editoru ‚sušenky polomáčené hořké‘ – AI pozměnilo název, což vedlo k nepřiřazení známého výrobku… jinak tu bojujeme sami proti sobě“) · cesta: Analýza účtenek → 📷 sken účtenky → editor položek. Čtení účtenky nemělo pravidlo, jak psát název, a AI zkratky „pro čitelnost“ rozepisovalo. Výrobek se ale pozná podle spojení obchod + zkratka – rozepsaný název je pro aplikaci jiná položka. Teď (worker, PRAVIDLO 8) se název opíše doslova se zkratkami a tečkami; výklad zkratky dá AI zvlášť a editor ho ukáže šedě pod názvem („≈ sušenky polomáčené hořké“). Výklad slouží i jako záloha pro zařazení do kategorie a COICOP, do názvu se nepřebírá.",
       "🔗 ZKRATKA ↔ ROZEPSANÝ NÁZEV · tamtéž. Dřívější účtenky mají názvy rozepsané, nové zkratky – aby se známé výrobky našly i tak: stejný obchod, stejný počet slov, každé slovo stejné nebo jedno začátkem druhého (aspoň 3 písmena), čísla a gramáž přesně, a jen jediný kód. „SUŠENKY POLOM.HOŘKÉ“ = „sušenky polomáčené hořké“; „polotučné“ ≠ „plnotučné“, 150 g ≠ 400 g, jiný obchod ne.",
       "🧪 tools/smoke_ean_zkratka.js (14) – na v12.31 padá 7. Chromium 390 px: nová účtenka Penny se zkratkou dostala kód z dřívější rozepsané položky, u jogurtu bez kódu šedý výklad, bez chyb.",
     ],
@@ -1562,8 +1571,8 @@ const VERZE_LOG = [
     datum: '2026-10-27',
     zmeny: [
       "🐛 FIX-496 · PŘÍCHOZÍ PLATBA Z OZNÁMENÍ BYLA VÝDAJ (Milan: „chybí mi možnost volby kategorie příjmu“, screenshot KB+) · cesta: Import z banky → 📲 Doručené: „💰 Příchozí platba 200,00 Kč na účet …“ se četla jako výdaj (pravidlo „Platba X Kč“ chytilo slovo platba uvnitř „Příchozí platba“), proto se nabízely jen výdajové kategorie. Teď příjem s příjmovými kategoriemi a názvem „Platba z účtu …“. Opraveno i pro texty George a KB Alert vložené ručně.",
-      "🏦 ZAPAMATOVANÉ ÚČTY (Milan: „podle čísla účtu vím: tady jsem převáděl mezi účty, nebo zaplatil plyn“) · cesta: Import z banky → 📲 Doručené: po ✅ Přidat si appka zapamatuje i účet příjemce / odesílatele – s kategorií a názvem (účet 35-…/0100 → Bydlení · Plyn innogy), nebo jako tvůj účet, když jsi zvolil ↔️ přesun (příště se rovnou nabídne přesun na Spořák). Vlastní účet se u příjmu bere z „na účet“, u výdaje z „z účtu“ (dřív se u příjmu zapamatoval účet odesílatele). Na kartě je vidět, co je předvyplněné z paměti.",
-      "🧠 ZAPAMATOVANÉ KARTY A ÚČTY · cesta: Import z banky → 📲 Doručené → 🧠 Zapamatované karty a účty: přehled všeho, co si appka pamatuje (karta → peněženka, účet → peněženka, účet → kategorie), u každého ✕ zapomenout.",
+      "🏦 ZAPAMATOVANÉ ÚČTY (Milan: „podle čísla účtu vím: tady jsem převáděl mezi účty, nebo zaplatil plyn“) · cesta: Import z banky → 📲 Doručené: po ✅ Přidat si aplikace zapamatuje i účet příjemce / odesílatele – s kategorií a názvem (účet 35-…/0100 → Bydlení · Plyn innogy), nebo jako tvůj účet, když jsi zvolil ↔️ přesun (příště se rovnou nabídne přesun na Spořák). Vlastní účet se u příjmu bere z „na účet“, u výdaje z „z účtu“ (dřív se u příjmu zapamatoval účet odesílatele). Na kartě je vidět, co je předvyplněné z paměti.",
+      "🧠 ZAPAMATOVANÉ KARTY A ÚČTY · cesta: Import z banky → 📲 Doručené → 🧠 Zapamatované karty a účty: přehled všeho, co si aplikace pamatuje (karta → peněženka, účet → peněženka, účet → kategorie), u každého ✕ zapomenout.",
       "💳 TYP PLATBY (Milan: „opravdu se jedná o platbu kartou… bankovní převod je převod z účtu na účet, výběr hotovosti je přesun do peněženky Hotovost“) · cesta: Import z banky → 📲 Doručené: nové pole Typ platby předvyplněné – platba kartou 💳 Platební karta, z účtu na účet 🏦 Bankovní převod; jde změnit. Výběr z bankomatu se nabídne jako ↔️ přesun do peněženky Hotovost (přesný text výběru z KB+ zatím neznáme – rozpozná „Výběr … X Kč“).",
       "🧪 tools/smoke_inbox_kb.js – 27 testů na textech ze skutečného oznámení KB+ (na v12.14 jich 16 selže).",
     ],
@@ -1674,7 +1683,7 @@ const VERZE_LOG = [
       "🍺 Záloha za obal („Láhev pivo 0,5l“ 3 Kč, záloha PET, vratná přepravka) se do sledování cen nepočítá – Zdražování, Podle výrobků, Inflace, Detektor úspor, Pravidelně nakupuješ. V útratě zůstává.",
       "📈 Inflace: palivo se počítá vždy za litr, i když účtenka jednotku nevyplní – EVO 95 se už nerozpadá na víc řádků „jen 1 cena“. Zdražování ukazuje „4 nákupů · 2 různé ceny“ místo „2 cen“.",
       "🏪 Analýza účtenek → Obchody v měsíci a 📈 Trend útrat dle obchodů: obchod podle sjednoceného názvu („PENNY MARKET“, „Penny Market s.r.o.“ = jeden obchod; Milan: „Penny byl navštíven 9×“). V trendu má každý obchod jinou barvu (Penny, Kaufland, MOL i Albert mají firemní červenou).",
-      "⛽ TANKOVÁNÍ: z účtenky se nabídne jen skutečné palivo (název paliva a cena 15–90 Kč/l) – dřív stačila jednotka „l“, takže prošla i voda. V Detailu vozidla u každého řádku ✏️: úprava tachometru, litrů, zaplaceno, ceny u stojanu, plné nádrže, nebo 🗑 Odebrat z tankování (transakce i účtenka zůstanou). Řádek s nereálnou cenou za litr je žlutý s ⚠️. Bez tachometru se appka zeptá; nižší stav než u dřívějšího tankování nepustí.",
+      "⛽ TANKOVÁNÍ: z účtenky se nabídne jen skutečné palivo (název paliva a cena 15–90 Kč/l) – dřív stačila jednotka „l“, takže prošla i voda. V Detailu vozidla u každého řádku ✏️: úprava tachometru, litrů, zaplaceno, ceny u stojanu, plné nádrže, nebo 🗑 Odebrat z tankování (transakce i účtenka zůstanou). Řádek s nereálnou cenou za litr je žlutý s ⚠️. Bez tachometru se aplikace zeptá; nižší stav než u dřívějšího tankování nepustí.",
       "📐 Statistika položek: širší tabulka, čísla se nezalamují (Ks, Ø za kg). Seznam položek: širší sloupec Ks, u litrů/kg bez desetin od 10.",
       "📖 Deník → Osa života: čára poznámky vede od osy událostí až dolů a je tenčí.",
       "🧪 tools/smoke_stejne_se_stejnym.js – 31 testů; smoke_t4_zdrazovani.js upraven na nové pravidlo.",
@@ -1746,7 +1755,7 @@ const VERZE_LOG = [
     zmeny: [
       "💰 ČISTÝ MAJETEK PODLE VYBRANÉHO MĚSÍCE (Milan: „stejná hodnota se objevuje i při přepnutí měsíce, což může zkreslovat hodnocení“). U minulého měsíce karta ukáže stav k jeho poslednímu dni: peněženky dopočítané od zadaného zůstatku (stejně jako číslo v závorce v Transakcích), Virtuální peněženka z vkladů do cílů do toho dne, aktiva z historie hodnoty (bez historie = dnešní hodnota s „· dnes“). Aktuální měsíc = stav k dnešku. Nahoře „📅 Stav k …“.",
       "💸 Dluhy si historii zatím nepamatují → u minulého měsíce dnešní stav s poznámkou (úprava dluhů – Zbývá ke dni, změny splátky – je další krok).",
-      "⚠️ ZAPOMENUTÉ TRANSAKCE: když hotovost nebo spořicí peněženka ve vybraném měsíci vyjde v mínusu, karta upozorní, kdy a o kolik – v appce asi chybí příjem nebo vklad (třeba výběr z bankomatu). Běžný účet a karta se nehlídají (kontokorent, kreditka).",
+      "⚠️ ZAPOMENUTÉ TRANSAKCE: když hotovost nebo spořicí peněženka ve vybraném měsíci vyjde v mínusu, karta upozorní, kdy a o kolik – v aplikaci asi chybí příjem nebo vklad (třeba výběr z bankomatu). Běžný účet a karta se nehlídají (kontokorent, kreditka).",
       "🧪 tools/smoke_majetek_mesic.js – 21 testů (stav ke dni u peněženek s datem i bez, cizí měna, cíle, aktiva, dluhy, mínus v hotovosti).",
     ],
   },
@@ -1763,7 +1772,7 @@ const VERZE_LOG = [
     verze: 'v11.96',
     datum: '2026-10-21',
     zmeny: [
-      "🔎 ZEPTEJ SE SVÝCH DAT (Milan: „kolik utrácím za kávu – kavárny, restaurace, nákup kávy v obchodě, zelené tagy káva/kafe“, „jak často chodím do obchodu“, „kolik kupuju pečiva“, „za měsíc, rok, celou historii; tabulka, číslo, statistika nebo graf“) · cesta: menu → AI Asistent → 🤖 AI Rádce → 🔎 Zeptej se svých dat. Otázka vlastními slovy + 6 příkladů na klepnutí. AI otázku jen pochopí (pojmy i s obměnami, kategorie, štítky, obchody, co měřit, období, výstup) – dostane jen otázku a názvy tvých kategorií, štítků a obchodů, žádné částky. Čísla spočítá appka ze všech transakcí, položek účtenek, štítků a obchodů. Bez AI (nepřihlášen, chyba) appka otázku rozpozná sama podle slov.",
+      "🔎 ZEPTEJ SE SVÝCH DAT (Milan: „kolik utrácím za kávu – kavárny, restaurace, nákup kávy v obchodě, zelené tagy káva/kafe“, „jak často chodím do obchodu“, „kolik kupuju pečiva“, „za měsíc, rok, celou historii; tabulka, číslo, statistika nebo graf“) · cesta: menu → AI Asistent → 🤖 AI Rádce → 🔎 Zeptej se svých dat. Otázka vlastními slovy + 6 příkladů na klepnutí. AI otázku jen pochopí (pojmy i s obměnami, kategorie, štítky, obchody, co měřit, období, výstup) – dostane jen otázku a názvy tvých kategorií, štítků a obchodů, žádné částky. Čísla spočítá aplikace ze všech transakcí, položek účtenek, štítků a obchodů. Bez AI (nepřihlášen, chyba) aplikace otázku rozpozná sama podle slov.",
       "🔎 VÝSLEDEK · hlavní číslo a věta („Za kávu: 3 491 Kč za posledních 12 měsíců – asi 299 Kč měsíčně, z 40 nákupů“), odkud se to vzalo (kategorie / štítek / položka účtenky / obchod). Po odpovědi jde bez nového dotazu přepnout Období (tento měsíc, 30 dní, letos, 12 měsíců, celá historie), Měřit (útrata, počet nákupů, množství), Výstup (číslo, statistika, graf, tabulka) a Rozpad (měsíce, týdny, dny v týdnu, obchody, položky). 🔧 Co hledám: slova jdou ubrat i přidat, zdroje vypnout. 📋 Co jsem započítal: seznam pro kontrolu.",
       "🧮 Každá útrata jen jednou: transakce, která sedí celá (podkategorie Kavárna, tvůj štítek, název), jde celá; jinak jen sedící položky účtenky – z restaurace jen espresso, ne svíčková, u benzínky jen kafe. Kategorie o víc tématech (Restaurace & Kavárny) se celá nebere. Přesuny, rozpady a vyrovnání ne, cizí měny přepočtené. Worker beze změny.",
       "🧪 tools/smoke_dotazy.js – 28 testů (hledání slov, rozpoznání 7 typů otázek, výpočet na příkladu s ručně spočítaným součtem, rozpady, zdroje, plán od AI, napojení).",
@@ -1783,7 +1792,7 @@ const VERZE_LOG = [
     datum: '2026-10-21',
     zmeny: [
       "🔀 JEDNA ZKRATKA → VÍC VÝROBKŮ (Milan: „BL Luštěninové chipsy 65g – kupoval jsem 3 různé druhy a název zůstal stejný“, „kde ten výběr bude dostupný, viditelný a spravovatelný“) · cesta: Analýza účtenek → editor účtenky → položka. Karty výrobků zůstávají po jedné na kód; zkratka z účtenky je jen odkaz a nově může vést k víc kartám. Když u položky naskenuješ jiný kód, než zkratka dosud měla, PŘIDÁ se jako další druh – změní se jen ta položka, starší účtenky zůstanou. Zkratka s jedním kódem se doplňuje sama jako dřív.",
-      "🔀 VÝBĚR DRUHU NA ŘÁDKU POLOŽKY · zkratka se 2+ druhy se sama nedoplní (ani z komunity); pod řádkem položky je „Který druh?“ s plnými názvy výrobků z karet, ▾ ukáže kód, gramáž, kolikrát sis ho koupil a „✕ Odebrat ze zkratky“ (omyl – kód zmizí i z tvých účtenek s touto zkratkou a appka ho už nenabídne). Zbude-li jeden druh, zkratka se vrátí k automatice. 📷 Jiný přidá další druh, Nevím nechá položku bez kódu. Stejně funguje i „Přiřadit k položce z účtenky“ ze samostatného skenu (zeptá se, zda přidat jako další druh; nic nepřepíše).",
+      "🔀 VÝBĚR DRUHU NA ŘÁDKU POLOŽKY · zkratka se 2+ druhy se sama nedoplní (ani z komunity); pod řádkem položky je „Který druh?“ s plnými názvy výrobků z karet, ▾ ukáže kód, gramáž, kolikrát sis ho koupil a „✕ Odebrat ze zkratky“ (omyl – kód zmizí i z tvých účtenek s touto zkratkou a aplikace ho už nenabídne). Zbude-li jeden druh, zkratka se vrátí k automatice. 📷 Jiný přidá další druh, Nevím nechá položku bez kódu. Stejně funguje i „Přiřadit k položce z účtenky“ ze samostatného skenu (zeptá se, zda přidat jako další druh; nic nepřepíše).",
       "🌍 Seznam druhů je jen tvůj (S.uiCfg, synchronizuje se mezi zařízeními). Přidání druhu se komunitě neposílá jako oprava – prvnímu kódu neubere hlas. Worker beze změny. Mapa položek u zkratky s víc druhy nepřiřadí kartu naslepo.",
       "🧪 tools/smoke_ean_druhy.js – 27 testů (přidání druhu, žádná automatika, výběr, Nevím, odebrání omylu, návrat k automatice, samostatný sken, první kód jako dřív).",
     ],
@@ -1813,7 +1822,7 @@ const VERZE_LOG = [
     zmeny: [
       "🧾 CENA ZLOZVYKU I Z POLOŽEK ÚČTENEK (Milan: „spíše na účtenky, případně obojí“) · cesta: 🧮 Kalkulačky → 🚬 Cena zlozvyku. Pivo z nákupu v supermarketu je v transakci „Nákupy potravin“, podle kategorie transakce ho kalkulačka nenašla. Nově počítá i položky naskenovaných účtenek: s vybranou kategorií položky (např. Jídlo › Pivo), nebo se slovem v názvu – nové pole „🧾 Hledat v položkách účtenek“ s výchozími slovy (pivo, víno, rum, cigarety, tabák, iqos, energy, monster…), vlastní slova oddělená čárkou, prázdné = nehledat. Krátké slovo musí sedět celé („rum“ nenajde „Rumunský salát“, „víno“ nenajde „vinný ocet“), delší stačí od začátku („cigaret“ najde „Cigarety“).",
       "🧮 Rozpis „Odkud to je · poslední rok“: kolik z transakcí ve vybraných kategoriích a kolik z položek účtenek (počet položek a účtenek) + rozbalovací „Nejvíc z účtenek“ s kusy, částkou a důvodem nálezu. Účtenka, jejíž transakce už je ve vybrané kategorii (např. Hospoda › Pivo), se nepřičte podruhé; kopie účtenek se nepočítají; cizí měna účtenky se přepočte kurzem její transakce. Výběr kategorií nabízí i kategorie položek účtenek.",
-      "⬇️ ODKAZ NA APPKU FINANCEFLOW INBOX (TODO-354) · cesta: Import z banky (BETA) → 📲 Notifikace z telefonu → „⬇️ Stáhnout appku pro Android“. Stálý odkaz na nejnovější APK z repa financeflow-inbox (GitHub ho po každé změně vydá znovu pod stejným odkazem) a postup v pěti krocích (instalace mimo Google Play, přístup k oznámením, propojení kódem, výběr banky, testovací platba). Bez propojeného telefonu je postup rozbalený, s telefonem sbalený.",
+      "⬇️ ODKAZ NA APPKU FINANCEFLOW INBOX (TODO-354) · cesta: Import z banky (BETA) → 📲 Notifikace z telefonu → „⬇️ Stáhnout aplikaci pro Android“. Stálý odkaz na nejnovější APK z repa financeflow-inbox (GitHub ho po každé změně vydá znovu pod stejným odkazem) a postup v pěti krocích (instalace mimo Google Play, přístup k oznámením, propojení kódem, výběr banky, testovací platba). Bez propojeného telefonu je postup rozbalený, s telefonem sbalený.",
       "🧪 tools/smoke_kalkulacky.js rozšířen na 65 testů (položky účtenek, slova, dvojí započtení, kopie účtenek, cizí měna), tools/smoke_inbox.js na 16 (odkaz na APK).",
     ],
   },
@@ -1834,7 +1843,7 @@ const VERZE_LOG = [
     verze: 'v11.89',
     datum: '2026-10-17',
     zmeny: [
-      "📲 NOTIFIKACE Z BANKY Z TELEFONU (Milan: „nativní část pro parser notifikací, data převést do webového rozhraní“) · cesta: Import z banky (BETA) → 📲 Notifikace z telefonu. Nová Android appka FinanceFlow Inbox (samostatný projekt financeflow-native) čte notifikace jen z vybraných bankovních aplikací a posílá jejich text sem. Rozpozná je stávající parser webu. Propojení telefonu jednorázovým kódem (8 znaků, 15 minut), seznam propojených telefonů s Odpojit. 📥 Doručené: každou platbu ✅ přidáš do Transakcí (kategorie, název, peněženka), ✕ zahodíš, nerozpoznanou ✎ zapíšeš ručně. Nic se nezapíše samo.",
+      "📲 NOTIFIKACE Z BANKY Z TELEFONU (Milan: „nativní část pro parser notifikací, data převést do webového rozhraní“) · cesta: Import z banky (BETA) → 📲 Notifikace z telefonu. Nová Android aplikace FinanceFlow Inbox (samostatný projekt financeflow-native) čte notifikace jen z vybraných bankovních aplikací a posílá jejich text sem. Rozpozná je stávající parser webu. Propojení telefonu jednorázovým kódem (8 znaků, 15 minut), seznam propojených telefonů s Odpojit. 📥 Doručené: každou platbu ✅ přidáš do Transakcí (kategorie, název, peněženka), ✕ zahodíš, nerozpoznanou ✎ zapíšeš ručně. Nic se nezapíše samo.",
       "🧾 SKEN PŘEVEZME PLATBU (Milan: „připojit k notifikacím i naskenovanou účtenku – sken ji převezme, protože je detailnější“) · když k platbě z notifikace existuje naskenovaná účtenka se stejnou částkou (± 1 Kč) a datem (± 2 dny), nabídne se „🧾 Spojit s účtenkou“ – nová transakce nevznikne, účtenka dostane vazbu a peněženku. Když účtenku naskenuješ až PO přidání platby, karta „Účtenka převezme platbu z notifikace“ transakci z notifikace nahradí účtenkou.",
       "🔒 PRAVIDLA DATABÁZE v11.89 · users/$uid/inbox: propojený telefon smí jen PŘIDAT návrh (číst ani mazat nesmí); inboxPairing (kód zakládá telefon) a inboxLinks (propojení jen s platným kódem max 15 minut a jen na vlastní účet). Smazání účtu odpojí i telefony.",
       "🧪 tools/smoke_inbox.js – 14 testů (rozpoznání z notifikace, datum z času notifikace, spojení s účtenkou, převzetí účtenkou, přidání do Transakcí, stav položky, napojení, pravidla).",
@@ -1844,7 +1853,7 @@ const VERZE_LOG = [
     verze: 'v11.88',
     datum: '2026-10-17',
     zmeny: [
-      "⛽ TANKOVÁNÍ Z NASKENOVANÉ ÚČTENKY (Milan: „transakci jsem musel zapsat ručně, jinak by se nezobrazila v tankování – ze skenu účtenky se data nepropsala, a na účtence je vidět i sleva za kupony“) · cesta: Měřidla → 🚗 Vozidla → karta „📷 Účtenky z benzínky → tankování“. Z položky paliva (EVO 95 · 22,27 l · 988,40 Kč · sleva) appka vezme litry, Kč jen za palivo (káva se nepočítá) a cenu u stojanu tak, aby „ušetřeno na kuponech“ = sleva z účtenky. Doplníš vozidlo a tachometr a „⛽ Zapsat“ – tankování se uloží k transakci účtenky, ruční transakce není potřeba. Při úpravě transakce účtenky má blok ⛽ tlačítko „📷 Doplnit z účtenky“.",
+      "⛽ TANKOVÁNÍ Z NASKENOVANÉ ÚČTENKY (Milan: „transakci jsem musel zapsat ručně, jinak by se nezobrazila v tankování – ze skenu účtenky se data nepropsala, a na účtence je vidět i sleva za kupony“) · cesta: Měřidla → 🚗 Vozidla → karta „📷 Účtenky z benzínky → tankování“. Z položky paliva (EVO 95 · 22,27 l · 988,40 Kč · sleva) aplikace vezme litry, Kč jen za palivo (káva se nepočítá) a cenu u stojanu tak, aby „ušetřeno na kuponech“ = sleva z účtenky. Doplníš vozidlo a tachometr a „⛽ Zapsat“ – tankování se uloží k transakci účtenky, ruční transakce není potřeba. Při úpravě transakce účtenky má blok ⛽ tlačítko „📷 Doplnit z účtenky“.",
       "🔭 MEGAGRAF NA SAMOSTATNÉ STRÁNCE (Milan: „megagraf jsem chtěl na samostatnou stránku u Výplatnice“) · cesta: Kalendář → 🧾 Výplatnice → přepínač 🧾 Výplatnice | 🔭 Megagraf. Stránka Megagraf má graf přes celou šířku a větší výšku, otázky a tabulku; v přehledu Výplatnice zůstal jen odkaz. Překryv „celá obrazovka“ z v11.87 zrušen. Volba stránky se pamatuje.",
       "↕️ ŘAZENÍ V MEGAGRAFU (Milan: „seřaď mi graf hrubé mzdy od největší po nejmenší – řazení nám chybí“) · Podle času | ↓ Od největší | ↑ Od nejmenší – podle první řady na hlavní ose; graf i tabulka s pořadím 1., 2., …; při řazení se vypne kumulace.",
       "❓ NOVÉ OTÁZKY · „Kolik dní a hodin dovolené mi zbývá?“ (stejný výpočet jako Zůstatek dovolené v pracovním kalendáři: nárok − pásky − kalendář, i naplánovaná; přepne graf na dovolenou od ledna kumulativně) a „Seřaď hrubou mzdu od největší po nejmenší“ (nejlepší a nejhorší měsíce, tabulka s pořadím).",
@@ -1858,7 +1867,7 @@ const VERZE_LOG = [
       "🔭 MEGAGRAF NA CELOU OBRAZOVKU, OSY TLAČÍTKY, OD LEDNA, KUMULATIVNĚ (Milan: „megagraf jsem si představoval na celou stránku“, „nevím, jak se mění hlavní a vedlejší osa“, „chci tracking od začátku roku – i kvůli dovolené“) · cesta: Kalendář → 🧾 Výplatnice → 🔭 Megagraf. ⛶ Celá obrazovka (graf přes výšku displeje, ✕ Zavřít). Nad grafem „Zobrazené řady a jejich osa“: u každé řady ◀ Hlavní | Vedlejší ▶ a ✕ – klepnutí na řadu v nabídce ji jen zapne / vypne (dřív skrytý cyklus H → V → vypnuto). Období „Od ledna RRRR“ a přepínač Po měsících / Kumulativně (průběžný součet dovolené, odpracovaných hodin, Kč).",
       "🧾 PODEZŘELÉ: POLOŽKA ÚČTENKY = JINÁ TRANSAKCE (Milan: „naskenoval jsem účtenku z benzínky a přidal stejnou transakci – Podezřelé to neodhalily“) · Účtenka 1 022,40 Kč (benzín 988,40 + káva 34) a ruční 988,40 Kč se lišily v částce, žádné pravidlo je nevidělo. Nové pravidlo 🧾: transakce bez účtenky, jejíž částka se rovná položce účtenky ze stejného nebo vedlejšího dne; v přehledu všech měsíců filtr „🧾 Z účtenky“.",
       "⛽ ÚPRAVA TRANSAKCE NESMAŽE TANKOVÁNÍ (Milan: „pozměnil jsem částku a zahodila se zapsaná data natankovaného paliva“, tankování zmizelo z Vozidel) · Uložení úpravy mazalo t.tank vždy, když formulář neměl podkategorii Palivo – a tu smazalo i klepnutí na už vybranou kategorii Auto. Teď: klepnutí na vybranou kategorii podkategorii nechá; když kategorie zůstane stejná, tankování (i podkategorie) zůstane. Smaže se jen při přesunu do jiné kategorie.",
-      "📅 DATUM ÚČTENKY: DEN A MĚSÍC PROHOZENÉ (Milan: „na účtence 1/10/2026, AI zapsalo 10. ledna 2026“) · cesta: Analýza účtenek → editor → pod datem. Když je přečtené datum v budoucnu nebo víc než 45 dní zpět a po prohození dne a měsíce vyjde nedávné datum, appka nabídne „↔ Prohodit na 1. 10. 2026“. Nemění samo.",
+      "📅 DATUM ÚČTENKY: DEN A MĚSÍC PROHOZENÉ (Milan: „na účtence 1/10/2026, AI zapsalo 10. ledna 2026“) · cesta: Analýza účtenek → editor → pod datem. Když je přečtené datum v budoucnu nebo víc než 45 dní zpět a po prohození dne a měsíce vyjde nedávné datum, aplikace nabídne „↔ Prohodit na 1. 10. 2026“. Nemění samo.",
       "🚗 VOZIDLA: GRAF CENY A KUPONY (Milan: „čára zasahuje do osy“, „kde jsem ušetřil 3 Kč na kuponech?“) · cesta: Měřidla → 🚗 Vozidla → detail. Popisky osy mají vlastní pruh, větší písmo. Dlaždice Ušetřeno na kuponech vysvětluje výpočet (cena u stojanu × litry − zaplaceno) a tabulka má sloupec Ušetřeno s litry × cenou u stojanu.",
       "🧪 tools/smoke_s27_opravy.js (14 testů), smoke_vyplatnice_mega.js upraven (osy tlačítky, od ledna, kumulativně, celá obrazovka).",
     ],
@@ -1889,7 +1898,7 @@ const VERZE_LOG = [
     datum: '2026-10-16',
     zmeny: [
       "📟 MĚŘIDLA: KARTA MÍSTO VYSKAKOVACÍCH OKEN (Milan: „udělej stabilnější kartu místo vyskakovacího okna“) · cesta: Měřidla → 📟 Energie a voda → karta měřidla. Zapsat odečet, Zapsat vyúčtování, 📋 Odečty a vyúčtování, 📊 Detail spotřeby i ⚙️ nastavení se otevírají přímo v kartě (jeden panel, druhé klepnutí zavře). Rozepsané hodnoty přežijí synchronizaci z jiného zařízení.",
-      "☀️🌙 VT A NT PŘÍMO V ODEČTU (Milan: „chtěl jsem zapsat odečet, mám VT a NT“) · cesta: … → 📟 Zapsat odečet → „Elektroměr má: jeden tarif / ☀️ VT + 🌙 NT“. Dvoutarif byl v appce od v11.14, ale jen jako zaškrtávátko v ⚙️ nastavení (výchozí vypnuto) – v odečtu o něm nic nebylo. Popisky VT – vysoký tarif (T1), NT – nízký tarif (T2) jako u dodavatele. Pryč je vzorové „12480“ v poli stavu, které vypadalo jako zapsaná hodnota.",
+      "☀️🌙 VT A NT PŘÍMO V ODEČTU (Milan: „chtěl jsem zapsat odečet, mám VT a NT“) · cesta: … → 📟 Zapsat odečet → „Elektroměr má: jeden tarif / ☀️ VT + 🌙 NT“. Dvoutarif byl v aplikaci od v11.14, ale jen jako zaškrtávátko v ⚙️ nastavení (výchozí vypnuto) – v odečtu o něm nic nebylo. Popisky VT – vysoký tarif (T1), NT – nízký tarif (T2) jako u dodavatele. Pryč je vzorové „12480“ v poli stavu, které vypadalo jako zapsaná hodnota.",
       "✎ ÚPRAVA A 🗑 MAZÁNÍ ODEČTŮ (Milan: „data nejdou smazat, upravit“) · cesta: … → 📋 Odečty a vyúčtování: každý odečet se stavem VT / NT a pod ním přírůstkem (+83) jako v aplikaci dodavatele, ✎ upravit (předvyplněné, „Uložit změny“, „Smazat“), 🗑 smazat; stejně u vyúčtování. ✎ i v tabulce Detailu spotřeby. Odečet na den, kde už jeden je, se zeptá na přepsání; pokles VT nebo NT se zeptá „nejsou VT a NT prohozené?“.",
       "📋 VÍC ODEČTŮ NAJEDNOU · cesta: … → 📟 Zapsat odečet → 📋 Víc odečtů najednou: řádky „1.10.2026; 30895; 52650“ (i s mezerami v tisících), 🤖 pokyn pro AI ke screenshotu historie z aplikace dodavatele. Stejné datum jen jednou (dodavatel ukazuje fakturační odečet dvakrát), už zapsané dny se přeskočí.",
       "📅 AKTUÁLNÍ OBDOBÍ JAKO U DODAVATELE · karta ukazuje období (30. 5. 2026 – 29. 5. 2027), spotřebováno do posledního odečtu (VT / NT), odhad za celé období s pruhem a srovnání „loni za stejné dny“. ⚙️ nové pole Fakturační období začíná. Nové měřidlo má výchozí vyúčtování ročně.",
@@ -1914,7 +1923,7 @@ const VERZE_LOG = [
       "🌍 PRÁZDNÁ POLE → OPEN FOOD FACTS (Milan: „data neznám, radši bych je nafotil – není to součástí Open Food Facts?“) · u výrobku s čárovým kódem mají prázdná pole Složení, Alergeny, Obal, Země původu, Prodává se v, Značka a Výrobce místo „Doplnit ručně“ odkaz „🌍 Doplnit na Open Food Facts ↗“ – v jejich aplikaci se obal vyfotí a složení přečtou zdarma, k nám se dostane při obnově karty. Vyplněný údaj jde dál opravit; u výrobků bez kódu zůstává ruční opis.",
       "🏭 DOVOZCE jen když je známý (z fotky českého popisku / dřívějšího zápisu), jinak se řádek nezobrazuje (Milan: „pole je zbytečné“).",
       "🏪 PRODEJNY BEZ DUPLICIT (Milan: „proč je 2× Penny Market Frýdek-Místek?“) · v Názvech z účtenek i v Mých nákupech je „Frydek Mistek“ = „Frýdek Místek“ jedna prodejna, ukáže se podoba s diakritikou.",
-      "✎ NÁZEV KARTY Z EAN (Milan: „přeskočila mi písmenka a už to nejde změnit“) · admin má v řádku Název z EAN „✎ Opravit název karty (admin)“ – zapíše do karty pro všechny a zamkne proti přepsání z Open Food Facts – a „🔄 Načíst znovu z Open Food Facts“ (hned, ne až po 90 dnech). Ostatní si název opraví v řádku Obal – CZ popisek (ten se v appce používá).",
+      "✎ NÁZEV KARTY Z EAN (Milan: „přeskočila mi písmenka a už to nejde změnit“) · admin má v řádku Název z EAN „✎ Opravit název karty (admin)“ – zapíše do karty pro všechny a zamkne proti přepsání z Open Food Facts – a „🔄 Načíst znovu z Open Food Facts“ (hned, ne až po 90 dnech). Ostatní si název opraví v řádku Obal – CZ popisek (ten se v aplikaci používá).",
       "🔄 OBNOVA Z OPEN FOOD FACTS · worker obnovuje kartu po 90 dnech; dosud jen při skenu kódu. Nově se stará karta obnoví i při otevření (na pozadí, ruční úpravy zůstanou).",
       "🧪 tools/smoke_karta_off.js – 11 testů (pruhy % denní dávky, Nutri-Score bez ruční úpravy, odkaz na Open Food Facts, Dovozce, obnova po 90 dnech, oprava názvu jen admin, prodejny s diakritikou).",
     ],
@@ -1942,7 +1951,7 @@ const VERZE_LOG = [
     verze: 'v11.79',
     datum: '2026-10-14',
     zmeny: [
-      "🩺 PARAGRAF V KALENDÁŘI (Milan: „přidej do nabídky paragraf a kartičku – paragraf snižuje mzdu, peníze přijdou od státu“) · cesta: Kalendář → Práce → klepnout na den → typ dne 🩺 Paragraf (je i v legendě). V Sumáři nová dlaždice Paragraf: dny, hodiny a poznámka „snižuje mzdu, dávku vyplácí ČSSZ“. V odhadu výplaty se paragraf už NEPLATÍ průměrem (v11.78 ho bral jako dovolenou): zkrátí základ i hodinové položky (mobilita, prémie) a appka napíše, o kolik je mzda nižší; dávku (např. ošetřovné) vyplácí ČSSZ zvlášť, na výplatnici není.",
+      "🩺 PARAGRAF V KALENDÁŘI (Milan: „přidej do nabídky paragraf a kartičku – paragraf snižuje mzdu, peníze přijdou od státu“) · cesta: Kalendář → Práce → klepnout na den → typ dne 🩺 Paragraf (je i v legendě). V Sumáři nová dlaždice Paragraf: dny, hodiny a poznámka „snižuje mzdu, dávku vyplácí ČSSZ“. V odhadu výplaty se paragraf už NEPLATÍ průměrem (v11.78 ho bral jako dovolenou): zkrátí základ i hodinové položky (mobilita, prémie) a aplikace napíše, o kolik je mzda nižší; dávku (např. ošetřovné) vyplácí ČSSZ zvlášť, na výplatnici není.",
       "⏱ PŘESČAS BEZ PŘESTÁVKY (Milan: „proč máme u přesčasu 12 h?“) · přesčasová směna 12 h = 11 h přesčasu (neplacená přestávka se nepočítá), stejně jako Odpracováno (14 × 11 + 11 = 165 h) a jako na výplatnici. Dlaždice Přesčasy ukáže „12 h ve směně − přestávka“, Odpracováno „z toho přesčas 11 h“; stejně se počítají vážené hodiny a odhad výplaty.",
       "📋 SUMÁŘ – SROZUMITELNÉ SMĚNY (Milan: „proč je v kartě zkratka směn + přesč.?“) · místo „14+1 směn + přesč.“ je „14 směn“ a pod tím „+ 1 přesčasová směna“. U Nemoci poznámka „náhrada od 4. dne, pak ČSSZ“.",
       "🧪 smoke_vyplatnice_mega.js – +2 testy (paragraf neplacený, přesčas 12 h = 11 h, Sumář bez zkratky, dlaždice Paragraf).",
@@ -1953,9 +1962,9 @@ const VERZE_LOG = [
     datum: '2026-10-14',
     zmeny: [
       "🔭 MEGAGRAF VÝPLAT – NOVÁ KARTA (Milan: „jeden velký megagraf přes celou šířku se všemi daty, filtr, hlavní a vedlejší osa, interaktivní, s tabulkou“) · cesta: Kalendář → 🧾 Výplatnice → hned pod kartou měsíce. 30 řad v šesti skupinách (mzda, složky, odvody a srážky, hodiny, poměry, sazby) – mimo jiné přesčas v hodinách i Kč, odvody z přesčasu, co z přesčasu zůstalo, dovolená, paragraf / nemoc, noční, víkend, svátek, odvody %, čistého na hodinu, z 1 000 Kč zůstane. Klepnutí na řadu: H = hlavní osa vlevo → V = vedlejší osa vpravo (čárkovaně) → vypnout, nejvýš 6 najednou; barva zůstává řadě. Sloupce / skládané / čáry, období 12 m / 24 m / vše, šest rychlých pohledů. Pod grafem pás událostí (⏱ přesčas, 🏖 dovolená, 🩺 paragraf / nemoc, 🎁 odměna – velikost tečky = hodiny), výpis měsíce klepnutím a tabulka s průměrem a součtem. Na mobilu přes celou šířku.",
-      "❓ ZEPTEJ SE SVÝCH VÝPLAT (Milan: „otázky v bublině, po kliknutí odpověď, graf, tabulka“) · 7 otázek nad megagrafem: kolik mi z přesčasu sebere stát · kolikrát jsem byl na přesčasu · kolik čistého za hodinu přesčasu · kdy jsem měl dovolenou nebo paragraf · je 734 Kč z tisícovky konstanta · který měsíc byl nejlepší a proč · kolik mi dají víkendy a noci. Odpověď (text + tabulka) spočítá appka z pásek hned a přepne megagraf na odpovídající pohled. Nic se neodesílá; skutečné AI by potřebovalo nový endpoint ve workeru.",
+      "❓ ZEPTEJ SE SVÝCH VÝPLAT (Milan: „otázky v bublině, po kliknutí odpověď, graf, tabulka“) · 7 otázek nad megagrafem: kolik mi z přesčasu sebere stát · kolikrát jsem byl na přesčasu · kolik čistého za hodinu přesčasu · kdy jsem měl dovolenou nebo paragraf · je 734 Kč z tisícovky konstanta · který měsíc byl nejlepší a proč · kolik mi dají víkendy a noci. Odpověď (text + tabulka) spočítá aplikace z pásek hned a přepne megagraf na odpovídající pohled. Nic se neodesílá; skutečné AI by potřebovalo nový endpoint ve workeru.",
       "⏱ ODVODY Z PŘESČASU (Milan: „o kolik Kč / % mám větší odvody, když pracuji přesčas“) · páska se přepočítá BEZ přesčasu a rozdíl je přesně to, co z něj odešlo: u Milana 26,6 % (stejně jako z koruny základu), procento odvodů z celé hrubé stoupne jen o ~1 bod. V kartě Daně a odvody, v tabulce i v megagrafu.",
-      "🏛️ DANĚ A ODVODY (Milan: „filtr sloupců, chci vidět hrubou, čistou a přesčas; je 734 Kč konstanta?“) · filtr ZP / SP / daň / hrubá / čistá / přesčas; sloupce odvodů + čáry hrubé, čisté a přesčasu na jedné ose, pás přesčasů pod grafem. KPI „Přesčas za 12 měsíců: hodiny, Kč, odvody z něj, co zůstalo“. U „Z 1 000 Kč zůstane“ appka řekne, jestli je to konstanta (u Milana 734 Kč v 18 z 19 měsíců; jinak jen při nulové dani, zaokrouhlení nebo nad hranicí 23% daně). Tabulka má sloupce Přesčas / odvody z něj a Z 1 000 zůstane.",
+      "🏛️ DANĚ A ODVODY (Milan: „filtr sloupců, chci vidět hrubou, čistou a přesčas; je 734 Kč konstanta?“) · filtr ZP / SP / daň / hrubá / čistá / přesčas; sloupce odvodů + čáry hrubé, čisté a přesčasu na jedné ose, pás přesčasů pod grafem. KPI „Přesčas za 12 měsíců: hodiny, Kč, odvody z něj, co zůstalo“. U „Z 1 000 Kč zůstane“ aplikace řekne, jestli je to konstanta (u Milana 734 Kč v 18 z 19 měsíců; jinak jen při nulové dani, zaokrouhlení nebo nad hranicí 23% daně). Tabulka má sloupce Přesčas / odvody z něj a Z 1 000 zůstane.",
       "📈 PRÉMIE, PŘÍPLATKY A PŘESČAS (Milan: „rozložit na příplatky So+Ne+noční a přesčas, prémie sloupcový graf“) · prémie jako sloupce s průměrem, příplatky So+Ne / noční / svátek a přesčas jako dvě čáry, pás přesčasů. Složení hrubé mzdy má teď šest složek: pevná, příplatky, PŘESČAS, prémie, odměny, ostatní (barvy znovu ověřené validátorem; odměny jsou fialové).",
       "💰 ODHAD VÝPLATY Z PÁSKY (Milan: „198 vážených hodin je kde?! V listopadu nemám přesčas, 33 500 mít nebudu. Výplatu za listopad dostanu v prosinci.“) · cesta: Kalendář → Práce → 💰 Hodinová mzda. Když jsou výplatnice, odhad se skládá z POSLEDNÍ PÁSKY (tarif, PPÚ, slevy na dani) a HODIN tohoto měsíce v kalendáři: základ = tarif/fond × plánované hodiny, dovolená a paragraf = PPÚ × h, přesčas = tarif/fond × h + PPÚ × 25 % × h, noční / So+Ne / svátek = PPÚ × % × h, mobilita a prémie podle Kč na odpracovanou hodinu z posledních 3 pásek, pak pojistné, daň a průměrné srážky. Ukazuje na účet / čistou / hrubou, kdy výplata přijde, rozpis po položkách a srovnání s výplatnicí, když už je. Ověřeno zpětně na páskách březen–srpen 2026 (hrubá ± 1 000 Kč, základ, dovolená a přesčas na korunu). Dřívější „vážené hodiny“ jsou teď rozepsané (176 h + víkend × 10 % + svátek × 100 % + noční × 10 %).",
       "🩺 KALENDÁŘ: NOVÝ TYP DNE PARAGRAF · placená překážka (lékař…), počítá se jako náhrada průměrem; v odhadu výplaty zkrátí základ a přidá náhradu.",
@@ -1966,7 +1975,7 @@ const VERZE_LOG = [
     verze: 'v11.77',
     datum: '2026-10-14',
     zmeny: [
-      "🤖 VÝPLATNICE PŘES AI – BOD 1 (Milan: „jak si může kdokoli zadat svou výplatnici?“) · cesta: Kalendář → 🧾 Výplatnice → 📥 Import / 🤖 AI. Čtyři kroky: vyfoť / stáhni pásku → „📋 Zkopírovat pokyn“ (pokyn obsahuje TVOU šablonu – klíče, kódy, složky) → vlož do ChatGPT / Claude / Gemini s páskou → odpověď vlož nebo nahraj jako soubor. Položky, které šablona nezná, AI popíše a appka je do šablony přidá (šablona vznikne z první pásky). ZP, SP a daň AI opisuje z pásky, takže kontrola funguje i u jiné firmy. Nová skupina „Nezdaněné připočty“ (stravenkový paušál, cestovné) – přičítá se k dobírce. Kontrola součtů zůstává: co nesedí na hrubou / čistou / dobírku, se nenaimportuje (šablona se pak nezmění).",
+      "🤖 VÝPLATNICE PŘES AI – BOD 1 (Milan: „jak si může kdokoli zadat svou výplatnici?“) · cesta: Kalendář → 🧾 Výplatnice → 📥 Import / 🤖 AI. Čtyři kroky: vyfoť / stáhni pásku → „📋 Zkopírovat pokyn“ (pokyn obsahuje TVOU šablonu – klíče, kódy, složky) → vlož do ChatGPT / Claude / Gemini s páskou → odpověď vlož nebo nahraj jako soubor. Položky, které šablona nezná, AI popíše a aplikace je do šablony přidá (šablona vznikne z první pásky). ZP, SP a daň AI opisuje z pásky, takže kontrola funguje i u jiné firmy. Nová skupina „Nezdaněné připočty“ (stravenkový paušál, cestovné) – přičítá se k dobírce. Kontrola součtů zůstává: co nesedí na hrubou / čistou / dobírku, se nenaimportuje (šablona se pak nezmění).",
       "📂 IMPORT ZE SOUBORU (Milan: „nejde vložit celý dokument JSON, jen zkopírovat text“) · tlačítko „📂 Nahrát soubor“ (.json / .txt, i víc souborů najednou). Import přečte i odpověď AI tak, jak přijde: blok ```json, text okolo, jeden měsíc místo pole, čárku navíc, čísla „25 500,00“.",
       "🛡️ PODÍL PEVNÉ SLOŽKY – NOVÝ GRAF (Milan: „chybí stupnice, popis, průměrná čára; dokud nenajedu myší, nic nevidím“) · stupnice 60–90 % (rozšíří se, když data vybočí) s vodorovnou mřížkou, čárkovaný průměr, hodnoty u maxima, minima a posledního měsíce, popisky měsíců na ose. Klepnutím na sloupec (i na mobilu) se pod grafem vypíše měsíc: podíl, pevná část z hrubé a rozdíl od průměru.",
       "📊 Z ČEHO SE SKLÁDÁ HRUBÁ MZDA (Milan) · osa v Kč s mřížkou, průměr, FILTR SLOŽEK (Vše / Pevná / Příplatky / Prémie / Odměny – jedna i víc najednou, stupnice se přizpůsobí, barva zůstává složce) a TABULKA HODNOT pod grafem (po měsících + průměr a součet). „Za čas“ přejmenováno na „Příplatky a přesčasy“ (noční, So+Ne, svátek, přesčas), „Za výkon“ rozděleno na měsíční PRÉMIE a MIMOŘÁDNÉ ODMĚNY (roční, pololetní, vánoční, náborová).",
@@ -1983,7 +1992,7 @@ const VERZE_LOG = [
     verze: 'v11.76',
     datum: '2026-10-13',
     zmeny: [
-      "♻️ FIX: VRATNÉ LAHVE NA ÚČTENCE (Milan, Kaufland: „odečet za vrácené lahve je na účtence s mínusem, ale analyzér ho sečetl“, rozdíl ~38 Kč) · cesta: Účtenky → Skenovat / Historie → ✎. Příčina: kontrola odpovědi AI brala u ceny absolutní hodnotu (Math.abs) a zahazovala řádkovou částku i slevu – záporná vratka (−12, −7) se změnila na nákup (+12, +7) a součet přesáhl účtenku o dvojnásobek. Teď znaménko, řádková částka i sleva zůstávají. Když AI lahve přečte kladně, appka znaménko otočí sama – ale JEN když dvojnásobek položek s názvem láhev / záloha / vratný obal přesně vysvětlí přesah (do 50 haléřů kvůli zaokrouhlení na koruny).",
+      "♻️ FIX: VRATNÉ LAHVE NA ÚČTENCE (Milan, Kaufland: „odečet za vrácené lahve je na účtence s mínusem, ale analyzér ho sečetl“, rozdíl ~38 Kč) · cesta: Účtenky → Skenovat / Historie → ✎. Příčina: kontrola odpovědi AI brala u ceny absolutní hodnotu (Math.abs) a zahazovala řádkovou částku i slevu – záporná vratka (−12, −7) se změnila na nákup (+12, +7) a součet přesáhl účtenku o dvojnásobek. Teď znaménko, řádková částka i sleva zůstávají. Když AI lahve přečte kladně, aplikace znaménko otočí sama – ale JEN když dvojnásobek položek s názvem láhev / záloha / vratný obal přesně vysvětlí přesah (do 50 haléřů kvůli zaokrouhlení na koruny).",
       "♻️ UŽ NASKENOVANÉ ÚČTENKY: v editoru (✎) se u přesahu nejdřív nabídne „♻️ Odečíst vrácené lahve“ (před výběrem slevy) → Uložit změny. Cenu jde zadat i zápornou ručně (vratka, která se nepřečetla). U výběru slevy je vysvětleno, proč seznam není úplný: nabízí jen položky dražší než rozdíl.",
       "🧮 EDITOR ÚČTENKY – SLOUPEC CELKEM (Milan) · za ks, cenou/jednotku a balením je částka za celý řádek (po slevě; vratka ♻️ zeleně se mínusem). Přepočítá se při psaní; změna ks / ceny přepočítá i uloženou řádkovou částku.",
       "🧪 tools/smoke_vratky.js – 20 testů (Milanův Kaufland: lahve se mínusem i kladně, zaokrouhlení, obyčejné pivo se neotočí, oprava v editoru, sloupec Celkem, negativní kontrola proti starému kódu).",
@@ -2008,7 +2017,7 @@ const VERZE_LOG = [
       "🔒 TRANSAKCE ÚČTENKY JEN PŘES ÚČTENKU (Milan: „nechci, aby první naskenovaná účtenka šla smazat pouhým tlačítkem v Transakcích – zůstala by účtenka bez transakce“). Transakce, jejíž účtenka zůstává (jediná, nebo originál u zdvojeného skenu), se v Transakcích ani v okně podezřelých párů smazat nedá – ✕ jen řekne, že patří k účtence, a nabídne ji otevřít (✎ Upravit účtenku → Historie → ✕ smaže účtenku i transakci). Smazat jde jen: transakce, jejíž účtenka už neexistuje (2 transakce + 1 účtenka), a transakce KOPIE účtenky (zmizí s ní kopie, originál zůstane). V přehledu všech měsíců je u chráněné „🔒 patří k účtence“, u osiřelé „📷 účtenka chybí“.",
       "📎 DOKLADY – FILTR (Milan) · cesta: Analýza účtenek → 📎 Doklady. Filtr 🛡️ V záruce / ⏰ Končí / ⌛ Po záruce / Bez záruky, řazení podle záruky (končí nejdřív), data nákupu (nejnovější / nejstarší) nebo částky a hledání v obchodě i poznámce. Filtruje se v zobrazeném seznamu – náhledy fotek se znovu nestahují.",
       "🐛 FIX · Doklady: tlačítka Otevřít / Záruka / Poznámka / 🗑️ mířila na pozici v seznamu BEZ duplikátů – při zdvojené účtence by otevřela nebo smazala JINÝ doklad (stejná chyba jako v Historii, v11.70). Teď vždy na tu správnou.",
-      "⏱️ RYCHLEJŠÍ ODEZVA (Milan: „když se akce nepropíše hned, vypadá to, že appka nefunguje“): ochrana rozepsané práce z S25 brzdila překreslení až 5 minut po posledním psaní do formuláře. Teď nejvýš 60 s a klepnutí na Uložit / Přidat / Potvrdit brzdu uvolní hned. Když appka změnu má, ale čeká (rozepsaný formulář), ukáže dole „🔄 Ukázat změny“ – klepnutí ji ukáže hned. Otevřené okno/karta dál stránku pod sebou nepřekresluje; po zavření se překreslí do 1 s.",
+      "⏱️ RYCHLEJŠÍ ODEZVA (Milan: „když se akce nepropíše hned, vypadá to, že aplikace nefunguje“): ochrana rozepsané práce z S25 brzdila překreslení až 5 minut po posledním psaní do formuláře. Teď nejvýš 60 s a klepnutí na Uložit / Přidat / Potvrdit brzdu uvolní hned. Když aplikace změnu má, ale čeká (rozepsaný formulář), ukáže dole „🔄 Ukázat změny“ – klepnutí ji ukáže hned. Otevřené okno/karta dál stránku pod sebou nepřekresluje; po zavření se překreslí do 1 s.",
       "📇 Karta výrobku a okno podezřelých párů: systémové Zpět (i gesto od okraje displeje při držení telefonu) je zavře až na DRUHÉ Zpět do 2,5 s („Zpět ještě jednou kartu zavře“).",
       "🧪 tools/smoke_doklady_filtr.js (10), smoke_dup_vse.js (17), smoke_zpet_kvyrizeni.js upraven. V prohlížeči ověřeno: filtr, řazení a hledání v Dokladech.",
       "Nasazení: jen GitHub. Worker ani pravidla DB beze změny.",
@@ -2019,9 +2028,9 @@ const VERZE_LOG = [
     datum: '2026-10-13',
     zmeny: [
       "🔎 PODEZŘELÉ PÁRY ZA VŠECHNY MĚSÍCE (Milan: „musím je hledat měsíc po měsíci“) · cesta: Transakce → ⚠️ lišta podezřelých párů → „🔎 Všechny měsíce (N)“. Jedno okno se všemi páry ze všech měsíců, seskupené po měsících, přesné duplikáty první, filtr 🔴 Přesné / 🟡 Možné / 🟠 Podobné. U každé transakce „🗑 Smazat“, u páru „👍 Není duplikát“; vidět je i kdy byla která transakce přidaná a která „přidaná později“. Lišta se ukáže, i když aktuální měsíc je čistý („v ostatních měsících N párů“).",
-      "👍 „Není duplikát“ si appka pamatuje natrvalo (dřív jen do dalšího překreslení – pár se pak vracel). Detekce porovnává jen transakce se stejnou částkou: 3 000 transakcí za ~15 ms.",
-      "📷 DUPLICITNÍ ÚČTENKA (Milan: „naskenoval jsem 2 stejné účtenky, z transakcí ji smazat nemůžu“): smazání transakce z naskenované účtenky smaže i KOPII účtenky (stejný obchod, datum, částka a počet položek) – originál zůstane. Když to kopie není, appka se zeptá, jestli smazat i účtenku. Na telefonu má rozbalená účtenková transakce (klepnutí → položky) nově tlačítka ✎ Upravit účtenku a 🗑 Smazat transakci (dřív šlo jen Upravit).",
-      "🧾 Analýza účtenek → ⚠️ Nalezeny duplicitní účtenky → „Smazat duplikáty“: dřív zůstala POZDĚJI naskenovaná kopie a smazal se originál i s úpravami. Teď zůstane ta, na které je víc práce (čárové kódy, opravy, fotka dokladu), při shodě ta naskenovaná dřív. Před smazáním appka vypíše, které kopie (obchod, datum, částka, čas skenu) smaže.",
+      "👍 „Není duplikát“ si aplikace pamatuje natrvalo (dřív jen do dalšího překreslení – pár se pak vracel). Detekce porovnává jen transakce se stejnou částkou: 3 000 transakcí za ~15 ms.",
+      "📷 DUPLICITNÍ ÚČTENKA (Milan: „naskenoval jsem 2 stejné účtenky, z transakcí ji smazat nemůžu“): smazání transakce z naskenované účtenky smaže i KOPII účtenky (stejný obchod, datum, částka a počet položek) – originál zůstane. Když to kopie není, aplikace se zeptá, jestli smazat i účtenku. Na telefonu má rozbalená účtenková transakce (klepnutí → položky) nově tlačítka ✎ Upravit účtenku a 🗑 Smazat transakci (dřív šlo jen Upravit).",
+      "🧾 Analýza účtenek → ⚠️ Nalezeny duplicitní účtenky → „Smazat duplikáty“: dřív zůstala POZDĚJI naskenovaná kopie a smazal se originál i s úpravami. Teď zůstane ta, na které je víc práce (čárové kódy, opravy, fotka dokladu), při shodě ta naskenovaná dřív. Před smazáním aplikace vypíše, které kopie (obchod, datum, částka, čas skenu) smaže.",
       "🧪 tools/smoke_dup_vse.js (15), smoke_uctenky_duplikaty.js upraven. V prohlížeči ověřeno: okno všech měsíců, smazání pozdější kopie smaže i kopii účtenky.",
       "Nasazení: jen GitHub. Worker ani pravidla DB beze změny.",
     ]
@@ -2034,7 +2043,7 @@ const VERZE_LOG = [
       "🏷️ Kategorie → ✎ → Podkategorie: napsaná podkategorie, kterou jsi nepřidal tlačítkem „+ Přidat“, se při Uložit uloží taky.",
       "📇 Karta výrobku (Analýza účtenek → 📦 Moje výrobky / 🗺️ Mapa položek → výrobek) se už nezavře klepnutím vedle karty (dlaň u okraje displeje při držení telefonu). Zavírá ji jen ✕ nebo Zpět. Úpravy se dál ukládají hned.",
       "📷 K vyřízení (Analýza účtenek → 📸 Skenovat): výrobek, kterému jsi napsal název, zmizí hned (dřív visel, dokud se stránka sama nepřekreslila – i pár minut). Seznam si tvoje názvy načte sám (dřív až s otevřením skeneru) a do té doby ukáže „načítám…“ místo falešného „chybí název“.",
-      "📸 Čárový kód z fotky (skener → 📸 Vyfotit kód / 🖼️ Ze souboru): fotka z telefonu (12–50 Mpx) se dřív četla celá (desítky MB v paměti) a neuvolnila se – druhý pokus mohl shodit appku. Teď se čte zmenšená (1600, pak 2600 px) a hned se uvolní. Ověřeno: kód z fotky 4000×3000 přečten třikrát po sobě.",
+      "📸 Čárový kód z fotky (skener → 📸 Vyfotit kód / 🖼️ Ze souboru): fotka z telefonu (12–50 Mpx) se dřív četla celá (desítky MB v paměti) a neuvolnila se – druhý pokus mohl shodit aplikaci. Teď se čte zmenšená (1600, pak 2600 px) a hned se uvolní. Ověřeno: kód z fotky 4000×3000 přečten třikrát po sobě.",
       "🎥 Skener: průběžné ostření a expozice; když to telefon umí, tlačítka 🔍 Přiblížit (kód z dálky = ostře a bez odlesku) a 🔅 Ztmavit (přepálená lesklá etiketa).",
       "🧪 tools/smoke_okna_zmeny.js (21). V prohlížeči ověřeno okno kategorie: klepnutí vedle / ✕ / Zpět se zeptá, Zahodit zahodí, Uložit uloží i nepřidanou podkategorii.",
       "Nasazení: jen GitHub. Worker ani pravidla DB beze změny.",
@@ -2044,9 +2053,9 @@ const VERZE_LOG = [
     verze: 'v11.71',
     datum: '2026-10-12',
     zmeny: [
-      "🏷️ KATEGORIE VŠEM POLOŽKÁM (Milan) · cesta: Analýza účtenek → editor účtenky (po skenu i ✎ v Historii) → pod datem „🏷️ Kategorie všem položkám…“ → podkategorie → „✓ Použít na všechny položky“. Nastaví kategorii a podkategorii všem položkám najednou; položky s 🧠 (tvoje dřívější volba, appka si je pamatuje) zůstanou. Hromadná volba se neukládá do paměti jako rozhodnutí o konkrétním výrobku. Nahradila pole „typ obchodu“ (Jídlo & Nákupy…), které nic viditelného neměnilo.",
+      "🏷️ KATEGORIE VŠEM POLOŽKÁM (Milan) · cesta: Analýza účtenek → editor účtenky (po skenu i ✎ v Historii) → pod datem „🏷️ Kategorie všem položkám…“ → podkategorie → „✓ Použít na všechny položky“. Nastaví kategorii a podkategorii všem položkám najednou; položky s 🧠 (tvoje dřívější volba, aplikace si je pamatuje) zůstanou. Hromadná volba se neukládá do paměti jako rozhodnutí o konkrétním výrobku. Nahradila pole „typ obchodu“ (Jídlo & Nákupy…), které nic viditelného neměnilo.",
       "🧬 Nákupní DNA (Analýza účtenek → 🧠 Učení → 🧬 Nákupní DNA): barevný pruh je teď podle kategorií POLOŽEK (co jsi koupil), ne podle „typu obchodu“ účtenky – ten u skoro všech účtenek ukazoval jen Jídlo & Nákupy.",
-      "💰 Zaokrouhlení (Milan: „ne všechny obchody zaokrouhlují, je třeba si na to dávat pozor“): appka už částku SAMA NEMĚNÍ (v11.70 ji prohazovala). Když je na účtence vedle částky s haléři i celá částka do 1 Kč, ukáže pod Celkem „Na účtence je i 311 Kč · [Zaplaceno bylo 311 Kč]“ – rozhodneš ty. Po klepnutí: zaplaceno 311, součet 311,41, zaokrouhlení −0,41 a úprava položek už částku nepřepíše.",
+      "💰 Zaokrouhlení (Milan: „ne všechny obchody zaokrouhlují, je třeba si na to dávat pozor“): aplikace už částku SAMA NEMĚNÍ (v11.70 ji prohazovala). Když je na účtence vedle částky s haléři i celá částka do 1 Kč, ukáže pod Celkem „Na účtence je i 311 Kč · [Zaplaceno bylo 311 Kč]“ – rozhodneš ty. Po klepnutí: zaplaceno 311, součet 311,41, zaokrouhlení −0,41 a úprava položek už částku nepřepíše.",
       "📅 Upozornění „datum je víc než 2 měsíce staré“ z v11.70 zrušeno – Milan doskenovává staré účtenky a datum sedí (OXALIS 14. 4. 2026 je správně). Zůstává jen zpráva po uložení: s jakým datem se účtenka uložila a pod kterým měsícem ji najdeš v Transakcích.",
       "🧪 tools/smoke_uctenky_historie.js (22). V prohlížeči ověřeno: hromadná kategorie i tlačítko zaokrouhlení.",
       "Nasazení: jen GitHub. Worker ani pravidla DB beze změny.",
@@ -2057,9 +2066,9 @@ const VERZE_LOG = [
     datum: '2026-10-12',
     zmeny: [
       "🐛 FIX (Milan: „při editaci starších účtenek nevidím položky a cena je mimo“) · cesta: Analýza účtenek → Historie → ✎. Tlačítka ✎ a ✕ si pamatovala POZICI účtenky z doby vykreslení – a to v seznamu bez duplikátů, ne ve skutečném seznamu. Nová účtenka ze skenu se zařadí na začátek, pozice se posunuly a Historie se nepřekreslila: ✎ u Albertu otevřel Kaufland, a ✕ by SMAZAL JINOU účtenku. Teď nese každé tlačítko klíč účtenky (id) a pozice se před otevřením i smazáním ověří; když účtenka mezitím zmizela, seznam se obnoví a nic se neotevře ani nesmaže. Potvrzení smazání jmenuje obchod a datum.",
-      "🐛 FIX · prázdný editor bez položek: editor ze skenu po uložení zůstal skrytý v záložce Skenovat a měl stejná vnitřní id – položky se kreslily do něj, ne do editoru v Historii. Po uložení se teď vyprázdní a v appce je vždy jen jeden editor (rozdělaný neuložený sken se před zavřením zeptá).",
+      "🐛 FIX · prázdný editor bez položek: editor ze skenu po uložení zůstal skrytý v záložce Skenovat a měl stejná vnitřní id – položky se kreslily do něj, ne do editoru v Historii. Po uložení se teď vyprázdní a v aplikaci je vždy jen jeden editor (rozdělaný neuložený sken se před zavřením zeptá).",
       "🐛 FIX (Milan: „OXALIS účtenku nikde v historii nevidím“) · po přidání účtenky ze skenu se Historie hned přestaví (dřív v ní nová účtenka nebyla, dokud se stránka nepřeklikla). Zpráva po uložení ukazuje datum a když je jiný měsíc než dnes, řekne kde ji najdeš. Nový sken s datem starším než 2 měsíce ukáže v editoru upozornění „zkontroluj datum“ (OXALIS se uložil s datem 14. 4. 2026).",
-      "🐛 FIX (Milan: „zaplaceno 311 Kč, appka 311,41“) · AI občas prohodí SOUČET a CELKEM. Zaokrouhlení je vždy na celé koruny, takže zaplaceno je to celé číslo – appka čísla vrátí na správné místo (worker beze změny). Platí pro nový sken i pro uloženou účtenku: otevřít ✎ a „Uložit změny“ opraví i částku transakce. Pod částkou je teď „součet 311,41 · zaokrouhlení −0,41“.",
+      "🐛 FIX (Milan: „zaplaceno 311 Kč, aplikace 311,41“) · AI občas prohodí SOUČET a CELKEM. Zaokrouhlení je vždy na celé koruny, takže zaplaceno je to celé číslo – aplikace čísla vrátí na správné místo (worker beze změny). Platí pro nový sken i pro uloženou účtenku: otevřít ✎ a „Uložit změny“ opraví i částku transakce. Pod částkou je teď „součet 311,41 · zaokrouhlení −0,41“.",
       "🎨 Editor účtenky (Milan): Celkem je NAD poli, pole (obchod, město, kraj, datum, kategorie, peněženka) mají celou šířku.",
       "🧪 tools/smoke_uctenky_historie.js (17). V prohlížeči ověřeno na staré verzi chybu přesně podle Milana (Albert → Kaufland, 0 položek, 940,63 Kč, OXALIS v Historii chybí), na nové správně.",
       "Nasazení: jen GitHub. Worker ani pravidla DB beze změny.",
@@ -2069,7 +2078,7 @@ const VERZE_LOG = [
     verze: 'v11.69',
     datum: '2026-10-12',
     zmeny: [
-      "🎨 MĚSÍČNÍ REPORT – NOVÝ VZHLED (Milan) · cesta: Report → 📄 Měsíční report (i PDF a e-mail). Světlý podklad stránky, obsah v bílých kartách; šedé písmo tmavší a větší (dřív bledé #8A94A6 při 7 pt), popisky v grafech větší. Místo modré značky logo FinanceFlow (ikona appky + „Finance“ a zelené „Flow“). Modrá barva zmizela i z postřehů a doporučení: spočítané appkou zeleně, napsané AI fialově (✨).",
+      "🎨 MĚSÍČNÍ REPORT – NOVÝ VZHLED (Milan) · cesta: Report → 📄 Měsíční report (i PDF a e-mail). Světlý podklad stránky, obsah v bílých kartách; šedé písmo tmavší a větší (dřív bledé #8A94A6 při 7 pt), popisky v grafech větší. Místo modré značky logo FinanceFlow (ikona aplikace + „Finance“ a zelené „Flow“). Modrá barva zmizela i z postřehů a doporučení: spočítané aplikací zeleně, napsané AI fialově (✨).",
       "📊 KARTY S GRAFEM NA 1. STRANĚ · Příjmy, Výdaje, Bilance a Míra úspor: místo čárového grafu (vypadal jako schod) 6 sloupců za posledních 6 měsíců s popisky měsíců, tento měsíc barevně; vpravo nahoře změna proti minulému měsíci (▲/▼ %), dole průměr 3 měsíců a loňský měsíc. Bilance kreslí i mínus pod nulovou čarou. Premium navíc: karta Finanční skóre s kroužkem a změnou v bodech, karta Dluhy se splaceným podílem a měsíčními splátkami. Free má stejné 4 karty.",
       "📅 KALENDÁŘ ÚTRATY · místo pruhu 31 políček opravdový kalendář po týdnech (Po–Ne), čím tmavší oranžová, tím víc; nad ním nejdražší den, počet dní bez útraty a denní průměr. Free na 2. straně, Premium na 1. straně vedle „Z čeho je skóre“. Zůstatek den po dni zůstal na straně 2 (Graf 2.3), z 1. strany zmizel (byl dvakrát).",
       "💎 FIX · Měsíční report: u záložek 3 / 6 / 12 měs. a 📋 Poradce svítily diamanty i Premium uživateli. Diamant je teď jen u záložky, kterou uživatel nemá.",
@@ -2120,7 +2129,7 @@ const VERZE_LOG = [
     datum: '2026-10-11',
     zmeny: [
       "🐛 FIX-451 · VČEREJŠÍ ÚČTENKA VE SKENOVAT (Milan: „zůstala mi tam včerejší účtenka, která je navíc už uložená; nefunguje tlačítko Uložit“) · cesta: Analýza účtenek → 📸 Skenovat. Příčina: když se účtenka otevřela k úpravě v Historii a pak se odešlo jinam (nebo se zavřela ✕), editor si ji dál pamatoval. Při dalším překreslení (synchronizace) se ukázala v Skenovat se stavem z doby otevření a Uložit by ji přepsal starými údaji (zmizely by kódy a úpravy přidané mezitím). Teď se úprava z Historie po zavření nebo odchodu zapomene a do Skenovat se obnovuje jen rozpracovaná NOVÁ účtenka.",
-      "🐛 Tlačítko ✕ v editoru účtenky mazalo jinou proměnnou, než ve které appka účtenku drží – zavření tak nic nezapomnělo.",
+      "🐛 Tlačítko ✕ v editoru účtenky mazalo jinou proměnnou, než ve které aplikace účtenku drží – zavření tak nic nezapomnělo.",
       "Nasazení: jen GitHub. Obsahuje i v11.62–v11.64.",
     ]
   },
@@ -2214,7 +2223,7 @@ const VERZE_LOG = [
     datum: '2026-10-09',
     zmeny: [
       "Karta výrobku → Výrobek: tři názvy – Název z EAN (databáze, s jazykem), Obal – přední strana (📸 fotka) a Obal – CZ popisek (📸 fotka české nálepky, nebo opsaný ručně) – u zahraničních výrobků se liší; u každého zdroj a tlačítko na fotku",
-      "Nová fotka „📸 Vyfotit český popisek“: AI přečte název z české nálepky (+ složení a dovozce); název z popisku má v appce přednost (WORKER)",
+      "Nová fotka „📸 Vyfotit český popisek“: AI přečte název z české nálepky (+ složení a dovozce); název z popisku má v aplikaci přednost (WORKER)",
       "Karta výrobku → Zařazení: číselník COICOP a srovnání výdajů se rozbalují přímo z řádku COICOP; tlačítka živin jen v bloku Balení a složení (+ z galerie)",
     ]
   },
@@ -2264,7 +2273,7 @@ const VERZE_LOG = [
       "Neodeslaná změna se po synchronizaci jiné části dat už netváří jako uložená (dřív se po obnovení stránky ztratila)",
       "Změny z jiného zařízení se slučují po záznamech (základ / tady / jinde) – účtenka přidaná na telefonu nezmizí, když současně upravuješ jinou na PC",
       "Rozepsaný formulář, otevřený editor účtenky, karta nebo okno se při synchronizaci nepřekreslí – změny odjinud počkají, až dopíšeš",
-      "Offline: části dat se zapíšou až po sloučení se serverem, restart appky offline nic neztratí, při zavření/přepnutí appky se čekající uložení odešle hned (dřív chybný sendBeacon)",
+      "Offline: části dat se zapíšou až po sloučení se serverem, restart aplikace offline nic neztratí, při zavření/přepnutí aplikace se čekající uložení odešle hned (dřív chybný sendBeacon)",
       "Editor účtenky ukládá podle id (dřív podle pozice – mohl přepsat jinou účtenku); staré účtenky dostanou id",
       "Jedna vadná hodnota (příliš dlouhý text, prázdná hodnota) už nezastaví ukládání ostatního; text se zkrátí na povolenou délku",
     ]
@@ -2311,9 +2320,9 @@ const VERZE_LOG = [
     verze: 'v11.47',
     datum: '2026-10-08',
     zmeny: [
-      "Měsíční report (Premium): AI komentář – shrnutí měsíce, hodnocení, 3 postřehy, doporučení a komentář k výhledu. AI dostane jen spočítaná čísla (žádné transakce ani jména) a každé číslo v jejím textu appka ověří; text s neověřeným číslem nahradí výpočet appky",
+      "Měsíční report (Premium): AI komentář – shrnutí měsíce, hodnocení, 3 postřehy, doporučení a komentář k výhledu. AI dostane jen spočítaná čísla (žádné transakce ani jména) a každé číslo v jejím textu aplikace ověří; text s neověřeným číslem nahradí výpočet aplikace",
       "Report: uzavřený měsíc se okomentuje sám, běžící na tlačítko „✨ Napsat AI komentář“; komentář se uloží k měsíci a bez změny dat se znovu negeneruje; e-mailový report ho obsahuje taky",
-      "Worker: oprava tarifu – platící uživatelé a trial dostávali limity Free (worker četl jiná pole než appka ukládá)",
+      "Worker: oprava tarifu – platící uživatelé a trial dostávali limity Free (worker četl jiná pole než aplikace ukládá)",
     ]
   },
   {
@@ -2330,7 +2339,7 @@ const VERZE_LOG = [
     verze: 'v11.45',
     datum: '2026-10-08',
     zmeny: [
-      "Můj účet → Smazat účet: kromě dat se nově smaže i přihlašovací účet (Firebase) – požadavek Google Play; když Firebase chce čerstvé přihlášení, appka vyzve k novému přihlášení a zopakování",
+      "Můj účet → Smazat účet: kromě dat se nově smaže i přihlašovací účet (Firebase) – požadavek Google Play; když Firebase chce čerstvé přihlášení, aplikace vyzve k novému přihlášení a zopakování",
       "Nová stránka financeflow.cz/smazani-uctu.html – postup smazání v aplikaci i e-mailem, co se smaže, co zůstane a jak dlouho; odkaz z patičky webu a ze Zásad (GDPR)",
     ]
   },
@@ -2401,7 +2410,7 @@ const VERZE_LOG = [
     verze: 'v11.38',
     datum: '2026-10-06',
     zmeny: [
-      "📍 POBOČKA Z HLAVIČKY ÚČTENKY (Milan, katalog krok 3) · worker: analýza účtenky nově vrací adresu pobočky, město, kraj (jeden ze 14 krajů ČR, mimo ČR stát) a IČO. Appka hodnoty zkontroluje (kraj podle seznamu, IČO 8 číslic, prázdné / „null“ neukládá) a uloží k účtence (storeAddress, storeCity, storeRegion, storeIco).",
+      "📍 POBOČKA Z HLAVIČKY ÚČTENKY (Milan, katalog krok 3) · worker: analýza účtenky nově vrací adresu pobočky, město, kraj (jeden ze 14 krajů ČR, mimo ČR stát) a IČO. Aplikacehodnoty zkontroluje (kraj podle seznamu, IČO 8 číslic, prázdné / „null“ neukládá) a uloží k účtence (storeAddress, storeCity, storeRegion, storeIco).",
       "✏️ EDITOR ÚČTENKY · cesta: Analýza účtenek → editor účtenky (i úprava z Historie). Pod názvem obchodu pole „📍 Město pobočky“ a výběr kraje – u starších účtenek se dá doplnit ručně.",
       "🗺️ KARTA VÝROBKU · cesta: Mapa položek → výrobek. Názvy z účtenek ukazují obchod i s městem, „Moje nákupy“ obchod · 📍 město, kraj.",
       "📐 STATISTIKA POLOŽEK · nové filtry Kraj a Město pobočky (město se zúží podle kraje), „Útrata podle“ nově Kraj, Město pobočky a Obchod + město.",
@@ -2416,7 +2425,7 @@ const VERZE_LOG = [
     zmeny: [
       "⚖️ GRAMÁŽ JAKO SAMOSTATNÉ POLE (Milan, katalog krok 2) · nově naskenované položky dostanou balení zvlášť (it.baleni = {m: 42, j: 'g'}), název z účtenky zůstává jako alias beze změny; balení se ukládá i do položek transakce. Starší položky ho dopočítají z názvu.",
       "🗺️ KARTA VÝROBKU · cesta: Mapa položek → výrobek. Titulek bez gramáže (u položek bez kódu), „Množství“ v sekci Výrobek a balení i u položek bez kódu se zdrojem (databáze / z účtenky). Cena za kg/l počítá s gramáží ze samostatného pole a u váženého zboží s cenou za kg.",
-      "🏷️ NÁZVY ZVLÁŠŤ · cesta: Mapa položek → výrobek → Názvy a aliasy. Každý název na vlastním řádku: Používá se (který appka zobrazuje + zdroj), Originální název (+ jazyk), Název na obalu (z fotky obalu), Český z databáze, Překlad AI (z fotky / schválil admin), Tvůj název. Pod tím názvy z účtenek po obchodech.",
+      "🏷️ NÁZVY ZVLÁŠŤ · cesta: Mapa položek → výrobek → Názvy a aliasy. Každý název na vlastním řádku: Používá se (který aplikace zobrazuje + zdroj), Originální název (+ jazyk), Název na obalu (z fotky obalu), Český z databáze, Překlad AI (z fotky / schválil admin), Tvůj název. Pod tím názvy z účtenek po obchodech.",
       "🤖 worker: fotka obalu nově ukládá „název na obalu“ jako samostatné pole (nazevObal) a obnova výrobku ho nesmaže.",
       "📐 STATISTIKA POLOŽEK · tabulka položek: název bez gramáže + balení zvlášť, nový sloupec „Ø za kg/l“ (z gramáže nebo u váženého zboží).",
       "🧪 tools/smoke_gramaz_nazvy.js (11).",
@@ -2426,7 +2435,7 @@ const VERZE_LOG = [
     verze: 'v11.36',
     datum: '2026-10-06',
     zmeny: [
-      "📚 ČÍSELNÍK CZ-COICOP 2018 V APPCE (Milan, jeho XLSX) · nový soubor data/coicop2018.json: 871 kódů v 5 úrovních – oddíl › skupina › třída › podtřída (COICOP 2018) › položka přílohy potravin ČSÚ (269 položek, např. 01.1.1.1.2 Rýže), s typem (netrvanlivé / střednědobé / služby). Zkrácené kódy appky (01.113, 01.122.1) se převádí na zápis ČSÚ (01.1.1.3, 01.1.2.2.1).",
+      "📚 ČÍSELNÍK CZ-COICOP 2018 V APPCE (Milan, jeho XLSX) · nový soubor data/coicop2018.json: 871 kódů v 5 úrovních – oddíl › skupina › třída › podtřída (COICOP 2018) › položka přílohy potravin ČSÚ (269 položek, např. 01.1.1.1.2 Rýže), s typem (netrvanlivé / střednědobé / služby). Zkrácené kódy aplikace (01.113, 01.122.1) se převádí na zápis ČSÚ (01.1.1.3, 01.1.2.2.1).",
       "🗺️ KARTA VÝROBKU · cesta: Mapa položek → výrobek → Zařazení. Řádek COICOP ukazuje kód v zápisu ČSÚ, název nejhlubší úrovně a cestu číselníkem (oddíl › skupina › třída › podtřída); „Spotřební koš ČSÚ“ i s váhou v ‰.",
       "📐 STATISTIKA POLOŽEK · filtr COICOP nabízí všechny úrovně číselníku s názvy (odsazeně od oddílu po položku přílohy); „Útrata podle“ nově COICOP oddíl / skupina / třída / podtřída / položka přílohy potravin. Kód se bere z taxonomie (bývá hlubší), jinak z koše ČSÚ.",
       "🧪 tools/smoke_coicop_ciselnik.js (6); smoke_statistika_polozek.js upraven.",
@@ -2519,7 +2528,7 @@ const VERZE_LOG = [
       "🏧 VÝBĚR Z BANKOMATU VE VÝPISU = PŘESUN DO HOTOVOSTI · cesta: Import → náhled → „🏧 Výběry z bankomatu převést do:“. Pár výdaj z účtu + příjem do Hotovosti; lze nechat jako výdaj.",
       "🐛 Úprava peněženky zachová ostatní pole (dřív se ztrácela např. archivace).",
       "📈 ZŮSTATEK DEN PO DNI V REPORTU · cesta: Report → 📄 Měsíční report (strana 1 a Premium strana 2, graf 2.3). Místo kumulovaného pohybu peněz skutečný zůstatek všech peněženek v Kč; bez peněženek zůstává původní graf.",
-      "✉️ MĚSÍČNÍ REPORT E-MAILEM JAKO PDF (Milan) · cesta: Report → 📄 Měsíční report → „✉️ Poslat e-mailem“ a volba „posílat automaticky každý měsíc (4. den)“ (zapnuto). Automaticky za minulý měsíc při prvním otevření appky od 4. dne. PDF tiskne worker přes Cloudflare Browser Rendering (stejný Chrome jako tisk → stejný vzhled), posílá Resend jen na ověřený e-mail účtu. Auto max 1× za měsíc, ručně max 5× denně.",
+      "✉️ MĚSÍČNÍ REPORT E-MAILEM JAKO PDF (Milan) · cesta: Report → 📄 Měsíční report → „✉️ Poslat e-mailem“ a volba „posílat automaticky každý měsíc (4. den)“ (zapnuto). Automaticky za minulý měsíc při prvním otevření aplikace od 4. dne. PDF tiskne worker přes Cloudflare Browser Rendering (stejný Chrome jako tisk → stejný vzhled), posílá Resend jen na ověřený e-mail účtu. Auto max 1× za měsíc, ručně max 5× denně.",
       "📌 DOKLAD ZE SKENU (Milan) · cesta: Analýza účtenek → po skenu v editoru „📌 Uschovat fotky účtenky (N)“ uschová do R2 VŠECHNY fotky účtenky jedním klepnutím, bez otevírání alba. Volba „uschovávat fotky účtenek automaticky“ (v editoru, uzel uiCfg.autoDoklad) je uschová sama při uložení účtenky. Album jen u starších účtenek: Historie (tužka) → „📌 Přidat fotku dokladu“ (lze vybrat víc fotek). Fotky se zobrazují v Analýza účtenek → 📎 Doklady a v editoru „👁️ Zobrazit“ (všechny pod sebou). Smazání účtenky/dokladu smaže všechny fotky. Účtenka má nově photoKeys (photoKey = první kvůli kompatibilitě).",
       "⚙️ Nový uzel users/{uid}/data/uiCfg (peněženka importu, report e-mailem) registrovaný na všech 4 místech v app.js; nesdílí se. Worker: /report-mail, nové proměnné CF_ACCOUNT_ID a CF_BR_TOKEN.",
       "🧪 tools/smoke_zobrazeni.js (6), smoke_kategorie.js (8), smoke_penezenky.js (12), smoke_report_mail.js (14), smoke_doklady_sken.js (10); smoke_archiv_klient.js upraven na nový popisek.",
@@ -2570,7 +2579,7 @@ const VERZE_LOG = [
     verze: 'v11.23',
     datum: '2026-10-02',
     zmeny: [
-      '▮▮ ČÁROVÝ KÓD → ČESKÝ NÁZEV A SPRÁVNÉ ZAŘAZENÍ (Milan: kód 4056489321453 – název německy, Mapa položek ukázala „Mandle" u mléčné čokolády s mandlemi). Worker v11.23 se jednou za komunitu (při prvním dotazu na kód, i u dřív uložených) zeptá AI na český název výrobku (když ho databáze nemá) a na obecný název z taxonomie podle toho, CO výrobek je, ne podle přísady. V appce má kód přednost před odhadem ze zkratky na účtence (pořadí: komunitní mapa admina → čárový kód → odhad podle názvu). Konkrétní název = český název výrobku. V kartě výrobku „na obalu: …" s původním názvem a „Zdroj: ▮▮ podle čárového kódu".',
+      '▮▮ ČÁROVÝ KÓD → ČESKÝ NÁZEV A SPRÁVNÉ ZAŘAZENÍ (Milan: kód 4056489321453 – název německy, Mapa položek ukázala „Mandle" u mléčné čokolády s mandlemi). Worker v11.23 se jednou za komunitu (při prvním dotazu na kód, i u dřív uložených) zeptá AI na český název výrobku (když ho databáze nemá) a na obecný název z taxonomie podle toho, CO výrobek je, ne podle přísady. V aplikaci má kód přednost před odhadem ze zkratky na účtence (pořadí: komunitní mapa admina → čárový kód → odhad podle názvu). Konkrétní název = český název výrobku. V kartě výrobku „na obalu: …" s původním názvem a „Zdroj: ▮▮ podle čárového kódu".',
       '🧾 Nesedící živiny/složení: data z Open Food Facts zapisují dobrovolníci – v kartě výrobku odkaz „Oprav je na Open Food Facts ↗"; admin může data výrobku „🔄 Načíst znovu".',
       '📷 ADMIN → 🗺️ Mapa položek → „Čárové kódy od uživatelů": výrobky s fotkou, českým názvem, značkou, zařazením od AI a zkratkami, pod kterými je kdo koupil (obchod: zkratka, počet). Oprava českého názvu a obecného názvu (našeptávač z taxonomie); uložení zařadí i všechny zkratky v komunitní mapě. Sekce se ukáže i bez item tagů.',
       '🗑️ ADMIN → 🗺️ Mapa položek → „Smazat všechny item tagy" (testovací tagy od uživatelů); komunitní mapa a čárové kódy zůstanou.',
@@ -2674,7 +2683,7 @@ const VERZE_LOG = [
     verze: 'v11.13',
     datum: '2026-09-30',
     zmeny: [
-      '🤖 AI ZAŘAZENÍ VLASTNÍCH KATEGORIÍ DO COICOP (Milan, varianta B) · Vlastní kategorie a podkategorie bez COICOP se dřív v inflaci a srovnání s ČR počítaly jako „nezařazené". Nově je appka na pozadí (po přihlášení, po otevření Kategorií, po založení vlastní podkategorie) pošle k zařazení a návrh HNED použije ve statistikách a inflaci, označený „🤖 odhad".',
+      '🤖 AI ZAŘAZENÍ VLASTNÍCH KATEGORIÍ DO COICOP (Milan, varianta B) · Vlastní kategorie a podkategorie bez COICOP se dřív v inflaci a srovnání s ČR počítaly jako „nezařazené". Nově je aplikace na pozadí (po přihlášení, po otevření Kategorií, po založení vlastní podkategorie) pošle k zařazení a návrh HNED použije ve statistikách a inflaci, označený „🤖 odhad".',
       '✓ cesta: Nastavení → Kategorie: banner „AI zařadila N tvých kategorií…" + značka 🤖 odhad u kategorie i podkategorie → dialog s výběrem oddílu, „Potvrdit" (zpevní / změní). Volba uživatele vždy platí a nic ji nepřepíše. Podkategorie se stejným oddílem jako rodič jen „dědí" (bez výjimky).',
       '☁️ Worker v11.13: POST /coicop – každý název se ptá AI jen JEDNOU za celou komunitu (community/coicopNavrhy/{normalizovaný název}); schválení adminem má přednost. Anonymní hlasy (potvrzení / změna) a počet uživatelů bez uid, každý se započítá jednou (users/{uid}/coicopHlasy). Limit 60 dotazů/hod.',
       '🛡️ cesta: Admin → 🏷️ Adopce kategorií → „🤖 AI zařazení vlastních názvů do COICOP": názvy podle počtu uživatelů, návrh AI, hlasy (✓ potvrdili / ✎ změnili na…), schválení nebo oprava. Schválená odpověď se nabízí dalším uživatelům; co si kdo už potvrdil, se nemění.',
@@ -2761,7 +2770,7 @@ const VERZE_LOG = [
     verze: 'v11.05',
     datum: '2026-09-26',
     zmeny: [
-      '🗺️ MAPA POLOŽEK PRO UŽIVATELE (PLAN-mapa-produktu F3, TODO-312) · cesta: Účtenky → 🗺️ Mapa položek. Všechny položky z vlastních účtenek (varianty názvu sloučené přes normName), u každé řetěz z komunitní mapy (obecný → konkrétní název) a kam ji appka zařadí: ✋ Moje volba / 🗺️ Z mapy / 🔎 Odhad appky / 📦 Nezařazeno. Kategorii i podkategorii jde změnit, převzít návrh mapy nebo volbu zrušit. Filtr a hledání (i v názvech z mapy, bez diakritiky) – TODO-313 pro uživatele. Změna platí pro další účtenky, staré se nepřepisují.',
+      '🗺️ MAPA POLOŽEK PRO UŽIVATELE (PLAN-mapa-produktu F3, TODO-312) · cesta: Účtenky → 🗺️ Mapa položek. Všechny položky z vlastních účtenek (varianty názvu sloučené přes normName), u každé řetěz z komunitní mapy (obecný → konkrétní název) a kam ji aplikace zařadí: ✋ Moje volba / 🗺️ Z mapy / 🔎 Odhad aplikace / 📦 Nezařazeno. Kategorii i podkategorii jde změnit, převzít návrh mapy nebo volbu zrušit. Filtr a hledání (i v názvech z mapy, bez diakritiky) – TODO-313 pro uživatele. Změna platí pro další účtenky, staré se nepřepisují.',
       '🧾 cesta: Účtenky → 📸 Skenovat → editor účtenky: návrh z komunitní mapy se PŘEDVYPLNÍ a označí 🗺️ (v bublině obecný → konkrétní název). Pořadí zařazení položky: osobní volba → komunitní mapa → klíčová slova → 🛍️ Nákup. Mapa nikdy nepřepíše, co si uživatel zvolil.',
       '🧠 Učení kategorií si pamatuje jen ROZHODNUTÍ: ruční změnu kategorie či podkategorie (nově se pamatuje i podkategorie) nebo potvrzenou dřívější volbu. Dřív se při uložení účtenky ukládal každý odhad včetně „nevím = Nákup" a takový záznam by navždy přebíjel komunitní mapu. Starý automatický záznam „→ Nákup" se proto za volbu nepovažuje.',
       'ℹ️ Osobní vrstvou je dosavadní učení kategorií (users/{uid}/categoryMappings, nové pole zdroj:"uzivatel"), žádný nový uzel productPrefs – dvě místa se stejným obsahem by se rozcházela. Pravidla databáze beze změny.',
@@ -2808,7 +2817,7 @@ const VERZE_LOG = [
     verze: 'v11.00',
     datum: '2026-09-24',
     zmeny: [
-      '🔧 FIX (Milan) · NA WEBU ZMIZELO TLAČÍTKO PRO NÁKUP a text se zobrazoval 3×. Příznak Play režimu se ukládal do localStorage, jenže TWA běží uvnitř Chromu a sdílí s ním úložiště pro stejnou doménu — co zapsala aplikace z Google Play, přečetl si i obyčejný panel prohlížeče. Nově sessionStorage (vázaný na jedno okno: appka z Play a panel v prohlížeči mají každý svůj, uvnitř appky vydrží i mezi stránkami). Starý příznak z localStorage se při načtení smaže, takže se web spraví sám. Trojitá hláška: paywall se překresluje a text se přidával pokaždé znovu — applyPlayMode teď nejdřív staré texty odstraní (třída ff-play-info) a na webu je uklidí úplně.',
+      '🔧 FIX (Milan) · NA WEBU ZMIZELO TLAČÍTKO PRO NÁKUP a text se zobrazoval 3×. Příznak Play režimu se ukládal do localStorage, jenže TWA běží uvnitř Chromu a sdílí s ním úložiště pro stejnou doménu — co zapsala aplikace z Google Play, přečetl si i obyčejný panel prohlížeče. Nově sessionStorage (vázaný na jedno okno: aplikace z Play a panel v prohlížeči mají každý svůj, uvnitř aplikace vydrží i mezi stránkami). Starý příznak z localStorage se při načtení smaže, takže se web spraví sám. Trojitá hláška: paywall se překresluje a text se přidával pokaždé znovu — applyPlayMode teď nejdřív staré texty odstraní (třída ff-play-info) a na webu je uklidí úplně.',
       '🧪 tools/smoke_play_rezim.js rozšířen na 21 testů – nově hlídá, že příznak NENÍ v localStorage, že se starý ignoruje a maže, a že opakované vykreslení hlášku nezdvojí.',
     ]
   },
@@ -2826,7 +2835,7 @@ const VERZE_LOG = [
     verze: 'v10.98',
     datum: '2026-09-24',
     zmeny: [
-      '📱 PLAY REŽIM (TODO-294, Milan) · appka stažená z Google Play nesmí vést uživatele k nákupu mimo Google – žádné klikací odkazy ani tlačítka na Stripe. Google ale dovoluje NAPSAT, kde se předplatné koupí, bez odkazu. Nově: isPlayApp() pozná TWA podle document.referrer („android-app://cz.financeflow.app"), výsledek si zapamatuje (referrer je jen u prvního načtení); ?play=1 / ?play=0 pro ladění. V Play režimu se tlačítko „Vyzkoušet Premium", paywall CTA i cokoli s onclick na startPremiumSubscription / goPremium / openDonateModal vymění za TEXT bez odkazu („Premium si aktivuješ na webu financeflow.cz"). Pojistka i v donate.js – z Play režimu se platební brána neotevře, ani kdyby někde tlačítko zůstalo. NA WEBU SE NIC NEMĚNÍ, tlačítka fungují dál.',
+      '📱 PLAY REŽIM (TODO-294, Milan) · aplikace stažená z Google Play nesmí vést uživatele k nákupu mimo Google – žádné klikací odkazy ani tlačítka na Stripe. Google ale dovoluje NAPSAT, kde se předplatné koupí, bez odkazu. Nově: isPlayApp() pozná TWA podle document.referrer („android-app://cz.financeflow.app"), výsledek si zapamatuje (referrer je jen u prvního načtení); ?play=1 / ?play=0 pro ladění. V Play režimu se tlačítko „Vyzkoušet Premium", paywall CTA i cokoli s onclick na startPremiumSubscription / goPremium / openDonateModal vymění za TEXT bez odkazu („Premium si aktivuješ na webu financeflow.cz"). Pojistka i v donate.js – z Play režimu se platební brána neotevře, ani kdyby někde tlačítko zůstalo. NA WEBU SE NIC NEMĚNÍ, tlačítka fungují dál.',
       '💛 Dary jsou z pohledu pravidel Googlu také platba mimo Play → v Play režimu skryté.',
       '🐛 FIX (Milan): „Stažení e-mailů nefunguje" při 4 uživatelích · cesta: Admin panel → Uživatelé. Seznam se plní asynchronně v loadUsersList(); po kliknutí dřív, než doběhl, byl prázdný a export mlčky skončil hláškou „Žádné e-maily". Tlačítka si seznam nově dotáhnou sama a hláška říká, kolik uživatelů prošla.',
       '🧪 tools/smoke_play_rezim.js – 16 testů (detekce TWA, cizí balík režim nezapne, text bez odkazu a bez tlačítka, pojistky v donate.js, výměna v DOM bez zdvojení).',
@@ -2836,7 +2845,7 @@ const VERZE_LOG = [
     verze: 'v10.97',
     datum: '2026-09-22',
     zmeny: [
-      '✉️ SOUHLAS SE ZASÍLÁNÍM NOVINEK (Milan) · cesta: Nastavení → Novinky a nabídky e-mailem. Výchozí stav VYPNUTO, ukládá se hned i s datem souhlasu (a datem odvolání). E-mail je v appce kvůli vedení účtu – posílat na něj nabídky je jiný účel, na který je potřeba souhlas. Doplněno i do Zásad ochrany údajů (legal.html).',
+      '✉️ SOUHLAS SE ZASÍLÁNÍM NOVINEK (Milan) · cesta: Nastavení → Novinky a nabídky e-mailem. Výchozí stav VYPNUTO, ukládá se hned i s datem souhlasu (a datem odvolání). E-mail je v aplikaci kvůli vedení účtu – posílat na něj nabídky je jiný účel, na který je potřeba souhlas. Doplněno i do Zásad ochrany údajů (legal.html).',
       '📋 cesta: Admin panel → Uživatelé. Tři nová tlačítka: „E-maily se souhlasem" (CSV jen těch, kdo novinky zapnuli), „Všechny e-maily" (CSV s varováním v hlavičce, že smí sloužit jen k provozním sdělením o službě, ne k nabídkám) a „Hromadná zpráva" (předmět + text, zkušební odeslání jen sobě, pak všem se souhlasem). Duplicitní adresy se slučují bez ohledu na velikost písmen.',
       '📨 Worker: nový endpoint /mass-mail (jen pro admina – ověřený Firebase token + ADMIN_UIDS). Do každého e-mailu sám přidá informaci, jak novinky vypnout; text se escapuje; posílá po jednom s pauzou kvůli limitu Resendu a vrací počet skutečně odeslaných. ⚠️ nasadit worker do Cloudflare.',
       '📄 GDPR EXPORT JE NOVĚ ČITELNÝ (Milan: „není v uživatelsky přívětivé podobě"). Kromě JSONu se otevře přehled k vytištění do PDF: kdo, proč, jaké kategorie údajů a kolik záznamů, komu se předávají, jak dlouho se uchovávají a jaká má uživatel práva včetně stížnosti u ÚOOÚ. JSON zůstává – je správný pro přenositelnost podle čl. 20, ale odpověď podle čl. 15 musí být podle čl. 12 srozumitelná.',
@@ -2859,7 +2868,7 @@ const VERZE_LOG = [
     zmeny: [
       '🇨🇿 NOVÁ KARTA (Milan) · cesta: Inflace → Tvoje inflace vs. oficiální. Oficiální meziroční inflace ČSÚ za posledních 13 měsíců jako graf, vedle ní tvoje inflace z účtenek spočítaná ke konci každého měsíce (čára jen tam, kde je aspoň 5 srovnatelných položek – méně je šum). Tři dlaždice: oficiální, tvoje, rozdíl. Pod grafem srovnání po skupinách výdajů COICOP (ČSÚ vs. ty, u tebe od 3 položek v oddílu). Karta se ukáže i bez účtenek – oficiální data mají smysl sama o sobě.',
       '🔧 FIX (Milan, konzole) · Oficiální inflace se od S22 nenačítala. Dvě příčiny: (1) worker volal handleInflace(cors) místo corsHeaders → pád bez CORS (opraveno ve workeru v10.93); (2) ČSÚ ukončil Veřejnou databázi, indexy přešly do DataStatu (COICOP 2018 od 1/2026) a celé CSV má přes 48 MB. Worker v10.95 se nově ptá DataStat API jen na potřebné řádky (meziroční index, ČR, domácnosti celkem, úhrn + 13 oddílů, 15 měsíců) – odpověď pár kB. Kódy ověřeny z katalogu ČSÚ přes dočasnou diagnostiku (Milan), ta je odstraněná.',
-      '♻️ _inflCompute(obs, nowTs) umí spočítat osobní inflaci k libovolnému datu (pro graf po měsících); bez data beze změny. _inflCollect přiřazuje každé položce oddíl COICOP z kategorie položky (fallback kategorie účtenky) – oddíly 1–13 v appce odpovídají kódům ČSÚ 01–13.',
+      '♻️ _inflCompute(obs, nowTs) umí spočítat osobní inflaci k libovolnému datu (pro graf po měsících); bez data beze změny. _inflCollect přiřazuje každé položce oddíl COICOP z kategorie položky (fallback kategorie účtenky) – oddíly 1–13 v aplikaci odpovídají kódům ČSÚ 01–13.',
       'ℹ️ COICOP kategorizace a průměrné výdaje (coicop / COICOP_GROUPS_DEF, data ČSÚ 2024) jsou pevně v kódu a změnou u ČSÚ nejsou dotčené (Milan se ptal).',
       '🧪 tools/smoke_worker_inflace.mjs (13 testů, přes skutečný fetch() workeru) + tools/smoke_inflace_oficialni.js (14 testů).',
     ]
@@ -2911,7 +2920,7 @@ const VERZE_LOG = [
     zmeny: [
       '📊 FIX (Milan) · cesta: Finanční radar → 📅 Měsíc → „Výdaje po týdnech od výplaty". Sloupce ukazovaly Kč/den (73 Kč), přitom týden stál 511 Kč – graf a tabulka vedle sebe vypadaly jako dvě různá čísla. Sloupce nově ukazují TÝDENNÍ ČÁSTKU; přepočet na den zůstal v tabulce jako orientační údaj. Nadpis zvýrazněn (dřív malé šedé verzálky zapadaly mezi ostatními kartami).',
       '📊 ZMĚNA (Milan) · cesta: Finanční radar → 💸 Do výplaty → „Tempo po týdnech cyklu" PŘEJMENOVÁNO na „Od výplaty k výplatě". Kč/den se nově dělí POČTEM DNÍ V TÝDNU (většinou 7), ne odžitými dny – stejný týden dřív ukazoval 73 Kč/den v jedné záložce a 128 Kč/den v druhé. Graf ukazuje týdenní částku beze změny.',
-      '📝 Nové pravidlo hlášení (Milan): u každé změny uvádět CESTU v appce („cesta: Finanční obraz → Kam směřuju"). V appce jsou dvě sekce „Kam směřuju" (Radar a Obraz) a v10.87 upravila jinou, než Milan čekal.',
+      '📝 Nové pravidlo hlášení (Milan): u každé změny uvádět CESTU v aplikaci („cesta: Finanční obraz → Kam směřuju"). V aplikaci jsou dvě sekce „Kam směřuju" (Radar a Obraz) a v10.87 upravila jinou, než Milan čekal.',
       '🧪 tools/smoke_s23d.js – 9 testů.',
     ]
   },
@@ -2922,7 +2931,7 @@ const VERZE_LOG = [
       '\u{1F4B0} A) PŘEPÍNAČ VÝDAJE / PŘÍJMY V TABULCE PREDIKCE (Milan, bod A plánu S18). Predikční engine měl typ „expense" natvrdo ve čtyřech funkcích (getActual, getHistAvg, predictCat, computeYearForecast) – přidán VOLITELNÝ parametr `type` s výchozí hodnotou „expense", takže všech 55 stávajících volání se chová beze změny. Tabulka i graf pod ní sledují přepínač, volba se pamatuje. Přepínač, ne obě čísla v jedné tabulce – podle Milanova zadání.',
       '🚫 Sezónnost a narozeninová přirážka se na PŘÍJMY nepouštějí. Jsou kalibrované na výdaje; výplata v prosinci není o 12 % vyšší jen proto, že je prosinec.',
       '📅 B) „KAM SMĚŘUJU" S DATY PŘÍJMŮ (Milan, bod B plánu S18). Dosud se do všech 6 měsíců dosazoval jeden 12M průměr příjmu. Nově: (1) příjem po měsících z predikce příjmových kategorií, průměr jen jako záloha; (2) NEJBLIŽŠÍ MĚSÍC DEN PO DNI – konkrétní data výplat (ze šablon) i plateb (z Budoucích plateb) s průběžným zůstatkem; (3) DALŠÍ MĚSÍCE JEN V ROZPĚTÍ („+4 000 až +8 000"), ne na korunu.',
-      '📐 Rozpětí vychází ze SKUTEČNÉHO rozptylu měsíčních sald za posledních 6 měsíců (směrodatná odchylka, minimum 8 % příjmu) a roste s odmocninou horizontu, ne lineárně – chyby se přes měsíce částečně vyruší. Princip: appka nesmí tvrdit přesnost, kterou nemá.',
+      '📐 Rozpětí vychází ze SKUTEČNÉHO rozptylu měsíčních sald za posledních 6 měsíců (směrodatná odchylka, minimum 8 % příjmu) a roste s odmocninou horizontu, ne lineárně – chyby se přes měsíce částečně vyruší. Princip: aplikace nesmí tvrdit přesnost, kterou nemá.',
       '🔒 Příjmy se do Budoucích plateb NEPŘIDALY (ADR-160). Milan při čtení plánu S18 potvrdil původní rozhodnutí: sekce se jmenuje „platby" a příjmy by zkreslily součty i grafy Radaru. Kalendář v „Kam směřuju" si příjmové šablony načítá sám přímo z D.sablony – stejný vzor jako pristiIncomeRows.',
       '🧪 tools/smoke_s23c.js – 31 testů (typový parametr a zpětná kompatibilita, sezónnost jen na výdaje, rozpětí, kalendář, běžný život bez dvojího počítání).',
     ]
@@ -2948,7 +2957,7 @@ const VERZE_LOG = [
       '🥩 OBECNÉ NÁZVY POLOŽEK SE NEPOROVNÁVAJÍ (Milan: „Uzeniny\"). U řezníka nebo na obecně nastaveném terminálu je na účtence oddělení, ne výrobek – čtyři různé salámy pak vypadaly jako jedna položka, která „zdražila o 35 %\". Položky jako Uzeniny, Pečivo, Ovoce a zelenina, „Zboží 21%\" se do sledování cen nepouštějí; do útraty se počítají dál. Záložka Zdražování řekne, kolik jich vynechala a proč. V editoru účtenky má takový název modrý čárkovaný rámeček – po přepsání na konkrétní výrobek se začne sledovat.',
       '✅ CHECKLISTY: HOTOVÉ POLOŽKY SE SBALÍ (Milan). Přeškrtnuté řádky zabíraly půl karty. Výchozí stav je sbaleno („✅ Hotovo (4) · zobrazit\"), volba se pamatuje zvlášť pro úvodní a měsíční checklist.',
       '💼 Nový krok úvodního checklistu: „Nastav stabilitu u příjmových kategorií\" (Milan: patří do checklistu, ne do textu na kartě). Hlídá jen příjmové kategorie, do kterých už něco přišlo a stabilitu nemají – typicky vlastní. Výchozí sada ji má, takže nového uživatele krok neotravuje.',
-      '📅 PŘÍŠTÍ MĚSÍC: přepsaná rada u prázdných příjmů (Milan: „výplata jako šablona\" nedává smysl, částka je pokaždé jiná). Nově: zapiš výplatu, appka ji odhadne z průměru; šablona jen pro příjem s pevnou částkou.',
+      '📅 PŘÍŠTÍ MĚSÍC: přepsaná rada u prázdných příjmů (Milan: „výplata jako šablona\" nedává smysl, částka je pokaždé jiná). Nově: zapiš výplatu, aplikace ji odhadne z průměru; šablona jen pro příjem s pevnou částkou.',
       '📱 PŘETÉKÁNÍ NA MOBILU (Milan, 4 screenshoty): karty Finančního obrazu jdou pod 560 px pod sebe a velká čísla se nelámou uprostřed („+27 60 / 8 Kč/mě / s\") · tabulka „Měsíc po měsíci\" se posouvá do strany místo slitých hlaviček · tabulka v Příštím měsíci se na mobilu skládá do řádků (datum nahoře, název + částka + tlačítka pod ním) · záložky grafu predikce se lámou 2 × 2 místo oříznutí „Kumulativr\".',
       'ℹ️ Názvy Wealth Momentum / Net Worth Momentum / Momentum zůstávají BEZE ZMĚNY (rozhodnutí Milana) – šlo jen o dotaz na rozdíl.',
       '🧪 tools/smoke_s23.js rozšířen na 46 testů chování.',
@@ -2961,8 +2970,8 @@ const VERZE_LOG = [
       '🌡️ FIX (Milan): STUPNICE OBRAZU BYLA POŘÁD ŠEDÁ. Barevnou škálu jsem ve v10.83 přidal jen pro stav S HODNOTOU – prázdný stav zůstal šrafovaný bez barvy. Milan testuje na čerstvém účtu, takže viděl právě ten, a oprava pro něj neexistovala. Škála červená → žlutá → zelená je teď vždy (bez dat ztlumená a bez jezdce). Na spodním lemu je PRAVÍTKO: čárka po 1 bodu, delší po 5, nejdelší po 10, přes celou výšku po 50.',
       '🏠 FIX (Milan): SEKCE 4 LIFESTYLE BYLA PRÁZDNÁ. Karta bez verdiktu vracela prázdný řetězec – a s ní zmizely i „Kam růst přistál\", reálný růst a „Rezerva vydrží\", které žijí uvnitř ní. Tentýž vzor tichého selhání jako sekce 3 a 8 ve v10.83; tuhle jsem přehlédl. Nově ukáže, co spočítat jde (Expense Ratio, Rezerva), a řekne, proč zbytek chybí.',
       '🛍️ FIX (Milan): DVAKRÁT KATEGORIE „NÁKUP\" V EDITORU ÚČTENKY. Existovala skutečná 🛍️ Nákup (cat23) a virtuální 📦 Nákup = prázdné id, zavedená v S22 místo „Ostatní\". Nově je jedna: nezařazené položky dostanou rovnou id skutečné kategorie, staré se převedou při otevření účtenky. ROZHODNUTÍ (Milan): nezařazené jdou primárně do Nákupu, ne do kategorie celé účtenky (ruší pravidlo z v10.7x).',
-      '💰 FIX (Milan): MAJETEK −300 Kč PO ÚTRATĚ 2 400 Kč. Transakce z účtenky vznikala BEZ PENĚŽENKY, takže ji zůstatek žádné peněženky neviděl – v Souhrnu výdajů byla, v majetku ne. Editor účtenky má nově výběr peněženky (výchozí z Nastavení), zapisuje ji do transakce a při úpravě účtenky ji doplní. Starší transakce se opraví samy JEN při jediné peněžence; při více appka neví, čím se platilo, a nehádá.',
-      '💸 FIX: PŘEHLÉDNUTÁ SLEVA (Kaufland, i po novém skenu). Tři vrstvy: (1) worker nově vrací soupis VŠECH záporných řádků (`negativeLines`) a druhý průchod účtenkou jen kvůli nim; (2) appka slevu doplní sama, ale JEN když tím součet dojde přesně na natištěnou částku; (3) ve žlutém upozornění jde rozdíl JEDNÍM KLIKEM PŘIŘADIT JAKO SLEVU k položce – appka pozná tvar „2 × 49,90, rozdíl 49,90\" a položku předvybere. „Doplnit rozdíl jako položku\" součet srovnalo, ale sleva se nikam nezapočítala. ⚠️ worker.js → Cloudflare.',
+      '💰 FIX (Milan): MAJETEK −300 Kč PO ÚTRATĚ 2 400 Kč. Transakce z účtenky vznikala BEZ PENĚŽENKY, takže ji zůstatek žádné peněženky neviděl – v Souhrnu výdajů byla, v majetku ne. Editor účtenky má nově výběr peněženky (výchozí z Nastavení), zapisuje ji do transakce a při úpravě účtenky ji doplní. Starší transakce se opraví samy JEN při jediné peněžence; při více aplikace neví, čím se platilo, a nehádá.',
+      '💸 FIX: PŘEHLÉDNUTÁ SLEVA (Kaufland, i po novém skenu). Tři vrstvy: (1) worker nově vrací soupis VŠECH záporných řádků (`negativeLines`) a druhý průchod účtenkou jen kvůli nim; (2) aplikace slevu doplní sama, ale JEN když tím součet dojde přesně na natištěnou částku; (3) ve žlutém upozornění jde rozdíl JEDNÍM KLIKEM PŘIŘADIT JAKO SLEVU k položce – aplikace pozná tvar „2 × 49,90, rozdíl 49,90\" a položku předvybere. „Doplnit rozdíl jako položku\" součet srovnalo, ale sleva se nikam nezapočítala. ⚠️ worker.js → Cloudflare.',
       '🏪 KARTA „UŠETŘENO SLEVAMI\" JE VIDĚT VŽDY + ROZPAD PODLE OBCHODŮ (Milan: „kolik a kde jsme ušetřili – nikde to nevidím\"). Karta existovala, ale při nule se schovala – a nula tam byla právě kvůli přehlédnuté slevě. Dvě chyby se kryly. Nově tabulka: obchod · ušetřeno · % z plné ceny · položek ve slevě · účtenek. Sleva se nově přenáší i do `receiptItems` na transakci.',
       '⚖️ FIX (Milan): SOJOVÉ KOSTKY 100 g A 300 g SE SLILY – karta hlásila „↑ 201 %\", přestože Kč/kg vyšlo 0 %. Klíč položky odřezává gramáž (kvůli shrinkflaci) a slil tím i nesouvisející balení. Skupina se nově dělí podle velikosti balení: spolu zůstávají jen balení lišící se do 25 % (100 → 90 g je shrinkflace, 100 → 300 g jiný výrobek). SKILL 33.',
       '🆕 FIX (Milan): „null% vs Srpen\" a „Výdaje stabilní. Odchylka null%\". Bez výdajů v minulém měsíci je rozdíl `null` a v JS platí `null <= 5`, takže to propadlo do větve „stabilní\". Nově: „Zatím není s čím srovnávat.\" (SKILL 31).',
@@ -2974,7 +2983,7 @@ const VERZE_LOG = [
     datum: '2026-09-16',
     zmeny: [
       '🌡️ STUPNICE OBRAZU: RYSKY PO 10 BODECH A BAREVNÁ ŠKÁLA (Milan). Původní teploměr byl jednobarevný pruh se čtyřmi ryskami – nešlo z něj odečíst, kde přesně hodnota leží, ani jestli je to dobře nebo špatně. Nově je podklad přechod červená → žlutá → zelená (stejná logika jako starý pruh 0–100), malé rysky po 10 bodech, velké po 50 s popiskem, a bílý jezdec ukazuje přesnou polohu. Prázdný stav zůstává šrafovaný bez barvy, aby nevypadal jako výsledek.',
-      '🔍 FIX: SEKCE 3 A 8 MLČKY MIZELY. „Kam směřuju" a „Od výplaty k výplatě" se bez dat nevykreslily vůbec – Milan to hlásil jako zmizelé karty. Nezmizely, jen neměly co spočítat, ale prázdno vypadá jako chyba appky. Nově obě řeknou, proč tu nejsou a co je rozjede; u cyklů se rozlišuje „zatím jeden cyklus" od „žádný". Tentýž vzor tichého selhání jako u teploměru (SKILL 47).',
+      '🔍 FIX: SEKCE 3 A 8 MLČKY MIZELY. „Kam směřuju" a „Od výplaty k výplatě" se bez dat nevykreslily vůbec – Milan to hlásil jako zmizelé karty. Nezmizely, jen neměly co spočítat, ale prázdno vypadá jako chyba aplikace. Nově obě řeknou, proč tu nejsou a co je rozjede; u cyklů se rozlišuje „zatím jeden cyklus" od „žádný". Tentýž vzor tichého selhání jako u teploměru (SKILL 47).',
       '🧹 Karta Finančního obrazu přestala opakovat nadpis a stupnici z úvodního bloku – na stránce stálo dvakrát totéž pod sebou. Karta je detail (rozpad složek), ne druhé skóre.',
       'ℹ️ Sloupcový graf vývoje bodů nikam nezmizel – je v kartě „1 · Cesta finančního zdraví", jen o kus níž. Patří ke starému skóre 0–100 a přestěhuje se s ním při TODO-264.',
       '🧪 tools/smoke_obrazv1.js – 35 testů.',
@@ -3025,7 +3034,7 @@ const VERZE_LOG = [
     zmeny: [
       '🖼️ FINANČNÍ OBRAZ v1 – nová karta s teploměrovou stupnicí. Dopsány tři chybějící složky (Net Worth Momentum byl hotový z v10.67) a skládací funkce computeObrazV1(). Váhy 30/25/30/15 podle rozhodnutí Milana.',
       '💰 REÁLNÝ RŮST PŘÍJMU – porovnává PRŮMĚR za okno s průměrem za předchozí stejně dlouhé okno, ne první vs. poslední měsíc (jeden výkyv by rozhodl o celé metrice). Přepočítává se na roční tempo, aby 6M a 12M dávaly srovnatelná čísla, a odečítá se inflace z obrazInflaceRef() (osobní z účtenek → ČSÚ → 3 %).',
-      '🛒 DOPAD ŽIVOTNÍHO STYLU – o kolik měsíců se změnila doba, kterou rezerva uživí. POZOR K VÝKLADU: appka nedrží historii rezervy (jen čisté jmění od v10.67), takže metrika izoluje vliv VÝDAJŮ: „kdyby rezerva zůstala stejná, o kolik se zkrátila kvůli dražšímu životu". To je přesně to, co má název slibovat, a nemíchá se do toho, kolik se povedlo odložit (od toho je Net Worth Momentum).',
+      '🛒 DOPAD ŽIVOTNÍHO STYLU – o kolik měsíců se změnila doba, kterou rezerva uživí. POZOR K VÝKLADU: aplikace nedrží historii rezervy (jen čisté jmění od v10.67), takže metrika izoluje vliv VÝDAJŮ: „kdyby rezerva zůstala stejná, o kolik se zkrátila kvůli dražšímu životu". To je přesně to, co má název slibovat, a nemíchá se do toho, kolik se povedlo odložit (od toho je Net Worth Momentum).',
       '📊 KONCENTRAČNÍ RIZIKO – podíl největší kategorie na výdajích. Jediná složka měřící STAV, ne změnu (vědomá výjimka, rozhodl Milan): stabilních 60 % v jedné kategorii je zranitelnost bez ohledu na to, že se nic nehnulo. Pod třemi kategoriemi se NEMĚŘÍ – kdo má dvě, má vždycky „vysoký podíl" a byl by trestán za to, že si výdaje netřídí.',
       '🌡️ TEPLOMĚROVÁ STUPNICE (přání Milana) místo kruhu: běžné pásmo 0–200 je vyznačené ryskami po 50 bodech se zvýrazněným základem 100 („nic se nezměnilo"), a hodnota, která pásmo přesáhne, se PŘIZNÁ místo aby se ořízla. Stará škála 50 ± 4×15 ořezávala na 100, takže při plném zlepšení vyšlo 110 a posledních deset bodů nikdo neviděl.',
       '🪟 U známky je vždycky vidět OKNO (6M / 12M / Celkově). Delší okno znamená větší změny, což je správně, ale samo číslo to neprozradí – bez popisku by si uživatel přepnul rozsah, uviděl jiné číslo a bral to jako chybu.',
@@ -3072,7 +3081,7 @@ const VERZE_LOG = [
     verze: 'v10.74',
     datum: '2026-09-16',
     zmeny: [
-      '🐛 FIX (moje chyba z v10.71): „_ffScriptFail is not defined". Diagnostický blok byl vložen před js/helpers.js, jenže PRVNÍ načítaný skript je js/app.js – ten je v souboru dřív. Když selhal on, funkce ještě neexistovala a místo srozumitelné hlášky spadla appka na ReferenceError. Blok je nyní před ÚPLNĚ PRVNÍM lokálním skriptem a volání v atributu je navíc obalené `window._ffScriptFail && ...`, protože prohlížeč umí začít stahovat skripty dřív, než doběhne inline kód (preload scanner).',
+      '🐛 FIX (moje chyba z v10.71): „_ffScriptFail is not defined". Diagnostický blok byl vložen před js/helpers.js, jenže PRVNÍ načítaný skript je js/app.js – ten je v souboru dřív. Když selhal on, funkce ještě neexistovala a místo srozumitelné hlášky spadla aplikace na ReferenceError. Blok je nyní před ÚPLNĚ PRVNÍM lokálním skriptem a volání v atributu je navíc obalené `window._ffScriptFail && ...`, protože prohlížeč umí začít stahovat skripty dřív, než doběhne inline kód (preload scanner).',
       '🚩 ADMIN: ČTENÍ HLÁŠENÍ ÚČTENEK (nová záložka). Od v10.71 uživatelé hlásili do uzlu receipt_reports, ale nebylo kde si to přečíst – funkce sbírala data, na která se nikdo nepodívá.',
       '📊 Řadí se podle VELIKOSTI ROZDÍLU mezi částkou na účtence a součtem položek, ne podle času. Právě ten rozdíl ukazuje, co analyzéru uniklo (u Kauflandu sleva „Tvoje cena s −49,90"), takže největší rozpory patří nahoru. Navíc přehled podle obchodu: opakující se řetězec znamená chybu promptu, ne náhodu.',
       '🔒 Fotka účtenky se zobrazí až na kliknutí – je na ní adresa prodejny a čas nákupu, nemá být vidět jen tím, že se otevře seznam. Poznámka od uživatele se escapuje.',
@@ -3102,18 +3111,18 @@ const VERZE_LOG = [
       '🔀 Meziroční, ne klouzavý průměr (casz_kod = K): roční průměr reaguje se zpožděním a proti letošnímu růstu příjmu by zaostával.',
       '🌐 Proč přes Worker a ne rovnou z prohlížeče: ČSÚ neposílá CORS hlavičky (prohlížeč by odpověď zahodil) a soubor je celá časová řada od roku 2000 — stahovat ji každému uživateli zvlášť je plýtvání. Cache 7 dní, protože ČSÚ vydává nová čísla jednou MĚSÍČNĚ (kolem 10.–15. dne za předchozí měsíc).',
       '🥇 Pořadí zdrojů zůstává: OSOBNÍ inflace z účtenek → ČSÚ → pevná 3 %. Osobní je pořád lepší, protože ČSÚ průměruje celou populaci. Selhání sítě nic neshodí, jen se sáhne po záloze.',
-      '🍞 Stahují se i oddíly COICOP (potraviny, bydlení, doprava…). Appka má COICOP v coicop.js, takže půjde říct „tobě potraviny zdražily o 8 %, průměru o 3 %".',
+      '🍞 Stahují se i oddíly COICOP (potraviny, bydlení, doprava…). Aplikacemá COICOP v coicop.js, takže půjde říct „tobě potraviny zdražily o 8 %, průměru o 3 %".',
       '🛡️ Když ČSÚ změní strukturu CSV, worker to přizná chybou místo aby vrátil nesmyslné číslo. Názvy oddílů obsahují čárky, takže parser respektuje uvozovky.',
       '🗑️ Stažená hodnota se ZÁMĚRNĚ neukládá do Firebase ani do _DW_META — je to veřejný údaj, který jde kdykoli stáhnout znovu; ukládat ho ke každému uživateli zvlášť by byl odpad v databázi.',
       '🧪 tools/smoke_inflace.js – 15 testů (parser i klient).',
-      '⚠️ NASAZENÍ: worker.js → Cloudflare. Bez toho routa /inflace neexistuje a appka zůstane na pevných 3 %.',
+      '⚠️ NASAZENÍ: worker.js → Cloudflare. Bez toho routa /inflace neexistuje a aplikace zůstane na pevných 3 %.',
     ]
   },
   {
     verze: 'v10.71',
     datum: '2026-09-16',
     zmeny: [
-      '🔍 DIAGNOSTIKA NENAČTENÉHO SOUBORU. Milan po nasazení v10.66 viděl jen „Uncaught SyntaxError: Invalid or unexpected token" a z toho nešlo poznat vůbec nic. Příčina: když některý .js soubor na hostingu chybí, server nevrátí 404 se slušným hlášením, ale HTML stránku. Prohlížeč ji zkusí zpracovat jako JavaScript, narazí na „<" a vypíše tuhle hlášku. Nově má každý skript onerror a appka rovnou napíše, KTERÝ soubor chybí – plus globální záchyt pro případ, kdy se soubor stáhne, ale je to HTML místo JS.',
+      '🔍 DIAGNOSTIKA NENAČTENÉHO SOUBORU. Milan po nasazení v10.66 viděl jen „Uncaught SyntaxError: Invalid or unexpected token" a z toho nešlo poznat vůbec nic. Příčina: když některý .js soubor na hostingu chybí, server nevrátí 404 se slušným hlášením, ale HTML stránku. Prohlížeč ji zkusí zpracovat jako JavaScript, narazí na „<" a vypíše tuhle hlášku. Nově má každý skript onerror a aplikace rovnou napíše, KTERÝ soubor chybí – plus globální záchyt pro případ, kdy se soubor stáhne, ale je to HTML místo JS.',
       '🚩 NAHLÁŠENÍ ŠPATNĚ PŘEČTENÉ ÚČTENKY (Milan). Formulář v „O aplikaci" na tohle nestačil: uživatel musí slovy popsat, co viděl, a stejně chybí to jediné, z čeho jde prompt opravit – fotka a JSON, který z ní analyzér vyrobil. Tlačítko je přímo u upozornění na rozpor; odešle obchod, datum, natištěnou i spočítanou částku a názvy s cenami položek.',
       '🔒 SOUKROMÍ: účtenka není neutrální obrázek – je na ní adresa prodejny, čas nákupu a co člověk jedl. Fotka se proto přikládá JEN po výslovném zaškrtnutí, uživatel dopředu vidí, co přesně odejde, a u zaškrtávátka stojí, co je na účtence vidět. Bez fotky hlášení funguje taky (čísla a názvy položek odhalí většinu chyb). Když fotka u účtenky uložená není, zaškrtávátko se vůbec nenabídne.',
       '📉 Snímek se před odesláním zmenší na 1000 px a zkomprimuje; přes strop 400 kB se raději vynechá, než aby zápis spadl. Položek se posílá nejvýš 80.',
@@ -3126,8 +3135,8 @@ const VERZE_LOG = [
     datum: '2026-09-12',
     zmeny: [
       '🐛 FIX (nahlásil Milan na živých datech): ÚČTENKA UKÁZALA ŠPATNOU ČÁSTKU HNED PO SKENU. Kaufland 1 540,88 místo 1 490,99 – analyzér přehlédl slevový řádek „Tvoje cena s −49,90". PRAVIDLO 3 v promptu vyjmenovávalo konkrétní formulace („SLEVA VĚRNOSTI", typicky Penny a Albert), jenže Kaufland slovo „sleva" vůbec nepoužívá. Nově platí obecné pravidlo: JAKÁKOLI samostatná záporná částka pod položkou je sleva k té položce – rozhoduje znaménko, ne název řádku.',
-      '🔓 FIX ZÁVAŽNĚJŠÍ: PROMPT NUTIL ANALYZÉR ZAHLADIT VLASTNÍ CHYBU. PRAVIDLO 5 znělo „sum(items) musí ≈ total, pokud nesedí, oprav lineTotal". Appka přitom má od S19 kontrolu úplnosti (TODO-226), která porovnává součet položek s částkou na účtence – jenže model ta dvě čísla předtím uměle ztotožnil, takže kontrola neměla co najít. Nově: čísla se NIKDY neupravují, aby si odpovídala; rozpor je informace, ne problém k zametení.',
-      '💰 DVĚ SPRÁVNÉ ČÁSTKY NA JEDNÉ ÚČTENCE. Milanova druhá účtenka: „SOUČET 122,60" a „CELKEM 123,00". Obě jsou správně – první je součet položek, druhá to, co odešlo z účtu (zaokrouhleno na koruny). Prompt i appka nově rozlišují `total` (zaplaceno), `subtotal` (součet položek) a `rounding`. Položky se porovnávají proti subtotalu, takže zaokrouhlení už nevyvolá varování.',
+      '🔓 FIX ZÁVAŽNĚJŠÍ: PROMPT NUTIL ANALYZÉR ZAHLADIT VLASTNÍ CHYBU. PRAVIDLO 5 znělo „sum(items) musí ≈ total, pokud nesedí, oprav lineTotal". Aplikacepřitom má od S19 kontrolu úplnosti (TODO-226), která porovnává součet položek s částkou na účtence – jenže model ta dvě čísla předtím uměle ztotožnil, takže kontrola neměla co najít. Nově: čísla se NIKDY neupravují, aby si odpovídala; rozpor je informace, ne problém k zametení.',
+      '💰 DVĚ SPRÁVNÉ ČÁSTKY NA JEDNÉ ÚČTENCE. Milanova druhá účtenka: „SOUČET 122,60" a „CELKEM 123,00". Obě jsou správně – první je součet položek, druhá to, co odešlo z účtu (zaokrouhleno na koruny). Prompt i aplikace nově rozlišují `total` (zaplaceno), `subtotal` (součet položek) a `rounding`. Položky se porovnávají proti subtotalu, takže zaokrouhlení už nevyvolá varování.',
       '🔒 FIX: rpUpdateTotal() TIŠE PŘEPISOVAL NATIŠTĚNOU ČÁSTKU součtem položek. I kdyby analyzér přečetl „CELKEM" správně, první úprava kterékoli položky to číslo zahodila – a rozpor zmizel dřív, než ho někdo uviděl. Natištěná částka se teď drží zvlášť v `printedTotal` a nikdy se nepřepisuje.',
       '⚠️ KONTROLA UŽ HNED PO SKENU, ne až v Historii (tam běžela od S19, tedy až POTOM, co uživatel transakci uložil). Hlásí se neutrálně – rozdíl nemusí být chyba AI, bývá to i vratná záloha na lahve nebo sleva na celý doklad.',
       '🖱️ OPRAVA JEDNÍM KLIKEM, nikdy automaticky (výhrada Milana: špatně přečtený total by zmařil celý výpočet). Dvě tlačítka: „Použít částku z účtenky" (a zamkne ji, ať ji součet položek nepřebije) a „Doplnit rozdíl jako položku". Rozhoduje uživatel – má účtenku v ruce.',
@@ -3141,7 +3150,7 @@ const VERZE_LOG = [
     verze: 'v10.69',
     datum: '2026-09-12',
     zmeny: [
-      '🐛 FIX · ZPĚTNÉ OKNO OBRAZU IGNOROVALO DLUHY. Funkce computeObrazScoreBack() plnila do každého měsíce `debt: 0`, takže trend dluhu vyšel VŽDY nula a složka přispěla 0 bodů – pokaždé, u každého uživatele. Skóre za AKTUÁLNÍ okno se skládalo ze čtyř složek, za DŘÍVĚJŠÍ ze tří a čtvrtou tiše nahradilo nulou; ta dvě čísla se pak porovnávala, jako by byla souměřitelná. Kdo za půl roku splatil velkou část dluhu, dostal v aktuálním okně body, v dřívějším nulu, a appka mu to vydávala za zlepšení, které s jeho dluhem nemá nic společného.',
+      '🐛 FIX · ZPĚTNÉ OKNO OBRAZU IGNOROVALO DLUHY. Funkce computeObrazScoreBack() plnila do každého měsíce `debt: 0`, takže trend dluhu vyšel VŽDY nula a složka přispěla 0 bodů – pokaždé, u každého uživatele. Skóre za AKTUÁLNÍ okno se skládalo ze čtyř složek, za DŘÍVĚJŠÍ ze tří a čtvrtou tiše nahradilo nulou; ta dvě čísla se pak porovnávala, jako by byla souměřitelná. Kdo za půl roku splatil velkou část dluhu, dostal v aktuálním okně body, v dřívějším nulu, a aplikace mu to vydávala za zlepšení, které s jeho dluhem nemá nic společného.',
       '🔧 Historie dluhu se přitom rekonstruovat DÁ a živá řada to od v8.68 umí: zůstatek ke konci měsíce = dnešní zůstatek + splátky zaplacené PO něm (transakce s debtId). Zpětná funkce ten postup jen nepoužívala. Opraveno na OBOU místech, kde se `debt: 0` plnilo.',
       '📈 INFLAČNÍ REFERENCE pro „Reálný růst příjmu" (obrazInflaceRef). Reference je nula na stupnici: přidání o 3 % při inflaci 3 % znamená stání na místě, při inflaci 8 % propad. Bez ní by metrika chválila každé přidání, i když z něj reálně ubývá.',
       '🥇 Pořadí zdrojů (rozhodnutí Milana): OSOBNÍ inflace z účtenek → ČNB/ČSÚ (hák `S.cnbInflace`, zatím nenapojeno) → pevná 3 %. Osobní je lepší než oficiální, protože ČNB průměruje celou populaci. Obava, že se čísla rozjedou napříč produkty, je vyřešená už v inflace.js: počítá se index VÁŽENÝ útratou, ne prostý průměr, takže pár podražených rohlíků nedělá desetiprocentní inflaci.',
@@ -3168,7 +3177,7 @@ const VERZE_LOG = [
       '🔢 Milan vybral ze tří pohledů dva do bodování a jeden do textu: PROTI VÝDAJŮM (70 %, o kolik měsíců života sis přikoupil), ZRYCHLENÍ (30 %, tohle okno proti předchozímu) a V KORUNÁCH jen jako věta na kartě. Absolutní částka a pohled „proti výdajům" měří totéž s jiným jmenovatelem – bodovat obě by znamenalo počítat jeden fakt dvakrát.',
       '🚫 NESMÍ se měřit proti PŘÍJMU: kdo vydělá o 20 % víc a odkládá o 20 % víc korun, má stejný podíl a vyšlo by mu NULOVÉ zlepšení. Normalizace příjmem vyruší přesně to, co má být vidět – proto proti výdajům.',
       '⚠️ Zrychlení je vědomý kompromis (rozhodnutí Milana): po mimořádně dobrém období strhne i normální období do mínusu, přestože člověk pořád odkládá. Je to tatáž past jako u přesčasů 4× → 2× týdně, proto jen 30 % váhy a nikdy se nepoužívá samostatně. Ze záporného dřívějšího tempa se procento nepočítá vůbec.',
-      '📒 Appka si začíná ukládat ČISTÉ JMĚNÍ do měsíčního snímku – dosud znala jen dnešní stav a minulý se dopočítat nedá (nikdo neví, jak se měnila tržní hodnota majetku). Než se řada nasbírá, složka NENÍ měřitelná a z váženého průměru vypadne i s váhou. Nula by tvrdila, že jmění stagnuje, což není totéž jako „nevíme".',
+      '📒 Aplikacesi začíná ukládat ČISTÉ JMĚNÍ do měsíčního snímku – dosud znala jen dnešní stav a minulý se dopočítat nedá (nikdo neví, jak se měnila tržní hodnota majetku). Než se řada nasbírá, složka NENÍ měřitelná a z váženého průměru vypadne i s váhou. Nula by tvrdila, že jmění stagnuje, což není totéž jako „nevíme".',
       '🧪 tools/smoke_nwm.js – 14 testů.',
     ]
   },
@@ -3176,7 +3185,7 @@ const VERZE_LOG = [
     verze: 'v10.66',
     datum: '2026-09-12',
     zmeny: [
-      '📄 VÝPLATNICE MAJÍ PŘEDNOST PŘED RUČNÍM ZÁPISEM PŘESČASŮ (Milan). Páska zná fond hodin i skutečně odpracované, takže přesčas = odpracováno nad fond – přesnější než odhad a bez ptaní. Pořadí zdrojů: výplatnice → odpověď z checklistu → nic. Když appka odpověď zná z pásky, checklist se neptá, jen oznámí „(z výplatnice)".',
+      '📄 VÝPLATNICE MAJÍ PŘEDNOST PŘED RUČNÍM ZÁPISEM PŘESČASŮ (Milan). Páska zná fond hodin i skutečně odpracované, takže přesčas = odpracováno nad fond – přesnější než odhad a bez ptaní. Pořadí zdrojů: výplatnice → odpověď z checklistu → nic. Když aplikace odpověď zná z pásky, checklist se neptá, jen oznámí „(z výplatnice)".',
       '🛡️ Neúplná páska (chybí fond nebo odpracováno) se ignoruje a sáhne se po ruční odpovědi – z půlky vyplněné hlavičky by vyšlo nesmyslné číslo. Odpracováno POD fond (dovolená, nemoc) dá 0 přesčasů, ne záporný počet.',
     ]
   },
@@ -3198,7 +3207,7 @@ const VERZE_LOG = [
     datum: '2026-09-12',
     zmeny: [
       '🗑️ MAZÁNÍ SNÍMKŮ DENÍKU ZRUŠENO (Milan). Tlačítko „Vytrhnout list" maže celý S.diary[key]. Uživatel ho použil, protože chtěl zahodit nepovedenou predikci – a nevědomky si tím smazal i objem trvalých závazků za ten měsíc, tedy data, která se nedají dopočítat ze žádného jiného zdroje. Mazání jedné věci bralo i druhou, o které uživatel nevěděl, že tam je.',
-      '📒 HISTORIE ŠABLON PŘEDĚLÁNA ZE SNÍMKOVÁNÍ NA ZÁZNAM PŘI ZMĚNĚ (`S.fixedLog`). Šablonu lze změnit jedině v appce, takže zachytit změnu je spolehlivější než čekat na první otevření v novém měsíci – a objem pak jde zrekonstruovat k LIBOVOLNÉMU dni, ne jen k prvnímu v měsíci. Log roste s úpravami, ne s časem: beze změny objemu nepřibývá nic.',
+      '📒 HISTORIE ŠABLON PŘEDĚLÁNA ZE SNÍMKOVÁNÍ NA ZÁZNAM PŘI ZMĚNĚ (`S.fixedLog`). Šablonu lze změnit jedině v aplikaci, takže zachytit změnu je spolehlivější než čekat na první otevření v novém měsíci – a objem pak jde zrekonstruovat k LIBOVOLNÉMU dni, ne jen k prvnímu v měsíci. Log roste s úpravami, ne s časem: beze změny objemu nepřibývá nic.',
       '🔒 `fixedLog` doplněn do VŠECH synchronizačních schémat (TODO-257: nové uzly musí být ve schématu, jinak je Firebase sync tiše smaže) a mezi data, která se NEsdílí partnerovi – patří k šablonám, které se taky nesdílí.',
       '🧊 Prázdný začátek se do logu nezapisuje. Nula bez zadaných šablon není „změna na nulu", ale „ještě nic nezadal" – v historii by se tvářila jako zrušení závazků.',
       '✅ Ověřeno, že zpětné dopisování transakcí Přesnost predikce NEZKRESLUJE: renderPredAccuracy() bere skutečnost živě přes getTx(), zmrazená je jen predikce. To je správně a měnit se nemuselo.',
@@ -3210,7 +3219,7 @@ const VERZE_LOG = [
     datum: '2026-09-12',
     zmeny: [
       '🐛 FIX (od S10!) · „KAM RŮST PŘISTÁL" TVRDILO UŽIVATELI NEPRAVDU. Metrika počítala `Math.min(růst výdajů, součet VŠECH šablon)` – to není měření, to je strop. Součet šablon je u běžné domácnosti 15–20 tis. Kč, takže minimum vyšlo skoro vždy rovno růstu výdajů a karta hlásila, že CELÝ růst přistál v trvalých závazcích – i když se žádná pravidelná platba nezměnila. Věta „zbytek byly jednorázové výdaje" přitom mluvila vždycky o nule. Jiné číslo by se ukázalo teprve při růstu výdajů nad ~18 000 Kč měsíčně.',
-      '🧮 Správně se musí porovnat objem závazků DNES a TEHDY. Appka ale historii šablon nedržela – znala jen jejich dnešní stav. Od téhle verze se do měsíčního snímku Deníku ukládá `fixedTotal` a historie se začíná kupit: první srovnání za pár měsíců, plnohodnotné za šest. Než se nakupí, karta POCTIVĚ ŘEKNE, že to zatím spočítat neumí – nepravdivé číslo je horší než žádné.',
+      '🧮 Správně se musí porovnat objem závazků DNES a TEHDY. Aplikaceale historii šablon nedržela – znala jen jejich dnešní stav. Od téhle verze se do měsíčního snímku Deníku ukládá `fixedTotal` a historie se začíná kupit: první srovnání za pár měsíců, plnohodnotné za šest. Než se nakupí, karta POCTIVĚ ŘEKNE, že to zatím spočítat neumí – nepravdivé číslo je horší než žádné.',
       '📐 FIX (tamtéž): starý součet ignoroval frekvenci šablon, takže roční pojistka za 12 000 Kč se počítala jako 12 000 Kč MĚSÍČNĚ. Nová `sablonyFixedTotal()` přepočítává všech pět frekvencí (týdenní, čtrnáctidenní, měsíční, čtvrtletní, roční) na měsíční ekvivalent, vynechává příjmy, převody a ukončené šablony.',
       '🚫 Metrika se NEZAŘAZUJE do bodování Finančního obrazu – dokud byla rovná růstu výdajů, bodovat ji by znamenalo počítat podruhé totéž, co už boduje „Dopad životního stylu". Po opravě a nasbírání historie se zařadí s OBRÁCENÝM směrem, než říkal návrh: vyšší podíl v trvalých závazcích = horší, protože měří riziko, ne výkon (závazek při poklesu příjmu nezmizí).',
       '🧪 tools/smoke_zavazky.js – 15 testů včetně reprodukce původní vady na číslech, aby bylo zřejmé, co se opravilo.',
@@ -3248,15 +3257,15 @@ const VERZE_LOG = [
     zmeny: [
       '⚖️ TODO-228 · FINANČNÍ SKÓRE V2: VÁHY MÍSTO BODOVACÍCH TABULEK. Composed z NAVRH-skore-v2.md, odsouhlaseno s Milanem. Pět složek (Cash flow 30 %, Zadluženost 25 %, Rezerva 20 %, Spoření 15 %, Rozpočet 10 %) se teď počítá 0–100 na vlastní škále a váhy určují důležitost – dřív to dělala velikost bodové tabulky (75/100/50/35/50), takže změna důležitosti znamenala přepsat celou tabulku.',
       '🚫 NEZMĚŘITELNÁ SLOŽKA NEDOSTANE ANI 0, ANI 100. Vypadne z výpočtu úplně, její váha se rozpustí mezi zbylé. Dřív měl prázdný poměr výdaje/příjmy hodnotu 0, kterou tabulka četla jako „neutrácí nic" = 100 bodů.',
-      '🔒 PRÁH POKRYTÍ 50 %: pod ním appka NEUKÁŽE známku ani číslo, jen hlášku „Zatím nemám dost dat". Bez tohohle dostal nový účet, co jen potvrdí „nemám dluh" (25 % pokrytí), hodnocení „Výborné".',
-      '🐷 S3 REZERVA SE POČÍTÁ PROTI VÝDAJŮM, NE PŘÍJMU (Milanovo rozhodnutí S22). „Jak dlouho vydržím bez příjmu" určuje to, kolik utrácím, ne kolik vydělávám – kdo vydělává 80 000 a utrácí 25 000, má s rezervou 150 000 Kč šest měsíců, ne dva. Dostupnost navíc nově vyžaduje aspoň jednu spořicí/rezervní peněženku nebo aktivum – jinak nula lhala, že rezerva neexistuje, místo toho, že ji appka jen nevidí.',
+      '🔒 PRÁH POKRYTÍ 50 %: pod ním aplikace NEUKÁŽE známku ani číslo, jen hlášku „Zatím nemám dost dat". Bez tohohle dostal nový účet, co jen potvrdí „nemám dluh" (25 % pokrytí), hodnocení „Výborné".',
+      '🐷 S3 REZERVA SE POČÍTÁ PROTI VÝDAJŮM, NE PŘÍJMU (Milanovo rozhodnutí S22). „Jak dlouho vydržím bez příjmu" určuje to, kolik utrácím, ne kolik vydělávám – kdo vydělává 80 000 a utrácí 25 000, má s rezervou 150 000 Kč šest měsíců, ne dva. Dostupnost navíc nově vyžaduje aspoň jednu spořicí/rezervní peněženku nebo aktivum – jinak nula lhala, že rezerva neexistuje, místo toho, že ji aplikace jen nevidí.',
       '📏 ZOBRAZENÍ A HISTORIE ZŮSTÁVAJÍ NA ŠKÁLE 0–310 (Milanovo rozhodnutí S22). Interně se počítá 0–100 podle vah/kotev/pokrytí, výsledek se ×3,1 vrátí na starou škálu – žádný přepočet starých snímků, žádná svislá čára v grafu vývoje skóre.',
       '📐 KONEC SCHODOVITÝCH TABULEK. Staré tabulky měly 76 pásem po jednom bodu u S1 a 60 u DTI – rozdíl 0,1 % mohl přeskočit celý bod. Nová `mscInterpV2()` (helpers.js) interpoluje lineárně mezi 5–7 kotvami na složku.',
       '🧮 Konzistenční bonus přepočítán na novou škálu (max +5 z 100, zobrazeno ×3,1 ≈ +16) a strop prodloužen na 12 měsíců historie (dřív 6), aby odpovídal kotvě bonusu.',
       '🤖 FIX (S22): ai.js posílal do promptu pro AI radu rozpad skóre podle staré 4složkové verze („Trend: X/25") – čtyři pevné položky se /25 max, ačkoliv skóre už 3 sessions počítalo 5 složek s různými maximy. Teď se rozpad generuje dynamicky ze `score.components`.',
       '🧪 smoke_skore.js přepsán na behaviorální testy (SKILL 35) – místo regexů nad zdrojovým textem premium.js teď skutečně volá computeFinancialScore() s testovacími daty ve vm-sandboxu (stejný vzor jako tools/smoke.js). Pokrývá práh pokrytí, S3 proti výdajům, nedostupnost bez peněženky a bonus.',
-      '🐛 FIX (S22, při kontrole): PŘETÉKAJÍCÍ UKAZATEL SKÓRE. Půlkruhový gauge dostával jako maximum `availMax` (dosažitelné body podle pokrytí). To sedělo ve v1, kde byl `rawTotal` součtem bodů jen za dostupné složky – ve v2 je ale `rawTotal` už znormalizovaný vážený průměr ×3,1, tedy vždy na plné škále 310. Při 55% pokrytí tak ukazatel hlásil „285 / 171", ručička stála na dorazu a appka k tomu tvrdila „🏆 Jsi v nejvyšším pásmu hodnocení". Gauge i výpočet „do známky chybí" nyní dostávají `rawMax`.',
-      '🐛 FIX (S22): pod prahem pokrytí appka zároveň nabízela „Do známky Rizikové chybí 93 bodů" a ukazovala konzistenční bonus – obojí odvozené z nuly, která není výsledek, ale díra. Obojí se pod prahem skrývá.',
+      '🐛 FIX (S22, při kontrole): PŘETÉKAJÍCÍ UKAZATEL SKÓRE. Půlkruhový gauge dostával jako maximum `availMax` (dosažitelné body podle pokrytí). To sedělo ve v1, kde byl `rawTotal` součtem bodů jen za dostupné složky – ve v2 je ale `rawTotal` už znormalizovaný vážený průměr ×3,1, tedy vždy na plné škále 310. Při 55% pokrytí tak ukazatel hlásil „285 / 171", ručička stála na dorazu a aplikace k tomu tvrdila „🏆 Jsi v nejvyšším pásmu hodnocení". Gauge i výpočet „do známky chybí" nyní dostávají `rawMax`.',
+      '🐛 FIX (S22): pod prahem pokrytí aplikace zároveň nabízela „Do známky Rizikové chybí 93 bodů" a ukazovala konzistenční bonus – obojí odvozené z nuly, která není výsledek, ale díra. Obojí se pod prahem skrývá.',
       '📉 FIX (S22): GRAF VÝVOJE SKÓRE KRESLIL PROPAD NA DNO. Měsíc pod prahem pokrytí má `rawTotal` 0, takže měsíc, kdy si uživatel nic nezapsal, vypadal v grafu jako pád z 287 na nulu – jako by přišel o všechno. Takový bod se nyní VYNECHÁVÁ: čára se přeruší a naváže až na dalším změřeném měsíci, místo kruhu je přerušovaný šedý kroužek s pomlčkou uprostřed grafu a popisek osy vysvětlí, co pomlčka znamená.',
       '🧹 FIX (S22): `baseTotal` v návratu computeFinancialScore() nesl vážený součet w×sub (0–10 000). Nikde se nezobrazoval, ale kdokoli by ho vzal, dostal by nesmysl. Nyní je to výsledek před bonusem na téže škále 0–310 jako `rawTotal`.',
       '🧪 smoke_skore.js rozšířen o testy RENDERU (volá renderFinancialScore() do fiktivního elementu a čte vygenerované HTML) – přetečení gauge ani falešné „nejvyšší pásmo" se už nemůže vrátit bez zeleného testu.',
@@ -3279,7 +3288,7 @@ const VERZE_LOG = [
     datum: '2026-09-10',
     zmeny: [
       '📊 TODO-258 · VÝPLATNICE FÁZE 2: GRAFY SLOŽENÍ V ČASE. Hrubá mzda se rozkládá na tři skupiny podle otázky „dostanu to i příští měsíc, aniž bych udělal cokoli navíc?": PEVNÁ (tarif, mobilita, náhrada za dovolenou) · ZA ČAS (přesčas, noční, víkend, svátek) · ZA VÝKON (prémie a odměny). Právě posun mezi pevnou a za výkon je to, co Milan hledal.',
-      '🛡️ Nová karta „Podíl pevné složky" – kolik z hrubé mzdy je jisté, s vývojem v čase a změnou v procentních bodech za sledované období. Appka ZÁMĚRNĚ neříká, který podíl je správný: závisí to na tom, jestli uživatel ve firmě zůstane, a to ona neví.',
+      '🛡️ Nová karta „Podíl pevné složky" – kolik z hrubé mzdy je jisté, s vývojem v čase a změnou v procentních bodech za sledované období. AplikaceZÁMĚRNĚ neříká, který podíl je správný: závisí to na tom, jestli uživatel ve firmě zůstane, a to ona neví.',
       '✂️ Karta „Srážky za N měsíců" – součet po položkách za celé sledované období. Průchozí položky (příspěvek na penzijko, který se hned strhne) se nepočítají, nejsou to peníze uživatele ani tam, ani zpět.',
       '⚙ Grafy jsou ZÁMĚRNĚ bez canvasu – skládané pruhy z divů se samy přizpůsobí šířce, nepotřebují DPR škálování ani čekání na dokončení layoutu (SKILL 2) a na mobilu vypadají stejně jako na desktopu.',
       '⚙ Neznámá položka spadne do skupiny „Ostatní", nikdy se neztratí – test ověřuje, že rozklad sedí na hrubou mzdu ve všech 19 skutečných měsících.',
@@ -3352,8 +3361,8 @@ const VERZE_LOG = [
       '🔎 TODO-254: komunitní záznamy se hledají pod PSEUDONYMEM, ne pod uid (FIX-307) – bez communityId je nedohledáme a export to místo prázdna vysvětlí. Selhání jednoho uzlu nezastaví celý export, jen se u něj poznamená chyba.',
       '🪦 TODO-256: NÁHROBKY SMAZANÝCH ÚČTŮ. Smazání nastavilo users/{uid} na null a uživatel z výpisu zmizel beze stopy – nešlo odlišit „účet nikdy neexistoval" od „byl smazán" ani dohledat, komu patří záznamy v premiumLog. Nový uzel deletedAccounts/{uid} obsahuje POUZE uid, datum a hash e-mailu – žádná data. Zapsat smí uživatel jen sám sebe a jen jednou, číst smí jen admin.',
       '⚠️ TODO-256: admin vidí seznam smazaných účtů a upozornění, když se tentýž e-mail objeví opakovaně – to je jediný důvod, proč se hash vůbec ukládá (zneužití trialu).',
-      '💳 TODO-255: ZRUŠENÍ PŘEDPLATNÉHO PŘI SMAZÁNÍ ÚČTU. Dosud Stripe účtoval dál i poté, co uživatel z appky zmizel – a on neměl kde to zrušit. Nový endpoint /cancel-subscription v workeru; uid se bere z OVĚŘENÉHO tokenu, ne z těla požadavku, aby nešlo zrušit cizí předplatné. Ruší se k konci zaplaceného období (cancel_at_period_end), ne okamžitě bez vrácení peněz.',
-      '⚙ TODO-255: když se zrušení nepovede, mazání POKRAČUJE, ale uživatel se to dozví a dostane kontakt. Tiché selhání by znamenalo, že platí za appku, kterou už nemá.',
+      '💳 TODO-255: ZRUŠENÍ PŘEDPLATNÉHO PŘI SMAZÁNÍ ÚČTU. Dosud Stripe účtoval dál i poté, co uživatel z aplikace zmizel – a on neměl kde to zrušit. Nový endpoint /cancel-subscription v workeru; uid se bere z OVĚŘENÉHO tokenu, ne z těla požadavku, aby nešlo zrušit cizí předplatné. Ruší se k konci zaplaceného období (cancel_at_period_end), ne okamžitě bez vrácení peněz.',
+      '⚙ TODO-255: když se zrušení nepovede, mazání POKRAČUJE, ale uživatel se to dozví a dostane kontakt. Tiché selhání by znamenalo, že platí za aplikaci, kterou už nemá.',
       '📅 Uživatelský profil doplněn o DATUM ZALOŽENÍ ÚČTU (z premium.createdAt) včetně „před X dny".',
       '⚠️ NASAZENÍ: database_rules.json (nový uzel deletedAccounts) i worker.js (nový endpoint) se nasazují ZVLÁŠŤ. Bez pravidel se náhrobek nezapíše, bez workeru se předplatné nezruší.',
       '⚙ Nový test tools/smoke_gdpr.js (31 kontrol).',
@@ -3376,7 +3385,7 @@ const VERZE_LOG = [
       '👤 TODO-233 (Milan): NOVÁ STRÁNKA MŮJ ÚČET. Nahrazuje modal „Upravit profil" – spouštěčem je celý blok se jménem a ikonou nahoře v sidebaru, ne malá tužka vedle. Modal je z app.html odstraněný a staré cesty k němu (openProfileModal, saveProfile, řádek Profil v Nastavení) vedou na stránku, aby nevznikla dvě místa na úpravu téhož.',
       '🪪 Obsah: avatar a jméno k úpravě · e-mail a ID uživatele s tlačítkem Kopírovat · předplatné s proklikem na tarify · účtenky, transakce a počet měsíců s daty (účtenky jen ODKAZEM, ne druhý seznam) · referral · smazání účtu. ZÁMĚRNĚ tu není Tutoriál, Nastavení, „Co partner uvidí" ani Moje domácnost – to jsou jiné sekce.',
       '♻️ Avatar picker i referral řádek používají TYTÉŽ funkce jako dřív modal (renderAvatarPicker, renderReferralCodeRow) – žádná kopie, která by se rozešla.',
-      '🗑 Smazání účtu: dvě potvrzení, druhé opsáním slova SMAZAT. Nejdřív odejde z komunitního přehledu a domácnosti (jinak by po uživateli zůstaly stopy), teprve pak smaže vlastní data. Dílčí selhání zbytek nezastaví. NERUŠÍ přihlašovací účet u Googlu ani předplatné u Stripu – obojí vyžaduje krok mimo appku a uživatel se to dozví DOPŘEDU, ne až z tichého selhání.',
+      '🗑 Smazání účtu: dvě potvrzení, druhé opsáním slova SMAZAT. Nejdřív odejde z komunitního přehledu a domácnosti (jinak by po uživateli zůstaly stopy), teprve pak smaže vlastní data. Dílčí selhání zbytek nezastaví. NERUŠÍ přihlašovací účet u Googlu ani předplatné u Stripu – obojí vyžaduje krok mimo aplikaci a uživatel se to dozví DOPŘEDU, ne až z tichého selhání.',
       '👓 Čitelnost podle Milanova opakovaného zadání: na stránce se nepoužívá var(--text3) ani var(--text2), popisky #a8aec8, hodnoty #c9cede, nic menšího než .72rem. Test to hlídá.',
       '⚙ Nový modul js/ucet.js + test tools/smoke_ucet.js (31 kontrol).',
     ]
@@ -3428,7 +3437,7 @@ const VERZE_LOG = [
     datum: '2026-09-04',
     zmeny: [
       '🚑 FIX-321: ADMINSKÝ NÁHLED SE NEMĚL JAK VRÁTIT ZPĚT. Ve v10.42 jsem dlaždice v seznamu členů udělal neklikací pro všechny – jenže tím adminský náhled ztratil cestu zpět k vlastním datům i přepínání mezi uživateli. Dlaždice jsou nově klikací pro admina (vlastní vrací zpět, cizí přepne náhled, aktivní se zvýrazní), běžnému uživateli zůstávají jen jako přehled členů.',
-      '📊 TODO-240: RODINNÝ SOUHRN UMÍ ČÍST SOUHRNY. Kdo sdílí jen součty za kategorie, do rodinných čísel nově přispěje – dřív by nepřispěl vůbec a domácnost by tiše počítala s menší částkou, než ve skutečnosti utratila. V žebříčku „kdo na co utratil" takový člen není a appka rovnou vysvětlí proč: nemá co zobrazit, jeho útraty nemají název ani datum.',
+      '📊 TODO-240: RODINNÝ SOUHRN UMÍ ČÍST SOUHRNY. Kdo sdílí jen součty za kategorie, do rodinných čísel nově přispěje – dřív by nepřispěl vůbec a domácnost by tiše počítala s menší částkou, než ve skutečnosti utratila. V žebříčku „kdo na co utratil" takový člen není a aplikace rovnou vysvětlí proč: nemá co zobrazit, jeho útraty nemají název ani datum.',
       '⚙ Souhrn si bere správný měsíc podle klíče RRRR-MM; měsíc bez dat dá nuly, ne pád. Chybějící catSums shodí člena do podrobné větve místo do chyby.',
       '⚙ Nový test tools/smoke_rodinasoucty.js (18 kontrol) – většinou na chování sčítání, ne na tvar kódu.',
     ]
@@ -3448,7 +3457,7 @@ const VERZE_LOG = [
     verze: 'v10.42',
     datum: '2026-09-04',
     zmeny: [
-      '🚫 FIX-320 (Milan): PŘEPÍNÁNÍ PROFILŮ ZRUŠENO. „Přepnout pohled" nahradilo VŠECHNA data v appce partnerovými – celý program se překreslil jeho čísly a dalo se procházet cizí finance stránku po stránce jako svoje. I když jen pro čtení, sdílení má dát domácnosti společný obraz, ne umožnit prohlídku cizího účtu.',
+      '🚫 FIX-320 (Milan): PŘEPÍNÁNÍ PROFILŮ ZRUŠENO. „Přepnout pohled" nahradilo VŠECHNA data v aplikaci partnerovými – celý program se překreslil jeho čísly a dalo se procházet cizí finance stránku po stránce jako svoje. I když jen pro čtení, sdílení má dát domácnosti společný obraz, ne umožnit prohlídku cizího účtu.',
       '👥 FIX-320: sekce v Sdílení se mění na PŘEHLED ČLENŮ – kdo je v domácnosti a jestli jeho data dorazila (✓ / …). Žádné tlačítko k přepnutí, jen odkaz na Rodinný souhrn, kam společná čísla patří.',
       '👁 FIX-320: adminský náhled ZŮSTÁVÁ, ale je nově vyhrazený adminovi – ověřuje se přes isAdmin() z admin.js, aby seznam adminských UID zůstal na jednom místě (SKILL 17). Běžný uživatel viewingUid nenastaví, ověřeno chováním, ne jen tvarem kódu. Starý odkaz na přepnutí ho místo toho odvede do Rodinného souhrnu.',
       '⚙ FIX-320: `viewingUid` zůstává v kódu jako konstantní null pro běžné uživatele. Visí na něm desítky ochranných podmínek (zákaz zápisu, záloh a obnovy nad cizími daty) a vytrhávat je po jedné by bylo riskantnější než je nechat platit navždy.',
@@ -3462,7 +3471,7 @@ const VERZE_LOG = [
     zmeny: [
       '🏠 FIX-319 (Milan): DOMÁCNOST JAKO SKUPINA – KONEC PÁROVÁNÍ KAŽDÉHO S KAŽDÝM. Pozvánka z v10.36 propojí dva lidi, jenže třetí potřeboval pozvánku zvlášť od každého: čtyři lidi = 6 párování, a kdo na jedno zapomněl, viděl jinou „rodinu" než ostatní. Ve skupině platí, že kdo je uvnitř, vidí všechny ostatní – čtvrtý člen se propojí se všemi najednou.',
       '🔐 FIX-319: členství drží DVA uzly a čtení vyžaduje OBA – households/{hid}/members/{uid} („skupina mě zná") a users/{uid}/householdId („já ji uznávám"). Každý si píše ten svůj, takže mě nikdo do skupiny nevtáhne bez mého souhlasu ani se do ní nevecpe zvenku. Vypadá to redundantně a právě ta redundance dělá z jednosměrného zápisu oboustranný souhlas.',
-      '🚪 FIX-319: odejít smí každý sám (odstraní si obojí), vyhodit člena smí navíc zakladatel. Zakladatel může skupinu uzavřít – tím přestanou platit všechny pozvánky. Zmizelá skupina si po sobě uklidí i ukazatel u člena, ať appka nečte něco, co není.',
+      '🚪 FIX-319: odejít smí každý sám (odstraní si obojí), vyhodit člena smí navíc zakladatel. Zakladatel může skupinu uzavřít – tím přestanou platit všechny pozvánky. Zmizelá skupina si po sobě uklidí i ukazatel u člena, ať aplikace nečte něco, co není.',
       '🚫 FIX-319: sloučit dvě domácnosti jedním kliknutím NEJDE a je to odmítnuté nahlas. Propojilo by to všechny se všemi, aniž by o tom ostatní věděli – jeden klik jednoho člověka by rozhodl za celou skupinu. Kdo chce přejít jinam, musí nejdřív odejít.',
       '🔗 FIX-319: pozvánka nově nese i identifikátor domácnosti, takže pozvaný se přidá rovnou do NÍ a vidí všechny členy, ne jen zvoucího. Bez domácnosti funguje odkaz jako dřív. V sekci Sdílení přibyl panel s názvem, počtem členů (X/6), stavem otevřenosti a tlačítky Odejít / Otevřít-Uzavřít.',
       '⚠️ NASAZENÍ: database_rules.json do Firebase Console PŘED kódem – bez pravidel pro uzel households nepůjde skupinu založit ani se do ní přidat.',
@@ -3487,7 +3496,7 @@ const VERZE_LOG = [
       '🔒 FIX-317: PARTNEROVI ODCHÁZEL DENÍK. Výřez `shared` vznikal KOPIÍ celého úložiště, ze které se vypnuté sekce vymazaly – takže do něj propadlo všechno, na co nikdo nemyslel. Bez přepínače a bez zmínky v „Co partner uvidí" se sdílelo 13 uzlů: diary (osobní deník), calNotes a workCal (poznámky v kalendáři), milestones (Životní mapa), idleCfg, pristiCfg, reportSectors, importHistory, nakupList, sablony, noSyncKeys a shareSettings.',
       '🛡 FIX-317: výřez je nově POVOLOVACÍ SEZNAM – co do něj někdo vědomě nedopsal, se neposílá. Je to táž zásada jako u Firebase pravidel, jen v kódu: co není výslovně povoleno, je zakázáno. Nový uzel v S se do sdílení nedostane sám od sebe. Z 22 klíčů zbylo 10.',
       '🏷️ FIX-317 (Milanův postřeh): přepínač „Kategorie" zmizel. Sdílel jen SEZNAM kategorií, který má skoro každý stejný – jako ochrana soukromí nechránil nic, zato ho šlo vypnout a rozbít tím zobrazení sdílených transakcí (částky bez názvů). Kategorie se posílají vždy, ale jen jako kostra: id, název, ikona, barva, podkategorie. Rozpočet (limit), ruční COICOP zatřídění ani poznámky NE.',
-      '📈 FIX-317: přibyl chybějící přepínač Majetek – uzel `assets` se filtroval v kódu, ale v „Co partner uvidí" nebyl, takže ho nešlo vypnout. Nad přepínači je nově vysvětleno, že vypnutá sekce se vůbec NEODESÍLÁ (nejde o schování v cizí appce) a co se nesdílí nikdy.',
+      '📈 FIX-317: přibyl chybějící přepínač Majetek – uzel `assets` se filtroval v kódu, ale v „Co partner uvidí" nebyl, takže ho nešlo vypnout. Nad přepínači je nově vysvětleno, že vypnutá sekce se vůbec NEODESÍLÁ (nejde o schování v cizí aplikaci) a co se nesdílí nikdy.',
       '⚙ Dva starší testy potvrzovaly starou vadu jako správné chování („sekce bez přepínače se sdílejí vždy", „shareSettings se propíše partnerovi") – přepsané na opačné očekávání. Nový test tools/smoke_vyrez.js (28 kontrol) ověřuje, že se deník neobjeví ve výřezu ani zanořený.',
     ]
   },
@@ -3520,7 +3529,7 @@ const VERZE_LOG = [
       '🚨 FIX-311: UZEL `shared` NIKDY NEVZNIKL, TAKŽE PARTNER NEMĚL CO ČÍST. Podmínka _hasPartners() se ptala na `partnerData` – což je seznam lidí, JEJICHŽ data umím přečíst. Jenže výdejní okénko se má psát tehdy, když někdo může číst MĚ, a to je jiný seznam: users/{já}/partners. Kdo přístup udělil, ale sám ještě nic číst nesměl, měl partnerData prázdné, _shWrite se nespustil a druhá strana neměla co číst. Sdílení se proto nerozjelo ani po správném přidání.',
       '⚙ FIX-311: nový `_myGrants` se plní z users/{já}/partners a výřez vzniká už po přihlášení, ne až po prvním uložení dat. Side-write ve vlastním try/catch – výřez je bonus, ne podmínka uložení.',
       '🤝 FIX-312: POZVÁNKA, KTERÁ PROPOJÍ OBĚ STRANY JEDNÍM KLIKNUTÍM. Dosud znamenalo „přidat partnera" jen „zpřístupnit mu svoje data" a dokud to neudělali OBA, nevidel nikdo nic. Zapsat druhému do jeho podstromu přitom nejde, pravidla to správně zakazují. Řešení: zvoucí si vygeneruje jednorázový token do users/{já}/invites; pozvaný pak smí zapsat sám sebe i do mého seznamu, když token předloží – pravidlo si ho ověří serverově.',
-      '🔗 FIX-312: v Sdílení přibylo tlačítko „Vytvořit pozvánku" s odkazem ke zkopírování a možností zneplatnit. Ruční přidání přes ID zůstává, ale je schované pod rozbalovátkem a poctivě označené jako propojení jen jedné strany. Po otevření odkazu appka řekne, jestli je propojení oboustranné, nebo co ještě chybí.',
+      '🔗 FIX-312: v Sdílení přibylo tlačítko „Vytvořit pozvánku" s odkazem ke zkopírování a možností zneplatnit. Ruční přidání přes ID zůstává, ale je schované pod rozbalovátkem a poctivě označené jako propojení jen jedné strany. Po otevření odkazu aplikace řekne, jestli je propojení oboustranné, nebo co ještě chybí.',
       '⚠️ NASAZENÍ: database_rules.json do Firebase Console PŘED nasazením kódu – bez nového pravidla token neprojde a pozvánka propojí jen jednu stranu.',
       '⚙ Nový test tools/smoke_pozvanka.js (22 kontrol) včetně chování _hasPartners a kontroly, že cizí zápis nesmí přepsat existující záznam.',
     ]
@@ -3539,7 +3548,7 @@ const VERZE_LOG = [
     zmeny: [
       '🔓 SDÍLENÍ A RODINNÝ SOUHRN JSOU ZDARMA (Milan). Zamykala se celá stránka, takže Free uživatel neviděl ani vlastní sdílecí ID a neměl se jak s kým spojit. Přitom sdílení je čtení z Firebase, ne AI volání – nestojí nás nic. Za diamantem zůstává to, co stojí peníze: AI Rádce, AI sken účtenky, import z PDF a poradce v reportu. Blokace v režimu „bez účtu" zůstává, ta není o tarifu.',
       '👥 RODINNÝ SOUHRN: POČÍTADLO ČLENŮ 0/6. Strop 6 členů včetně sebe – není to jen o UI, každé čtení dat člena prochází kontrolou členství v pravidlech, takže velká skupina znamená víc práce na každý dotaz. Při plném stavu se odznak zvýrazní a přidání dalšího partnera se odmítne s vysvětlením, ne tichým selháním.',
-      '📊 NOVÁ TABULKA V TRANSAKCÍCH (Milan). Seznam ukazoval vždycky jen jeden měsíc, takže odpověď na „kolik toho vlastně zapisuju a jak to šlo v čase" v appce nebyla nikde. Nové tlačítko 📊 Tabulka zobrazí souhrn měsíc po měsíci napříč VŠEMI daty: počet záznamů, příjmy, výdaje, saldo, plus celkový počet, počet měsíců s daty a průměr na měsíc. Řazení podle data se přepíná kliknutím na hlavičku.',
+      '📊 NOVÁ TABULKA V TRANSAKCÍCH (Milan). Seznam ukazoval vždycky jen jeden měsíc, takže odpověď na „kolik toho vlastně zapisuju a jak to šlo v čase" v aplikaci nebyla nikde. Nové tlačítko 📊 Tabulka zobrazí souhrn měsíc po měsíci napříč VŠEMI daty: počet záznamů, příjmy, výdaje, saldo, plus celkový počet, počet měsíců s daty a průměr na měsíc. Řazení podle data se přepíná kliknutím na hlavičku.',
       '⚙ Tabulka počítá přes txCZK (cizí měny nesčítá nominálně) a částky vylučují přesuny, rozpady a vyrovnání – stejná pravidla jako souhrn nad seznamem, ať si čísla nesedí jen náhodou. Sloupec „Záznamů" naopak počítá všechno, co uživatel zapsal, protože odpovídá na jinou otázku.',
       '⚙ Nový test tools/smoke_tabulka.js (22 kontrol).',
     ]
@@ -3550,7 +3559,7 @@ const VERZE_LOG = [
     zmeny: [
       '🤝 FIX-308 (Milan): PŘIDÁNÍ PARTNERA SPADLO NA „Permission denied" A NEUDĚLALO NIC. Funkce addPartner() četla partnerova data JAKO PRVNÍ – jenže pravidla dovolí číst users/{X}/shared jen tomu, koho X už má ve svém seznamu partners. U prvního člověka z dvojice to tedy nemohlo projít NIKDY: chtěl číst dřív, než mu kdokoli přístup dal, a spadl ještě před zápisem. Pořadí je obrácené – nejdřív udělím přístup já jemu (zápis do MÉHO podstromu, ten smím vždycky), teprve pak zkusím číst jeho.',
       '🔗 FIX-308: párovací odkaz (?partnerOf=) byl odsouzený k neúspěchu taky. Zapisoval jedním update i do users/{cizí}/partners, kam podle pravidel psát nesmím – a protože Firebase update je všechno-nebo-nic, spadla s cizí cestou i ta vlastní. Párování přes odkaz tak neudělalo vůbec nic, ale bonus se přesto pokoušel připsat. Nově se zapisuje jen vlastní strana.',
-      '💬 FIX-308: „Permission denied" se už neukáže a nehlásí se ani „Uživatel nenalezen" (což byla lež – uživatel existoval, jen mi nedal přístup). Místo toho appka řekne pravdu: tvoje data jsou pro něj zpřístupněná, jeho uvidíš, až tě přidá i on, a rovnou vypíše tvoje ID k odeslání. Popisek nad polem už neslibuje přístup k cizím datům.',
+      '💬 FIX-308: „Permission denied" se už neukáže a nehlásí se ani „Uživatel nenalezen" (což byla lež – uživatel existoval, jen mi nedal přístup). Místo toho aplikace řekne pravdu: tvoje data jsou pro něj zpřístupněná, jeho uvidíš, až tě přidá i on, a rovnou vypíše tvoje ID k odeslání. Popisek nad polem už neslibuje přístup k cizím datům.',
       '📊 FIX-309 (Milan): SKÓRE UKAZOVALO 50/310, I KDYŽ SE ZE 310 BODŮ DALO ZÍSKAT JEN 210. Od TODO-227 se neměřitelné složky z hodnocení vyřazují a maximum se krátí – jenže půlkruh měl jmenovatele natvrdo z plné škály. Odpověď „ano, mám půjčku" (bez zadané půjčky) tak vypadala jako propad skóre o 100 bodů, přestože se jen zúžila škála. Měří se nově proti dosažitelnému maximu, stejně jako už dřív počítaly známky.',
       '🏦 FIX-309: nezměřená složka se ukáže jako „—" a vysvětlením, ne jako červená nula 0/100 (to vypadalo jako nejhorší možný výsledek). U Zadluženosti navíc přibyl proklik „Zadat půjčku →" – po odpovědi „ano" v onboardingu nebylo kudy dál. Pod skóre se vypíše, proč je škála kratší a co ji zase natáhne.',
       '⚙ Nový test tools/smoke_s21b.js (17 kontrol) – kontroluje i to, že pravidla zápis do cizího podstromu skutečně zakazují, aby test nestál jen na tvaru kódu.',
@@ -3567,7 +3576,7 @@ const VERZE_LOG = [
     verze: 'v10.31',
     datum: '2026-09-02',
     zmeny: [
-      '⏳ TODO-237: TŘETÍ SCÉNÁŘ SIMULACE JE NOVĚ PODMÍNĚNÝ. „Splatím dluh dřív" nemá bez dluhu co měřit – vycházel číslo od čísla stejně jako scénář B a dvě totožné dlaždice vedle sebe vypadají jako rozbitá appka. Když dluh není (nebo se splatí stejně rychle i bez snahy navíc), ukáže se místo něj ODCHOD DO DŮCHODU O 5 LET DŘÍV: jiný čas místo jiného způsobu spoření, nejsilnější páka dlouhodobé simulace a bez nového vstupního pole.',
+      '⏳ TODO-237: TŘETÍ SCÉNÁŘ SIMULACE JE NOVĚ PODMÍNĚNÝ. „Splatím dluh dřív" nemá bez dluhu co měřit – vycházel číslo od čísla stejně jako scénář B a dvě totožné dlaždice vedle sebe vypadají jako rozbitá aplikace. Když dluh není (nebo se splatí stejně rychle i bez snahy navíc), ukáže se místo něj ODCHOD DO DŮCHODU O 5 LET DŘÍV: jiný čas místo jiného způsobu spoření, nejsilnější páka dlouhodobé simulace a bez nového vstupního pole.',
       '⚙ TODO-237: graf, legenda i tooltip se přepínají spolu s dlaždicí – kdyby kreslil graf pořád scénář C, protiřečil by kartě nad sebou. Kratší řada se na časové ose dokresluje vodorovně (po odchodu se už nespoří). Souhrn „nejlepší scénář" se vybírá z toho, co je na dlaždici, ne natvrdo z C.',
       '👋 TODO-236 (Milan): CO SE V ONBOARDINGU PŘESKOČÍ, SKONČÍ V CHECKLISTU. Přeskočení dosud jen zavřelo okno a nastavení zmizelo beze stopy – modal se totiž záměrně už nikdy sám neukáže. Nově se rozlišují dvě různé otázky dvěma příznaky: onboardingDone („už jsem se ptal") a onboardingSkipped („uživatel neodpověděl"). Druhý drží krok „Dokonči úvodní nastavení" v průvodci na Přehledu, odkud se tentýž modal otevře.',
       '🏦 TODO-236: druhý nový krok – dotaz na půjčku/hypotéku, který odemyká S2 (zadluženost) ve Finančním skóre. Podmínka splnění je ZÁMĚRNĚ shodná s _debtsKnown v premium.js, aby checklist netvrdil něco jiného než skóre, které na tomtéž stojí. Kdo onboardingem nikdy neprošel, má oba kroky rovnou hotové a nic ho neotravuje (SKILL 31).',
@@ -3581,10 +3590,10 @@ const VERZE_LOG = [
     zmeny: [
       '🛟 FIX-303: PENZIJKO SE POČÍTALO JAKO LIKVIDNÍ REZERVA. V assetCatLiq() se vzor „spoř" testoval DŘÍV než „penzij" – a protože „Penzijní spoření" obsahuje obojí, vyhrál obecnější vzor. Peníze vázané do 60 let tak nafukovaly Emergency Fund („kolik měsíců přežiju bez příjmu") o částku, ke které se uživatel bez sankce nedostane. Dlouhodobé vzory jdou nyní první. Týká se jen kategorií, u nichž není Likvidita vyplněná ručně – tam má ruční nastavení dál přednost.',
       '📆 FIX-304: DEN VÝPLATY ŠEL ZADAT JEN DO 28. Kdo bere výplatu 30., si ji nemohl nastavit vůbec. Nabídka je nově 1–31 a u dnů nad 28 stojí vysvětlivka „(v kratším měsíci poslední)" – kotva se ořízne na skutečnou délku daného měsíce, takže 31. je v únoru 28. (v přestupném roce 29.) a v dubnu 30. Ve dvou dalších režimech (týdenní/14denní a 2× měsíčně) byl navíc natvrdo strop 28, který posouval cyklus i lidem s výplatou 29.–31.',
-      '💳 FIX-305: NIC NEBRÁNILO DRUHÉ PLATBĚ. Kdo už Premium měl, mohl znovu kliknout na platební odkaz a založit DRUHÉ nezávislé Stripe předplatné – appka by o něm nevěděla (webhook jen přepíše stav podle poslední dokončené platby), ale Stripe by účtoval obě. Kontrola je na dvou místech: goPremium() neotevře výběr tarifu a startPremiumSubscription() je poslední záchranou. Obojí synchronně, před window.open (SKILL 15).',
+      '💳 FIX-305: NIC NEBRÁNILO DRUHÉ PLATBĚ. Kdo už Premium měl, mohl znovu kliknout na platební odkaz a založit DRUHÉ nezávislé Stripe předplatné – aplikace by o něm nevěděla (webhook jen přepíše stav podle poslední dokončené platby), ale Stripe by účtoval obě. Kontrola je na dvou místech: goPremium() neotevře výběr tarifu a startPremiumSubscription() je poslední záchranou. Obojí synchronně, před window.open (SKILL 15).',
       '🔁 FIX-306: STRIPE WEBHOOK NEBYL ODOLNÝ PROTI OPAKOVANÉMU DORUČENÍ. Stripe doručuje at-least-once a výslovně dokumentuje, že týž event může přijít vícekrát. writePremium() to snese (PATCH stejných dat), ale bumpFounderCount() dělal read→+1→write bez ochrany: jedna platba mohla obsadit dvě zakládající místa ze sta. Nově se každý event nejdřív ZAMLUVÍ v uzlu stripeEvents přes if-match: null_etag (atomické, projde jen poprvé); druhé doručení se přeskočí s 200.',
       '🔢 FIX-306: samotné počítadlo používá compare-and-set přes Firebase ETag – zápis projde jen tehdy, když se hodnota mezitím nezměnila, jinak se čtení opakuje (max 5×). Když zpracování selže, zámek se uvolní, aby Stripe mohl doručení zopakovat – jinak by platba zůstala nedokončená navždy.',
-      '🕵️ FIX-307: KOMUNITNÍ ZÁZNAMY BYLY KLÍČOVANÉ uid. Od v10.24 je sice čte jen vlastník a admin, ale klíč sám je přímý identifikátor – a uid appka vybízí sdílet (partnerský odkaz ?partnerOf={uid}). Stačilo by jediné povolení navíc v pravidlech a finanční údaje by měly jméno. Nově se publikuje pod NÁHODNÝM PSEUDONYMEM, uloženým v users/{uid}/communityId, kam nikdo jiný nevidí.',
+      '🕵️ FIX-307: KOMUNITNÍ ZÁZNAMY BYLY KLÍČOVANÉ uid. Od v10.24 je sice čte jen vlastník a admin, ale klíč sám je přímý identifikátor – a uid aplikace vybízí sdílet (partnerský odkaz ?partnerOf={uid}). Stačilo by jediné povolení navíc v pravidlech a finanční údaje by měly jméno. Nově se publikuje pod NÁHODNÝM PSEUDONYMEM, uloženým v users/{uid}/communityId, kam nikdo jiný nevidí.',
       '🗑️ FIX-307: při prvním pseudonymním zápisu se starý uid-klíčovaný záznam smaže (jinak by identifikovatelný otisk v databázi zůstal) a purge při vypnutí sdílení maže OBOJÍ. Ošetřeny obě zapisující cesty – publishCommunityStats() i uploadCoicopToFirebase() (druhá cesta z FIX-279). Bez pseudonymu se nepublikuje vůbec, nikdy se nespadne zpátky na uid.',
       '⚙ database_rules.json v10.30: community/$monthKey/users/$pid váže zápis na vlastnictví pseudonymu; u starého uid-klíče je povolené výhradně SMAZÁNÍ (migrace). NASAZUJE SE ZVLÁŠŤ do Firebase Console.',
       '⚙ worker.js v10.30 – NASAZUJE SE ZVLÁŠŤ do Cloudflare. Agregace komunity klíče nezkoumá, takže pseudonymizace se jí nedotkla.',
@@ -3645,7 +3654,7 @@ const VERZE_LOG = [
     verze: 'v10.25',
     datum: '2026-08-28',
     zmeny: [
-      '🎂 FIX-291: V DEN NAROZENIN SE PŘIPOMÍNKA NEUKÁZALA. daysUntilBday() porovnávala PŮLNOC cílového dne s AKTUÁLNÍM časem – půlnoc dneška je vždy menší než „teď", takže se datum posunulo o rok: dnešní narozeniny hlásily „za 364 dní" a spadly na konec seřazeného seznamu. Přesně v den, kdy má připomínka smysl, ji appka nedala.',
+      '🎂 FIX-291: V DEN NAROZENIN SE PŘIPOMÍNKA NEUKÁZALA. daysUntilBday() porovnávala PŮLNOC cílového dne s AKTUÁLNÍM časem – půlnoc dneška je vždy menší než „teď", takže se datum posunulo o rok: dnešní narozeniny hlásily „za 364 dní" a spadly na konec seřazeného seznamu. Přesně v den, kdy má připomínka smysl, ji aplikace nedala.',
       '⚙ FIX-291 – zároveň zítřejší narozeniny vycházely na 0 dní (9 hodin → Math.round(0.375) = 0), takže texty „DNES!" a „ZÍTRA!" v renderBdayUpcoming se zobrazovaly o den dřív. Ty texty tam přitom byly už dávno – jen se kvůli posunu nikdy netrefily.',
       '⚙ FIX-291 – stejná třída chyby jako FIX-276 (prošlý termín cíle) a stejná oprava: obě data se normalizují na půlnoc. Ověřeno pro 0:00, 7:00, 15:00 i 23:00 – výsledek už nezávisí na denní době.',
       '⚙ Seznam narozenin nově ukazuje „DNES 🎉" a „ZÍTRA" místo „za 0 dní", se správným skloňováním (1 den · 3 dny · 8 dní).',
@@ -3656,7 +3665,7 @@ const VERZE_LOG = [
     verze: 'v10.24',
     datum: '2026-08-28',
     zmeny: [
-      '🔐 TODO-235: SERVEROVÁ AGREGACE KOMUNITNÍCH DAT. Dřív klient četl community/{měsíc}/users přímo a průměry si počítal sám – jenže ten uzel byl klíčovaný uid a čitelný pro KAŽDÉHO přihlášeného. uid přitom appka sama vybízí sdílet (partnerský odkaz ?partnerOf={uid}), takže kdokoli, komu jsi poslal pozvánku, si mohl najít tvůj příjem, výdaje i míru úspor. Nově počítá statistiky worker přes Database Secret a klient čte jen hotový agregát – bez uid.',
+      '🔐 TODO-235: SERVEROVÁ AGREGACE KOMUNITNÍCH DAT. Dřív klient četl community/{měsíc}/users přímo a průměry si počítal sám – jenže ten uzel byl klíčovaný uid a čitelný pro KAŽDÉHO přihlášeného. uid přitom aplikace sama vybízí sdílet (partnerský odkaz ?partnerOf={uid}), takže kdokoli, komu jsi poslal pozvánku, si mohl najít tvůj příjem, výdaje i míru úspor. Nově počítá statistiky worker přes Database Secret a klient čte jen hotový agregát – bez uid.',
       '⚙ worker.js: nový endpoint POST /community-agg (vyžaduje Firebase idToken, throttle 10 min přes Cache API). Počítá medián i průměr příjmů/výdajů, míru úspor a průměry po COICOP oddílech, zapisuje do community/{měsíc}/aggregate.',
       '⚙ database_rules.json v10.24: community/$monthKey/users už NENÍ veřejně čitelný (jen vlastník + admin), nový uzel aggregate má read pro přihlášené a write:false – zapisuje ho výhradně worker přes DB Secret.',
       '⚙ Práh COMMUNITY_MIN_N = 1 – respektuje Milanovo rozhodnutí z TODO-225 („1 uživatel nebo 1000, je to ok"). V kódu je poznámka o trade-offu: při k=1 je „průměr komunity" přímo hodnota toho člověka, při k=2 si druhý může to první dopočítat. Až uživatelů přibude, stačí zvednout konstantu.',
@@ -3725,7 +3734,7 @@ const VERZE_LOG = [
       '✅ FIX-282 – nově je poslední čárka/tečka desetinný oddělovač, předchozí jsou tisícové. Výjimka: jediný oddělovač se třemi číslicemi za sebou ("1.234") je tisícový, protože u peněz se píší dvě desetinná místa, ne tři. Odstraní se i měnové symboly (€, Kč), na kterých parseFloat vracel NaN.',
       '🐛 FIX-283: SPLÁTKOVÝ KALENDÁŘ PŘESKAKOVAL MĚSÍCE. `d.setMonth(d.getMonth()+periodNum)` u splatnosti 31. přetékalo: 31.1. → 3.3. (únor bez splátky) → 31.3. (dvě splátky v březnu) → 1.5. (duben bez splátky). Týkalo se každého dluhu se splatností 29.–31., tedy i hypoték. Nově se posouvá přes 1. den a den se ořízne na délku cílového měsíce – splatnost 31. padne v únoru na 28. (29. v přestupném roce).',
       '⚙ FIX-283 – částky a úroky byly vždy správně, rozházená byla jen data. Ale kalendář ukazoval neexistující termíny a Budoucí platby z něj čerpají.',
-      '⚙ sms-import.js dostal chybějící verzní hlavičku. Pozn.: modul se jmenuje „sms-import", ale karta v appce je „Vložit notifikaci z banky" – parsuje push notifikace (Revolut, George, KB, ČSOB, Air Bank, Google Pay, Apple Pay, PayPal), ne SMS.',
+      '⚙ sms-import.js dostal chybějící verzní hlavičku. Pozn.: modul se jmenuje „sms-import", ale karta v aplikaci je „Vložit notifikaci z banky" – parsuje push notifikace (Revolut, George, KB, ČSOB, Air Bank, Google Pay, Apple Pay, PayPal), ne SMS.',
       '⚙ Nový test tools/smoke_castka_splatky.js (15 kontrol). Ověřeno regresí.',
       '📋 Rešerše karet 24–26 (Půjčky · Finanční aktiva · Import z banky) v RESERSE-funkcni-celky-5.md.',
     ]
@@ -3738,7 +3747,7 @@ const VERZE_LOG = [
       '✅ FIX-281 – nově se porovnávají CELÁ SLOVA (podmnožina slov kratšího názvu ve slovech delšího), bez diakritiky. Legitimní shody dál fungují: „Nájem" ↔ „Nájem srpen", „ČEZ" ↔ „ČEZ Prodej", nově i „Nájem" ↔ „najem" (lidi píší obojak).',
       '💰 FIX-281 – ČÁSTKA se nově porovnává, dřív vůbec: nájem 15 000 se tvářil zaplacený i po záloze 500 Kč se stejným názvem. Tolerance 25 % (zálohy za energie kolísají), minimálně 50 Kč, aby drobné položky neselhávaly na pár korunách. Neznámá částka (0) nerozhoduje. Porovnává se přes txCZK – transakce může být v cizí měně (SKILL 20).',
       '⚙ FIX-281 – příjem už nemůže „zaplatit" výdajovou položku se stejným názvem.',
-      '⚙ Směr chyby byl nešťastný: appka řekla „Zaplaceno" u nezaplacené položky a člověk podle toho nezaplatil. Falešné „Nezaplaceno" je neškodnější, proto raději přísnější shoda.',
+      '⚙ Směr chyby byl nešťastný: aplikace řekla „Zaplaceno" u nezaplacené položky a člověk podle toho nezaplatil. Falešné „Nezaplaceno" je neškodnější, proto raději přísnější shoda.',
       '⚙ Nový test tools/smoke_budouci.js (18 kontrol) – kromě falešných shod hlídá hlavně to, aby oprava NEROZBILA legitimní shody. Ověřeno regresí: se starým kódem selže 6 kontrol.',
     ]
   },
@@ -3748,7 +3757,7 @@ const VERZE_LOG = [
     zmeny: [
       '🔴 FIX-279: DRUHÁ CESTA DO KOMUNITY, KTERÁ OBCHÁZELA SOUHLAS. FIX-278 (v10.15) opravil publishCommunityStats(), ale uploadCoicopToFirebase() v helpers.js zapisuje do TÉHOŽ uzlu community/{měsíc}/users/{uid} a souhlas nekontrolovala VŮBEC – volá se ze save() throttlovaně každých 5 minut. Vypnutý přepínač tedy nic neřešil: jedna cesta mlčela, druhá publikovala dál. Objeveno až při opravě computeBank.',
       '🐛 FIX-280: computeBank() a bankSeries() volaly incSum/expSum BEZ D (3 místa) – stejná třída chyby jako FIX-273, jen o úroveň hlouběji. computeBank(D) se volá i nad partnerovými daty (rodinný souhrn), takže partnerův příjem 2000 EUR se sčítal jako 2000 Kč místo 50 000.',
-      '🔧 FIX-280 (jádro): txCZK() bez D sahal rovnou do S.wallets, tedy do peněženek PŘIHLÁŠENÉHO uživatele. Při prohlížení partnera (viewingUid) tak jeho cizoměnové transakce spadly na CZK nominál – a to na ~28 místech napříč appkou, která D nepředávají. Fallback teď respektuje viewingUid stejně jako getData(). Sahá se na partnerData přímo, ne přes getData() – ten při viewingUid staví nový objekt a txCZK běží ve smyčkách nad tisíci transakcemi.',
+      '🔧 FIX-280 (jádro): txCZK() bez D sahal rovnou do S.wallets, tedy do peněženek PŘIHLÁŠENÉHO uživatele. Při prohlížení partnera (viewingUid) tak jeho cizoměnové transakce spadly na CZK nominál – a to na ~28 místech napříč aplikací, která D nepředávají. Fallback teď respektuje viewingUid stejně jako getData(). Sahá se na partnerData přímo, ne přes getData() – ten při viewingUid staví nový objekt a txCZK běží ve smyčkách nad tisíci transakcemi.',
       '⚙ uploadCoicopToFirebase navíc počítá příjem/výdaje přes D (dřív bez něj – cizí měna v nominále).',
       '⚙ Nový test tools/smoke_zustatek.js (10 kontrol). Ověřeno regresí: se starým kódem selžou 4 kontroly včetně té, která ukáže, co přesně odcházelo do komunity bez souhlasu.',
       '📋 Rešerše karet 21–23 (Zůstatek a peněženky · Budoucí platby & šablony · Souhrn výdajů) v RESERSE-funkcni-celky-4.md. Otevřený nález: budouciIsPaid() označí „✓ Zaplaceno" u nesouvisející transakce („Voda" vs „Vodafone“) a neporovnává částku.',
@@ -3762,7 +3771,7 @@ const VERZE_LOG = [
       '✅ FIX-278 – souhlas se nově čte z ULOŽENÉHO nastavení (_settings.community), ne z DOM (element na jiné stránce stejně neexistuje). Chybějící hodnota = NESOUHLAS (SKILL 31: absence dat není souhlas), takže se nepublikuje, dokud to uživatel výslovně nezapne.',
       '⚙ Nastavení → Data & Soukromí: skutečný přepínač „Sdílet mé údaje do Komunitního přehledu" s výpisem, co přesně se odesílá (a co ne – žádné jednotlivé transakce, názvy obchodů ani účtenky). Ukládá se OKAMŽITĚ, ne přes save bar – souhlas se sdílením dat nesmí viset v neuloženém stavu.',
       '🗑️ FIX-278 – vypnutí navíc SMAŽE už odeslané údaje (purgeMyCommunityData, 36 měsíců zpětně). Nechat tam staré záznamy by znamenalo, že vypnutí nic neřeší.',
-      '⚙ Komunitní přehled má nový prázdný stav: vysvětlí, že je sdílení vypnuté a proč, a nabídne zapnutí přímo z karty (FIX-214 – prázdná obrazovka bez vysvětlení vypadá jako rozbitá appka).',
+      '⚙ Komunitní přehled má nový prázdný stav: vysvětlí, že je sdílení vypnuté a proč, a nabídne zapnutí přímo z karty (FIX-214 – prázdná obrazovka bez vysvětlení vypadá jako rozbitá aplikace).',
       '⚙ Nový test tools/smoke_komunita.js (7 kontrol) včetně ověření, že se neodesílá nic navíc než dohodnutá čtyři pole a že purge maže jen VLASTNÍ záznamy. Ověřeno regresí.',
       '📋 Rešerše karet 18–20 (Kurzy měn · Simulace života · Komunitní přehled) v RESERSE-funkcni-celky-3.md.',
     ]
@@ -3772,9 +3781,9 @@ const VERZE_LOG = [
     datum: '2026-08-28',
     zmeny: [
       '🐛 FIX-276: cíl s PROŠLÝM termínem hlásil „Deadline za −88 dní!". Podmínka daysLeft < 30 neměla spodní hranici – záporné číslo je taky menší než 30. Nově: „Termín uplynul před 88 dny" · „Termín je dnes" · „Zbývá 8 dní", se správným českým skloňováním (1 den · 3 dny · 8 dní · před 1 dnem · před 5 dny).',
-      '🐛 FIX-276 (druhé místo): v detailu cíle se u prošlého termínu zobrazovalo „(dnes!)" – appka tvrdila nepravdu. Nově „(před 88 dny)".',
+      '🐛 FIX-276 (druhé místo): v detailu cíle se u prošlého termínu zobrazovalo „(dnes!)" – aplikace tvrdila nepravdu. Nově „(před 88 dny)".',
       '⚙ FIX-276: obě data se normalizují na půlnoc. new Date() nese aktuální čas, new Date(\'2026-06-01\') je půlnoc → u termínu „dnes" vycházelo 0 nebo −1 podle denní doby.',
-      '🐛 FIX-277: import NIKDY nenavrhl podkategorii. guessCategoryFromKeyword() hledal v `c.subcats||c.subcategories`, ale pole se v celé appce jmenuje `subs` – byl to jediný výskyt `subcats` v celém kódu, takže smyčka proběhla nulakrát. Nic nespadlo, funkce se jen tiše nekonala.',
+      '🐛 FIX-277: import NIKDY nenavrhl podkategorii. guessCategoryFromKeyword() hledal v `c.subcats||c.subcategories`, ale pole se v celé aplikaci jmenuje `subs` – byl to jediný výskyt `subcats` v celém kódu, takže smyčka proběhla nulakrát. Nic nespadlo, funkce se jen tiše nekonala.',
       '⚙ Nový test tools/smoke_cil_subkat.js (12 kontrol, zmrazený „dnešek" aby test nezestárl). Obě opravy ověřeny regresí – se starým kódem test selže.',
       '📋 Rešerše karet 15–17 (Sdílení & rodina · Nákupní seznam · Import) v RESERSE-funkcni-celky-2.md. Odtud pochází FIX-275/276/277.',
     ]
@@ -3854,7 +3863,7 @@ const VERZE_LOG = [
     zmeny: [
       '👋 TODO-234: ONBOARDING KROK 1 – nový modul onboarding.js (39.). Jedna stránka pro nového uživatele: jazyk, výchozí měna, typ prvního účtu, výchozí typ platby, formát data, frekvence výplaty + den, dotaz na půjčku/hypotéku. Vše volitelné, "Přeskočit" nastaví jen příznak dokončení.',
       '⚙ TODO-234 – SPOUŠTÍ SE JEN pro opravdu nového uživatele (stejná podmínka, která už spouští seedData() v app.js), NIKDY podle chybějícího _settings.onboardingDone samotného (SKILL 31 – absence dat není informace). Existující účty dostanou příznak potichu doplněný na pozadí bez vyskočení dialogu.',
-      '🔓 TODO-234 – dotaz na půjčku/hypotéku zapisuje _settings.hasDebts (true/false). Toto pole už od TODO-227 (S19) čte computeFinancialScore() v premium.js pro odemčení S2 (zadluženost) – onboarding jen doplňuje UI, které chybělo. "Zatím nevím" pole záměrně NEVYPLNÍ, appka nesmí předstírat, že zná odpověď.',
+      '🔓 TODO-234 – dotaz na půjčku/hypotéku zapisuje _settings.hasDebts (true/false). Toto pole už od TODO-227 (S19) čte computeFinancialScore() v premium.js pro odemčení S2 (zadluženost) – onboarding jen doplňuje UI, které chybělo. "Zatím nevím" pole záměrně NEVYPLNÍ, aplikace nesmí předstírat, že zná odpověď.',
       '⚙ Nový test tools/smoke_onboarding.js (8 kontrol): nový vs. existující uživatel, prohlížení dat partnera, uložení/skip, "zatím nevím" nezapisuje odpověď, opakované volání neotevře modal podruhé.',
     ]
   },
@@ -3884,7 +3893,7 @@ const VERZE_LOG = [
     zmeny: [
       '\u{1F3AF} TODO-227 (Milan): FINANCNI SKORE MA DYNAMICKY JMENOVATEL. Novy uzivatel dostaval 217/310 = 70/100 „Dobre\" JESTE NEZ zadal prvni transakci \u2013 181 bodu (58 %) zadarmo za to, ze nic nema. Vsechny neutralni vychozi hodnoty ZRUSENY, zacina se od nuly.',
       '\u2699 TODO-227 \u2013 PRINCIP: co nelze zmerit, se NEHODNOTI \u2013 slozka vypadne z citatele i JMENOVATELE. Skore = dosazene / DOSAZITELNE. Uzivatel s prijmy a vydaji ma meritelne jen S1 \u2192 36/75 = 48/100. Bez jedine meritelne slozky vraci skore null a karta misto cisla vypise, co doplnit.',
-      '\u2699 TODO-227: „nemam dluh\" vs. „jeste jsem ho nezadal\" vypada v datech STEJNE. Plny pocet bodu za S2 se prizna JEN kdyz to uzivatel potvrdi (_settings.hasDebts === false). Nemit dluh je opravdu dobre, ale appka to musi VEDET, ne predpokladat. Navazuje na onboarding.',
+      '\u2699 TODO-227: „nemam dluh\" vs. „jeste jsem ho nezadal\" vypada v datech STEJNE. Plny pocet bodu za S2 se prizna JEN kdyz to uzivatel potvrdi (_settings.hasDebts === false). Nemit dluh je opravdu dobre, ale aplikace to musi VEDET, ne predpokladat. Navazuje na onboarding.',
       '\u2699 TODO-227 (Milanova pripominka): i VYKLAD hodnoceni je dynamicky \u2013 prahy se pocitaji z dosazitelneho maxima, ne z pevnych 310. Kdo ma meritelnou jen jednu slozku, dostane hodnoceni podle toho, jak si v NI vede. Kazda slozka nese priznak dostupnosti a napovedu, cim ji odemknout.',
       '\u{1F41B} FIX-270 (Milan): DETEKTORY SE NAVZAJEM NEVYLUCOVALY. Utrata McDonald 900 Kc/mes padla do TRI nalezu zaroven \u2013 Jidlo venku 270 + Zbytecne utraceni 450 + Casty nakup 270 = 990 Kc, tedy 110 % z utraty, kterou vubec mas. Nyni si kazdy nalez transakci „zabere\" a dalsi ji uz nevidi.',
       '\u{1F41B} FIX-271 (Milan): ROZSAH MISTO JEDNOHO CISLA. Soucet dvanacti odhadu s ruznou spolehlivosti vypadal jako vysledek vypoctu. Nyni rozsah a oddeleni JISTEHO od SPEKULATIVNIHO: poplatky, refinancovani a kurzy ze skutecnych cisel, zbytek odhadem.',
@@ -3976,7 +3985,7 @@ const VERZE_LOG = [
     verze: 'v9.96',
     datum: '2026-08-19',
     zmeny: [
-      '\u{1F41B} FIX-261 (nahlasil Milan, ZASADNI): amtCZK a fxRef se mohly ROZEJIT a appka by pak pocitala kurz z dvou cisel, ktera popisuji jiny stav transakce. Milan popsal obe cesty: (a) v editaci zmenim castku z 20 na 25 EUR, ale zapomenu prepsat „Skutecne v Kc\" \u2013 25 EUR by melo porad cenu 594 Kc, tedy kurz 23,76 misto 29,70 a appka by hlasila VYMYSLENOU vyhodnou smenu; (b) kliknu na „Prepocitat\" po dvou tydnech \u2013 castka se spocte dnesnim kurzem, ale porovna se s referencnim kurzem z doby zapisu.',
+      '\u{1F41B} FIX-261 (nahlasil Milan, ZASADNI): amtCZK a fxRef se mohly ROZEJIT a aplikace by pak pocitala kurz z dvou cisel, ktera popisuji jiny stav transakce. Milan popsal obe cesty: (a) v editaci zmenim castku z 20 na 25 EUR, ale zapomenu prepsat „Skutecne v Kc\" \u2013 25 EUR by melo porad cenu 594 Kc, tedy kurz 23,76 misto 29,70 a aplikace by hlasila VYMYSLENOU vyhodnou smenu; (b) kliknu na „Prepocitat\" po dvou tydnech \u2013 castka se spocte dnesnim kurzem, ale porovna se s referencnim kurzem z doby zapisu.',
       '\u2699 FIX-261 \u2013 PRAVIDLO: amtCZK a fxRef tvori PAR a musi vzdy popisovat tyz stav. Dokud se nemeni castka ani mena, oba udaje zustavaji ZMRAZENE (historicka utrata se neprepisuje dnesnim kurzem). Jakmile se jedno z toho zmeni, jde o NOVE MERENI \u2013 prerazi se OBOJE. Kdyz uzivatel zmeni castku a do pole „Skutecne v Kc\" nesahne, castka se prepocte dnesnim kurzem misto tichého ponechani stare hodnoty.',
       '\u2699 Pribyl priznak _czkUserTyped \u2013 puvodni _czkTouched se pri editaci nastavi na true uz tim, ze transakce ma ulozenou castku, takze z nej neslo poznat, jestli uzivatel do pole opravdu sahl.',
       '\u2699 Pravidlo ma 11 testu (tools/smoke_fxpair.js) vcetne obou Milanovych scenaru. Test odhalil, ze i prvni verze opravy mela mezeru \u2013 rucni „Prepocitat\" bez zmeny castky prerazilo kurz, ale ne castku.',
@@ -4002,7 +4011,7 @@ const VERZE_LOG = [
       '\u{1F41B} FIX-257 (nahlasil Milan): FINANCNI OBRAZ SI PROTIRECIL S VLASTNIM GRAFEM. Hlaska „Zlepsujes se, ale porad v minusu\" koncila vetou „do plusu se takhle nedostanes\" pokazde, kdyz rezerva po 6 mesicich jeste nebyla kladna. Jenze podminka teto vetve je avg>0, tedy rezerva ROSTE \u2013 uzivatel se do plusu dostane, jen pozdeji nez za pul roku. Text tvrdil pravy opak toho, co ukazoval graf hned vedle (u Milana rust z \u2212108 956 na \u221218 075 Kc).',
       '\u2699 FIX-257: misto nepravdiveho tvrzeni se nyni DOPOCITA, za kolik mesicu rezerva prekroci nulu, vcetne konkretniho mesice a roku \u2013 to je i uzitecnejsi informace nez puvodni vycitka. Nadpis zmenen na „Jdes spravnym smerem, jen to potrva\" a doplneno, o kolik se stav za pul roku zlepsi.',
       '\u2699 PRISTI MESIC (Milan: „vidim placeholdery\"): poznamky u radku ukazovaly jen obecne „Ø 6 mes.\", takze vypadaly jako vypln. Nyni je tam CELY VYPOCET \u2013 napr. „170 298 Kc ÷ 6 mes. = 28 383 Kc · 6× v 6 z 6 mesicu · obvykle 5. dne\", u sablon „mesicne · pevna castka ze sablony\". Uzivatel vidi, odkud se cislo vzalo, misto aby mu veril.',
-      '\u{1F41B} KURZOVA ZTRATA SE NEZOBRAZOVALA (Milan zadal transakci a nic nevidel). Neslo o chybu vypoctu: pole „Skutecne v Kc\" se predvyplnuje kurzem CNB, a kdyz ho uzivatel NEPREPISE podle vypisu banky, je kurz banky roven kurzu CNB a rozdil je presne NULA \u2013 neni co zobrazit. Napoveda to ale nerekla. Nyni: „Prepis podle vypisu z banky \u2013 z rozdilu appka spocita, kolik te smena stala navic. Nechas-li to tak, kurzova ztrata vyjde nula.\"',
+      '\u{1F41B} KURZOVA ZTRATA SE NEZOBRAZOVALA (Milan zadal transakci a nic nevidel). Neslo o chybu vypoctu: pole „Skutecne v Kc\" se predvyplnuje kurzem CNB, a kdyz ho uzivatel NEPREPISE podle vypisu banky, je kurz banky roven kurzu CNB a rozdil je presne NULA \u2013 neni co zobrazit. Napoveda to ale nerekla. Nyni: „Prepis podle vypisu z banky \u2013 z rozdilu aplikace spocita, kolik te smena stala navic. Nechas-li to tak, kurzova ztrata vyjde nula.\"',
       '\u2139\uFE0F Nalez v Detektoru uspor se navic ukaze az pri 3+ cizomenovych platbach za rok a ztrate nad 200 Kc \u2013 z jedne transakce se zavery delat nedaji.',
     ]
   },
@@ -4012,7 +4021,7 @@ const VERZE_LOG = [
     zmeny: [
       '\u{1F5D1}\uFE0F ZRUSEN SBER CASU ZAPISU (t.enteredAt), zavedeny pred hodinou ve v9.92. Milan: „ja sam transakce doplnuji i na druhy den a cas jsem nikdy nesledoval\" \u2013 cas zapisu by tedy s casem nakupu nemel nic spolecneho a vzorec „vecer utracim spatne\" by byl vymysleny. Ukladat data, ktera nikdy nedaji spolehlivou odpoved, nema smysl; navic je to zbytecny osobni udaj navic.',
       '\u2699 Odstraneno cele: zapis v debts.js, funkce revTimePatternReady() i zminka o denni dobe v karte Vzorce. Karta ted misto omlouvani rovnou rika, co sleduje \u2013 den v tydnu, zpusob platby, druh nakupu, velikost utraty. Test hlida, ze se sber uz nikde nevratil.',
-      '\u2139\uFE0F TODO-198 zustava ZDARMA pro vsechny tarify \u2013 rozhodnuti Milana (otazka 4 z planu). Duvod: hodnoceni je presne ta funkce, ktera z appky dela navyk, a zatim neni overene, jestli o ni lide stoji.',
+      '\u2139\uFE0F TODO-198 zustava ZDARMA pro vsechny tarify \u2013 rozhodnuti Milana (otazka 4 z planu). Duvod: hodnoceni je presne ta funkce, ktera z aplikace dela navyk, a zatim neni overene, jestli o ni lide stoji.',
     ]
   },
   {
@@ -4083,7 +4092,7 @@ const VERZE_LOG = [
     verze: 'v9.87',
     datum: '2026-08-17',
     zmeny: [
-      '\u{1F6E1}\uFE0F TODO-208: AUTOMATICKA DENNI ZALOHA DAT. Aplikace dosud nemela ZADNOU automatickou zalohu \u2013 jen jednorazovy snimek dataBackupV1 pred migraci ADR-062 a rucni JSON export, ktery si uzivatel musi vzpomenout stahnout. U appky s platicimi zakazniky to bylo realne riziko: omylem smazana data, rozbita synchronizace nebo chybny import = nevratna ztrata. Nyni se pri spusteni jednou denne ulozi snimek do users/{uid}/backups/{YYYY-MM-DD}, drzi se poslednich 5, starsi se mazou.',
+      '\u{1F6E1}\uFE0F TODO-208: AUTOMATICKA DENNI ZALOHA DAT. Aplikace dosud nemela ZADNOU automatickou zalohu \u2013 jen jednorazovy snimek dataBackupV1 pred migraci ADR-062 a rucni JSON export, ktery si uzivatel musi vzpomenout stahnout. U aplikace s platicimi zakazniky to bylo realne riziko: omylem smazana data, rozbita synchronizace nebo chybny import = nevratna ztrata. Nyni se pri spusteni jednou denne ulozi snimek do users/{uid}/backups/{YYYY-MM-DD}, drzi se poslednich 5, starsi se mazou.',
       '\u2699 Zalohy lezi MIMO users/{uid}/data zamerne \u2013 uzel data ma rozsirene .read pro partnera, se kterym uzivatel sdili finance. Zalohy vidi jen vlastnik a admin. Zapis kaskaduje z users/$uid \u2192 FIREBASE PRAVIDLA SE NEMENI.',
       '\u2699 Snimek se uklada jako JEDEN JSON RETEZEC, ne jako strom: zapis i obnova jsou atomicke (nehrozi pul obnovene zalohy), RTDB si u stromu uctuje rezii za kazdy klic a diff-write si nesplete zalohu s zivymi daty. Nad 6 MB se zaloha preskoci s vyzvou pouzit rucni export. Klice zacinajici podtrzitkem (behove priznaky) se nezalohuji.',
       '\u26A0\uFE0F OBNOVA \u2013 NEJDULEZITEJSI DETAIL: nestaci vynulovat podpisy diff-write. Transakce, ktere v zaloze NEJSOU, by v databazi zustaly (mazani se odvozuje z predchozich podpisu) a pri dalsim nacteni by se VRATILY \u2013 obnova by fungovala jako slouceni. Obnova proto nastavi _dw.ready=false a vynuti PLNY zapis pres _set(), ktery cely uzel nahradi.',
@@ -4109,7 +4118,7 @@ const VERZE_LOG = [
     verze: 'v9.85',
     datum: '2026-08-17',
     zmeny: [
-      '\u2728 TODO-213: EVIDENCE AKTIVITY UZIVATELE. Do teto verze se „Posledni aktivita\" v admin panelu brala z premium.createdAt, tedy z DATA REGISTRACE \u2013 u denne aktivniho uzivatele proto ukazovala mesice stary udaj a slozka cerstvosti ve skore byla vzdy 0/40. Milanuv vlastni ucet mel 60/100, ackoli appku pouziva kazdy den. Nyni se sbira skutecna aktivita.',
+      '\u2728 TODO-213: EVIDENCE AKTIVITY UZIVATELE. Do teto verze se „Posledni aktivita\" v admin panelu brala z premium.createdAt, tedy z DATA REGISTRACE \u2013 u denne aktivniho uzivatele proto ukazovala mesice stary udaj a slozka cerstvosti ve skore byla vzdy 0/40. Milanuv vlastni ucet mel 60/100, ackoli aplikaci pouziva kazdy den. Nyni se sbira skutecna aktivita.',
       '\u2699 Novy uzel users/{uid}/activity \u2013 ZAMERNE NE v profile: ten ma v pravidlech .read pro kazdeho prihlaseneho (kvuli sdileni jmena a fotky partnerum), takze by na aktivitu videl kdokoli. Pod users/$uid cte jen vlastnik a admin, zapis kaskaduje \u2192 FIREBASE PRAVIDLA SE NEMENI.',
       '\u2699 Sbira se: cas posledniho pouziti, pocet spusteni, znacka aktivniho dne (d/YYYY-MM-DD), verze aplikace pri poslednim pouziti, PWA vs prohlizec, a cas prvni transakce (aktivace). Zapis je skrcen na 1x za hodinu pres localStorage a bezi BEZ await, aby nezdrzoval start. Vlastni try/catch \u2013 telemetrie nesmi shodit prihlaseni.',
       '\u{1F512} GDPR: zadna IP adresa, poloha ani otisk zarizeni \u2013 to by vyzadovalo souhlas. Evidence vlastniho uctu je provoz sluzby. Patri to jednou vetou do zasad ochrany udaju (souvisi s TODO-137).',
@@ -4174,7 +4183,7 @@ const VERZE_LOG = [
     zmeny: [
       '\u{1F41B} FIX-253 (S19.2, nahlasil Milan): PRISTI MESIC \u2013 REZIM „OD VYPLATY K VYPLATE\" POSOUVAL VYPLATU O CELY MESIC. Kotva cyklu se brala z radarPaydayInfo() (medián dne nejvetsiho prijmu / nastaveni firstDay). Kdyz ten den nesedl na skutecnou vyplatu, vyplata z okna VYPADLA a posunula se dopredu: cyklus 9. 9. \u2013 8. 10. a vyplata 5. 9. se zobrazila jako 5. 10. Nyni se kotva odvozuje z PRIJMU, KTERE KARTA SAMA SPOCITALA \u2013 hlavni prijem je vzdy PRVNIM radkem cyklu. radarPaydayInfo() zustava jen jako zaloha, kdyz zadny prijem nelze urcit.',
       '\u2699 Zahlavi nyni rika, cim cyklus zacina („cyklus zacina dnem, kdy chodi Vyplata\"), aby bylo videt, odkud se datum bere. Drobne prijmy s dnem pred vyplatou spadnou spravne az na konec cyklu (napr. 1. 10.) \u2013 presne jak to Milan popsal.',
-      '\u2728 S19.2 (Milan): VLASTNI ZAPIS PRIJMU A VYDAJU. Tlacitko „Pridat vlastni prijem / vydaj\" pod obema tabulkami. Historie ani sablony nepokryji vratku dani, jednorazovou zakazku nebo planovaneho zubare \u2013 uzivatel to vi, appka ne. Vlastni radky jsou zelene (jiste), plati jen pro dany mesic a maji vlastni tlacitko smazani.',
+      '\u2728 S19.2 (Milan): VLASTNI ZAPIS PRIJMU A VYDAJU. Tlacitko „Pridat vlastni prijem / vydaj\" pod obema tabulkami. Historie ani sablony nepokryji vratku dani, jednorazovou zakazku nebo planovaneho zubare \u2013 uzivatel to vi, aplikace ne. Vlastni radky jsou zelene (jiste), plati jen pro dany mesic a maji vlastni tlacitko smazani.',
       '\u2699 S19.2 (Milan): PRAH JISTOTY SNIZEN z stabilityWeight >= 0,7 na >= 0,5. Pri 0,7 padal pasivni prijem (pronajem, dividendy, vychozi vaha 0,7) na hranu a nepravidelny (0,4) uplne mimo plan. Pri 0,5 se pasivni prijem spolehlive pocita mezi pravdepodobne.',
       '\u2699 S19.2: polozka „Pristi mesic\" presunuta na PRVNI misto ve skupine Planovani \u2013 je zdarma a pro noveho uzivatele srozumitelnejsi nez Radar.',
       '\u2699 S19.2: kdyz odhad beznych vydaju vyjde na NULU, karta nove vysvetli proc (zname platby prevysily celou predikci) misto holeho „0 Kc\", ktere vypadalo jako chyba.',
@@ -4188,7 +4197,7 @@ const VERZE_LOG = [
     verze: 'v9.79',
     datum: '2026-08-17',
     zmeny: [
-      '\u2728 TODO-211 (S19.1, zadala Milanova zena): NOVA KARTA „PRISTI MESIC\" (Planovani \u2192 Pristi mesic, tarif FREE). Odpovida na otazku, kterou appka dosud neumela: „vyjdu do 15., nez prijde vyplata?\" Dve tabulky s konkretnimi daty (Prijmy, Vydaje) a pod nimi PRUBEZNY ZUSTATEK den po dni. Novy samostatny modul js/pristi.js (38. modul), horizont zamerne JEN pristi mesic \u2013 delsi vyhled resi „Kam smeruju\".',
+      '\u2728 TODO-211 (S19.1, zadala Milanova zena): NOVA KARTA „PRISTI MESIC\" (Planovani \u2192 Pristi mesic, tarif FREE). Odpovida na otazku, kterou aplikace dosud neumela: „vyjdu do 15., nez prijde vyplata?\" Dve tabulky s konkretnimi daty (Prijmy, Vydaje) a pod nimi PRUBEZNY ZUSTATEK den po dni. Novy samostatny modul js/pristi.js (38. modul), horizont zamerne JEN pristi mesic \u2013 delsi vyhled resi „Kam smeruju\".',
       '\u2728 PREDIKCE PRIJMU \u2013 dosud v aplikaci vubec nebyla (predictCat umi natvrdo jen vydaje, budouci.js prijmove sablony preskakuje). Prijmy se nyni beru ze dvou zdroju: opakovanych sablon typu Prijem (presne datum) a z historie prijmovych kategorii za 6 mesicu.',
       '\u2728 TRI UROVNE JISTOTY: zelena = sablona nebo splatka s datem \u00b7 zluta = pravidelny prijem podle historie (stabilityWeight >= 0,7, ADR-044) \u00b7 bila = nepravidelny prijem. NEJISTE PRIJMY SE DO PLANU NEPOCITAJI \u2013 zobrazuji se zvlast s poznamkou „kdyby vsechno vyslo\". Bez toho by matka na materske videla optimisticky prumer vcetne lonske brigady.',
       '\u2728 RUCNI UPRAVA KTEREHOKOLI RADKU: tlacitko upravit prepise castku, krizek radek z vypoctu vyradi. Uzivatel casto vi vic nez historie („pristi mesic brigada nebude\"). Ulozeno v S.pristiCfg podle mesice, synchronizuje se mezi zarizenimi. Tlacitko „Zrusit rucni upravy\" vrati vse zpet na automaticky odhad.',
@@ -4354,7 +4363,7 @@ const VERZE_LOG = [
       '\u2728 NOVY BLOK „4 \u00b7 Co se nejvic zmenilo vs. minuly mesic\" \u2013 pet kategorii s nejvetsim pohybem v obou smerech, castky zarovnane pod sebou, zmeny pod 100 Kc se neukazuji. Podle preview je to nejakcnejsi blok celeho reportu: uzivatele nezajima tabulka 18 kategorii, zajima ho pet radku, ktere se pohnuly.',
       '\u2728 SOUHRN VYDAJU PRESUNUT VYS (sekce 5) vcetne „co se povedlo / co se nepovedlo\" \u2013 driv byl az uplne dole a tvoril duplicitu s Rozpoctovym zdravim. Vykresluje se do noveho kontejneru reportSouhrnInline uvnitr sablony reportu.',
       '\u2728 KPI KARTY maji nyni DETAILNI POPISKY: misto holeho „min. 70 000\" a „\u219391 %\" je uvedeno, PROTI CEMU se porovnava („\u21938 % vs cervenec\"). Saldo dostalo popisek „zustalo ti\" / „utratil jsi vic, nez prislo\".',
-      '\u2728 STAV BOHATSTVI prekreslen na TRI SAMOSTATNE KARTY s barevnym pruhem (drive plochy radek). STALO TO ZA TO doplneno o „Ohodnoceno vydaju\", tabulku nejhur hodnocenych s hvezdickami a vysvetleni, ze appka nikdy neoznaci utratu za zbytecnou sama. MILNIKY maji popisek + odkaz do Zivotni mapy v Deniku. VYHLED je pod sebou, s jednotkami a nove i s OCEKAVANYM SALDEM.',
+      '\u2728 STAV BOHATSTVI prekreslen na TRI SAMOSTATNE KARTY s barevnym pruhem (drive plochy radek). STALO TO ZA TO doplneno o „Ohodnoceno vydaju\", tabulku nejhur hodnocenych s hvezdickami a vysvetleni, ze aplikace nikdy neoznaci utratu za zbytecnou sama. MILNIKY maji popisek + odkaz do Zivotni mapy v Deniku. VYHLED je pod sebou, s jednotkami a nove i s OCEKAVANYM SALDEM.',
       '\u2728 CELKOVE FINANCNI ZDRAVI ma pod kruhem SROVNAVACI TABULKU (vs minuly mesic, vs prumer 6 mesicu, nejlepsi mesic dosud) \u2013 „byl to dobry mesic?\" se z jednoho cisla bez kontextu odpovedet neda.',
       '\u2699 Kontrolni skript doladen: pomlcka pred identifikatorem uz nehlasi CSS vlastnosti typu box-shadow jako pouziti promenne.',
     ]
@@ -4494,7 +4503,7 @@ const VERZE_LOG = [
     datum: '2026-08-03',
     zmeny: [
       '\u2728 S18.8 (Milan): ZIVOTNI ETAPY \u2013 druhy typ zaznamu v Zivotni mape. Milnik je BOD (vzal jsem si hypoteku), etapa je OBDOBI se zacatkem a koncem (Rodina bez deti 2019\u20132023). Teprve etapa umozni srovnat prumerne mesicni vydaje mezi obdobimi \u2013 u bodoveho milniku neni co s cim porovnat. 7 prednastavenych etap (Student, Svobodny, Par, Rodina, Rodina s ditetem, Vlastni bydleni, Bez prace). Pod mapou pribylo SROVNANI ETAP s pruhy prumernych mesicnich vydaju.',
-      '\u2728 AUTOMATICKY MILNIK „Zacal jsem sledovat vydaje\" \u2013 vznikne sam po 5. transakci. SMYSL: umozni srovnat NESLEDOVANE vs. SLEDOVANE obdobi, tedy dolozit prinos aplikace uzivatelovymi vlastnimi cisly, ne tvrzenim. Datum = prvni pouziti appky, fallback nejstarsi transakce.',
+      '\u2728 AUTOMATICKY MILNIK „Zacal jsem sledovat vydaje\" \u2013 vznikne sam po 5. transakci. SMYSL: umozni srovnat NESLEDOVANE vs. SLEDOVANE obdobi, tedy dolozit prinos aplikace uzivatelovymi vlastnimi cisly, ne tvrzenim. Datum = prvni pouziti aplikace, fallback nejstarsi transakce.',
       '\u2699 Test odhalil chybu pred nasazenim: po smazani se auto-milnik pri dalsim nacteni VRACEL (ochranny priznak zil jen v pameti a nesynchronizoval se). Nyni se auto-milnik nemaze, ale SKRYVA (hidden) \u2013 priznak putuje s daty, takze se uz nevrati ani na jinem zarizeni.',
       '\u2728 DENIK: prouzek „KDE JSI NA CESTE\" \u2013 kolik procent prijmu spotrebuje zivotni styl a jak to bylo pred pul rokem, s odkazem do Financniho obrazu. Denik je misto, kam uzivatel chodi casto, proto sem patri pripominka smeru, ne cela analyza.',
       '\u2699 Prouzek CTE z computeObrazSubmetrics() (v9.44), nepocita podruhe \u2013 jinak by vznikl druhy vypocet tehoz jako u Inflace vs. Zdrazovani (SKILL 17). Pri nedostatku dat se nezobrazi vubec misto aby ukazal nesmysl.',
@@ -4552,7 +4561,7 @@ const VERZE_LOG = [
     datum: '2026-08-03',
     zmeny: [
       '\u2728 TODO-203 (S18.3, Milan): ZIVOTNI MAPA V DENIKU. Uzivatel si na casovou osu znaci zlomove zivotni udalosti (zmena prace, hypoteka, narozeni ditete, stehovani, ztrata prijmu\u2026) \u2013 12 prednastavenych typu + vlastni nazev, datum a poznamka. DUVOD: dlouhe horizonty (12M+) nemeri navyky, ale zivotni udalosti. Bez kontextu vypada takovy zlom jako selhani \u2013 oznacena udalost ho VYSVETLI misto aby ho penalizovala. Diky tomu davaji delsi horizonty vubec smysl.',
-      '\u2699 UDALOSTI ZAMERNE NEOVLIVNUJI BODOVANI (Milanovo rozhodnuti). Kdyby udalost menila skore, appka by rozhodovala, ktere zivotni volby jsou omluvitelne \u2013 to ji neprislusi. Navic by slo zneuzit: oznacit kazdy drahy mesic jako „stehovani\". Kontext ano, vymluva ne. Prazdny stav to uzivateli rovnou rika.',
+      '\u2699 UDALOSTI ZAMERNE NEOVLIVNUJI BODOVANI (Milanovo rozhodnuti). Kdyby udalost menila skore, aplikace by rozhodovala, ktere zivotni volby jsou omluvitelne \u2013 to ji neprislusi. Navic by slo zneuzit: oznacit kazdy drahy mesic jako „stehovani\". Kontext ano, vymluva ne. Prazdny stav to uzivateli rovnou rika.',
       '\u2699 Novy uzel users/{uid}/data/milestones registrovan na VSECH ctyrech mistech v app.js: _DW_META (bez nej by se TICHE nesynchronizoval), _dwMetaVals, a oba lokalni snapshoty. Firebase pravidla: zapis je uz kryty kaskadou .write z users/$uid, takze nove pravidlo NETREBA \u2013 pridana pouze .validate na delku label/note/icon (stejny vzor jako u transakci).',
       '\u2699 Osetreni: HTML escapovani label/note/icon (XSS), neplatne datum nevypise „Invalid Date\", prazdny nazev odmitnut, editace nezaklada duplikat, razeni od nejnovejsi udalosti. 12 runtime testu.',
     ]
@@ -4563,7 +4572,7 @@ const VERZE_LOG = [
     zmeny: [
       '\u2728 TODO-202 (S18.2, Milan): FINANCNI OBRAZ MA PREPINAC OKNA A PODMETRIKY. Ctyri hlavni metriky (Prijmy, Vydaje, Momentum, Dluhy) maji nove ZANORENOU podmetriku, ktera pridava RELACI, jakou samotna uroven nenese: Income Momentum (tempo prijmu), Expense Control (tempo vydaju VUCI prijmum), Income Capture / Income Resilience a Debt Momentum. DUVOD: 8 metrik vedle sebe by budilo dojem 8 nezavislych informaci, pritom spolu algebraicky souvisi. Zanoreni ten vztah zviditelni misto aby ho skrylo. Kazda podmetrika ma rozbalovaci vysvetlivku „Co to je\" (nezobrazuje se natrvalo, zdvojnasobila by vysku karet).',
       '\u2728 PREPINAC OKNA 6M / 12M / Celkove nad Financnim obrazem. JEDNO PRAVIDLO pro vsechna okna: okno se rozpuli a 2. polovina se porovna s 1. (6M = 3vs3, 12M = 6vs6). Datova narocnost = delka okna, takze novy uzivatel s kratsi historii nepotrebuje zvlastni vetev v kodu. Volba se pamatuje (localStorage ff_obraz_win). „Celkove\" ma strop 120 mesicu, aby render nezdivocel na dlouhe historii.',
-      '\u2728 KARTA „Inflace zivotniho stylu\" PREJMENOVANA NA „Rust zivotniho stylu\" + pridano EXPENSE RATIO. Dva duvody: (1) appka uz ma osobni inflaci z uctenek (inflace.js) \u2013 dve ruzne „inflace\" o necem jinem matou, slovo inflace zustava vyhrazene cenam; (2) karta dosud MENILA NAZEV podle stavu, takze si ji uzivatel nemohl zapamatovat ani o ni mluvit. Nyni ma stabilni nazev a promenny verdikt. Expense Ratio (kolik % prijmu spotrebuje zivotni styl) se NEPOCITA ZNOVU \u2013 bere se stejna definice jako expRatio ve slozce S1 skore 0\u2013310, aby obe obrazovky neukazaly rozporna cisla.',
+      '\u2728 KARTA „Inflace zivotniho stylu\" PREJMENOVANA NA „Rust zivotniho stylu\" + pridano EXPENSE RATIO. Dva duvody: (1) aplikace uz ma osobni inflaci z uctenek (inflace.js) \u2013 dve ruzne „inflace\" o necem jinem matou, slovo inflace zustava vyhrazene cenam; (2) karta dosud MENILA NAZEV podle stavu, takze si ji uzivatel nemohl zapamatovat ani o ni mluvit. Nyni ma stabilni nazev a promenny verdikt. Expense Ratio (kolik % prijmu spotrebuje zivotni styl) se NEPOCITA ZNOVU \u2013 bere se stejna definice jako expRatio ve slozce S1 skore 0\u2013310, aby obe obrazovky neukazaly rozporna cisla.',
       '\u2699 ZAMERNA FAZE, NE NEDODELEK: podmetriky se zatim NEPROMITAJI do skore 0\u2013100 a skore zustava ukotvene na 6M. Prahy pro bodovani nelze poctive odvodit driv, nez bude videt rozptyl na realnych datech (je Income Capture 40 % dobry vysledek? dnes to nevi nikdo). Skore se take nesmi menit pouhym prepnutim okna \u2013 uzivatel by si myslel, ze se neco pokazilo.',
       '\u2699 Vypocet ODDELEN od vykresleni: nova funkce computeObrazSubmetrics(series) vraci hodnoty a nesaha na globalni S (architektonicka zasada c. 2). Pripraveno pro sdileni s Denikem, aby stejny vypocet nevznikl podruhe.',
       '\u2699 Osetreni: prah stability 2 000 Kc (bez nej by zmena prijmu o 200 Kc dala nesmyslnych 300 %), Income Capture jen pri RUSTU a Income Resilience jen pri POKLESU prijmu (pri obou zapornych delta by stejnych 50 % znamenalo jednou zisk a podruhe ztratu), Debt Momentum v Kc/mes misto % (\u221210 % z 5 000 Kc a z 500 000 Kc je jina situace), deleni nulou pri nulovem prijmu. 24 runtime testu.',
@@ -4580,7 +4589,7 @@ const VERZE_LOG = [
     verze: 'v9.42',
     datum: '2026-08-01',
     zmeny: [
-      '💳 UX (S17.42, Milan): na Stripe checkoutu chybi tlacitko zpet – uzivatel ma pocit, ze je v pasti. PRICINA neni nastaveni Stripu, ale to, ze checkout otvirame v NOVE ZALOZCE (_blank), ktera nema zadnou historii → tlacitko Zpet v prohlizeci je sede. Docasne reseni: po otevreni platby se v appce zobrazi informacni lista „Platba se otevrela v nove zalozce – rozmyslel sis to? Staci ji zavrit". Trvale reseni = TODO-199 (Checkout Session s cancel_url).',
+      '💳 UX (S17.42, Milan): na Stripe checkoutu chybi tlacitko zpet – uzivatel ma pocit, ze je v pasti. PRICINA neni nastaveni Stripu, ale to, ze checkout otvirame v NOVE ZALOZCE (_blank), ktera nema zadnou historii → tlacitko Zpet v prohlizeci je sede. Docasne reseni: po otevreni platby se v aplikaci zobrazi informacni lista „Platba se otevrela v nove zalozce – rozmyslel sis to? Staci ji zavrit". Trvale reseni = TODO-199 (Checkout Session s cancel_url).',
     ]
   },
   {
@@ -4595,7 +4604,7 @@ const VERZE_LOG = [
     verze: 'v9.40',
     datum: '2026-08-01',
     zmeny: [
-      '🎁 S17.40 (Milan): TRIAL ZUSTAVA JEDINOU NABIDKOU pro novacka – tlacitko „Predplatit hned" z v9.39 odebrano. Milan zamerne nechce nikoho tlacit k platbe driv, nez si appku vyzkousi; nabidka predplatneho se objevi az po skonceni trialu. Behem bezciho trialu text uklidnuje („Trial bezi jeste X dni – ted platit nemusis"), po vyprseni pripomina, ze data zustala.',
+      '🎁 S17.40 (Milan): TRIAL ZUSTAVA JEDINOU NABIDKOU pro novacka – tlacitko „Predplatit hned" z v9.39 odebrano. Milan zamerne nechce nikoho tlacit k platbe driv, nez si aplikaci vyzkousi; nabidka predplatneho se objevi az po skonceni trialu. Behem bezciho trialu text uklidnuje („Trial bezi jeste X dni – ted platit nemusis"), po vyprseni pripomina, ze data zustala.',
     ]
   },
   {
@@ -4603,7 +4612,7 @@ const VERZE_LOG = [
     datum: '2026-08-01',
     zmeny: [
       '🐛 FIX-222 (S17.39, Milan): PAYWALL neodpovidal stavu uzivatele. (1) Tlacitko VZDY spoustelo TRIAL – kdo chtel rovnou zaplatit, nemel jak; po aktivaci trialu se navic nedalo predplatit vubec, museli by cekat 30 dni. (2) U karty Free svitilo „Aktualni plan" i uzivateli s aktivnim trialem/Premiem. Nove se paywall prizpusobi: kdo trial jeste nema → hlavni akce trial + vedlejsi „Predplatit hned (bez cekani)"; komu trial bezi nebo vyprsel → rovnou platba (s poznamkou, ze predplatne na trial navaze); kdo uz plati → „Spravovat predplatne" (Stripe portal). Karta Free ukazuje „Aktualni plan" jen kdyz uzivatel opravdu na Free je.',
-      '🔢 S17.39: hlavicka database_rules.json sjednocena na aktualni verzi appky. POZNAMKA: soubor se meni jen obcas, takze jeho cislo do ted odpovidalo posledni zmene (v9.36) – pri rucnim nasazovani je ale prehlednejsi drzet stejne cislo jako appka.',
+      '🔢 S17.39: hlavicka database_rules.json sjednocena na aktualni verzi aplikace. POZNAMKA: soubor se meni jen obcas, takze jeho cislo do ted odpovidalo posledni zmene (v9.36) – pri rucnim nasazovani je ale prehlednejsi drzet stejne cislo jako aplikace.',
     ]
   },
   {
@@ -4645,7 +4654,7 @@ const VERZE_LOG = [
     zmeny: [
       '🎯 NEW TODO-198 (S17.34, Milan): MESICNI REVIEW – novy modul review.js, tlacitko „Ohodnotit utraty" v Mesicnim reportu. Hodnoceni 1–5 pres smajliky („Stalo to za to?") + poznamka. TRI POHLEDY: 📦 SUMARIZACE (skupiny vc. polozek z uctenek – pecivo, sladkosti, pivo, alkohol, kava, maso, mlecne, ovoce/zelenina, napoje, cigarety, drogerie, mazlicek), 🔟 TOP 10 (nejvetsi utraty + top 5 skupin), 🔬 VSE (jen admin – kazda transakce zvlast).',
       '🔬 S17.34 (jen pro Milana): zalozka „Vse" obsahuje SROVNANI PRISTUPU – kolik % objemu vydaju pokryje top 5 skupin vs. top 10 transakci vs. vsechny. Odpovi na otazku, jestli ma smysl sumarizace, nebo hodnotit polozku po polozce.',
-      '🧠 S17.34: navrh hodnoceni vychazi VYHRADNE z historie uzivatele (prumer jeho drivejsich hodnoceni stejne skupiny, min. 3 zaznamy) a zobrazuje se jen jako orientacni „Ø". Appka NIKDY sama neoznaci utratu za zbytecnou – to smi jen uzivatel. Souhrn mluvi o BUDOUCNOSTI („kdybys polovinu presmeroval, je to X Kc za rok"), ne o vycitkach za minulost.',
+      '🧠 S17.34: navrh hodnoceni vychazi VYHRADNE z historie uzivatele (prumer jeho drivejsich hodnoceni stejne skupiny, min. 3 zaznamy) a zobrazuje se jen jako orientacni „Ø". AplikaceNIKDY sama neoznaci utratu za zbytecnou – to smi jen uzivatel. Souhrn mluvi o BUDOUCNOSTI („kdybys polovinu presmeroval, je to X Kc za rok"), ne o vycitkach za minulost.',
       '💳 S17.34 (Milan): TYP PLATBY a PENEZENKA jsou nyni POVINNE – odebrany prazdne volby „– nevybrano –" a „– vychozi –". Predvybere se hodnota z Nastaveni, jinak prvni penezenka a kreditni/platebni karta. Duvod: transakce bez vazby nesedi v evidenci ani v zustatcich.',
     ]
   },
@@ -4653,8 +4662,8 @@ const VERZE_LOG = [
     verze: 'v9.33',
     datum: '2026-08-01',
     zmeny: [
-      '🔢 S17.33 (Milan): SJEDNOCENO CISLOVANI worker.js a database_rules.json s verzi appky. Oba soubory mely historicky VLASTNI radu (worker v8.35 kdyz appka byla v8.99, rules v8.88 pri appce v9.x), protoze se nasazuji samostatne mimo hash chain v app.html. Nove nesou stejne cislo jako appka – na prvni pohled je videt, ke ktere verzi worker/pravidla patri, coz je pri dohledavani problemu s platbami zasadni.',
-      '📌 S17.33: POZOR pri pristich bumpech – worker.js a database_rules.json se NEMENI pri kazde verzi (nasazuji se rucne). Jejich cislo znaci verzi appky, se kterou byly naposledy zmeneny, ne aktualni verzi appky.',
+      '🔢 S17.33 (Milan): SJEDNOCENO CISLOVANI worker.js a database_rules.json s verzi aplikace. Oba soubory mely historicky VLASTNI radu (worker v8.35 kdyz aplikace byla v8.99, rules v8.88 pri aplikaci v9.x), protoze se nasazuji samostatne mimo hash chain v app.html. Nove nesou stejne cislo jako aplikace – na prvni pohled je videt, ke ktere verzi worker/pravidla patri, coz je pri dohledavani problemu s platbami zasadni.',
+      '📌 S17.33: POZOR pri pristich bumpech – worker.js a database_rules.json se NEMENI pri kazde verzi (nasazuji se rucne). Jejich cislo znaci verzi aplikace, se kterou byly naposledy zmeneny, ne aktualni verzi aplikace.',
     ]
   },
   {
@@ -4677,7 +4686,7 @@ const VERZE_LOG = [
     datum: '2026-07-31',
     zmeny: [
       '💳 S17.30 (Milan): VLOZENY OSTRE STRIPE PAYMENT LINKY – zakladajici 99 Kc/mes a 990 Kc/rok (100 mist), bezne Premium 149 Kc/mes a 1490 Kc/rok, dobrovolny prispevek 20-500 Kc. Doplnena chybejici konstanta pro ZAKLADAJICI ROCNI variantu (990 Kc) vcetne obsluhy v startPremiumSubscription a v pocitadle mist ve workeru – zakladajici misto obsadi mesicni i rocni varianta.',
-      '🐛 FIX-218 (S17.30, KRITICKE pro spusteni plateb): isLiveEnv() testoval jen Firebase domeny (financeflow-a249c.web.app / firebaseapp.com), ale ostry web bezi na FINANCEFLOW.CZ. Na produkci proto vracel false a appka nabizela TESTOVACI odkazy, ktere nejsou vyplnene → platba by na ostrem webu vubec nesla spustit. Doplnena domena financeflow.cz; getDonateLink() sjednocen na isLiveEnv() misto vlastni kopie podminky.',
+      '🐛 FIX-218 (S17.30, KRITICKE pro spusteni plateb): isLiveEnv() testoval jen Firebase domeny (financeflow-a249c.web.app / firebaseapp.com), ale ostry web bezi na FINANCEFLOW.CZ. Na produkci proto vracel false a aplikace nabizela TESTOVACI odkazy, ktere nejsou vyplnene → platba by na ostrem webu vubec nesla spustit. Doplnena domena financeflow.cz; getDonateLink() sjednocen na isLiveEnv() misto vlastni kopie podminky.',
       '🛡️ S17.30: kdyz na testovaci domene chybi testovaci odkaz, nabidne se prechod na ostry odkaz, ale s vyslovnym potvrzenim „bude to SKUTECNA transakce" – aby nikdo omylem nezaplatil pri vyvoji.',
       '💰 S17.30: goPremium() nyni nabizi u zakladajici ceny volbu mesicne 99 Kc / rocne 990 Kc, u bezne ceny 149 Kc / 1490 Kc, vcetne vycislene uspory.',
     ]
@@ -4889,7 +4898,7 @@ const VERZE_LOG = [
     verze: 'v9.06',
     datum: '2026-07-21',
     zmeny: [
-      '🐛 FIX-210 (S17.7, Milan): OPAKOVANE SABLONY s auto-vytvarenim se vytvorily JEN kdyz uzivatel otevrel appku PRESNE v den splatnosti (today.getDate()===den). Kdo se netrefil, vyskyt propadl a uz se nedohnal – sablona na 24. pridana 21. se v cervenci nevytvorila vubec. Nove CATCH-UP: pri nacteni se doplni vsechny splatne vyskyty za poslednich 35 dni (idempotentne dle markeru Auto-sablona + datum + nazev).',
+      '🐛 FIX-210 (S17.7, Milan): OPAKOVANE SABLONY s auto-vytvarenim se vytvorily JEN kdyz uzivatel otevrel aplikaci PRESNE v den splatnosti (today.getDate()===den). Kdo se netrefil, vyskyt propadl a uz se nedohnal – sablona na 24. pridana 21. se v cervenci nevytvorila vubec. Nove CATCH-UP: pri nacteni se doplni vsechny splatne vyskyty za poslednich 35 dni (idempotentne dle markeru Auto-sablona + datum + nazev).',
       '⏱️ NEW (S17.7, Milan): PRESCAS jako samostatny typ dne v Pracovnim kalendari (prace navic MIMO smeny, v osobnim volnu). Ma vlastni hodiny, do mzdy se pocita CELY jako prescas (bonusOT), plati i vikend/svatek/nocni priplatky. Odliseno od hodin nad limit bezne smeny.',
       '🔄 NEW (S17.7, Milan): „🔄 + Sablona" primo v panelu TRANSAKCE (drive jen v sekci Opakovane sablony). Otevre stejny modal.',
       '🔴 NEW (S17.7, Milan): typ DLUH/SPLATKA v sablonovem modalu (chybel – byl jen Prijem/Vydaj/Presun). Vybere se konkretni dluh, splatka se uklada jako vydaj s debtId a auto-generovana transakce se svaze s dluhem (snizuje zustatek).',
@@ -5078,7 +5087,7 @@ const VERZE_LOG = [
       '🍪 GDPR (S16.5, AUDIT P0-2): LANDING index.html – Consent Mode v2 default denied (drive GA4 sbiral bez souhlasu) + cookie lista (Povolit analytiku / Jen nezbytne), sdileny klic ff_cookie_analytics s aplikaci.',
       '⚡ PERF (S16.5, AUDIT P0-3): ADMIN Uzivatele – uz nestahuje CELE users.json (u tisicu uzivatelu cela DB). Shallow UID seznam + per-uid profile/premium/referral/aiUsage + pocet transakci pres shallow (pool 8). lastActivity docasne = premium.createdAt (presna aktivita s ADR-061/062).',
       '🛡 RULES (S16.5, AUDIT P1-2): database_rules.json – leads a affiliate nove CREATE-ONLY (auth != null && !data.exists()) + validace delek poli u leads. Hloubkova validace data uzlu prijde s ADR-062.',
-      '📴 FIX (S16.5, AUDIT P1-3): Service Worker – app.html pridan do SHELL; offline fallback dle cesty (/app* → app.html, jinak landing). FIX: navigace se driv VSECHNY ukladaly pod klic index.html → navsteva /app prepisovala cache landingu appkou.',
+      '📴 FIX (S16.5, AUDIT P1-3): Service Worker – app.html pridan do SHELL; offline fallback dle cesty (/app* → app.html, jinak landing). FIX: navigace se driv VSECHNY ukladaly pod klic index.html → navsteva /app prepisovala cache landingu aplikací.',
       '🐛 FIX (S16.5, AUDIT P2-1): Dashboard posledni transakce – fmtP(t.amt) → fmtP(t.amount||t.amt||0) (stare transakce ukazovaly 0).',
       '📝 TODO-176 (Milan): NEprejmenovavat Financni radar – nesoulad nazvu „Kam smeruju" (Radar = konec mesice, Obraz = 6M predikce) ponechan, probrat pozdeji.',
     ]
@@ -5218,7 +5227,7 @@ const VERZE_LOG = [
     zmeny: [
       '🔧 FIX-184 (S17): Napojena aktiva (z presunu) uz NELZE smazat (X skryto) – mazani je rozbijelo: blocklist noSyncKeys zpusobil, ze se smazane aktivum uz nikdy nevytvorilo znovu. Blocklist zrusen + jednorazovy uklid → driv smazane Sporici ucty se pri dalsim renderu OBNOVI z transakci.',
       '🔧 FIX-183 (S17): Sipky razeni kategorii – klik po clampnutem scrollu se uz neignoruje, ale PRESMERUJE na puvodne presouvanou kategorii (stejny smer) → plynule opakovane klikani i u horniho okraje. Guard 900 ms.',
-      '🔧 FIX-185 (S17): Progress bar pujcky pocita i splatky PRED aplikaci (pujceno − zbyva). „Celkova 60k, zbyva 40,5k“ uz neukazuje 0 %, ale 32,5 % s popiskem „(z toho X pred appkou)“.',
+      '🔧 FIX-185 (S17): Progress bar pujcky pocita i splatky PRED aplikaci (pujceno − zbyva). „Celkova 60k, zbyva 40,5k“ uz neukazuje 0 %, ale 32,5 % s popiskem „(z toho X pred aplikací)“.',
       '🔧 FIX-186 (S17): „Stoji vas dluh kazdy den“ – delilo se souctem delek vsech uveru (125 Kc/den), banner delil nejdelsim uverem (215 Kc/den). Sjednoceno na dobu nejdelsiho uveru.',
       '💳 NEW (S17): Karta pujcky nove ukazuje PREPLATIS (zbyvajici uroky), DOPLATIS (datum konce) a ZBYVA DOBA (Xr Ym). Modal Pridat pujcku: pole prejmenovano na „Pujceno – jistina“, plan se pocita ze ZBYVA (i u rozjetych uveru) a ukazuje „Cely uver vas vyjde na (plan, bez sankci)“ vc. uz splacene casti.',
       '🏔 NEW (S17, TODO-156): AVALANCHE vs SNEHOVA KOULE – nove tlacitko v Pujckach. Slider extra castky, kaskadove valeni splatek, porovnani doby a uroku obou strategii, verdikt + SVG graf dvou krivek zbyvajiciho dluhu (osy, legenda).',
@@ -5427,7 +5436,7 @@ const VERZE_LOG = [
     verze: 'v8.48',
     datum: '2026-06-27',
     zmeny: [
-      '🫳 NEW (S14, ADR-075): Transakce z analyzy uctenek – SWIPE doleva odkryje tlacitko „✎ Upravit" (otevre naskenovanou uctenku). Bezne transakce se nemeni – tap na kartu je upravi jako dosud. Nahrazuje docasna viditelna tlacitka z v8.47 (Milan nechce hodne tlacitek v mobilni appce). Swipe je delegovany, funguje i po prekresleni; vertikalni scroll neni dotcen.',
+      '🫳 NEW (S14, ADR-075): Transakce z analyzy uctenek – SWIPE doleva odkryje tlacitko „✎ Upravit" (otevre naskenovanou uctenku). Bezne transakce se nemeni – tap na kartu je upravi jako dosud. Nahrazuje docasna viditelna tlacitka z v8.47 (Milan nechce hodne tlacitek v mobilni aplikaci). Swipe je delegovany, funguje i po prekresleni; vertikalni scroll neni dotcen.',
     ]
   },
   {
@@ -5520,7 +5529,7 @@ const VERZE_LOG = [
     verze: 'v8.36',
     datum: '2026-06-26',
     zmeny: [
-      '💱 (S14): Menovy prevodnik v poli castky (a prepocty cilu) je nyni napojeny na ZIVE kurzy CNB. Pri startu appky se jednou stahnou kurzy z Workeru (/cnb) a prepisou orientacni _FX_RATES → prevodnik ukazuje aktualni kurz misto pevneho 25,3. Bez nasazeneho Workeru funguje dal na orientacni prumery.',
+      '💱 (S14): Menovy prevodnik v poli castky (a prepocty cilu) je nyni napojeny na ZIVE kurzy CNB. Pri startu aplikace se jednou stahnou kurzy z Workeru (/cnb) a prepisou orientacni _FX_RATES → prevodnik ukazuje aktualni kurz misto pevneho 25,3. Bez nasazeneho Workeru funguje dal na orientacni prumery.',
     ]
   },
   {
@@ -5812,7 +5821,7 @@ const VERZE_LOG = [
     datum: '2026-06-15',
     zmeny: [
       '🎨 NEW (S13): Tier karty - 3D PNG ikony vygenerovane pres @napi-rs/canvas (120x120px): modra/zlata/fialova s vnitrnim leskm, LED diodou dole a svitici horni carou. Odstranen popisek Zrusit lze kdykoliv. Opravena orizla ikona (min-width:26px). Karty zmenseny o 10% (padding 24px 22px).',
-      '🔧 FIX (S13): firebase.js - RESET_CODE_SETTINGS pro sendPasswordResetEmail s continueUrl financeflow.cz/app. Po zmene hesla Firebase presmeruje na appku misto zobrazeni sveho HTML na firebaseapp.com.',
+      '🔧 FIX (S13): firebase.js - RESET_CODE_SETTINGS pro sendPasswordResetEmail s continueUrl financeflow.cz/app. Po zmene hesla Firebase presmeruje na aplikaci misto zobrazeni sveho HTML na firebaseapp.com.',
       '🔧 FIX (S13): tier-price nowrap - 299 Kc se uz nezalamuje na dva radky. Font-size 2.2rem.',
     ]
   },
@@ -6198,7 +6207,7 @@ const VERZE_LOG = [
     verze: 'v7.61',
     datum: '2026-06-08',
     zmeny: [
-      '📄 S11: share.js – SHARE_BASE_URL opraven na https://financeflow.cz/app (linky vedou přímo do appky, ne na landing page). Přidány getPartnerUrl(), initPartnerLinkBar(), copyPartnerLink(), checkIncomingPartner(). Partner link (?partnerOf=UID) auto-přidá oba uživatele jako partnery + udělí +25 bodů majiteli odkazu (dedup záznam v partner_bonus/).',
+      '📄 S11: share.js – SHARE_BASE_URL opraven na https://financeflow.cz/app (linky vedou přímo do aplikace, ne na landing page). Přidány getPartnerUrl(), initPartnerLinkBar(), copyPartnerLink(), checkIncomingPartner(). Partner link (?partnerOf=UID) auto-přidá oba uživatele jako partnery + udělí +25 bodů majiteli odkazu (dedup záznam v partner_bonus/).',
       '📄 S11: app.html – Sdílení sekce: přidán partnerShareBar s odkazem (?partnerOf=UID) a popiskem +25 bodů při přidání.',
       '📄 S11: ui.js – initPartnerLinkBar() voláno při renderPage oAplikaci (stejně jako initShareLinkBar).',
       '📄 S11: index.html (landing) – přidán ref-preservation skript: pokud URL obsahuje ?ref=, doplní ho do všech /app odkazů → affiliate tracking přes landing page.',
@@ -6245,7 +6254,7 @@ const VERZE_LOG = [
     verze: 'v7.56',
     datum: '2026-06-07',
     zmeny: [
-      '📄 S11: Přestrukturování pro financeflow.cz – landing page (landing_v4.html) nasazena jako homepage (index.html). Appka přesunuta na /app (app.html). firebase.json rewrites: /app → app.html, /** → index.html (landing). manifest.json start_url → /app.',
+      '📄 S11: Přestrukturování pro financeflow.cz – landing page (landing_v4.html) nasazena jako homepage (index.html). Aplikacepřesunuta na /app (app.html). firebase.json rewrites: /app → app.html, /** → index.html (landing). manifest.json start_url → /app.',
     ]
   },
   {
@@ -6370,7 +6379,7 @@ const VERZE_LOG = [
     verze: 'v7.41',
     datum: '2026-06-03',
     zmeny: [
-      '🔔 S11: push.js (NOVÝ) + sw.js + index.html – Web Push notifikace: přepínač v Nastavení (povolení + subscription přes PushManager), uložení do Firebase users/{uid}/push/{deviceId}. SW má push + notificationclick handlery (klik zaměří/otevře appku).',
+      '🔔 S11: push.js (NOVÝ) + sw.js + index.html – Web Push notifikace: přepínač v Nastavení (povolení + subscription přes PushManager), uložení do Firebase users/{uid}/push/{deviceId}. SW má push + notificationclick handlery (klik zaměří/otevře aplikaci).',
       '📡 S11: worker-push.js (NOVÝ, deploy do Cloudflare) – samostatný odesílač Web Push bez knihoven: VAPID JWT (ES256) + šifrování payloadu (aes128gcm, RFC 8291). Endpoint POST /push se subscriptions + payload, chráněn x-push-secret.',
       '🔄 S11: sw.js – CACHE_NAME bump na ff-shell-v7.41.',
       '⚙️ Pozn.: vyžaduje vygenerovat VAPID pár, vložit veřejný klíč do push.js a klíče do Worker secrets. Viz návod v chatu.',
@@ -6600,7 +6609,7 @@ const VERZE_LOG = [
     datum: '2026-05-31',
     zmeny: [
       '⬆️ S10: admin.js – karty Příjem/Výdaje/Úspory ČR nyní SKUTEČNĚ nahoře, hned pod hlavičkou „Moje výdaje dle COICOP" (dříve byly omylem až pod tabulkou).',
-      'ℹ️ S10: admin.js – přepínač Já/Domácnost má vysvětlující popisek: „Já" = na 1 osobu (sám/sama), „Domácnost" = OECD ekvivalent rodiny (ideálně když appku sdílí oba partneři).',
+      'ℹ️ S10: admin.js – přepínač Já/Domácnost má vysvětlující popisek: „Já" = na 1 osobu (sám/sama), „Domácnost" = OECD ekvivalent rodiny (ideálně když aplikaci sdílí oba partneři).',
       '📊 S10: admin.js – ČSÚ tabulka má nově 2 sloupce domácnosti: „Domácnost ČR (2,4 os)" + „Tvoje dom. (OECD dle nastavení)" – přepočet reaguje na počet dospělých a dětí (např. 1+3, 3+3).',
       '🔽 S10: admin.js + helpers.js – rozklikávací strom doplněn o 3. úroveň (třídy COICOP): oddíl → skupina → třída. Nová mapa COICOP_CLASSES.',
       '🗑️ S10: admin.js – odstraněno duplicitní pole „Affiliate" z Admin panelu (nefunkční, řešeno jinde).',
@@ -7527,7 +7536,7 @@ let _cachedLeads = [];
 //  S23 (TODO-295): E-MAILY UŽIVATELŮ – export a hromadná zpráva
 //  Právní rozdíl, který kód hlídá za Milana:
 //   • „Všechny e-maily" = provozní účel (informace o službě, bezpečnost).
-//     NESMÍ se použít na nabídky – appka na to upozorní a do souboru to napíše.
+//     NESMÍ se použít na nabídky – aplikace na to upozorní a do souboru to napíše.
 //   • „E-maily se souhlasem" = jen ti, kdo si v Nastavení zapnuli novinky
 //     (settings.newsletter). Jen tyhle adresy smí dostat obchodní sdělení.
 //  Každý hromadný e-mail musí nést odkaz na odhlášení – doplní se automaticky.
@@ -7559,7 +7568,7 @@ async function adminEmaily(rezim) {
   }
   const hlavicka = rezim === 'souhlas'
     ? `# FinanceFlow · e-maily se souhlasem se zasíláním novinek (${list.length})\n# Vygenerováno ${new Date().toLocaleString('cs-CZ')}\n# Tyto adresy smí dostat obchodní sdělení. Každý e-mail musí mít odkaz na odhlášení.\n`
-    : `# FinanceFlow · VŠECHNY e-maily (${list.length})\n# Vygenerováno ${new Date().toLocaleString('cs-CZ')}\n# POZOR: tyto adresy jsou v appce kvůli vedení účtu. Smí se použít jen k provozním\n# sdělením o službě (výpadek, změna podmínek, bezpečnost) – NE k nabídkám.\n# Na nabídky použij export „e-maily se souhlasem".\n`;
+    : `# FinanceFlow · VŠECHNY e-maily (${list.length})\n# Vygenerováno ${new Date().toLocaleString('cs-CZ')}\n# POZOR: tyto adresy jsou v aplikaci kvůli vedení účtu. Smí se použít jen k provozním\n# sdělením o službě (výpadek, změna podmínek, bezpečnost) – NE k nabídkám.\n# Na nabídky použij export „e-maily se souhlasem".\n`;
   const csv = hlavicka + 'email;jmeno;souhlas;souhlas_od\n' + list.map(u =>
     `${u.email};${(u.displayName || '').replace(/[;\n]/g, ' ')};${u.newsletter ? 'ano' : 'ne'};${u.newsletterAt ? new Date(u.newsletterAt).toISOString().slice(0, 10) : ''}`).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -8773,7 +8782,7 @@ async function saveLowConfRule(originalName) {
 //  ADMIN – STATISTIKY MAPOVÁNÍ
 // ══════════════════════════════════════════════════════
 //  v12.99 (S31, Milan: „spotřeba ukazuje jistě chybné číslo, navíc nereaguje na změnu měsíce“):
-//   • měsíc = měsíc vybraný v appce (◀ ▶ nahoře), v kartě jde přepnout šipkami,
+//   • měsíc = měsíc vybraný v aplikaci (◀ ▶ nahoře), v kartě jde přepnout šipkami,
 //   • všechny typy AI volání (dřív jen 6 – fotka obalu, výpis PDF, AI komentář reportu chyběly),
 //   • u každého typu i odhad nákladů; zařazení výrobku z EAN a COICOP nemají limit → počet z volani_<typ>.
 let _aiKartaMesic = null, _aiKartaApp = null;
@@ -8814,7 +8823,7 @@ async function loadCommunityActivity() {
   try {
     if (!_cachedUsers || !_cachedUsers.length) { await loadUsersList(); }
     const users = _cachedUsers || [];
-    //  měsíc z appky (horní přepínač), dokud ho admin nepřepne šipkami v kartě
+    //  měsíc z aplikace (horní přepínač), dokud ho admin nepřepne šipkami v kartě
     const appMesic = (typeof S !== 'undefined' && S && S.curYear != null) ? `${S.curYear}-${String(S.curMonth + 1).padStart(2, '0')}` : new Date().toISOString().slice(0, 7);
     if (!_aiKartaMesic || _aiKartaApp !== appMesic) { _aiKartaApp = appMesic; _aiKartaMesic = appMesic; }
     const curMonth = _aiKartaMesic;
@@ -9445,7 +9454,7 @@ async function loadSuggestionOverrides() {
 //  cesta: Admin panel → 🗺️ Mapa položek
 //  Zelené tagy zůstávají – jsou to OBECNÉ NÁZVY (zelenina, mléko, ořechy).
 //  K nim admin doplní konkrétní název, kategorii a podkategorii; to už je
-//  komunitní pravidlo (community/productMap), které appka nabídne všem –
+//  komunitní pravidlo (community/productMap), které aplikace nabídne všem –
 //  ale nikdy nepřepíše uživatelovu vlastní volbu (ta bude v users/.../productPrefs).
 //  Zápis do mapy smí JEN admin (pravidla databáze) – chybné mapování by se
 //  jinak propsalo všem.
@@ -9950,7 +9959,7 @@ async function mapaAdminEanZnovu(ean) {
 }
 // ══════════════════════════════════════════════════════
 //  S26 (v11.68, Milan): 🔒 ZÁMEK OD ADMINA – spojení „obchod + zkratka → kód“, kterým si je
-//  admin jistý. Appka ho přiřazuje přednostně před komunitou (počty potvrzení se nepočítají),
+//  admin jistý. Aplikaceho přiřazuje přednostně před komunitou (počty potvrzení se nepočítají),
 //  zapisuje jen admin (pravidla DB v11.68). Uživatel, který si kód sám odebral, ho nedostane.
 // ══════════════════════════════════════════════════════
 async function mapaAdminZamkni(ean, klic) {
@@ -10953,7 +10962,7 @@ function renderScoringSim(){
                style="width:58px;padding:4px 6px;border-radius:7px;border:1px solid var(--border);background:var(--surface3);color:#e8eaf2;font-size:.8rem;text-align:right">
         <span style="font-size:.76rem;color:#a8aec8;min-width:16px">%</span>
       </div>
-      <div style="font-size:.72rem;color:#a8aec8;margin-bottom:4px">Pod touhle podloženosti appka známku vůbec neukáže.</div>
+      <div style="font-size:.72rem;color:#a8aec8;margin-bottom:4px">Pod touhle podloženosti aplikace známku vůbec neukáže.</div>
     </div>
   </div>
 
@@ -11353,7 +11362,7 @@ async function renderReceiptReports(){
       <div style="font-size:.72rem;color:#a8aec8;margin-top:5px">
         na účtence <b style="color:#c9cede">${_rrCislo(z.printedTotal)}</b>
         ${z.subtotal!=null?` (součet ${_rrCislo(z.subtotal)})`:''}
-        · appka spočítala <b style="color:#c9cede">${_rrCislo(z.itemsSum)}</b>
+        · aplikace spočítala <b style="color:#c9cede">${_rrCislo(z.itemsSum)}</b>
       </div>
       ${z.poznamka?`<div style="font-size:.74rem;color:#c9cede;margin-top:5px;padding:6px 9px;background:var(--surface3);border-radius:7px">„${_rrEsc(z.poznamka)}"</div>`:''}
       <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px">

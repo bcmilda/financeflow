@@ -1,7 +1,7 @@
-// FinanceFlow · v12.62 · review.js · 2026-11-19
+// FinanceFlow · v13.30 · review.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  MĚSÍČNÍ REVIEW (TODO-198, S17.34, Milan)
-//  Hodnocení útrat 1–5 („Stálo to za to?"), aby appka poznala rozdíl mezi
+//  Hodnocení útrat 1–5 („Stálo to za to?"), aby aplikace poznala rozdíl mezi
 //  2 000 Kč za večeři s rodinou a 2 000 Kč za impulzivní nákup – v datech jsou identické.
 //
 //  Tři pohledy nad stejnými daty:
@@ -149,7 +149,7 @@ function _revSummarize(data) {
 
 // ── Návrh hodnocení (heuristika, NE verdikt) ──
 // Vychází z toho, co uživatel hodnotil dřív u stejné skupiny/kategorie. Když nemá historii,
-// vrací null = „nevíme", a NIC nenavrhuje. Appka nesmí sama určovat, co je zbytečné.
+// vrací null = „nevíme", a NIC nenavrhuje. Aplikace nesmí sama určovat, co je zbytečné.
 function _revSuggest(key, D) {
   const hist = [];
   (D.transactions || []).forEach(t => {
@@ -291,7 +291,7 @@ function renderReview() {
       </div>
       <div class="card-body">
         <div style="font-size:.78rem;color:#c9cede;line-height:1.6;margin-bottom:12px">
-          Appka ví, <strong>kam</strong> peníze šly. Neví, jestli ti to za to stálo – a přesně v tom se skrývají zbytečné útraty.
+          Aplikace ví, <strong>kam</strong> peníze šly. Neví, jestli ti to za to stálo – a přesně v tom se skrývají zbytečné útraty.
           Ohodnoť to a za pár měsíců uvidíš vzorce, které z čísel samotných nevykoukáš.
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-bottom:12px">
@@ -586,7 +586,7 @@ function revDenikHTML(m, y) {
       <div class="denik-h" style="font-size:.95rem;color:#f3ead2;margin-bottom:3px">⭐ Stálo to za to?</div>
       <div style="font-size:.78rem;color:#b09f82;line-height:1.7">
         Za ${CZ_M[m].toLowerCase()} zatím nemáš ohodnocenou žádnou útratu.
-        Appka z čísel pozná, <b>kam</b> peníze šly, ale ne <b>jestli ti za to stály</b> —
+        Aplikace z čísel pozná, <b>kam</b> peníze šly, ale ne <b>jestli ti za to stály</b> —
         2 000 Kč za večeři s rodinou a 2 000 Kč za impulzivní nákup vypadají v datech stejně.
         <a href="#" onclick="revOtevriHodnoceni();return false" style="color:#8fb3d9;text-decoration:none">Ohodnoť pár největších útrat</a>
         a za pár měsíců tu uvidíš, co se opakuje.

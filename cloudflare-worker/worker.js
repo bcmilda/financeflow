@@ -1,5 +1,5 @@
 /**
- * FinanceFlow · Cloudflare Worker · v13.28 · 2026-12-28  (S31 v13.28: Stripe × body – obnovení předplatného nepřepíše měsíce za body, zrušení nechá Premium doběhnout; /partner-bonus – 50 bodů za partnera, každá dvojice jednou · v13.25: čárové kódy – akce 'druh': víc druhů pod jednou zkratkou, každý má vlastní počítadlo potvrzení, odebrat umí i další druh · v13.02:limity chat Free 5 / Premium 40, AI komentář reportu Premium 5 · v13.01:fotka obalu / tabulky živin (ean_foto) Free 0 – jen Premium · v13.00:měsíční limity ean_ai (Free 20, Premium 100, admin 300) a coicop (10/30/60); seznam názvů pro AI v prompt cache (opakované volání za 10 %), náklady počítají i cache · v12.99:AI čítač měří tokeny u všech volání – i fotka obalu, zařazení výrobku z EAN, COICOP, AI komentář reportu a cenový alert; nový čítač volani_<typ>; zápis při souběhu zkusí znovu · AI zařazení výrobku nejvýš 1× za 30 dní na kód (dřív i při každé obnově karty) · karta, kterou Open Food Facts nezná, se po obnově označí kv 3 – appka ji pak neposílá znovu při každém spuštění · S30: 🥗 palmový olej + normalizované složky z OFF, kv 3 · OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
+ * FinanceFlow · Cloudflare Worker · v13.30 · 2026-12-29  (S31 v13.30: jen texty e-mailu s reportem („v aplikaci“) · v13.29: /mesic-bonus – 100 bodů, když pozvaný používá aplikaci měsíc; 300 bodů 14 dní po jeho první platbě za Premium · v13.28: Stripe × body – obnovení předplatného nepřepíše měsíce za body, zrušení nechá Premium doběhnout; /partner-bonus – 50 bodů za partnera, každá dvojice jednou · v13.25: čárové kódy – akce 'druh': víc druhů pod jednou zkratkou, každý má vlastní počítadlo potvrzení, odebrat umí i další druh · v13.02:limity chat Free 5 / Premium 40, AI komentář reportu Premium 5 · v13.01:fotka obalu / tabulky živin (ean_foto) Free 0 – jen Premium · v13.00:měsíční limity ean_ai (Free 20, Premium 100, admin 300) a coicop (10/30/60); seznam názvů pro AI v prompt cache (opakované volání za 10 %), náklady počítají i cache · v12.99:AI čítač měří tokeny u všech volání – i fotka obalu, zařazení výrobku z EAN, COICOP, AI komentář reportu a cenový alert; nový čítač volani_<typ>; zápis při souběhu zkusí znovu · AI zařazení výrobku nejvýš 1× za 30 dní na kód (dřív i při každé obnově karty) · karta, kterou Open Food Facts nezná, se po obnově označí kv 3 – appka ji pak neposílá znovu při každém spuštění · S30: 🥗 palmový olej + normalizované složky z OFF, kv 3 · OFF energie i v kJ – pole nutrice.kj; jen kJ → kcal dopočtem · S29: 🥕 /nutri-upresni – potravina upřesněná podle názvu z účtenky · S29 bezpečnost 2: /redeem-points – body za doporučení počítá a Premium zapisuje server · S29 bezpečnost: limit pro bank_statement a 0 pro neznámý typ, souběžná volání se započítají, chat má strop na délku, kontaktní formulář 5 zpráv/hod + ošetřené HTML, účet bez e-mailu má limity Free · S29 audit: /inflace + radaBaze (bazický index ČSÚ po měsících), kontrola čísel AI reportu po typech, komunita – validace záznamů, ořezaný průměr, mediány na spotřební jednotku · 🥕 NutriDatabáze – /nutri, /nutri-mapa, /nutri-nahrat, /nutri-mapa-uloz, data jen v R2 · S28: komunita na spotřební jednotku; /inflace?obnovit=1, průměrná roční míra; účtenka – název doslova + fullName; AI čítač v aiUsage/{uid}; S17.33: číslování sjednoceno s appkou – dřív vlastní řada v8.x)
  * Proxy pro Claude API – ověřuje Firebase token, rate limiting (ADR-041), volá Claude
  * Změny v6: Firebase Admin SDK (JWT/WebCrypto), per-type měsíční kvóty Free/Trial/Premium
  *
@@ -453,12 +453,12 @@ async function handleReportMail(request, env, corsHeaders) {
       body: JSON.stringify({
         from: 'FinanceFlow <info@financeflow.cz>', to: [email],
         subject: `Tvůj měsíční report – ${nazev}`,
-        text: `Ahoj,\n\nv příloze je tvůj měsíční report FinanceFlow za ${nazev}.\n\nCelý report i s dalšími měsíci najdeš v appce: ${appUrl} (Report → Měsíční report).\n\nAutomatické posílání vypneš tamtéž zrušením volby „posílat automaticky každý měsíc“.`,
+        text: `Ahoj,\n\nv příloze je tvůj měsíční report FinanceFlow za ${nazev}.\n\nCelý report i s dalšími měsíci najdeš v aplikaci: ${appUrl} (Report → Měsíční report).\n\nAutomatické posílání vypneš tamtéž zrušením volby „posílat automaticky každý měsíc“.`,
         html: `<div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.6;color:#1c2333">
           <p>Ahoj,</p><p>v příloze je tvůj měsíční report FinanceFlow za <b>${nazev}</b>.</p>
           <p><a href="${appUrl}" style="display:inline-block;background:#1F45C8;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Otevřít FinanceFlow</a></p>
           <hr style="border:none;border-top:1px solid #e3e7ee;margin:24px 0">
-          <div style="font-size:12px;color:#6b7488">Automatické posílání vypneš v appce: Report → Měsíční report → „posílat automaticky každý měsíc“.</div></div>`,
+          <div style="font-size:12px;color:#6b7488">Automatické posílání vypneš v aplikaci: Report → Měsíční report → „posílat automaticky každý měsíc“.</div></div>`,
         attachments: [{ filename: `FinanceFlow-report-${mesic}.pdf`, content: b64 }],
       }),
     });
@@ -1249,7 +1249,7 @@ async function eanAkceFoto(uid, ean, body, env, cors) {
 }
 
 //  S25 (v11.43, Milan): ruční zadání / oprava živin z obalu (bez AI, bez limitu fotek).
-//  Kontrola jako v appce: čísla 0–100 g (energie ≤ 900 kcal), „z toho“ ≤ celkem,
+//  Kontrola jako v aplikaci: čísla 0–100 g (energie ≤ 900 kcal), „z toho“ ≤ celkem,
 //  součet gramů ≤ 100. Nesoulad energie s živinami appka hlásí a uživatel potvrdí –
 //  worker ho jen poznačí (nesedi). Předchozí hodnoty se zálohují (nutricePredchozi)
 //  a do community/eanZivinyLog/{ean}/{uid} se zapíše, kdo naposledy měnil (pro admina).
@@ -1707,8 +1707,10 @@ const REF_BODY_ZA_MESIC = 500;
 const REF_MESIC_MS = 30 * 86400000;
 //  Čistá funkce (testy): kolik bodů má uživatel k dispozici a na kolik měsíců to stačí.
 //  v13.28: bonusy = referralBonus/{uid} (body za partnera, zapisuje jen worker).
-function refZustatek(conversions, redeemed, bonusy) {
-  const potvrzene = o => Object.values(o || {}).reduce((a, c) => a + ((c && c.confirmed === true && Number(c.points) > 0) ? Number(c.points) : 0), 0);
+//  v13.29: bonus s polem platiOd (300 bodů za Premium pozvaného) platí od toho data bez dalšího potvrzování.
+function refZustatek(conversions, redeemed, bonusy, nyni) {
+  const ted = nyni || Date.now();
+  const potvrzene = o => Object.values(o || {}).reduce((a, c) => a + ((c && (c.confirmed === true || (Number(c.platiOd) > 0 && Number(c.platiOd) <= ted)) && Number(c.points) > 0) ? Number(c.points) : 0), 0);
   const ziskano = potvrzene(conversions) + potvrzene(bonusy);
   const uplatneno = Object.values(redeemed || {}).reduce((a, r) => a + ((r && Number(r.points) > 0) ? Number(r.points) : 0), 0);
   const zbyva = Math.max(0, ziskano - uplatneno);
@@ -1793,7 +1795,7 @@ function partnerBonusRozhodni(v) {
   }
   if (typeof v.uNej !== 'object' || typeof v.uNej.token !== 'string' || !v.uNej.token) return { stav: 'bez-pozvanky' };
   if (!v.emailOk) return { stav: 'neovereny-email' };
-  const b = Object.values(v.bonusy || {}).filter(Boolean);
+  const b = Object.values(v.bonusy || {}).filter(x => x && x.type === 'partner');   // v13.29: v uzlu jsou i bonusy za měsíc a Premium
   if (b.some(x => x.h && x.h === v.otisk)) return { stav: 'uz-udelen' };
   if (b.length >= REF_PARTNER_MAX) return { stav: 'strop' };
   return { stav: 'zaloz' };
@@ -1840,6 +1842,96 @@ async function handlePartnerBonus(request, env, cors) {
     console.error('partner-bonus:', e);
     return json({ error: 'Chyba serveru' }, 502, cors);
   }
+}
+// ══════════════════════════════════════════════════════
+//  S31 (v13.29, Milan: „doprogramuj“): 100 bodů, když pozvaný používá aplikaci měsíc, a 300 bodů, když zaplatí
+//  Premium. Aplikace oba bonusy slibovala od začátku, ale nikdy je nepřipsala.
+//   • Pozvání se dokládá záznamem referrals/{kód}/conversions/{pozvaný} (hlídají ho pravidla: ověřený e-mail,
+//     vlastní kód nejde). Kód v profilu si uživatel může přepsat, sám o sobě tedy nestačí.
+//   • Každý pozvaný přinese každý bonus jen jednou, ať má v profilu kterýkoli kód: partnerBonus/mesic_{uid}
+//     a premium_{uid}, založení je atomické.
+//   • Měsíc = 30 dní od registrace, 20 transakcí, ověřený e-mail; stejný e-mail se u zvoucího počítá jednou;
+//     nejvýš REF_MESIC_MAX na účet (falešné účty).
+//   • Premium = skutečná platba přes Stripe, platí 14 dní po ní (zákonná lhůta na odstoupení). Zruší-li se
+//     předplatné dřív, bonus zmizí.
+// ══════════════════════════════════════════════════════
+const REF_MESIC_BODY = 100, REF_MESIC_MAX = 10, REF_MESIC_CEKA_MS = 30 * 86400000, REF_MESIC_TX = 20;
+const REF_PREMIUM_BODY = 300, REF_PREMIUM_CEKA_MS = 14 * 86400000;
+function refDbPristup(env) {
+  const DB = env.FIREBASE_DB_URL || FIREBASE_DB_URL, S = env.FIREBASE_DB_SECRET;
+  return {
+    get: async (p, q) => { const r = await fetch(`${DB}/${p}.json?auth=${S}${q || ''}`); if (!r.ok) throw new Error(`čtení ${r.status}`); return r.json(); },
+    put: (p, v, h) => fetch(`${DB}/${p}.json?auth=${S}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(h || {}) }, body: JSON.stringify(v) }),
+    smaz: p => fetch(`${DB}/${p}.json?auth=${S}`, { method: 'DELETE' }),
+  };
+}
+//  Kdo uživatele pozval: { owner, od } nebo null.
+async function refPozval(uid, db) {
+  const rb = await db.get(`users/${uid}/referredBy`), kod = rb && typeof rb.code === 'string' && /^[A-Z0-9]{4,12}$/.test(rb.code) ? rb.code : null;
+  if (!kod) return null;
+  const [owner, k] = await Promise.all([db.get(`referrals/${kod}/uid`), db.get(`referrals/${kod}/conversions/${uid}`)]);
+  if (typeof owner !== 'string' || !owner || owner === uid || !k) return null;
+  return { owner, od: Number(k.addedTs) || Date.parse(k.addedAt) || 0 };
+}
+//  Čistá funkce (testy)
+function mesicBonusRozhodni(v) {
+  if (!v.pozval || !(v.pozval.od > 0)) return { stav: 'bez-pozvani' };
+  if (v.par && v.par.owner !== v.pozval.owner) return { stav: 'uz-udelen' };
+  if (v.zaznam) return { stav: 'hotovo' };
+  if (!v.emailOk || v.nyni < v.pozval.od + REF_MESIC_CEKA_MS || v.tx < REF_MESIC_TX) return { stav: 'ceka' };
+  const b = Object.values(v.bonusy || {}).filter(x => x && x.type === 'mesic');
+  if (b.some(x => x.h && x.h === v.otisk)) return { stav: 'uz-udelen' };
+  if (b.length >= REF_MESIC_MAX) return { stav: 'strop' };
+  return { stav: 'zaloz' };
+}
+async function handleMesicBonus(request, env, cors) {
+  const a = await archivAuth(request);
+  if (a.err) return new Response(a.err.body, { status: a.err.status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  if (!env.FIREBASE_DB_SECRET) return json({ error: 'Server není nastavený' }, 500, cors);
+  const db = refDbPristup(env), ja = a.uid, nyni = Date.now();
+  try {
+    const pozval = await refPozval(ja, db);
+    if (!pozval) return json({ ok: true, stav: 'bez-pozvani' }, 200, cors);
+    const [par, bonusy] = await Promise.all([db.get(`partnerBonus/mesic_${ja}`), db.get(`referralBonus/${pozval.owner}`)]);
+    const zaznam = (bonusy && bonusy[ja + '_mesic']) || null;
+    const tx = !zaznam && nyni >= pozval.od + REF_MESIC_CEKA_MS ? Object.keys((await db.get(`users/${ja}/data/transactions`, '&shallow=true')) || {}).length : 0;
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.FIREBASE_DB_SECRET + '|mesic|' + String(a.email).toLowerCase()));
+    const otisk = [...new Uint8Array(d)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+    const R = mesicBonusRozhodni({ pozval, par, zaznam, bonusy, otisk, tx, emailOk: a.emailOk, nyni });
+    if (R.stav !== 'zaloz') return json({ ok: true, stav: R.stav }, 200, cors);
+    if (!par) {
+      const c = await db.put(`partnerBonus/mesic_${ja}`, { owner: pozval.owner, partner: ja, at: nyni }, { 'if-match': 'null_etag' });
+      if (c.status === 412) return json({ ok: true, stav: 'ceka' }, 200, cors);   // souběžná žádost právě zapisuje
+      if (!c.ok) return json({ error: 'Bonus se nepodařilo založit' }, 502, cors);
+    }
+    const w = await db.put(`referralBonus/${pozval.owner}/${ja}_mesic`, { points: REF_MESIC_BODY, type: 'mesic', confirmed: true, addedTs: nyni, h: otisk });
+    if (!w.ok) return json({ error: 'Bonus se nepodařilo zapsat' }, 502, cors);
+    return json({ ok: true, stav: 'hotovo' }, 200, cors);
+  } catch (e) {
+    console.error('mesic-bonus:', e);
+    return json({ error: 'Chyba serveru' }, 502, cors);
+  }
+}
+//  Po skutečné platbě pozvaného. Chyba bonusu nesmí shodit zpracování platby.
+async function premiumBonusZaloz(uid, castka, env) {
+  if (!(Number(castka) > 0)) return;
+  try {
+    const db = refDbPristup(env), par = await db.get(`partnerBonus/premium_${uid}`), nyni = Date.now();
+    if (par && par.hotovo) return;
+    const owner = par ? par.owner : ((await refPozval(uid, db)) || {}).owner;
+    if (!owner) return;
+    if (!par) { const c = await db.put(`partnerBonus/premium_${uid}`, { owner, partner: uid, at: nyni }, { 'if-match': 'null_etag' }); if (!c.ok) return; }
+    const w = await db.put(`referralBonus/${owner}/${uid}_premium`, { points: REF_PREMIUM_BODY, type: 'premium', confirmed: false, addedTs: nyni, platiOd: nyni + REF_PREMIUM_CEKA_MS });
+    if (w.ok) await db.put(`partnerBonus/premium_${uid}/hotovo`, true);
+  } catch (e) { console.error('premium bonus:', e); }
+}
+async function premiumBonusZrus(uid, env) {
+  try {
+    const db = refDbPristup(env), par = await db.get(`partnerBonus/premium_${uid}`);
+    if (!par || !par.owner) return;
+    const z = await db.get(`referralBonus/${par.owner}/${uid}_premium`);
+    if (z && Number(z.platiOd) > Date.now()) { await db.smaz(`referralBonus/${par.owner}/${uid}_premium`); await db.smaz(`partnerBonus/premium_${uid}`); }
+  } catch (e) { console.error('premium bonus:', e); }
 }
 async function handleRedeemPoints(request, env, cors) {
   const a = await archivAuth(request);
@@ -1955,6 +2047,10 @@ export default {
     //  S31 (v13.28): bonus za partnera – volá pozvaný, body dostane zvoucí.
     if (request.method === 'POST' && new URL(request.url).pathname === '/partner-bonus') {
       return handlePartnerBonus(request, env, corsHeaders);
+    }
+    //  S31 (v13.29): 100 bodů pro zvoucího, když pozvaný používá aplikaci měsíc.
+    if (request.method === 'POST' && new URL(request.url).pathname === '/mesic-bonus') {
+      return handleMesicBonus(request, env, corsHeaders);
     }
 
     if (request.method === 'POST' && new URL(request.url).pathname === '/stripe-webhook') {
@@ -2524,7 +2620,7 @@ function csvRadek(line) {
 //  Kódy ověřeny z katalogu ČSÚ (diagnostika S23, Milan):
 //    ukazatel 6134 = Index spotřebitelských cen
 //    TYPUDAJE4A  IR = meziroční index (stejný měsíc loni = 100)
-//    CZCOICOP2   0 = úhrn, 01–13 = oddíly (shodné s coicop 1–13 v appce)
+//    CZCOICOP2   0 = úhrn, 01–13 = oddíly (shodné s coicop 1–13 v aplikaci)
 //    EKAKTIOCDS  0 = domácnosti celkem · UZ02P CZ = Česko · CasM „RRRR-MM"
 //  Hodnota je index v %, inflace = hodnota − 100.
 //  Vrací: inflace (úhrn, poslední měsíc), rok, mesic, oddily {kod:{mira,nazev}},
@@ -2637,7 +2733,7 @@ function csuZdroje(env) {
 }
 
 //  S28 (v12.36, audit bod 13): PRŮMĚRNÁ ROČNÍ MÍRA INFLACE (ČSÚ: průměr cen za posledních 12 měsíců proti
-//  průměru předchozích 12). Osobní inflace v appce se počítá stejně (12 měsíců proti předchozím 12), meziroční
+//  průměru předchozích 12). Osobní inflace v aplikaci se počítá stejně (12 měsíců proti předchozím 12), meziroční
 //  index (měsíc proti stejnému měsíci loni) s ní srovnatelný není – při změně trendu se liší až o půl roku.
 //  Z meziročních indexů: Σ I(t) / Σ I(t−12) − 1 = průměr 12 meziročních měr vážený cenovou hladinou před rokem;
 //  hladina se během roku mění o jednotky %, takže prostý průměr 12 měr sedí s ČSÚ na desetiny procenta.
@@ -2927,6 +3023,7 @@ async function handleStripeWebhook(request, env, cors) {
         if (priceId && (priceId === env.STRIPE_PRICE_FOUNDER || priceId === env.STRIPE_PRICE_FOUNDER_YEARLY)) {
           await bumpFounderCount(env);
         }
+        await premiumBonusZaloz(uid, obj.amount_total, env);   // v13.29: 300 bodů pro toho, kdo zákazníka pozval
       } else {
         // one-time platba (donate) – nesahá na premium
       }
@@ -2942,6 +3039,7 @@ async function handleStripeWebhook(request, env, cors) {
         await stripeZapis(uid, sub, {}, env);   // v13.28: konec období + čas za body
         await logPremiumEvent(uid, { event: 'renewal', priceId, amount: obj.amount_paid,
           currency: obj.currency, customer: obj.customer, invoice: obj.id }, env);
+        await premiumBonusZaloz(uid, obj.amount_paid, env);   // v13.29: když první platba přišla až s fakturou (sleva 100 % při nákupu)
       }
     }
 
@@ -2957,6 +3055,7 @@ async function handleStripeWebhook(request, env, cors) {
           await fetch(`${FIREBASE_DB_URL}/premiumBody/${uid}.json?auth=${S}`, { method: 'DELETE' });
           await writePremium(uid, stripePoZruseni(p, Date.now()), env);
         }
+        await premiumBonusZrus(uid, env);   // v13.29: zrušení do 14 dnů od platby → zvoucí bonus nedostane
         await logPremiumEvent(uid, { event: 'canceled', customer: obj.customer }, env);
       }
     }
