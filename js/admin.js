@@ -1,4 +1,4 @@
-// FinanceFlow · v13.30 · admin.js · 2026-12-29
+// FinanceFlow · v13.31 · admin.js · 2026-12-29
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,14 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.31', datum: '2026-12-29', zmeny: [
+    '📸 Karta výrobku a skener: tabulku živin jde zase vyfotit (Premium 100 fotek měsíčně, zkušební doba 30). Ruční opsání je bez limitu',
+    '🧾 Čtení účtenky: „0,71“ se opraví na „0,7l“ a výrobek se pozná i s písmenem DPH na konci názvu',
+    '🥖 Analýza účtenek → Výživa: nová karta Nebalené bez druhu. Druh vybereš jednou a platí pro všechny obchody i starší účtenky',
+    '🥖 Editor účtenky → 📷 u položky: tlačítko „Nemá kód – je nebalené“',
+    '🥖 Aplikace zná víc zkratek pečiva (kajzerka, toust, kroasan, pletýnka, raženka…) a nové druhy, i arašídové křupky',
+    '🥕 Admin → NutriDatabáze: potvrzení všech návrhů najednou a návrhy k druhům bez napojení',
+  ]},
   { verze: 'v13.30', datum: '2026-12-29', zmeny: [
     '📖 Deník → Vybarvování: nové Moje mise – týden bez jedné kategorie, vaření doma, po svých, odložená částka, počet účtenek, nákup podle seznamu nebo vlastní. Většinu vyhodnotí aplikace sama',
     '📖 Deník → Vybarvování → Razítka měsíce: skutečná turistická razítka s obrázkem místo štítků',

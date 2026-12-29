@@ -1,4 +1,4 @@
-// FinanceFlow · v13.24 · offline-sync.js · 2026-12-27
+// FinanceFlow · v13.31 · offline-sync.js · 2026-12-29
 //  FINANCEFLOW – OFFLINE SYNC ENGINE  v1.0
 //  IndexedDB + Sync Queue + Komprese fotek + Background Sync
 // ══════════════════════════════════════════════════════════════════════
@@ -396,6 +396,7 @@ async function syncOneReceipt(item) {
     throw new Error('Účtenka nebyla rozpoznána – foto nečitelné');
   }
 
+  if (typeof rcptOpravObjemy === 'function') rcptOpravObjemy(receipt);   // v13.31: 0,71 → 0,7l
   if (typeof rcptOdeberPismenoDph === 'function') rcptOdeberPismenoDph(receipt);   // v13.24: písmeno sazby DPH za názvem
 
   // FIX-057: Založ transakci přes existující funkci v receipts.js

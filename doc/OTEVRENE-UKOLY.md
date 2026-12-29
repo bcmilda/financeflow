@@ -1,6 +1,6 @@
 # Otevřené úkoly FinanceFlow
 
-> **Jediný aktuální přehled.** Stav k 2026-12-28 (Session 31, v13.28). Technické podrobnosti hledej v `todo.md` podle čísla.
+> **Jediný aktuální přehled.** Stav k 2026-12-29 (Session 31, v13.31). Technické podrobnosti hledej v `todo.md` podle čísla.
 > Co tu není, je hotové, zrušené nebo nahrazené. Staré sekce `todo.md` (před Session 30) jsou archiv.
 > Při dokončení úkolu odstavec smazat a v `todo.md` označit ✅.
 
@@ -10,11 +10,8 @@ U každého úkolu: **jak je to dnes → co by se změnilo**, případně co je 
 
 ## 1. Na řadě (schváleno Milanem)
 
-**Slovo „appka“ → „aplikace“** (v13.29)
-Na viditelných místech je „appka“ v různých pádech 149×, v 33 souborech. Nahradí se správným tvarem („v appce“ → „v aplikaci“). Samostatná verze, protože se mění hodně souborů, ale jen slova.
-
-**Deník – razítka za mise** (TODO-395)
-Milan 28. 12.: odměna za splněnou misi = razítko. Návrhy razítek vybírá na plátně, potom se staví. Zbytek 3. části Deníku je v bodě 4.
+**TODO-375 · Vybledlá účtenka**
+Z vybledlé účtenky přečte AI zkratku špatně („JOG.BOR0VK.15OG“) a založí se nový výrobek. Rozhodnuto 29. 12.: aplikace se zeptá „Není to JOG.BOROVK.150G?“, nic nespojí sama, a když je nejasných zkratek víc, upozorní, že je účtenka špatně čitelná (vyfotit znovu). Oprava se zapamatuje.
 
 **Widget nákupního seznamu**
 Hotový v kódu (Inbox 0.2.0, web v13.24). Zbývá vyzkoušet na skutečném telefonu, jestli odškrtnutí na ploše dorazí do aplikace.
@@ -22,26 +19,13 @@ Hotový v kódu (Inbox 0.2.0, web v13.24). Zbývá vyzkoušet na skutečném tel
 **Kalkulačky – historické srovnání**
 Kolik byla průměrná mzda, důchod a ceny základních věcí dřív a dnes (např. dědův důchod kolem roku 1991). Data z ČSÚ a MPSV.
 
-**TODO-429 · Cena talíře na osobu a den**
+**TODO-429 + 430 · Cena talíře**
+Rozhodnuto 29. 12.: vývoj ceny 1 000 kcal po měsících (vlastní „inflace jídla“) patří sem.
 Dnes karta ukazuje jídlo za celou domácnost a měsíc. Nově i přepočet: kolik Kč, kcal a bílkovin vychází na jednoho člověka a den.
 
 ---
 
 ## 2. Čeká na tvoje rozhodnutí
-
-**TODO-375 · Vybledlá účtenka (zkratky)**
-- *Jak je to dnes:* položka z účtenky má zkratku přesně tak, jak je vytištěná („JOG.BOROVK.150G“). Podle ní aplikace pozná stejný výrobek příště a dosadí název, kód i kategorii.
-- *Problém:* z vybledlé nebo zmačkané účtenky přečte AI zkratku špatně („JOG.BOR0VK.15OG“). Pro aplikaci je to nový, neznámý výrobek: založí se druhá zkratka, historie cen se rozdělí a název musíš vyplnit znovu.
-- *Co by se změnilo:* ① u neznámé zkratky, která se skoro shoduje s nějakou známou, se objeví „Není to JOG.BOROVK.150G?“ a jedním klepnutím ji spojíš. ② Zkratku půjde ručně opravit. ③ Aplikace si opravu zapamatuje a příště ji udělá sama.
-- *Otázka:* stačí nabídka na klepnutí (moje doporučení), nebo ať se skoro shodné zkratky spojují samy? Samo je pohodlnější, ale u podobných příchutí hrozí záměna.
-
-**TODO-376 · Změna v transakci se nevrátí do účtenky**
-- *Jak je to dnes:* účtenka a její transakce patří k sobě. Změníš-li datum na účtence, změní se i transakce. Opačně ne: opravíš datum v Transakcích a účtenka zůstane se starým datem. Nákup je pak v Transakcích v jiném dni než v Analýze účtenek, a na přelomu měsíce i v jiném měsíci.
-- *Co by se změnilo:* oprava data v transakci opraví i účtenku. (Obě poloviny převodu a části rozdělené platby už se propisují.)
-- *Otázka:* rovnou přepsat (moje doporučení), nebo se pokaždé zeptat „Změnit i na účtence?“
-
-**Body za doporučení**
-Tabulka v aplikaci slibuje 100 bodů za měsíc používání a 300 bodů, když pozvaný koupí Premium. Připisuje se ale jen 50 za registraci (a nově 50 za partnera). Buď ty dva řádky doprogramovat ve workeru, nebo smazat.
 
 **Legal – 14 dní na odstoupení**
 Věta o nevracení peněz platí (Milan 28. 12.). U prvního nákupu má ale spotřebitel ze zákona 14 dní na odstoupení. Chybí poučení při nákupu a souhlas se zahájením hned. Znění má potvrdit právník.
@@ -54,9 +38,6 @@ Fakturu v PDF (Alza…) nasdílíš z e-mailu do FinanceFlow a ta z ní udělá 
 
 **TODO-378 · Míra spoření**
 Čtyři místa v aplikaci počítají „míru spoření“ čtyřmi způsoby, takže čísla nesedí. Návrh: všude jen dvě jasně pojmenovaná čísla – „Zbylo z příjmu“ (příjmy − výdaje) a „Aktivně odloženo“ (co jsi opravdu poslal na spoření). Milan promýšlí.
-
-**TODO-430 · Vývoj ceny 1 000 kcal**
-Graf po měsících, kolik tě stojí 1 000 kcal z nákupů – vlastní „inflace jídla“. Otázka: patří do Ceny talíře, nebo do Inflace?
 
 **TODO-411 · Sesouhlasit s bankou**
 Zadáš skutečný zůstatek z banky. Aplikace ukáže rozdíl a kde nejspíš vznikl: dvakrát zapsaná platba, výběr z bankomatu zapsaný jako výdaj, přesun bez druhé strany.
@@ -74,7 +55,7 @@ Když z telefonu několik dní nepřijde žádná platba, aplikace na to upozorn
 Ověřit výpočet splatnosti a úroku na skutečném výpisu. Potřebuju fotku výpisu (číslo karty zakryj).
 
 **TODO-415 · NutriDatabáze**
-V administraci potvrdit navržené páry potravin (paprika, chléb…) a ručně přiřadit granátové jablko.
+Admin → 🥕 NutriDatabáze → Ke kontrole → „Potvrdit všechny návrhy“ (od v13.31). Pak v záložce Bez napojení potvrdit croissant, koblihu, koláč a další pečivo (návrhy se nabídnou samy) a granátové jablko.
 
 **TODO-361 · Revize kategorií a ☕ Sledovaná témata**
 Téma jde napříč kategoriemi: káva z obchodu, kavárny i benzínky v jednom součtu. Potřebuju tvůj `categories.json`.
@@ -86,7 +67,7 @@ U výrobku vysvětlí přídatné látky z obalu a jejich závažnost. Potřebuj
 
 ## 3. Dělá Milan
 
-- **Nahrát v13.27 a potom v13.28.** U v13.28 pořadí: pravidla Firebase → worker → web.
+- **Nahrát v13.29 a v13.30.** Nejdřív worker (stačí z v13.30), potom web. Pravidla Firebase se od v13.28 nemění.
 - Smazat `lepsi-uver.html` (stránka je zrušená, čeká na to jeden test).
 - **TODO-413 Google Play:** 12 testerů na 14 dní, screenshoty, nový balík.
 - **TODO-402:** screenshoty z mobilu pro úvodní stránku.
@@ -98,7 +79,7 @@ U výrobku vysvětlí přídatné látky z obalu a jejich závažnost. Potřebuj
 ## 4. Nápady bez termínu
 
 ### Deník
-- **395** Zbytek 3. části: Poznámky jako dvě stránky s lístečky, Sbírka razítek, dvoustrana na počítači, z nalepené účtenky otevřít účtenku, karty ve stylu Noční papír.
+- **395** Zbytek 3. části (mise, razítka i sbírka hotové ve v13.30): Poznámky jako dvě stránky s lístečky, dvoustrana na počítači, z nalepené účtenky otevřít účtenku, karty ve stylu Noční papír.
 - **391** Společná stránka Deníku s partnerem, kam píšete oba.
 
 ### Účtenky a výrobky
@@ -106,8 +87,6 @@ U výrobku vysvětlí přídatné látky z obalu a jejich závažnost. Potřebuj
 - **341** Úplnost karty: „vyplněno 9 ze 14“ místo štítků „bez živin“.
 - **360** Kratší karta pro výrobky bez kódu (vážené zboží). Dnes má řádky, které se nikdy nevyplní.
 - **369** U účtenky z restaurace AI občas zařadí jídlo jako potravinu z obchodu. Opravit už při skenu.
-- **370** Kód výrobku od komunity přiřadit sám až od 2 lidí, dnes stačí jeden.
-- **371** Obecné potraviny bez kódu (rajče, rohlík) s vlastními živinami.
 - **388** Editor účtenky: ⭐ téma pro celou účtenku najednou, název „Druh“ všude stejně, modré štítky i v exportu.
 - **399** Přiřadit konkrétnímu výrobku vlastní potravinu z NutriDatabáze.
 - **401** Souhrn složení a éček za celý nákup ve Výživě (po TODO-400).
@@ -146,7 +125,10 @@ U výrobku vysvětlí přídatné látky z obalu a jejich závažnost. Potřebuj
 
 - **410 Kuličky „Jak moc to potřebuju?“** – návrh se líbí, zatím nedělat.
 - **Repo zůstává veřejné** (28. 12.).
-- **Nedělat:** A8 časová pásma · A12 angličtina (zatím) · A18 přístupnost · focení na kartě výrobku (skryté za `EAN_FOTO_KARTA`) · původní cena z cenovky.
+- **370 Komunitní kódy:** počítadlo potvrzení +1, +2 je hotové (v13.25). Další druh téže zkratky se ostatním nabídne od 2 lidí, jediný známý kód už od jednoho – tak to Milan chtěl.
+- **371 Obecné potraviny bez kódu:** živiny se doplňují z NutriDatabáze (od v12.47). Hotovo.
+- **376 Datum v transakci × účtence:** hotovo už od v12.34 – ✎ u platby z účtenky otevře rovnou účtenku, takže se datum nemá kde rozejít.
+- **Nedělat:** A8 časová pásma · A12 angličtina (zatím) · A18 přístupnost · focení OBALU na kartě výrobku (skryté za `EAN_FOTO_KARTA`; focení tabulky živin je od v13.31 zpět, `EAN_FOTO_ZIVINY`) · původní cena z cenovky.
 
 ## 6. Údržba
 

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.30 · receipts.js · 2026-12-29
+// FinanceFlow · v13.31 · receipts.js · 2026-12-29
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -1891,7 +1891,8 @@ function gramazPolozky(it) {
     const b = k && k.mnozstvi && typeof gramazZTextu === 'function' ? gramazZTextu(k.mnozstvi) : null;
     if (_gramazOk(b)) return s(b, 'karta');
   }
-  const zn = (typeof gramazZTextu === 'function') ? gramazZTextu(it.name || '') : null;
+  //  v13.31: „0,71“ = špatně přečtené „0,7l“ (ocrObjemOprav) – balení se pozná i na starší účtence
+  const zn = (typeof gramazZTextu === 'function') ? gramazZTextu(typeof ocrObjemOprav === 'function' ? ocrObjemOprav(it.name || '', it.nazevAI || it.nazev) : (it.name || '')) : null;
   if (_gramazOk(zn)) return s(zn, 'zkratka');            // multipack z názvu má přednost před starým polem
   if (_gramazOk(it.baleni)) return s(it.baleni, 'zkratka');
   return null;
@@ -4079,7 +4080,7 @@ function mapaUzivKartaHTML(i, produkt) {
       + mkR('Kategorie', typeof ffIkonaTax === 'function' ? `<span style="display:inline-flex;align-items:center;gap:7px">${rpIkTax(z.tax, 18)}${e(z.tax.podNazev)}</span>` : e(z.tax.podNazev))
       + mkR('Obecný název', '<b>' + e(z.tax.nazev) + '</b>') + (z.mapa.konkretni ? mkR('Konkrétní', e(z.mapa.konkretni)) : '')
       + mapaKoicopRadekHTML(kodC, posl, D)
-      + mkR('Zdroj zařazení', z.mapa.zdrojTax === 'nazev' ? '🧭 podle názvu' : z.mapa.zdrojTax === 'ean' ? '▮▮ podle čárového kódu' : '🗺️ komunitní mapa');
+      + mkR('Zdroj zařazení', z.mapa.zdrojTax === 'ty' ? '✋ druh jsi vybral ty' : z.mapa.zdrojTax === 'nazev' ? '🧭 podle názvu' : z.mapa.zdrojTax === 'ean' ? '▮▮ podle čárového kódu' : '🗺️ komunitní mapa');
   } else zar = `<div class="mk-pozn" style="color:#a8aec8">Zatím mimo taxonomii – zařadí ji admin v komunitní mapě. Pomůže, když přiřadíš čárový kód.</div>`;
   { const stit = mapaStitek(z.nazev, D);
     if (typeof loadProductDB === 'function') loadProductDB();
@@ -4146,12 +4147,12 @@ function mapaUzivKartaHTML(i, produkt) {
     : zivN
     ? `<div class="mk-box" style="margin-top:8px;padding:10px 12px"><div style="font-size:.74rem;font-weight:700;margin-bottom:6px">Nutriční hodnoty na 100 ${zivN.na === 'ml' ? 'ml' : 'g'}</div>${typeof eanNutriceHTML === 'function' ? eanNutriceHTML(zivN) : ''}
         <div style="font-size:.64rem;color:#8b93ad;margin-top:6px">${zivZdroj}
-        <button class="mk-btn-link" onclick="eanZivinyForm('${e(zivKlic)}','mapaUzivFotoHotovo')">${zivNutri ? '✍️ Zadat podle obalu' : '✍️ Opravit ručně'}</button></div></div>`
+        <button class="mk-btn-link" onclick="eanZivinyForm('${e(zivKlic)}','mapaUzivFotoHotovo')">${zivNutri ? '✍️ Zadat podle obalu' : '✍️ Opravit ručně'}</button>${z.ean && typeof eanFotoZivinyZap === 'function' && eanFotoZivinyZap() ? ` <button class="mk-btn-link" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo)">📸 Vyfotit z obalu${typeof eanFotoPovolena === 'function' && !eanFotoPovolena() ? ' 💎' : ''}</button>` : ''}</div></div>`
     : `<div class="mk-box mk-pozn" style="margin-top:8px;color:#a8aec8"><div style="display:flex;justify-content:space-between;gap:8px"><span>Nutriční hodnoty na 100 g</span>${MK_PRAZDNE}</div>
         <div style="font-size:.72rem;margin-top:3px">${z.ean ? 'Živiny databáze zatím nemá.' : 'Bez čárového kódu je opíšeš z obalu ručně (uloží se jen tobě).'}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${z.ean && (typeof eanFotoKartaZap !== 'function' || eanFotoKartaZap()) ? `<button class="btn btn-sm" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo)">📸 Vyfotit tabulku živin</button>
-        <button class="btn btn-sm" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo,true)">🖼️ z galerie</button>` : ''}
-        <button class="btn btn-sm" style="font-size:.72rem" onclick="eanZivinyForm('${e(zivKlic)}','mapaUzivFotoHotovo')">✍️ Zadat ručně</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${z.ean && (typeof eanFotoZivinyZap !== 'function' || eanFotoZivinyZap()) ? `<button class="btn btn-sm btn-primary" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo)">📸 Vyfotit tabulku živin${typeof eanFotoPovolena === 'function' && !eanFotoPovolena() ? ' 💎' : ''}</button>
+        <button class="btn btn-ghost btn-sm" style="font-size:.72rem" onclick="eanFoto('${e(z.ean)}','ziviny',mapaUzivFotoHotovo,true)">🖼️ z galerie</button>` : ''}
+        <button class="btn btn-ghost btn-sm" style="font-size:.72rem" onclick="eanZivinyForm('${e(zivKlic)}','mapaUzivFotoHotovo')">✍️ Zadat ručně</button>
         <button class="btn btn-ghost btn-sm" style="font-size:.72rem" onclick="mapaBezZivinPrepni(${i})" title="Drogerie, pivo, věci bez tabulky živin">🚫 Bez živin</button></div></div>`;
 
   // ── MOJE NÁKUPY ──
@@ -4533,6 +4534,7 @@ const OBVYKLA_VAHA = {
   'rohlík': 43, 'grahamový rohlík': 50, 'houska': 60, 'kaiserka': 60, 'bulka': 60, 'dalamánek': 60,
   'croissant': 60, 'kobliha': 70, 'koláč': 70, 'šáteček': 80, 'donut': 60, 'muffin': 80, 'preclík': 80,
   'makovka': 50, 'pita': 80, 'tortilla': 60, 'chléb': 1000,
+  'raženka': 60, 'pletýnka': 60, 'vícezrnné pečivo': 60, 'loupák': 60, 'bageta': 110, 'ciabatta': 100,   // v13.31
   'banán': 180, 'jablko': 150, 'hruška': 170, 'pomeranč': 200, 'mandarinka': 80, 'kiwi': 80, 'citron': 110,
   'limetka': 60, 'avokádo': 200, 'mango': 350, 'broskev': 150, 'nektarinka': 150,
   'okurka': 350, 'paprika': 160, 'cibule': 120, 'česnek': 50, 'mrkev': 80, 'brokolice': 400, 'květák': 800,
@@ -5373,6 +5375,7 @@ async function _analyzeMultiReceipt() {
     try {
       const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
       receipt = validateReceiptJSON(parsed); // TODO-008
+      rcptOpravObjemy(receipt);   // v13.31: 0,71 → 0,7l
       rcptPismenoDphHlas(rcptOdeberPismenoDph(receipt));   // v13.24
     } catch(e) {
       throw new Error('Claude nevrátil validní JSON: ' + e.message + '. Zkuste čitelnější foto.');
@@ -6012,8 +6015,10 @@ window.rpOsobniVolba = rpOsobniVolba;
 //  výrobku z kódu.
 function rpMapaNavrh(itemName, D, ean) {
   const z = (typeof lookupProductMap === 'function') ? lookupProductMap(itemName) : null;
-  let tax = (z && z.obecnyId && typeof taxInfo === 'function') ? taxInfo(z.obecnyId) : null;
-  let zdrojTax = tax ? 'mapa' : '';
+  //  v13.31: 🥖 druh, který sis u nebaleného zboží vybral sám, má přednost před odhadem i mapou (nutri.js)
+  const uz = (!ean && typeof nebaleneDruh === 'function') ? nebaleneDruh(itemName) : null;
+  let tax = uz || ((z && z.obecnyId && typeof taxInfo === 'function') ? taxInfo(z.obecnyId) : null);
+  let zdrojTax = uz ? 'ty' : tax ? 'mapa' : '';
   const ep = (ean && typeof eanProduktZCache === 'function') ? eanProduktZCache(ean) : null;
   if(!tax && ep && ep.obecnyId && typeof taxInfo === 'function') { tax = taxInfo(ep.obecnyId); if(tax) zdrojTax = 'ean'; }
   if(!z && !tax && typeof taxNavrh === 'function') {
@@ -6203,6 +6208,18 @@ function rcptOdeberPismenoDph(r, D) {
   });
   return n;
 }
+//  v13.31: „0,71“ → „0,7l“ hned po přečtení účtenky (helpers: ocrObjemOprav). Vrací počet opravených názvů.
+function rcptOpravObjemy(r) {
+  if (!r || !Array.isArray(r.items) || typeof ocrObjemOprav !== 'function') return 0;
+  let n = 0;
+  r.items.forEach(it => { if (!it || !it.name) return;
+    const o = ocrObjemOprav(it.name, it.nazevAI || it.fullName); if (o === it.name) return;
+    it.name = o; n++;
+    if (it.nazevAI && typeof normKey === 'function' && normKey(it.nazevAI) === normKey(o)) delete it.nazevAI;   // výklad AI už nic nepřidává
+  });
+  return n;
+}
+window.rcptOpravObjemy = rcptOpravObjemy;
 function rcptPismenoDphHlas(n) {
   if (n && typeof showToast === 'function') showToast(`Písmeno DPH za názvem odebráno (${n}×) – položky znáš bez něj`);
 }
@@ -6826,6 +6843,9 @@ function rpKodIkona(it) {
   let neb = false; try { neb = typeof nutriNebalene === 'function' && nutriNebalene(it); } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:rpKodIkona');}
   if (neb) return { ikona: '🥕', bg: 'rgba(251,146,60,.12)', bd: 'rgba(251,146,60,.45)', aria: 'Nebalené – živiny z NutriDatabáze',
     title: 'Nebalené zboží – živiny z NutriDatabáze (ÚZEI), kód není potřeba. Klepni, pokud má výrobek přece jen čárový kód.' };
+  const druh = it && typeof nebaleneDruh === 'function' ? nebaleneDruh(it.name) : null;   // v13.31: druh vybraný ručně, živiny k němu zatím nejsou
+  if (druh) return { ikona: '🥖', bg: 'rgba(251,146,60,.12)', bd: 'rgba(251,146,60,.45)', aria: 'Nebalené: ' + druh.nazev,
+    title: 'Nebalené: ' + druh.nazev + ' (vybral jsi ty). Živiny k tomuto druhu zatím nejsou napojené. Klepni pro změnu.' };
   return { ikona: '📷', bg: 'var(--surface2)', bd: 'var(--border)', aria: 'Vyfotit čárový kód', title: 'Vyfotit čárový kód z obalu' };
 }
 //  Po dotažení NutriDatabáze / taxonomie obnoví jen ikony (bez překreslení položek – kurzor nezmizí).
@@ -6927,7 +6947,7 @@ function rpRender() {
       //  nechat, změnit = změnit kategorii (tím vznikne vlastní volba).
       const _mp = it._fromMap && it._mapa;
       const fromMem = it._fromMemory ? `<span title="Tvoje volba z dřívějška" style="font-size:.6rem;color:var(--income)">🧠</span>`
-        : _mp ? `<span title="${escHtml((it._mapa.zdrojTax==='nazev' ? 'Podle názvu v taxonomii' : 'Návrh z komunitní Mapy položek') + ': ' + rpTaxRetez(it._mapa) + (it._mapa.konkretni && it._mapa.tax ? ' · ' + it._mapa.konkretni : '') + '. Když nesedí, změň kategorii – zapamatuje se jako tvoje volba.')}" style="font-size:.66rem;color:#60a5fa">${it._mapa.zdrojTax==='nazev'?'🧭':'🗺️'}</span>` : '';
+        : _mp ? `<span title="${escHtml((it._mapa.zdrojTax==='ty' ? 'Druh jsi vybral ty' : it._mapa.zdrojTax==='nazev' ? 'Podle názvu v taxonomii' : 'Návrh z komunitní Mapy položek') + ': ' + rpTaxRetez(it._mapa) + (it._mapa.konkretni && it._mapa.tax ? ' · ' + it._mapa.konkretni : '') + '. Když nesedí, změň kategorii – zapamatuje se jako tvoje volba.')}" style="font-size:.66rem;color:#60a5fa">${it._mapa.zdrojTax==='nazev'?'🧭':'🗺️'}</span>` : '';
       const vaz = rpVazene(it);
       const disc = parseFloat(it.discount) || 0;
       const kc = lineAmt(it);
@@ -7070,6 +7090,8 @@ function rpRender() {
         if(r.items[i].name && tagEl.value.trim()) {
           saveItemTagMapping(r.items[i].name, tagEl.value.trim());
         }
+        //  v13.31: Druh přesně podle seznamu nebalených (Rohlík, Houska, Banán…) = napojení na živiny pro všechny obchody
+        if(typeof nebaleneZDruhu === 'function' && nebaleneZDruhu(r.items[i], tagEl.value) && typeof rpKodIkonyObnov === 'function') { rpKodIkonyObnov(); if(typeof vyzivaUctenkaObnovPozdeji === 'function') vyzivaUctenkaObnovPozdeji(); }
       });
     }
     if(catEl) {
@@ -7133,7 +7155,7 @@ function rpRender() {
   //  v12.71: i štítky z modelu ČSÚ (Luštěniny, Pečivo, Sladkosti…), ať jde Druh vybrat, ne jen psát
   const csuTagy = (typeof _productDB !== 'undefined' && _productDB && _productDB.tags) ? Object.values(_productDB.tags) : [];
   const zakladni = ['Kafe','Jogurt','Pečivo','Maso','Zelenina','Ovoce','Nápoje','Svačina','Drogerie','Kosmetika','Léky','Čistění'];
-  const allTagSuggestions = [...new Set([...existingTags, ...communityTagSuggestions, ...zakladni, ...csuTagy].filter(Boolean).map(t => String(t)))];
+  const allTagSuggestions = [...new Set([...existingTags, ...communityTagSuggestions, ...zakladni, ...(typeof nebaleneNazvy === 'function' ? nebaleneNazvy() : []), ...csuTagy].filter(Boolean).map(t => String(t)))];
   if (_rucneNazvy) ffNasZdroj('nazvy', rcptNazvyNaseptavac(null, r.store));   // v12.70; v12.78 vlastní našeptávač
   { const pc = document.getElementById('rp_pocet'); if (pc) pc.textContent = '· ' + r.items.length; }   // v12.70: počet se po ➕/✕ neobnovoval
   ffNasZdroj('druhy', allTagSuggestions);   // v12.78: vlastní našeptávač místo <datalist>
@@ -7697,6 +7719,7 @@ async function _analyzeReceipt(file) {
     }
     if(!receipt.store && !receipt.total) throw new Error('Účtenka nebyla rozpoznána. Ujistěte se že foto je ostré a dobře osvětlené.');
     if (typeof rcptPobockaNorm === 'function') rcptPobockaNorm(receipt);   // S25: pobočka (město, kraj)
+    rcptOpravObjemy(receipt);   // v13.31: 0,71 → 0,7l
     rcptPismenoDphHlas(rcptOdeberPismenoDph(receipt));   // v13.24
 
     if(typeof ffCekaniKonec==='function') ffCekaniKonec();

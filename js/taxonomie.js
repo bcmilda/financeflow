@@ -1,4 +1,4 @@
-// FinanceFlow · v13.27 · taxonomie.js · 2026-12-28
+// FinanceFlow · v13.31 · taxonomie.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  S24 (T2, PLAN-mapa-produktu): TAXONOMIE VÝROBKŮ
 //  Zdroj: data/taxonomie.json (13 oblastí · 139 podkategorií · ~900 obecných názvů).
@@ -13,7 +13,7 @@
 //  Když se nenačte, všechny funkce vrací null / [] a appka se chová jako dřív.
 // ══════════════════════════════════════════════════════
 
-const TAX_URL = 'data/taxonomie.json?v=1.7-20261228';   // v13.27: směs ořechů   // v12.93: „pecen“ (Řemeslný pecen) → chléb   // v12.80: müsli psané „Mysli“ → cereálie   // v12.71: sójové kostky, maso, plátky → Luštěniny   // S27 v12.09: pasti (smet krem, nektarinky koš), makový hřeben, smetanový krém, drůbeží hamburger, poplatky bez Zábavy
+const TAX_URL = 'data/taxonomie.json?v=1.8-20261229';   // v13.31: křupky, víc druhů pečiva a jejich zkratek   // v13.27: směs ořechů   // v12.93: „pecen“ (Řemeslný pecen) → chléb   // v12.80: müsli psané „Mysli“ → cereálie   // v12.71: sójové kostky, maso, plátky → Luštěniny   // S27 v12.09: pasti (smet krem, nektarinky koš), makový hřeben, smetanový krém, drůbeží hamburger, poplatky bez Zábavy
 let _tax = null, _taxIndex = null, _taxNacitani = null, _taxSlova = null, _taxPasti = null;
 
 function _taxNorm(t) {
@@ -49,7 +49,7 @@ function taxNastav(T) {
   _taxSlova = _taxIndex ? Object.values(_taxIndex).map(z => ({ z, slova: z.id.split(' ') }))
     .sort((a, b) => b.slova.length - a.slova.length || b.z.id.length - a.z.id.length) : null;
   //  S27 (v12.09, Milan: „zkusíme ty pasti zapsat a podchytit“): pasti z taxonomie.json – text z účtenky → obecný název
-  _taxPasti = _taxIndex && T.pasti ? Object.entries(T.pasti).map(([k, n]) => ({ slova: _taxNorm(k).split(' ').filter(Boolean), z: _taxIndex[_taxNorm(n)] }))
+  _taxPasti = _taxIndex && T.pasti ? Object.entries(T.pasti).map(([k, n]) => ({ slova: String(k).split(/\s+/).filter(Boolean).map(w => { const h = w.endsWith('*'), x = _taxNorm(h ? w.slice(0, -1) : w); return x && h ? x + '*' : x; }).filter(Boolean), z: _taxIndex[_taxNorm(n)] }))
     .filter(x => x.z && x.slova.length).sort((a, b) => b.slova.length - a.slova.length) : null;
   return _taxIndex;
 }
@@ -86,7 +86,9 @@ function taxNavrh(text) {
   const tokeny = q.split(' ').filter(Boolean);
   const mnozina = new Set(tokeny);
   //  Pasti mají přednost (všechna slova pasti jsou v textu): „Nektarinky koš“ → nektarinka, ne koš.
-  for (const p of (_taxPasti || [])) if (p.slova.every(s => mnozina.has(s))) return { info: p.z, jistota: 'past' };
+  //  v13.31 (Milan: „hodně pečiva se nechytne“): „kajz*“ = slovo, které tak začíná (kajzerka, KAJZ.CEREAL.)
+  const jeVTextu = s => s.endsWith('*') ? tokeny.some(t => t.startsWith(s.slice(0, -1))) : mnozina.has(s);
+  for (const p of (_taxPasti || [])) if (p.slova.every(jeVTextu)) return { info: p.z, jistota: 'past' };
   for (const { z, slova } of _taxSlova) {
     if (slova.every(s => mnozina.has(s))) return { info: z, jistota: 'slova' };
   }
