@@ -31,7 +31,7 @@ rd.ai={shrnuti:'Září skončilo v plusu 19 000 Kč a ušetřil jsi 48 % příj
 const s=ctx.mesReportHTML(rd,true);
 t('s AI: shrnutí místo pravidlové věty v úvodu',s.includes('Září skončilo v plusu 19 000 Kč a ušetřil jsi 48 % příjmů.'));
 t('s AI: hodnocení v rámečku verdiktu',s.includes('✨ Hodnocení:')&&s.includes('výborný měsíc'));
-t('s AI: 3 postřehy s popiskem „každé číslo ověřené appkou“',s.includes('Jídlo drží průměr')&&s.includes('Pravidelné platby')&&s.includes('každé číslo ověřené appkou'));
+t('s AI: 3 postřehy s popiskem „každé číslo ověřené aplikací“',s.includes('Jídlo drží průměr')&&s.includes('Pravidelné platby')&&s.includes('každé číslo ověřené aplikací'));
 t('s AI: doporučení a výhled',s.includes('Polovinu přebytku do rezervy')&&s.includes('114 000 Kč ročně')&&s.includes('✨ Říjen by měl skončit'));
 rd.ai.shrnuti='<img src=x onerror=alert(1)>';t('AI text se escapuje',!ctx.mesReportHTML(rd,true).includes('<img src=x'));
 rd.ai={postrehy:[],doporuceni:[],shrnuti:null,hodnoceni:null,vyhled:null};
@@ -54,9 +54,9 @@ const now=Date.now();
 t('worker: tarif čte premiumUntil/trialUntil (dřív validUntil/trialEnd → každý Free)',sw.tierZPremium({type:'premium',premiumUntil:now+1e7})==='premium'&&sw.tierZPremium({type:'pro',premiumUntil:now+1e7})==='premium'&&sw.tierZPremium({type:'trial',trialUntil:now+1e7})==='trial'&&sw.tierZPremium({type:'premium',premiumUntil:now-1})==='free'&&sw.tierZPremium(null)==='free');
 t('worker: /report-ai jen Premium, kvóta report_ai, uložení s otiskem, cache bez volání AI',w.includes("pathname === '/report-ai'")&&w.includes("if (tier === 'free') return json({ error: 'AI komentář reportu je součástí Premium.'")&&w.includes("checkAndIncrementQuota(uid, 'report_ai', env)")&&w.includes('ulozeny.otisk === otisk && !body.znovu')&&/report_ai: 0[,}]/.test(w)&&/premium:[^}]*report_ai: 5[,}]/.test(w));
 const rm=R('report-mesicni.js','../js/report-mesicni.js');
-t('appka: uzavřený měsíc se napíše sám, běžící jen tlačítkem, po chybě ne znovu sám',rm.includes('mesReportAIZajisti(rd, uzavreny && !bylaChyba)')&&rm.includes("✨ Napsat AI komentář"));
-t('appka: e-mailový report čeká na AI max. 25 s, jinak pravidla',rm.includes('setTimeout(() => r(null), 25000)'));
-t('appka: otisk podkladů stejný jako ve workeru',rm.includes("crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(data)))")&&w.includes("crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(data)))"));
+t('aplikace: uzavřený měsíc se napíše sám, běžící jen tlačítkem, po chybě ne znovu sám',rm.includes('mesReportAIZajisti(rd, uzavreny && !bylaChyba)')&&rm.includes("✨ Napsat AI komentář"));
+t('aplikace: e-mailový report čeká na AI max. 25 s, jinak pravidla',rm.includes('setTimeout(() => r(null), 25000)'));
+t('aplikace: otisk podkladů stejný jako ve workeru',rm.includes("crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(data)))")&&w.includes("crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(data)))"));
 if(process.env.NAHLED){rd.ai={shrnuti:'Září skončilo v plusu 19 000 Kč a ušetřil jsi 48 % příjmů – stejně jako v průměru posledních 3 měsíců. Výdaje se drží těsně pod průměrem.',hodnoceni:{znamka:'výborný',proc:'Míra úspor je stabilně vysoká a rozpočet na jídlo vychází přesně.'},
   postrehy:[{titulek:'Jídlo drží průměr',text:'Za jídlo jsi dal 9 000 Kč, v průměru posledních 3 měsíců 9 100 Kč. Rozpočet na jídlo je vyčerpaný přesně na 100 %.'},{titulek:'Nájem beze změny',text:'Bydlení stojí stále 12 000 Kč měsíčně – je to největší skupina výdajů.'},{titulek:'Drobné platby',text:'Netflix a Spotify dohromady 528 Kč měsíčně, za rok 6 336 Kč.'}],
   doporuceni:[{titulek:'Polovinu přebytku do rezervy',prinos:'114 000 Kč ročně',text:'Měsíc skončil v plusu 19 000 Kč. Trvalý příkaz na 9 500 Kč hned po výplatě zajistí, že peníze neodtečou.'},{titulek:'Zvaž limit na jídlo',prinos:'rozpočet na hraně',text:'Limit 9 000 Kč je vyčerpaný na 100 %. Buď ho mírně navyš, nebo hlídej nákupy ke konci měsíce.'},{titulek:'Projdi předplatné',prinos:'6 336 Kč ročně',text:'Netflix a Spotify – co nevyužíváš, zruš.'}],

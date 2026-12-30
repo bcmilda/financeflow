@@ -85,7 +85,7 @@ T('zbytek nejde do minusu, když známé platby převyšují predikci', proj.mon
 const rz=_obrazProjRozpeti(proj);
 T('rozpětí se zobrazí jako „od–do“', /až/.test(rz) && /rezerva/.test(rz));
 T('rozpětí nezobrazuje první měsíc (ten má data)', !new RegExp('>'+proj.months[0].label+' ').test(rz));
-T('vysvětlí, proč dál nejsou konkrétní data', /přesnost, kterou appka nemá/.test(rz));
+T('vysvětlí, proč dál nejsou konkrétní data', /přesnost, kterou aplikace nemá/.test(rz));
 const proj2={months:[{m:9,y:2026,dny:[],exp:5000}],wallets:1000};
 T('bez šablon kalendář neselže a poradí', /opakované šablony/.test(_obrazProjKalendar(proj2)));
 

@@ -23,11 +23,11 @@ t('oprava = starý kód není v předchozích druzích, zmizí ze seznamu a zapa
   &&/if \(stary && !opravaSkenu\) predtim\.push/.test(pr)&&/delete d0\[stary\]; _eanDruhyUloz\(klic0, d0\);/.test(pr)&&/eanZapamatujOdmitnuti\(klic0, stary\)/.test(pr));
 t('hláška „Kód opraven – starý kód u položky nahrazen“',/Kód opraven – starý kód u položky nahrazen/.test(pr));
 t('pojistka (kód u jiné zkratky ve stejném obchodě) i u „Přiřadit k položce z účtenky“',/eanKodJinde\(v\.ean, x\.obchod, x\.raw\)/.test(pick(ean,'eanPriradKPolozce')));
-console.log('── focení na kartě skryté ──');
+console.log('── focení OBALU skryté, tabulka živin od v13.31 zase jde vyfotit ──');
 t('přepínač EAN_FOTO_KARTA = false',/const EAN_FOTO_KARTA = false;/.test(ean));
 { const d={escHtml:s=>String(s),eanMaZiviny:()=>false,eanBezZiviny:()=>false,eanBezZivin:()=>false,hasPremiumAccess:()=>true,encodeURIComponent};
-  vm.createContext(d); vm.runInContext('const EAN_FOTO_KARTA = false;'+pick(ean,'eanFotoKartaZap')+pick(ean,'eanFotoPovolena')+pick(ean,'eanFotoTlacitkaHTML')+';this.h=eanFotoTlacitkaHTML;',d);
+  vm.createContext(d); vm.runInContext('const EAN_FOTO_KARTA = false, EAN_FOTO_ZIVINY = true;'+pick(ean,'eanFotoZivinyZap')+pick(ean,'eanFotoKartaZap')+pick(ean,'eanFotoPovolena')+pick(ean,'eanFotoTlacitkaHTML')+';this.h=eanFotoTlacitkaHTML;',d);
   const h=d.h('8590000000017',null,'x');
-  t('skener / karta: žádné 📸 ani 🖼️, ✍️ ruční živiny a 🚫 Bez živin zůstaly',!/eanFoto\(/.test(h)&&/✍️ Zadat živiny ručně/.test(h)&&/🚫 Bez živin/.test(h)&&/opíšeš z obalu ručně/.test(h),h.slice(0,300)); }
-t('Mapa položek: fotoBtn vrací prázdno a tabulka živin bez 📸',/const fotoBtn = \(druh, txt\) => \(typeof eanFotoKartaZap === 'function' && !eanFotoKartaZap\(\)\) \? '' :/.test(rc)&&/\$\{z\.ean && \(typeof eanFotoKartaZap !== 'function' \|\| eanFotoKartaZap\(\)\) \? `<button class="btn btn-sm" style="font-size:\.72rem" onclick="eanFoto/.test(rc));
+  t('skener / karta: obal bez 📸, tabulka živin s 📸, ✍️ ruční živiny a 🚫 Bez živin',!/'obal'/.test(h)&&/'ziviny'/.test(h)&&/✍️ Zadat živiny ručně/.test(h)&&/🚫 Bez živin/.test(h),h.slice(0,300)); }
+t('Mapa položek: fotoBtn (obal) vrací prázdno, tabulka živin má vlastní přepínač',/const fotoBtn = \(druh, txt\) => \(typeof eanFotoKartaZap === 'function' && !eanFotoKartaZap\(\)\) \? '' :/.test(rc)&&/typeof eanFotoZivinyZap !== 'function' \|\| eanFotoZivinyZap\(\)/.test(rc));
 console.log(`\nVýsledek: ${ok} ✅ · ${bad} ❌`); if(bad) process.exit(1);

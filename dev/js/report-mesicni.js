@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · report-mesicni.js · 2026-12-23
+// FinanceFlow · v13.30 · report-mesicni.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  S24 (v11.27, TODO-317 F2, Milan): MĚSÍČNÍ REPORT NA SKUTEČNÝCH DATECH
 //  cesta: Report (🗂️) → „📄 Měsíční report"   (matice kategorií = druhá záložka)
@@ -505,10 +505,10 @@ function _rpPro1(rd) {
     ${sc ? (sc.comps || []).map(c => `<div style="display:grid;grid-template-columns:24mm 1fr 12mm;gap:2mm;align-items:center;font-size:8.2pt;margin:1.5mm 0"><span>${_rpE(c.label.replace(/^\S+\s/, ''))}</span>
         <div class="bar" style="height:2.6mm"><i style="width:${c.max ? c.score / c.max * 100 : 0}%;background:${c.avail === false ? '#E2E8F0' : '#16A34A'}"></i></div><span class="num">${c.avail === false ? '–' : c.score + '/' + c.max}</span></div>`).join('') : '<div class="faint">Skóre se nepodařilo spočítat.</div>'}</div>
     <div class="sec"><h2>Kalendář útraty</h2><div class="sub">${_rpKalSouhrn(rd)}</div>${_rpKal(rd, true)}</div></div>
-  <div class="c7 sec"><h2>Co stojí za pozornost</h2><div class="sub">${rd.ai && rd.ai.postrehy && rd.ai.postrehy.length ? '✨ Napsala AI z tvých čísel · každé číslo ověřené appkou' : 'Spočítané z tvých čísel'}</div>
+  <div class="c7 sec"><h2>Co stojí za pozornost</h2><div class="sub">${rd.ai && rd.ai.postrehy && rd.ai.postrehy.length ? '✨ Napsala AI z tvých čísel · každé číslo ověřené aplikací' : 'Spočítané z tvých čísel'}</div>
     <div style="display:grid;gap:2.4mm">${(rd.ai && rd.ai.postrehy && rd.ai.postrehy.length ? rd.ai.postrehy.map(x => [_rpE(x.titulek), _rpE(x.text), '✨ AI', 1]) : _rpPostrehy(rd)).map(p => `<div class="ai${p[3] ? '' : ' pz'}"><h3>${p[0]}</h3><p>${p[1]}</p><div class="ft"><span>${p[2]}</span></div></div>`).join('')}</div></div>
   ${/* zůstatek den po dni je na straně 2 (Graf 2.3) */''}
-  <div class="foot"><span>Čísla spočítala appka z tvých transakcí. Nejde o investiční doporučení.</span><span>1 / ${rd._stran}</span></div></section>`;
+  <div class="foot"><span>Čísla spočítala aplikace z tvých transakcí. Nejde o investiční doporučení.</span><span>1 / ${rd._stran}</span></div></section>`;
 }
 function _rpPro2(rd) {
   const s = rd.karty.slice().sort((a, b) => b.v - a.v);
@@ -637,7 +637,7 @@ function _rpPro4(rd) {
   <div class="c6 sec"><h2>Dluhy</h2><div class="sub">Zbývá splatit</div>
     ${rd.dluhy.length ? `<table><tr><th class="t">Půjčka</th><th>Zbývá</th><th>Splátka</th><th>Úrok</th></tr>${rd.dluhy.map(d => `<tr><td class="t">${_rpE(d.n)}</td><td><b>${_rpKc(d.zb)}</b></td><td>${d.spl ? _rpKc(d.spl) : '–'}</td><td class="faint">${d.urok ? String(d.urok).replace('.', ',') + ' %' : '–'}</td></tr>`).join('')}</table>` : '<div class="faint" style="font-size:8pt">Žádné půjčky. 👍</div>'}</div>
   ${(() => { if (rd.ai && rd.ai.doporuceni && rd.ai.doporuceni.length) { rec.length = 0; rd.ai.doporuceni.forEach(x => rec.push([_rpE(x.titulek), _rpE(x.prinos || ''), _rpE(x.text)])); } return ''; })()}
-  <div class="c12 ai${rd.ai && rd.ai.doporuceni && rd.ai.doporuceni.length ? '' : ' pz'}"><div class="tag">Doporučení na ${RP_MES[rd.nm]} <span style="color:#4B5563;font-weight:500">${rd.ai && rd.ai.doporuceni && rd.ai.doporuceni.length ? '✨ napsala AI z tvých čísel · čísla ověřená appkou' : 'spočítané z tvých čísel'}</span></div>
+  <div class="c12 ai${rd.ai && rd.ai.doporuceni && rd.ai.doporuceni.length ? '' : ' pz'}"><div class="tag">Doporučení na ${RP_MES[rd.nm]} <span style="color:#4B5563;font-weight:500">${rd.ai && rd.ai.doporuceni && rd.ai.doporuceni.length ? '✨ napsala AI z tvých čísel · čísla ověřená aplikací' : 'spočítané z tvých čísel'}</span></div>
     ${rec.length ? rec.slice(0, 3).map(r => `<div class="rec"><b>${r[0]}</b><span class="k">${r[1]}</span><p>${r[2]}</p></div>`).join('') : '<p>Tento měsíc nic, co by stálo za změnu. 🎉</p>'}</div>
   <div class="c12" style="font-size:7.6pt;color:#4B5563;line-height:1.5;border-top:1px solid #DDE3EA;padding-top:2mm"><b style="color:#1F2937">Metodika.</b> Bilance = příjmy − výdaje bez převodů mezi vlastními účty. Skupiny = karty útraty (účtenky rozdělené po položkách podle taxonomie). Skóre stejné jako na Dashboardu. Odhad: příjmy ze šablon nebo průměr, výdaje vážený průměr (tento měsíc + 2× průměr 3 měsíců), pásmo podle výkyvů posledních 6 měsíců. Report je informativní, nejde o investiční doporučení.</div>
   <div class="foot"><span>FinanceFlow · ${RP_MES[rd.m]} ${rd.y}</span><span>${rd._stran} / ${rd._stran}</span></div></section>`;
@@ -774,11 +774,11 @@ function _rpAIStavKresli(rd) {
   const btn = (txt, znovu) => `<button class="btn btn-ghost btn-sm" style="font-size:.72rem;padding:3px 10px;margin-left:6px" onclick="mesReportAINapsat(${znovu ? 'true' : 'false'})">${txt}</button>`;
   const datum = t => t ? new Date(t).toLocaleDateString('cs-CZ') : '';
   const dnes = new Date(), bezi = rd.y === dnes.getFullYear() && rd.m === dnes.getMonth();
-  if (rd.ai) box.innerHTML = `✨ <b>AI komentář</b> · napsáno ${datum(rd.ai.kdy)} · ${rd.ai.vyrazeno ? `${rd.ai.vyrazeno} ${rd.ai.vyrazeno === 1 ? 'text' : 'texty'} s neověřeným číslem nahrazeno výpočtem appky` : 'všechna čísla ověřila appka'}${btn('↻ Napsat znovu', true)}`;
+  if (rd.ai) box.innerHTML = `✨ <b>AI komentář</b> · napsáno ${datum(rd.ai.kdy)} · ${rd.ai.vyrazeno ? `${rd.ai.vyrazeno} ${rd.ai.vyrazeno === 1 ? 'text' : 'texty'} s neověřeným číslem nahrazeno výpočtem aplikace` : 'všechna čísla ověřila aplikace'}${btn('↻ Napsat znovu', true)}`;
   else if (st.stav === 'pise') box.innerHTML = '⏳ AI píše komentář k reportu… (pár vteřin)';
   else if (st.stav === 'nacitam') box.innerHTML = '⏳ Hledám AI komentář…';
-  else if (st.stav === 'chyba') box.innerHTML = `<span style="color:#fbbf24">⚠️ ${_rpE(st.text || 'AI komentář se nepodařilo napsat')}</span> – report ukazuje texty spočítané appkou.${btn('Zkusit znovu', true)}`;
-  else if (st.stav === 'zastarale') box.innerHTML = `Data se od AI komentáře (${datum(st.kdy)}) změnila – report teď ukazuje texty spočítané appkou.${btn('✨ Aktualizovat komentář', true)}`;
+  else if (st.stav === 'chyba') box.innerHTML = `<span style="color:#fbbf24">⚠️ ${_rpE(st.text || 'AI komentář se nepodařilo napsat')}</span> – report ukazuje texty spočítané aplikací.${btn('Zkusit znovu', true)}`;
+  else if (st.stav === 'zastarale') box.innerHTML = `Data se od AI komentáře (${datum(st.kdy)}) změnila – report teď ukazuje texty spočítané aplikací.${btn('✨ Aktualizovat komentář', true)}`;
   else if (st.stav === 'nic') box.innerHTML = `${btn('✨ Napsat AI komentář', false).replace('margin-left:6px', 'margin-left:0')} <span style="color:#a8aec8">${bezi ? 'Měsíc ještě běží – komentář se sám neaktualizuje, napíšeš ho znovu, kdy chceš.' : ''}</span>`;
   else box.innerHTML = '';
 }

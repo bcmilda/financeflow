@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · denik-kniha.js · 2026-12-23
+// FinanceFlow · v13.30 · denik-kniha.js · 2026-12-29
 // ══════════════════════════════════════════════════════════════════════
 //  📖 DENÍK JAKO KNIHA (S29, Milan: „alternativa pro lidi, kterým se líbí zápisníky, papír a tužka“)
 //  cesta: Analýzy → 📖 Deník
@@ -56,7 +56,7 @@ const KNIHA_PISMA = {
   patrick: { nazev: 'Tiskací ručně (Patrick Hand)', css: "'Patrick Hand',cursive", g: 'Patrick+Hand', vel: 1.22 },
   dancing: { nazev: 'Krasopis (Dancing Script)', css: "'Dancing Script',cursive", g: 'Dancing+Script:wght@500;700', vel: 1.34 },
   georgia: { nazev: 'Knižní (Georgia)',     css: "Georgia,'Times New Roman',serif", g: '', vel: 1.02 },
-  bezne:   { nazev: 'Běžné (jako appka)',   css: "'Instrument Sans',system-ui,sans-serif", g: '', vel: 1 },
+  bezne:   { nazev: 'Běžné (jako aplikace)',   css: "'Instrument Sans',system-ui,sans-serif", g: '', vel: 1 },
 };
 //  Barva písma zápisků: [na světlém papíře, na tmavém papíře]
 const KNIHA_INK = {
@@ -304,8 +304,10 @@ textarea.kn-pole{resize:vertical;border:1px solid var(--kp-linka);border-radius:
 .kn-dil.pl{background:var(--kp-ink)}
 .kn-tyd{height:30px;border:1.5px solid var(--kp-text);border-radius:5px;background:var(--kp-pole);color:var(--kp-text);font:inherit;font-size:.68rem;font-weight:700;cursor:pointer;padding:0}
 .kn-tyd.pl{background:var(--kp-ink);border-color:var(--kp-ink);color:var(--kp-papir-t)}
-.kn-raz{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border:2px solid var(--kp-ink);color:var(--kp-ink);border-radius:6px;padding:6px 9px;transform:rotate(-3deg);margin:4px 8px 4px 0}
-.kn-raz.ne{border-style:dashed;border-color:var(--kp-tlum);color:var(--kp-tlum);transform:none;font-weight:600}
+.raz-svg{display:block;max-width:100%;height:auto;overflow:visible;opacity:.88}
+.raz-mriz{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:20px 12px;margin-top:14px}
+.raz-mriz>div{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;text-align:center;font-size:.8rem;line-height:1.35}
+.raz-mriz span{overflow-wrap:anywhere}
 .kn-obalka{position:relative;border:1.5px solid var(--kp-text);border-radius:6px;padding:30px 10px 10px;background:var(--kp-pole);overflow:hidden}
 .kn-obalka.pres{border-color:#a3231c;border-width:2px}
 .kn-obalka svg{position:absolute;left:0;top:0}
@@ -362,7 +364,7 @@ function knihaMic(poleId, btn) {
     pole.value = (pole.value ? pole.value.replace(/\s+$/, '') + ' ' : '') + t.charAt(0).toUpperCase() + t.slice(1);
     pole.dispatchEvent(new Event('change', { bubbles: true }));
   };
-  r.onerror = ev => { if (typeof showToast === 'function') showToast(ev.error === 'not-allowed' ? '🎤 Povol appce mikrofon v nastavení prohlížeče' : ev.error === 'network' ? '🎤 Diktování potřebuje internet' : '🎤 Nerozuměl jsem, zkus to znovu'); };
+  r.onerror = ev => { if (typeof showToast === 'function') showToast(ev.error === 'not-allowed' ? '🎤 Povol aplikaci mikrofon v nastavení prohlížeče' : ev.error === 'network' ? '🎤 Diktování potřebuje internet' : '🎤 Nerozuměl jsem, zkus to znovu'); };
   r.onend = () => { _knihaRec = null; if (btn) btn.classList.remove('posloucha'); };
   try { r.start(); } catch (e) { _knihaRec = null; if (btn) btn.classList.remove('posloucha'); }
 }
@@ -518,9 +520,10 @@ function knihaListDluhy(D) {
   const moje = K.dluhy.filter(Boolean);
   const karta = d => {
     const zb = knihaDluhZbyva(d), spl = knihaDluhSplaceno(d), pct = d.castka > 0 ? Math.min(100, Math.round(spl / d.castka * 100)) : 0, hot = zb <= 0;
-    return `<div class="kn-dluh" style="${hot ? 'opacity:.75' : ''}">
+    return `<div class="kn-dluh" style="">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span><span class="kn-ruka" style="font-weight:700">${_knE(d.kdo)}</span> <span style="font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:5px;padding:1px 6px;color:var(--kp-tlum)">${d.smer === 'dluzi' ? 'dluží mně' : 'dlužím já'}</span></span>
-        <span style="font-size:.9rem;font-weight:800;white-space:nowrap">${hot ? 'vyrovnáno ✓' : 'zbývá ' + _knKc(zb)}</span></div>
+        <span style="font-size:.9rem;font-weight:800;white-space:nowrap">${hot ? '' : 'zbývá ' + _knKc(zb)}</span></div>
+      ${hot ? `<div style="display:flex;justify-content:center;padding:14px 0">${typeof razGuma === 'function' ? razGuma('SPLACENO', d.splatky.length ? (x => `${+x.slice(8, 10)}. ${+x.slice(5, 7)}. ${x.slice(0, 4)}`)(d.splatky.map(s => String(s.d)).sort().pop()) : '') : 'vyrovnáno ✓'}</div>` : ''}
       <div class="kn-prouzek" role="img" aria-label="Splaceno ${pct} %"><span style="width:${pct}%"></span></div>
       <div class="kn-pozn">půjčeno ${_knKc(d.castka)} · ${+d.od.slice(8, 10)}. ${+d.od.slice(5, 7)}. ${d.od.slice(0, 4)}${d.pozn ? ' · ' + _knE(d.pozn) : ''}</div>
       ${d.splatky.length ? `<div style="margin-top:6px">${d.splatky.map((s, i) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;border-top:1px dotted var(--kp-linka);min-height:34px"><span>${+String(s.d).slice(8, 10)}. ${+String(s.d).slice(5, 7)}. ${String(s.d).slice(0, 4)}</span><span style="margin-left:auto;font-weight:700">${_knKc(s.kc)}</span>${ro ? '' : `<button type="button" class="kn-x" style="width:34px;height:34px" aria-label="Smazat splátku" onclick="knihaSplatkaSmaz('${d.id}',${i})">×</button>`}</div>`).join('')}</div>` : ''}
@@ -539,6 +542,7 @@ function knihaListDluhy(D) {
       <div class="kn-pozn">Půjčky z karty Půjčky a vedle nich dluhy mimo banku – rodina, známí, kolegové.</div>
       <span class="kn-stitek">Z karty Půjčky</span>
       ${appHTML}
+      ${(D.debts || []).filter(d => d && Number(d.total) > 0 && !((Number(d.remaining) || 0) > 0)).map(d => `<div class="kn-dluh"><span class="kn-ruka" style="font-weight:700">${_knE(d.name || 'Půjčka')}</span><div style="display:flex;justify-content:center;padding:12px 0">${typeof razGuma === 'function' ? razGuma('SPLACENO', _knKc(d.total)) : 'splaceno ✓'}</div></div>`).join('')}
       <button type="button" class="kn-btn maly" style="margin-top:8px" onclick="showPage('dluhy')">Otevřít Půjčky (splátky, úroky)</button>
     </div>
     <div class="kn-papir">
@@ -613,7 +617,7 @@ function knihaListHTML(id, D, m, y) {
   if (id === 'kronika') return `<div class="kn-skup">${_knihaCasti.kronika || ''}
     <div class="kn-kap"><span>Kapitola IV</span>Rok v číslech</div>
     <div class="kn-obal"><div class="kn-papir"><div class="kn-pozn">Celý rok ${y} na jedné stránce – příjmy, výdaje, dny bez útraty, splněná předsevzetí.</div>
-      <button type="button" class="kn-btn" style="margin-top:8px" onclick="knihaOhlednuti(${y})">Roční ohlédnutí ${y}</button></div></div></div>`;
+      <button type="button" class="kn-btn" style="margin-top:8px" onclick="knihaOhlednuti(${y})">Roční ohlédnutí ${y}</button></div></div>${typeof razitkaSbirkaHTML === 'function' ? razitkaSbirkaHTML(D, y) : ''}</div>`;
   return '';
 }
 function knihaRender(el, casti, D, m, y) {
@@ -916,7 +920,7 @@ function knihaVzhled() {
     <div class="kn-vz">${Object.keys(KNIHA_PISMA).map(k => { const p = KNIHA_PISMA[k]; return `<button type="button" aria-pressed="${k === cfg.pismo}" onclick="knihaNastav('pismo','${k}')" style="background:var(--kp-pole);color:var(--kp-ink);font-family:${p.css};font-size:${(0.86 * p.vel).toFixed(2)}rem">Dnes jsem ušetřil<br><span style="font-family:var(--kp-tisk);font-size:.66rem;color:var(--kp-tlum)">${p.nazev}</span></button>`; }).join('')}</div>
     <span class="kn-stitek">Barva písma</span>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${Object.keys(KNIHA_INK).map(k => `<button type="button" aria-pressed="${k === cfg.ink}" aria-label="${KNIHA_INK[k].nazev}" title="${KNIHA_INK[k].nazev}" onclick="knihaNastav('ink','${k}')" style="width:46px;height:46px;border-radius:50%;cursor:pointer;background:${KNIHA_INK[k].b[tm ? 1 : 0]};border:3px solid ${k === cfg.ink ? '#4ade80' : 'transparent'};box-shadow:0 0 0 1px var(--kp-linka)"></button>`).join('')}</div>
-    <div class="kn-pozn" style="margin-top:6px">Vybráno: ${KNIHA_INK[cfg.ink].nazev.toLowerCase()}. Čísla, která doplňuje appka, zůstávají tiskacím písmem.</div>
+    <div class="kn-pozn" style="margin-top:6px">Vybráno: ${KNIHA_INK[cfg.ink].nazev.toLowerCase()}. Čísla, která doplňuje aplikace, zůstávají tiskacím písmem.</div>
     <span class="kn-stitek">Diktování</span>
     <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;font-size:.84rem"><span><b>Mikrofon u polí pro psaní</b><br><span class="kn-pozn">${knihaMicUmi() ? 'Řeč rozpoznává prohlížeč, potřebuje internet.' : 'Tento prohlížeč diktování neumí – použij mikrofon na klávesnici.'}</span></span><input type="checkbox" ${cfg.mic ? 'checked' : ''} ${knihaMicUmi() ? '' : 'disabled'} onchange="knihaNastav('mic',this.checked)" style="width:24px;height:24px;accent-color:var(--kp-text);flex:none"></label>
     <span class="kn-stitek">Zámek deníku</span>
@@ -968,7 +972,7 @@ function knihaTydnyMesice(X, m, y) {
   });
   return out;
 }
-//  Razítka měsíce: [{ nazev, ma, pozn }]
+//  Razítka, která vznikají sama: [{ nazev, ma, pozn }]. Kreslí je razitka.js (v13.30), vzhled podle názvu v RAZ_MESIC.
 function knihaRazitka(o) {
   return [
     { nazev: 'V plusu', ma: o.uzavreny && o.saldo > 0, pozn: o.uzavreny ? '' : 'až měsíc skončí' },
@@ -976,7 +980,7 @@ function knihaRazitka(o) {
     { nazev: '3 dny bez útraty v řadě', ma: o.nejRada >= 3, pozn: o.nejRada >= 3 ? '' : `nejdelší řada ${o.nejRada}` },
     { nazev: 'Předsevzetí splněno', ma: o.splneno === 'ano', pozn: o.splneno === 'ano' ? '' : 'označíš na listu Vyhodnocení' },
     { nazev: 'Úkoly hotové', ma: o.ukolu > 0 && o.otevrenych === 0, pozn: o.ukolu ? (o.otevrenych ? `zbývá ${o.otevrenych}` : '') : 'žádný úkol' },
-    { nazev: 'Psal jsem každý den', ma: o.prozito >= 7 && o.zapsanychDni >= o.prozito, pozn: `${o.zapsanychDni} z ${o.prozito} dní` },
+    { nazev: 'Zápis každý den', ma: o.prozito >= 7 && o.zapsanychDni >= o.prozito, pozn: `${o.zapsanychDni} z ${o.prozito} dní` },
   ];
 }
 //  Obálky = kategorie s limitem: [{ nazev, limit, utraceno, zbyva }]
@@ -1019,8 +1023,6 @@ function knihaListBarvy(D, m, y) {
   const txs = getTx(m, y, D) || [], saldo = Math.round(incSum(txs, D) - expSum(txs, D));
   const dnes = new Date(), dnesYm = knihaIso(dnes).slice(0, 7);
   const uk = knihaUkolyMesice(K.ukoly, ym, dnesYm);
-  const zapsanych = Object.keys(M.dny || {}).filter(d => +d <= X.prozito).length;
-  const R = knihaRazitka({ uzavreny: ym < dnesYm, saldo, bez: X.bez, nejRada: X.nejRada, splneno: M.splneno, ukolu: uk.length, otevrenych: uk.filter(x => x.stav !== 'hotovo').length, prozito: X.prozito, zapsanychDni: zapsanych });
   const tep = Object.assign({ nazev: '', cil: 0, hotovo: 0, zdroj: '' }, K.teplomer || {}), vy = (K.vyzva || {})[y] || {};
   const tz = knihaTeplomerStav(tep, D), auto = tz.auto;
   tep.hotovo = tz.hotovo;
@@ -1033,10 +1035,7 @@ function knihaListBarvy(D, m, y) {
       <span class="kn-stitek">Týdny měsíce</span>
       ${T.map(t => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:.82rem;border-bottom:1px solid var(--kp-linka);min-height:34px;align-items:center"><span>${t.od === t.do ? '' : t.od + '.–'}${t.do}. ${m + 1}.</span><span style="color:var(--kp-tlum)">${t.zije ? `${t.bez} ${t.bez === 1 ? 'den' : (t.bez >= 2 && t.bez <= 4 ? 'dny' : 'dní')} bez útraty` : ''}</span><b>${t.zije ? _knKc(t.utr) : '–'}</b></div>`).join('')}
     </div>
-    <div class="kn-papir">
-      <div class="kn-h" style="font-size:calc(1.2rem*var(--kp-fs))">Razítka měsíce</div>
-      <div style="margin-top:6px">${R.map(r => `<span class="kn-raz${r.ma ? '' : ' ne'}">${r.nazev}${r.ma || !r.pozn ? '' : ' · ' + r.pozn}</span>`).join('')}</div>
-    </div>
+    ${typeof razitkaListHTML === 'function' ? razitkaListHTML(D, m, y) : ''}
     <div class="kn-papir">
       <div class="kn-h" style="font-size:calc(1.2rem*var(--kp-fs))">Spořicí teploměr</div>
       <div class="kn-pozn">${auto ? `Vybarvuje se sám podle zůstatku: <b>${_knE(tz.nazevZdroje)}</b> má ${_knKc(tz.hodnota)}.` : 'Napiš si cíl a vybarvuj dílky sám, jak spoříš. Klepnutím na dílek ho vybarvíš, klepnutím na poslední vybarvený ho vrátíš.'}</div>

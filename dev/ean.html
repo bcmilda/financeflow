@@ -111,7 +111,7 @@ function mnozstviZTextu(t){
   return {hodnota:Math.round(h*100)/100, jednotka:j};
 }
 
-//  Návrh jednotné normalizace pro celou appku (PLAN, fáze F1).
+//  Návrh jednotné normalizace pro celou aplikaci (PLAN, fáze F1).
 function normName(t){
   return String(t||'').toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -145,7 +145,7 @@ function navrhZOFF(p){
 
 /* ═══════════ VYHLEDÁNÍ ═══════════ */
 //  POZN. PRO OSTROU VERZI: Open Food Facts chce vlastní hlavičku User-Agent,
-//  kterou prohlížeč nastavit neumí. V appce proto povede dotaz přes Cloudflare
+//  kterou prohlížeč nastavit neumí. V aplikaci proto povede dotaz přes Cloudflare
 //  Worker – ten hlavičku doplní a odpověď si nakešuje. Tady se volá napřímo.
 //
 //  S24 OPRAVA: neznámý kód NEVRACÍ jen „200 + status:0" (to platí pro neplatný
@@ -317,7 +317,7 @@ async function start(){
     const rady={
       NotAllowedError:'Kameru zablokoval prohlížeč nebo systém. V Chromu: tři tečky vpravo nahoře → Nastavení → Nastavení webů → Fotoaparát → povolit pro financeflow.cz. A v Androidu: Nastavení → Aplikace → Chrome → Oprávnění → Fotoaparát.',
       NotFoundError:'Zařízení nehlásí žádnou kameru.',
-      NotReadableError:'Kameru drží jiná aplikace – zavři fotoaparát i ostatní appky a zkus znovu.',
+      NotReadableError:'Kameru drží jiná aplikace – zavři fotoaparát i ostatní aplikace a zkus znovu.',
       SecurityError:'Kamera jde jen přes https (https://financeflow.cz/ean.html).',
       AbortError:'Systém přístup ke kameře přerušil, zkus to znovu.',
     };

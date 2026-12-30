@@ -41,7 +41,7 @@ t('starší snímek běžícího měsíce se doplní o predKat', /!S\.diary\[key
 console.log('── Deník ──');
 const h = C._denikPredTabHTML(C.Dd, 9, 2026);
 t('list v Deníku: Predikce / Skutečnost / Rozdíl, Výdaje i Příjmy, Celkem', /Predikce a skutečnost po kategoriích/.test(h) && /Výdaje/.test(h) && /Příjmy/.test(h) && (h.match(/Celkem/g) || []).length === 2 && /8000 Kč/.test(h) && /9700 Kč/.test(h));
-t('list říká, odkud predikce je, a že skutečnost je živá', /přepočítává se živě/.test(h) && /appka čekala výdaje 21000 Kč/.test(h) && /Skutečnost se počítá živě/.test(h));
+t('list říká, odkud predikce je, a že skutečnost je živá', /přepočítává se živě/.test(h) && /aplikace čekala výdaje 21000 Kč/.test(h) && /Skutečnost se počítá živě/.test(h));
 t('list je zapojený do stránky Deníku', /\$\{_denikPredTabHTML\(D,m,y\)\}/.test(pj));
 
 console.log('── Report ──');

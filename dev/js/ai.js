@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · ai.js · 2026-12-23
+// FinanceFlow · v13.30 · ai.js · 2026-12-29
 //  AI RÁDCE
 // ══════════════════════════════════════════════════════
 // Worker URL – sem doplňte URL po vytvoření Workeru
@@ -486,7 +486,7 @@ function rychlaKontrolaHTML(D, m, y) {
 }
 //  nálezy jako text pro AI (aby AI vysvětlovala, ne počítala)
 function rychlaKontrolaProAI(D) {
-  try { const r = rychlaKontrolaTipy(D, S.curMonth, S.curYear); return r.tipy.length ? 'Appka už spočítala (čísla jsou správně, nepřepočítávej je):\n- ' + r.tipy.map(t => t.text.replace(/\s+/g, ' ').trim()).join('\n- ') : 'Appka nenašla překročený limit, nečekaný nárůst ani splatnost do 7 dní.'; }
+  try { const r = rychlaKontrolaTipy(D, S.curMonth, S.curYear); return r.tipy.length ? 'Aplikace už spočítala (čísla jsou správně, nepřepočítávej je):\n- ' + r.tipy.map(t => t.text.replace(/\s+/g, ' ').trim()).join('\n- ') : 'Aplikace nenašla překročený limit, nečekaný nárůst ani splatnost do 7 dní.'; }
   catch (e) { return ''; }
 }
 async function aiProactiveCheck(vynutit) {

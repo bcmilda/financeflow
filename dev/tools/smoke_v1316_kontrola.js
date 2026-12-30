@@ -46,7 +46,7 @@ t('HTML: „zdarma · bez AI“ a hláška bez dat',/zdarma · bez AI/.test(c.ry
 S.categories[0].name='<img src=x onerror=alert(1)>'; c.ffTxIndexZrus();
 const h=c.rychlaKontrolaHTML(S,11,2026);
 t('HTML: název kategorie ošetřený (escHtml)',!/<img/.test(h)&&/&lt;img/.test(h));
-t('pro AI: nálezy jako hotová čísla',/Appka už spočítala/.test(c.rychlaKontrolaProAI(S)));
+t('pro AI: nálezy jako hotová čísla',/Aplikace už spočítala/.test(c.rychlaKontrolaProAI(S)));
 console.log('── napojení ──');
 t('AI rádce: karta zdarma vždy, AI jen na tlačítko „🤖 Vysvětli víc s AI“',/const zdarma = typeof rychlaKontrolaHTML === 'function'/.test(ai)&&/if\(vynutit !== true\) \{ alertEl\.innerHTML = zdarma \+ _aiTipTlacitkoHTML\(\); return; \}/.test(ai)&&/🤖 Vysvětli víc s AI/.test(ai));
 t('i bez přihlášení (bez AI) se karta ukáže',/rychlá kontrola z pravidel nepotřebuje AI ani přihlášení\n    const _al = document\.getElementById\('aiProactiveAlert'\);/.test(ai));

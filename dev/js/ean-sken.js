@@ -1,4 +1,4 @@
-// FinanceFlow · v13.25 · ean-sken.js · 2026-12-28
+// FinanceFlow · v13.31 · ean-sken.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  S24 (TODO-306 + TODO-308): ČÁROVÝ KÓD K POLOŽCE ÚČTENKY
 //  cesta: Účtenky → 📸 Skenovat → editor účtenky → 📷 u položky
@@ -249,7 +249,8 @@ function eanOkno() {
       <div id="eanPolozka" style="font-size:.78rem;color:#a8aec8;margin-bottom:6px"></div>
       <div style="font-size:.72rem;color:#a8aec8;line-height:1.5;margin-bottom:10px;background:var(--surface2);border-radius:9px;padding:8px 10px">
         💡 Na účtence je jen zkratka. Čárový kód z obalu řekne, co to <b style="color:var(--text)">přesně je</b> – název, značku, gramáž, složení a Nutri-Score –
-        a appka pak pozná stejný výrobek i v jiném obchodě. Stačí jednou; ostatním uživatelům se kód ke stejné zkratce nabídne sám.</div>
+        a aplikace pak pozná stejný výrobek i v jiném obchodě. Stačí jednou; ostatním uživatelům se kód ke stejné zkratce nabídne sám.</div>
+      <button id="eanNebalene" class="btn btn-ghost" style="display:none;width:100%;justify-content:center;margin-bottom:10px;border-color:rgba(251,146,60,.5);color:#fdba74" onclick="nebaleneZeSkeneru()">🥖 Nemá kód – je nebalené (pečivo, ovoce, zelenina)</button>
       <div id="eanKamera" style="position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;display:none">
         <video id="eanVideo" playsinline muted onclick="eanZaostri()" style="width:100%;height:100%;object-fit:cover"></video>
         <div style="position:absolute;left:10%;right:10%;top:42%;height:16%;border:2px solid #60a5fa;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.25);pointer-events:none"></div>
@@ -302,6 +303,7 @@ async function eanSkenujPolozku(cil) {
     'Položka z účtenky: <b style="color:var(--text)">' + escHtml(cil.raw || '—') + '</b>'
     + (cil.obchod ? ' · ' + escHtml(cil.obchod) : '')
     + (cil.ean ? '<br>Teď přiřazeno: ' + escHtml(cil.ean) + (cil.eanNazev ? ' · ' + escHtml(cil.eanNazev) : '') : '');
+  { const nb = document.getElementById('eanNebalene'); if (nb) nb.style.display = (!cil.volne && cil.raw && !cil.ean && typeof nebaleneVyber === 'function') ? 'flex' : 'none'; }   // v13.31
   document.getElementById('eanVysledek').innerHTML = '';
   await eanStartKamery();
 }
@@ -826,6 +828,7 @@ function eanKodJinde(ean, obchod, raw, D) {
   const zapocti = (store, it, datum) => {
     if (!it || !it.name || String(it.ean || '') !== ean || nObch(store) !== cilObchod) return;
     const k = eanAliasKlic(store || '', it.name); if (!k || k === cilKlic) return;
+    if (typeof eanStejnaZkratka === 'function' && eanStejnaZkratka(k, cilKlic)) return;   // v13.31: jen jinak přečtený objem / písmeno DPH
     const j = jine[k] = jine[k] || { zkratka: it.name, n: 0, nazev: it.eanNazev || '', obchod: store || '', datum: '' };
     j.n++; if (!j.nazev && it.eanNazev) j.nazev = it.eanNazev; if (String(datum || '') > j.datum) j.datum = String(datum || '');
   };
@@ -1060,6 +1063,12 @@ function eanZmensiFotku(soubor) {
 //  Ruční opis názvu a živin (✍️) a 🚫 Bez živin zůstávají.
 const EAN_FOTO_KARTA = false;
 function eanFotoKartaZap() { return EAN_FOTO_KARTA === true; }
+//  v13.31 (Milan: „při odebírání focení jsi omylem odebral i zadání nutričních hodnot foťákem, to prosím vrať“):
+//  focení TABULKY ŽIVIN je zase zapnuté, focení obalu a popisku zůstává skryté. Limit hlídá worker
+//  (ean_foto za měsíc: Free 0, trial 30, Premium 100), ruční opis je bez limitu.
+const EAN_FOTO_ZIVINY = true;
+function eanFotoZivinyZap() { return EAN_FOTO_ZIVINY === true; }
+window.eanFotoZivinyZap = eanFotoZivinyZap;
 window.eanFotoKartaZap = eanFotoKartaZap;
 function eanFotoPovolena() { return typeof hasPremiumAccess !== 'function' || hasPremiumAccess(); }
 function eanFoto(ean, druh, hotovo, zGalerie) {
@@ -1097,18 +1106,19 @@ function eanFotoTlacitkaHTML(ean, p, poHotovo, bezObalu) {
   //  bezObalu: karta výrobku má fotky obalu přímo u řádků názvů (v11.57)
   const potrebaObal = !bezObalu && (!p || p.stav !== 'nalezeno' || (!p.nazevCesky && !p.nazevCs) || !p.obecnyId);
   const dia = eanFotoPovolena() ? '' : ' 💎';   // v13.01: fotky jen Premium
-  const foto = eanFotoKartaZap();   // v13.17: focení skryté
+  const foto = eanFotoKartaZap();   // v13.17: focení obalu skryté
+  const fotoZ = eanFotoZivinyZap();   // v13.31: tabulka živin jde vyfotit
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
     ${foto && potrebaObal ? `<button class="btn btn-sm" onclick="eanFoto('${escHtml(ean)}','obal',${poHotovo})">📸 Vyfotit obal${dia}</button>
     <button class="btn btn-sm" style="opacity:.85" onclick="eanFoto('${escHtml(ean)}','obal',${poHotovo},true)" title="Obal z galerie">🖼️${dia}</button>` : ''}
-    ${foto ? `<button class="btn btn-sm" onclick="eanFoto('${escHtml(ean)}','ziviny',${poHotovo})">📸 Vyfotit tabulku živin${dia}</button>
-    <button class="btn btn-sm" style="opacity:.85" onclick="eanFoto('${escHtml(ean)}','ziviny',${poHotovo},true)" title="Tabulka živin z galerie">🖼️ z galerie${dia}</button>` : ''}
-    <button class="btn btn-sm" onclick="eanZivinyForm('${escHtml(ean)}','${poHotovo}')" title="Opsat nebo opravit hodnoty z obalu ručně">✍️ Zadat živiny ručně</button>
+    ${fotoZ ? `<button class="btn btn-sm btn-primary" onclick="eanFoto('${escHtml(ean)}','ziviny',${poHotovo})">📸 Vyfotit tabulku živin${dia}</button>
+    <button class="btn btn-ghost btn-sm" onclick="eanFoto('${escHtml(ean)}','ziviny',${poHotovo},true)" title="Tabulka živin z galerie">🖼️ z galerie${dia}</button>` : ''}
+    <button class="btn btn-ghost btn-sm" onclick="eanZivinyForm('${escHtml(ean)}','${poHotovo}')" title="Opsat nebo opravit hodnoty z obalu ručně">✍️ Zadat živiny ručně</button>
     ${eanMaZiviny(p) ? '' : eanBezZivin(ean)
       ? `<button class="btn btn-ghost btn-sm" onclick="eanBezZivinPrepni('${escHtml(ean)}');if(typeof ${poHotovo}==='function')${poHotovo}()" title="Zrušit značku bez živin">🚫 Bez živin ✓ · zrušit</button>`
       : `<button class="btn btn-ghost btn-sm" onclick="eanBezZivinPrepni('${escHtml(ean)}');if(typeof ${poHotovo}==='function')${poHotovo}()" title="Drogerie, pivo, věci bez tabulky živin">🚫 Bez živin</button>`}
   </div>
-  <div style="font-size:.64rem;color:#8b93ad;margin-top:4px">${foto ? 'Fotka se neukládá – AI z ní jen přečte údaje. Čtení fotky je v 💎 Premium (100 měsíčně). Ruční zadání živin je bez limitu i ve Free.' : 'Živiny opíšeš z obalu ručně (bez limitu, i ve Free).'}${!p || p.stav !== 'nalezeno' ? ` Výrobek můžeš přidat i do <a href="https://world.openfoodfacts.org/cgi/product.pl?type=search_or_add&code=${encodeURIComponent(ean)}" target="_blank" rel="noopener" style="color:#60a5fa">Open Food Facts</a> (web nebo jejich aplikace).` : ''}</div>`;
+  <div style="font-size:.64rem;color:#8b93ad;margin-top:4px">${foto || fotoZ ? 'Fotka se neukládá – AI z ní jen přečte údaje. Čtení fotky je v 💎 Premium (100 měsíčně). Ruční zadání živin je bez limitu i ve Free.' : 'Živiny opíšeš z obalu ručně (bez limitu, i ve Free).'}${!p || p.stav !== 'nalezeno' ? ` Výrobek můžeš přidat i do <a href="https://world.openfoodfacts.org/cgi/product.pl?type=search_or_add&code=${encodeURIComponent(ean)}" target="_blank" rel="noopener" style="color:#60a5fa">Open Food Facts</a> (web nebo jejich aplikace).` : ''}</div>`;
 }
 Object.assign(window, { eanNactiMojeNazvy, eanZdrojNazvu, eanNazvyHTML, eanNazevUprav, eanNazevUloz, eanFoto, eanFotoTlacitkaHTML, eanZmensiFotku });
 
@@ -1174,6 +1184,13 @@ function eanZivinyKontrola(n) {
   }
   return { chyby: [...new Set(chyby)], varovani, vypocet };
 }
+//  v13.31: 📸 přímo ve formuláři – přečtené hodnoty se předvyplní, zkontroluješ je a případně opravíš.
+function eanZivinyZFotky(zGalerie) {
+  const st = _eanZivinyStav; if (!st || st.lokal) return;
+  eanFoto(st.ean, 'ziviny', () => { if (!document.getElementById('eanZiviny')) return; eanZivinyForm(st.ean, st.hotovo);
+    const f = st.hotovo && window[st.hotovo]; if (typeof f === 'function') f(); }, zGalerie);
+}
+window.eanZivinyZFotky = eanZivinyZFotky;
 let _eanZivinyStav = null;   // { ean, hotovo, potvrzeno }
 //  S25 (v11.60): klíč „n…“ = položka BEZ čárového kódu → hodnoty se uloží jen uživateli
 //  do jeho karty (S.uiCfg.karty), ne do komunitní databáze. Kód (jen číslice) = jako dřív.
@@ -1198,6 +1215,8 @@ function eanZivinyForm(ean, hotovo) {
       <button onclick="eanZivinyZavri()" style="background:none;border:none;color:#a8aec8;font-size:1.3rem;cursor:pointer">✕</button>
     </div>
     <div style="font-size:.74rem;color:#a8aec8;margin:4px 0 10px;line-height:1.5">${escHtml(lokal ? nazevL : (eanNazevVyrobku(p) || ean))}<br>Opiš sloupec <b>na 100 g</b> (u nápojů 100 ml), ne na porci. Prázdné pole = na obalu není.${odkud ? ' Předvyplněno: ' + escHtml(odkud) + '.' : ''}</div>
+    ${!lokal && eanFotoZivinyZap() ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-sm btn-primary" onclick="eanZivinyZFotky()">📸 Vyfotit místo opisování${eanFotoPovolena() ? '' : ' 💎'}</button>
+      <button class="btn btn-ghost btn-sm" onclick="eanZivinyZFotky(true)">🖼️ z galerie</button></div>` : ''}
     <div style="display:flex;gap:6px;margin-bottom:10px;font-size:.78rem">
       <label style="display:flex;gap:4px;align-items:center"><input type="radio" name="ezNa" value="g" ${zdroj.na !== 'ml' ? 'checked' : ''} onchange="eanZivinyKontrolujForm()"> na 100 g</label>
       <label style="display:flex;gap:4px;align-items:center;margin-left:10px"><input type="radio" name="ezNa" value="ml" ${zdroj.na === 'ml' ? 'checked' : ''} onchange="eanZivinyKontrolujForm()"> na 100 ml</label>
@@ -1626,6 +1645,11 @@ function eanDruhZNazvu(napoveda, tax) {
   return seznam.filter(z => { if (!z || !z.nazev) return false;
       const ns = eanDruhNorm(z.nazev).split(/[^a-z0-9]+/).filter(w => w.length >= 3);
       return ns.length && ns.every(x => nap.some(w => x.startsWith(kmen(w)) || w.startsWith(kmen(x)))); })
+    //  v13.31 (Milan: „nevím, co zadat u arašídových křupek“ – nabízela se krupice a arašídy): slovo, které je
+    //  v některém druhu CELÉ (křupky), už se jinému druhu nepočítá jen podle začátku (krup-ice)
+    .filter((z, _, v) => { const sl = t => eanDruhNorm(t).split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+      const cele = new Set(v.map(y => sl(y.nazev)).filter(ys => ys.every(x => nap.includes(x))).flat());
+      return sl(z.nazev).every(x => nap.includes(x) || nap.some(w => !cele.has(w) && (x.startsWith(kmen(w)) || w.startsWith(kmen(x))))); })
     .sort((a, b) => b.nazev.length - a.nazev.length).slice(0, 3);
 }
 function _eanKartaNapoveda() {
@@ -2147,6 +2171,35 @@ function _eanZkratkaSedi(a, b) {
   }
   return cele >= 1;
 }
+//  v13.31 (Milan: „YO bezový sirup si nepamatuje – jednou má na konci C a místo 0,7l přečetl 0,71“): než se slova
+//  porovnají, oddělí se balení a písmeno sazby DPH. „yo_sirup_…_0_71_c“, „…_0_71“ i „…_700ml“ je tatáž zkratka.
+//  Dvě RŮZNÁ písmena (Vitamin C × Vitamin D) nebo různé balení stejné nejsou.
+function _eanJadro(tokeny) {
+  const t = (tokeny || []).slice(); let q = '', pis = '';
+  const vezmiQ = () => { if (t.length > 1 && /^\d+(,\d+)?(g|ml|ks|x)$/.test(t[t.length - 1])) q = t.pop(); };
+  const vezmiP = () => { if (!pis && t.length > 2 && /^[a-g]$/.test(t[t.length - 1])) pis = t.pop(); };
+  vezmiQ(); vezmiP(); if (!q) vezmiQ();
+  if (!q && t.length > 2) {
+    const a = t[t.length - 2], b = t[t.length - 1];
+    if (/^[0-2]$/.test(a) && /^\d{1,2}1$/.test(b) && typeof OCR_OBJEMY !== 'undefined' && OCR_OBJEMY.includes(a + ',' + b.slice(0, -1))) {
+      t.splice(-2); q = Math.round(parseFloat(a + '.' + b.slice(0, -1)) * 1000) + 'ml'; }
+  }
+  return { t, q, pis };
+}
+function _eanJadraSedi(a, b, presne) {
+  const x = _eanJadro(a), y = _eanJadro(b);
+  if (x.q !== y.q || (x.pis && y.pis && x.pis !== y.pis)) return false;
+  if (x.pis !== y.pis && x.t.length < 2) return false;
+  return presne ? x.t.join('_') === y.t.join('_') : _eanZkratkaSedi(x.t, y.t);
+}
+//  Dva klíče „obchod + zkratka“ znamenají tentýž řádek účtenky (liší se jen čtením objemu nebo písmenem DPH).
+function eanStejnaZkratka(k1, k2) {
+  const i = String(k1 || '').indexOf('__'), j = String(k2 || '').indexOf('__');
+  if (i < 0 || j < 0 || k1.slice(0, i) !== k2.slice(0, j)) return false;
+  const d = k => k.slice(k.indexOf('__') + 2).split('_').filter(Boolean);
+  return _eanJadraSedi(d(k1), d(k2), true);
+}
+window.eanStejnaZkratka = eanStejnaZkratka;
 function eanKodPodobny(obchod, nazev, moje, odmitnute) {
   const klic = _eanKlic(obchod, nazev);
   if (!klic || eanJeViceDruhu(klic, true)) return null;
@@ -2156,7 +2209,7 @@ function eanKodPodobny(obchod, nazev, moje, odmitnute) {
   const zkus = (k, e) => {
     if (!k || k === klic || !k.startsWith(pre) || !e || !eanKontrola(String(e))) return;
     if (_eanOdmitnutoMa(odmitnute, klic, String(e)) || eanJeViceDruhu(k, true)) return;
-    if (_eanZkratkaSedi(slova, k.slice(pre.length).split('_').filter(Boolean))) kody.add(String(e));
+    if (_eanJadraSedi(slova, k.slice(pre.length).split('_').filter(Boolean))) kody.add(String(e));
   };
   Object.keys(moje || {}).forEach(k => { const v = moje[k]; zkus(k, v && (v.ean || v)); });
   const h = _eanHistorie(); Object.keys(h).forEach(k => { const e = Object.keys(h[k]); if (e.length === 1) zkus(k, e[0]); });
@@ -2347,7 +2400,7 @@ let _eanSpojeniQ = '';
 function eanSpojeniHTML() {
   return `<details class="card" id="eanSpojeniBox" style="margin-top:14px" ontoggle="if(this.open)eanSpojeniNacti()">
     <summary style="cursor:pointer;font-weight:700;font-size:.88rem;color:var(--text)">🔗 Moje spojení kódů <span id="eanSpojeniPocet" style="font-weight:400;color:#a8aec8"></span></summary>
-    <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin:6px 0 8px">Obchod + text z účtenky → čárový kód. Podle nich appka na nové účtence doplní kód sama (✅ místo 📷).
+    <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin:6px 0 8px">Obchod + text z účtenky → čárový kód. Podle nich aplikace na nové účtence doplní kód sama (✅ místo 📷).
       Doplní ho jen tehdy, když AI přečte text z účtenky stejně jako poprvé. Spojení se ukládá zvlášť – smazáním účtenky nezmizí.</div>
     <input type="search" class="fi" placeholder="🔍 Obchod, text z účtenky nebo kód (např. kaufland)" value="${typeof escHtml === 'function' ? escHtml(_eanSpojeniQ) : ''}"
       oninput="eanSpojeniHledej(this.value)" autocomplete="off" style="font-size:.82rem;margin-bottom:8px">

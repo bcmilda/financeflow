@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · inflace.js · 2026-12-23
+// FinanceFlow · v13.30 · inflace.js · 2026-12-29
 // S19 (TODO-219, Milan): částky se přepočítávají do základní měny, ale symbol
 //   se NEOPAKUJE v každé buňce – je jednou v popisku karty. Výjimka: sloupec
 //   „Za kg/l" symbol nese, protože je to JINÁ JEDNOTKA (cena za kilo, ne za kus)
@@ -287,14 +287,17 @@ function _inflPodkategorieCard(obs) {
   const vTax = obs.filter(o => o.pod).reduce((a, o) => a + o.spend, 0), vse = obs.reduce((a, o) => a + o.spend, 0);
   if (!r.length) return '';
   const mx = Math.max(1, ...r.map(x => Math.abs(x.zmena)));
-  const f1 = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + ' %';
-  return `<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">🧭 Pohyb cen</span><span style="font-size:.7rem;color:#a8aec8">po podkategoriích</span></div><div class="card-body">
-    <div style="font-size:.72rem;color:#a8aec8;margin-bottom:8px;line-height:1.5">O kolik se změnily ceny toho, co kupuješ – <span style="color:var(--expense)">+ zdražilo</span>, <span style="color:var(--income)">− zlevnilo</span>. Seřazeno podle dopadu na peněženku (změna ceny × kolik za to utrácíš). Taxonomie pokrývá ${vse ? Math.round(vTax / vse * 100) : 0} % útraty z účtenek.</div>
-    ${r.slice(0, 10).map(x => `<div style="display:grid;grid-template-columns:minmax(0,1.6fr) 1fr 64px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--border);font-size:.78rem">
-      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(x.pod.ikona + ' ' + x.pod.nazev)} <span style="font-size:.64rem;color:#8b93ad">${x.polozek} pol.${x.typ === 'yoy' ? '' : ' · od první ceny'}</span></span>
-      <div style="height:6px;border-radius:3px;background:var(--border);overflow:hidden"><div style="height:100%;width:${Math.max(3, Math.abs(x.zmena) / mx * 100).toFixed(0)}%;background:${x.zmena > 0 ? '#f87171' : '#34d399'}"></div></div>
-      <span style="text-align:right;font-weight:700;color:${x.zmena > 0 ? 'var(--expense)' : 'var(--income)'}" title="${x.typ === 'yoy' ? 'meziročně' : 'první vs. poslední cena'}">${f1(x.zmena)}</span></div>`).join('')}
-    <div style="font-size:.64rem;color:#8b93ad;margin-top:6px">Meziročně (12 měsíců proti předchozím 12), kde jsou data za 2 roky. Řádky s poznámkou „od první ceny“ porovnávají první a poslední cenu – při krátké historii kolísají.</div>
+  //  v13.29 (Milan): počet výrobků ve vlastním sloupci, poznámka „od první ceny“ jednou nahoře místo na každém řádku
+  const f1 = v => _inflPct(v), jenFl = r.slice(0, 10).every(x => x.typ !== 'yoy');
+  const mriz = 'display:grid;grid-template-columns:var(--infl-sl);gap:14px;align-items:center';
+  return `<div class="card infl-pohyb" style="margin-bottom:14px"><div class="card-header"><span class="card-title">🧭 Pohyb cen</span><span style="font-size:.76rem;color:#c9cede">po skupinách</span></div><div class="card-body">
+    <div style="font-size:.82rem;color:#c9cede;margin-bottom:12px;line-height:1.55">O kolik se změnily ceny toho, co kupuješ: <b style="color:var(--expense)">+ zdražilo</b>, <b style="color:var(--income)">− zlevnilo</b>. ${jenFl ? 'Porovnává se první a poslední cena, při krátké historii čísla kolísají.' : 'Porovnává se první a poslední cena; řádky označené „meziročně“ mají data za 2 roky.'} Nahoře je to, co má na peněženku největší dopad. Zařazení do skupin zná aplikace u ${vse ? Math.round(vTax / vse * 100) : 0} % útraty z účtenek.</div>
+    <div style="${mriz};font-size:.74rem;color:#c9cede;padding-bottom:6px"><span>Skupina</span><span style="text-align:right">Výrobků</span><span class="infl-pruh"></span><span style="text-align:right">Změna</span></div>
+    ${r.slice(0, 10).map(x => `<div style="${mriz};padding:10px 0;border-top:1px solid var(--border)">
+      <span style="min-width:0;overflow-wrap:anywhere;font-size:.88rem;font-weight:600">${escHtml(x.pod.ikona)}<span style="margin-left:8px">${escHtml(x.pod.nazev)}</span>${!jenFl && x.typ === 'yoy' ? '<span style="margin-left:10px;font-size:.72rem;font-weight:400;color:#c9cede">meziročně</span>' : ''}</span>
+      <span style="text-align:right;font-size:.86rem;color:#c9cede;font-variant-numeric:tabular-nums">${x.polozek}×</span>
+      <div class="infl-pruh" style="height:8px;border-radius:4px;background:var(--border);overflow:hidden"><div style="height:100%;width:${Math.max(3, Math.abs(x.zmena) / mx * 100).toFixed(0)}%;background:${x.zmena > 0 ? '#f87171' : '#34d399'}"></div></div>
+      <b style="text-align:right;font-size:.9rem;white-space:nowrap;font-variant-numeric:tabular-nums;color:${x.zmena > 0 ? 'var(--expense)' : 'var(--income)'}">${f1(x.zmena)}</b></div>`).join('')}
   </div></div>`;
 }
 
@@ -308,108 +311,7 @@ function _inflByStore(obs) {
   }).filter(x => x.items > 0).sort((a, b) => b.spend - a.spend);
 }
 
-// ══════════════════════════════════════════════════════
-//  S23 (TODO-290, Milan: „verze s grafem"): TVOJE INFLACE VS. OFICIÁLNÍ (ČSÚ)
-//  Oficiální meziroční inflace z DataStatu ČSÚ (worker /inflace) za 13 měsíců
-//  a vedle ní osobní inflace z účtenek spočítaná ke konci každého měsíce.
-//  Osobní čára se kreslí jen tam, kde je aspoň 5 srovnatelných položek –
-//  méně je šum, ne měření (stejný práh jako obrazInflaceRef).
-//  Po oddílech COICOP: oficiální vs. tvoje (od 3 položek v oddílu).
-// ══════════════════════════════════════════════════════
-const INFL_MIN_POLOZEK = 5, INFL_MIN_ODDIL = 3;
-//  S28 (v12.36, audit bod 13): tvoje inflace = medián ceny položky za posledních 12 měsíců proti předchozím 12
-//  → odpovídá PRŮMĚRNÉ ROČNÍ MÍŘE ČSÚ, ne meziroční inflaci (měsíc proti stejnému měsíci loni). Dřív graf kreslil
-//  meziroční: září 2026 ČSÚ 2,5 % meziročně vs. 2,0 % průměrná roční – při stejných cenách by vyšlo „zdražuje ti to
-//  méně než průměru“. Teď se srovnává s průměrnou roční mírou (worker v12.36); bez ní meziroční jen orientačně.
-function _inflOficialniCard(allObs) {
-  const _pr = Array.isArray(S.cnbInflaceRadaPrumer) && S.cnbInflaceRadaPrumer.length ? S.cnbInflaceRadaPrumer : null;
-  const rada = _pr || S.cnbInflaceRada;
-  const f1 = v => v == null ? '–' : (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('cs-CZ') + ' %';
-  const hlav = `<div class="card-header"><span class="card-title">🇨🇿 Tvoje inflace vs. oficiální</span><span style="font-size:.7rem;color:#a8aec8">${_pr ? 'ČSÚ · průměrná roční míra' : 'ČSÚ · meziročně (orientačně)'}</span></div>`;
-  if (!Array.isArray(rada) || !rada.length) {
-    if (!S.cnbInflaceChyba && typeof nactiInflaciCSU === 'function') nactiInflaciCSU();
-    return `<div class="card" style="margin-bottom:14px">${hlav}<div class="card-body"><div style="font-size:.78rem;color:#a8aec8;line-height:1.55">
-      ${S.cnbInflaceChyba ? '⚠️ Oficiální data ČSÚ se teď nepodařilo načíst. Zkusím to znovu při příštím otevření.' : '⏳ Načítám oficiální data ČSÚ…'}</div></div></div>`;
-  }
-  const MES = ['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
-  const body = rada.map(x => {
-    const [y, m] = x.obd.split('-').map(Number);
-    const konec = new Date(y, m, 0, 23, 59, 59).getTime();
-    const c = allObs.length ? _inflCompute(allObs, konec) : null;
-    const osobni = (c && c.yoy != null && isFinite(c.yoy) && c.yoyCount >= INFL_MIN_POLOZEK) ? c.yoy : null;
-    return { obd: x.obd, lbl: `${MES[m - 1]} ${String(y).slice(2)}`, oficialni: x.inflace, osobni };
-  });
-  const posl = body[body.length - 1];
-  const tedC = allObs.length ? _inflCompute(allObs) : null;
-  const ted = (tedC && tedC.yoy != null && tedC.yoyCount >= INFL_MIN_POLOZEK) ? tedC.yoy : null;
-
-  // ── graf (SVG) ──
-  const W = 640, Hh = 210, pl = 40, pr = 12, pt = 16, pb = 26, cw = W - pl - pr, ch = Hh - pt - pb;
-  const vals = body.flatMap(b => [b.oficialni, b.osobni]).filter(v => v != null);
-  const mx = Math.max(1, ...vals) + 0.5, mn = Math.min(0, ...vals) - 0.5;
-  const X = i => pl + (body.length < 2 ? cw / 2 : i / (body.length - 1) * cw), Y = v => pt + (mx - v) / (mx - mn) * ch;
-  const cara = (key, col, w, dash) => {
-    let d = '', pen = false;
-    body.forEach((b, i) => { const v = b[key]; if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; });
-    const tecky = body.map((b, i) => b[key] == null ? '' : `<circle cx="${X(i).toFixed(1)}" cy="${Y(b[key]).toFixed(1)}" r="2.6" fill="${col}"/>`).join('');
-    return d ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>${tecky}` : '';
-  };
-  const mrizka = [mn + 0.5, (mx + mn) / 2, mx - 0.5].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--border)"/><text x="${pl - 6}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="#a8aec8">${(Math.round(v * 10) / 10).toLocaleString('cs-CZ')} %</text>`).join('');
-  const nula = (mn < 0 && mx > 0) ? `<line x1="${pl}" x2="${W - pr}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#a8aec8" stroke-dasharray="2 3" opacity=".6"/>` : '';
-  const popisky = body.map((b, i) => (i % 2 === 0 || i === body.length - 1) ? `<text x="${X(i).toFixed(1)}" y="${Hh - 8}" text-anchor="middle" font-size="10" fill="#a8aec8">${b.lbl}</text>` : '').join('');
-  const maOsobni = body.some(b => b.osobni != null);
-  //  S23 (TODO-293): když ČSÚ dal jen poslední měsíc (záložní zdroj), graf
-  //  s jedním bodem nic neřekne – radši napsat proč.
-  const kratka = body.length < 3;
-  const svg = `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;min-width:420px;height:auto;display:block" role="img" aria-label="Oficiální a osobní inflace za 13 měsíců">
-    ${mrizka}${nula}${cara('oficialni', '#60a5fa', 2.4)}${cara('osobni', '#fb923c', 2.2, true)}${popisky}</svg></div>`;
-
-  // ── oddíly ── (v12.36: průměrná roční míra, když ji worker dal)
-  const odd = (_pr && S.cnbInflaceOddilyPrumer) || S.cnbInflaceOddily || {};
-  const nazevOdd = n => { const g = (typeof COICOP_GROUPS_DEF !== 'undefined' ? COICOP_GROUPS_DEF : []).find(x => x.id === n); return g ? `${g.icon} ${g.name}` : ((odd[String(n).padStart(2, '0')] || {}).nazev || `Oddíl ${n}`); };
-  const radkyOdd = Object.keys(odd).map(k => {
-    const n = parseInt(k, 10);
-    const sub = allObs.filter(o => o.oddil === n);
-    const c = sub.length ? _inflCompute(sub) : null;
-    const tv = (c && c.yoy != null && c.yoyCount >= INFL_MIN_ODDIL) ? c.yoy : null;
-    return { n, of: odd[k].mira, tv, pol: c ? c.yoyCount : 0 };
-  }).filter(x => x.of != null).sort((a, b) => (b.tv != null) - (a.tv != null) || b.of - a.of);
-  const mxO = Math.max(1, ...radkyOdd.flatMap(x => [Math.abs(x.of), Math.abs(x.tv || 0)]));
-  const bar = (v, col) => v == null ? '' : `<div style="height:5px;border-radius:3px;background:${col};width:${Math.max(2, Math.abs(v) / mxO * 100).toFixed(0)}%;opacity:${v < 0 ? .5 : 1}"></div>`;
-  const tabOdd = radkyOdd.map(x => `<div style="display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 62px 62px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:.74rem">
-      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e8eaf2">${nazevOdd(x.n)}</span>
-      <div style="display:flex;flex-direction:column;gap:3px">${bar(x.of, '#60a5fa')}${bar(x.tv, '#fb923c')}</div>
-      <span style="text-align:right;color:#60a5fa;font-weight:600">${f1(x.of)}</span>
-      <span style="text-align:right;color:${x.tv == null ? 'var(--text3)' : '#fb923c'};font-weight:600" title="${x.tv == null ? 'Málo srovnatelných položek v tomto oddílu' : x.pol + ' položek'}">${f1(x.tv)}</span>
-    </div>`).join('');
-
-  const rozdil = (ted != null && posl.oficialni != null) ? ted - posl.oficialni : null;
-  const tile = (lab, val, sub, col) => `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0">
-      <div style="font-size:.66rem;color:#a8aec8">${lab}</div><div class="stat-value-h" style="color:${col}">${val}</div><div style="font-size:.64rem;color:#a8aec8">${sub}</div></div>`;
-  const [py, pm] = posl.obd.split('-').map(Number);
-  const _mzPosl = (S.cnbInflaceRada || []).find(x => x.obd === posl.obd);   // meziroční ke stejnému měsíci (pro informaci)
-  return `<div class="card" style="margin-bottom:14px">${hlav}<div class="card-body">
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">
-      ${tile('Oficiální inflace ČSÚ', f1(posl.oficialni), _pr ? `průměrná roční · ${MES[pm - 1]} ${py}${_mzPosl ? ` (meziročně ${f1(_mzPosl.inflace)})` : ''}` : `${MES[pm - 1]} ${py} proti ${MES[pm - 1]} ${py - 1}`, '#60a5fa')}
-      ${tile('Tvoje inflace', f1(ted), ted == null ? 'málo srovnatelných položek' : `${tedC.yoyCount} položek · 12 měsíců proti předchozím 12`, ted == null ? 'var(--text3)' : '#fb923c')}
-      ${tile('Rozdíl', rozdil == null ? '–' : f1(rozdil), rozdil == null ? 'až bude tvoje inflace' : !_pr ? 'orientačně – oficiální číslo je meziroční' : rozdil > 0 ? 'zdražuje ti to víc než průměru' : 'zdražuje ti to méně než průměru', rozdil == null ? 'var(--text3)' : !_pr ? '#a8aec8' : rozdil > 0 ? 'var(--expense)' : 'var(--income)')}
-    </div>
-    ${kratka ? `<div style="background:var(--surface2);border-radius:10px;padding:12px 14px;font-size:.74rem;color:#a8aec8;line-height:1.55">
-      📉 ${_pr ? `Vývoj průměrné roční míry za 13 měsíců se ukáže, až bude ve výběru ČSÚ 24 měsíců – teď jde spočítat ${body.length} ${body.length === 1 ? 'měsíc' : 'měsíce'}.` : 'Vývoj za 13 měsíců se ukáže, jakmile appka dostane od ČSÚ celou řadu — teď má k dispozici jen poslední měsíc.'}
-    </div>` : svg}
-    ${_pr ? '' : `<div style="font-size:.7rem;color:#a8aec8;line-height:1.5;margin:6px 0 2px">ℹ️ Tvoje inflace porovnává 12 měsíců s předchozími 12 (jako průměrná roční míra ČSÚ), oficiální číslo je meziroční (měsíc proti stejnému měsíci loni). Při zrychlování nebo zpomalování cen se liší, rozdíl ber orientačně.</div>`}
-    <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.68rem;color:#a8aec8;margin:6px 0 4px;${kratka?'display:none':''}">
-      <span><span style="display:inline-block;width:16px;border-top:2.4px solid #60a5fa;vertical-align:middle"></span> oficiální (ČSÚ${_pr ? ', průměrná roční' : ', meziroční'})</span>
-      <span><span style="display:inline-block;width:16px;border-top:2.2px dashed #fb923c;vertical-align:middle"></span> tvoje z účtenek</span>
-    </div>
-    ${maOsobni ? '' : `<div style="font-size:.7rem;color:#a8aec8;line-height:1.5;margin-top:4px">Tvoje čára se objeví, až budeš mít ceny aspoň ${INFL_MIN_POLOZEK} stejných položek za posledních 12 měsíců i za 12 měsíců před nimi – tvoje inflace porovnává ceny stejných položek v obou obdobích.</div>`}
-    ${tabOdd ? `<div style="font-size:.78rem;font-weight:700;color:#c9cede;margin:14px 0 4px">Po skupinách výdajů (COICOP)</div>
-      <div style="display:grid;grid-template-columns:minmax(0,1.5fr) 1fr 62px 62px;gap:8px;font-size:.64rem;color:#a8aec8;padding-bottom:4px">
-        <span>Skupina</span><span></span><span style="text-align:right">ČSÚ</span><span style="text-align:right">Ty</span></div>
-      ${tabOdd}` : ''}
-    <div style="font-size:.64rem;color:#8b93ad;margin-top:8px;line-height:1.5">Zdroj: ČSÚ, sada CEN0101E (COICOP 2018). ${_pr ? 'Průměrná roční míra inflace – o kolik byly ceny za posledních 12 měsíců v průměru vyšší než za předchozích 12 (spočítaná z meziročních indexů ČSÚ).' : 'Meziroční index – o kolik jsou ceny dražší než ve stejném měsíci před rokem.'} ČSÚ vydává nová čísla kolem 10. dne za předchozí měsíc. Tvoje inflace: medián ceny každé položky z tvých účtenek za posledních 12 měsíců proti předchozím 12, vážený tím, kolik za položku utrácíš – stejná metoda jako průměrná roční míra.</div>
-  </div></div>`;
-}
+const INFL_MIN_POLOZEK = 5, INFL_MIN_ODDIL = 3;   // méně položek je šum, ne měření
 
 // ══════════════════════════════════════════════════════
 //  v12.49 (S29, Milan: „čekat 24 měsíců na data nelze… zjistit i roční inflaci od začátku roku a i tu
@@ -467,7 +369,10 @@ function _inflTriCisla(R, cilYm) {
   const m = R && R.start != null ? R.mesice[cilYm - R.start] : null;
   const mom = (m && m.mom != null && m.n >= INFL_MIN_POLOZEK) ? { v: m.mom, n: m.n } : null;
   const prosinec = Math.floor(cilYm / 12) * 12 - 1;
-  const zaklad = (R && R.start != null && prosinec >= R.start) ? prosinec : (R && R.start != null && R.start < cilYm ? R.start : null);
+  let zaklad = (R && R.start != null && prosinec >= R.start) ? prosinec : (R && R.start != null && R.start < cilYm ? R.start : null);
+  //  v13.29: když od prosince (nebo od prvního měsíce účtenek) není dost stejných položek, vezme se první měsíc,
+  //  od kterého jich dost je – dřív dlaždice ukázala „–“, zatímco graf od téhož měsíce kreslil čáru ze 2 položek.
+  if (zaklad != null) for (let b = zaklad; b < cilYm; b++) if (ok(_inflRetezZmena(R, b, cilYm))) { zaklad = b; break; }
   const ytd = zaklad == null ? null : ok(_inflRetezZmena(R, zaklad, cilYm));
   const yoy = ok(_inflRetezZmena(R, cilYm - 12, cilYm));
   return { mom, ytd, ytdOd: zaklad, ytdZProsince: zaklad === prosinec, yoy, mesicuDat: R && R.start != null ? cilYm - R.start + 1 : 0, mMes: m };
@@ -483,78 +388,156 @@ const _INFL_MES = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 
 const _INFL_MES_DL = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
 const _INFL_MES_2G = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
 const _INFL_MES_2P = ['lednu', 'únoru', 'březnu', 'dubnu', 'květnu', 'červnu', 'červenci', 'srpnu', 'září', 'říjnu', 'listopadu', 'prosinci'];
-function _inflMesicniCard(obs) {
-  const R = _inflRetez(obs);
-  const f1 = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 10) / 10).toLocaleString('cs-CZ', { minimumFractionDigits: 1 }) + ' %';
-  const col = v => v == null ? 'var(--text3)' : v > 0.05 ? 'var(--expense)' : v < -0.05 ? 'var(--income)' : 'var(--text)';
-  const T = R.konec - 1;                                         // poslední DOKONČENÝ měsíc
-  const C = _inflTriCisla(R, T), mT = T % 12, yT = Math.floor(T / 12), obdT = _inflObd(T);
-  //  ČSÚ ke stejnému měsíci (meziročně z řady meziročních indexů, ostatní z bazického indexu)
-  const csuMom = _inflCsuZmena(_inflObd(T - 1), obdT);
-  const csuYtd = C.ytdOd != null ? _inflCsuZmena(_inflObd(C.ytdOd), obdT) : _inflCsuZmena(_inflObd(yT * 12 - 1), obdT);
-  const csuYoyR = (S.cnbInflaceRada || []).find(x => x.obd === obdT);
-  const csuYoy = csuYoyR ? csuYoyR.inflace : _inflCsuZmena(_inflObd(T - 12), obdT);
-  const csu = v => `<div style="font-size:.66rem;color:#60a5fa;margin-top:3px">ČSÚ ${v == null ? '–' : f1(v)}</div>`;
-  const tile = (lab, z, sub, csuV, proc) => `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0">
-      <div style="font-size:.66rem;color:#a8aec8;text-transform:uppercase;letter-spacing:.04em">${lab}</div>
-      <div class="stat-value-h" style="color:${col(z ? z.v : null)}">${z ? f1(z.v) : '–'}</div>
-      <div style="font-size:.64rem;color:#a8aec8;line-height:1.4">${z ? sub + ' · ' + z.n + ' pol.' : proc}</div>${csu(csuV)}</div>`;
-  const chybi = Math.max(0, 13 - C.mesicuDat);
-  const ytdLab = (C.ytdOd == null || C.ytdZProsince) ? 'Od začátku roku' : `Od ${_INFL_MES_2G[C.ytdOd % 12]}`;
-  const dlazdice = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px">
-      ${tile('Za měsíc', C.mom, `${_INFL_MES_DL[mT]} proti ${_INFL_MES_2P[(mT + 11) % 12]}`, csuMom, C.mesicuDat < 2 ? 'potřebuje 2 měsíce účtenek' : `málo stejných položek (${C.mMes ? C.mMes.n : 0} z ${INFL_MIN_POLOZEK})`)}
-      ${tile(ytdLab, C.ytd, C.ytdZProsince ? `proti prosinci ${yT - 1}` : C.ytdOd != null ? `účtenky máš od ${_INFL_MES[C.ytdOd % 12]} ${String(Math.floor(C.ytdOd / 12)).slice(2)}` : '', csuYtd, 'málo stejných položek')}
-      ${tile('Meziročně', C.yoy, `proti ${_INFL_MES_2P[mT]} ${yT - 1}`, csuYoy, chybi ? `za ${chybi} ${chybi === 1 ? 'měsíc' : chybi < 5 ? 'měsíce' : 'měsíců'} · potřebuje 13 měsíců účtenek` : 'málo stejných položek')}
-    </div>`;
+// ══════════════════════════════════════════════════════
+//  v13.29 (S31, Milan 29. 12.: „máme 3 karty… hlavně 2 v podstatě stejné grafy → chce to 1 graf a k tomu karty“):
+//  JEDNA KARTA „📈 Tvoje inflace a ČSÚ“ místo tří. Tři dlaždice (za měsíc · od začátku · meziročně), v každé
+//  „ty“ a „ČSÚ“ za STEJNÉ období. Klepnutí na dlaždici přepne graf, klepnutí na měsíc v grafu ukáže čísla.
+//   mes – změna proti předchozímu měsíci (sloupce)   od – o kolik zdražil koš od základního měsíce (čáry)
+//   rok – proti stejnému měsíci loni (čáry): meziroční inflace, stejná veličina jako ČSÚ; stačí 13 měsíců účtenek
+//   prum – průměr posledních 12 měsíců proti předchozím 12 = „průměrná roční míra inflace“ ČSÚ; chce 24 měsíců.
+//  v13.30 (Milan: „kdyby něco chybělo, tak to jen doplň“): vrácen roční průměr, rozdíl proti ČSÚ a tabulka po měsících,
+//  které ve v13.29 při slučování tří karet vypadly.
+//  Číslo i plný bod v grafu stojí aspoň na INFL_MIN_POLOZEK položkách; slabší měsíc má v grafu prázdný kroužek.
+// ══════════════════════════════════════════════════════
+let _inflGraf = { pohled: 'od', vyber: null }, _inflKartaObs = [];
+//  Číslo se znaménkem odděleným mezerou – „+ 4,1 %“ (Milan: mezery mezi symboly)
+const _inflPct = (v, bez) => { if (v == null || !isFinite(v)) return '–'; const z = Math.round(v * 10) / 10;
+  return `${z > 0 ? '+' : z < 0 ? '−' : ''}${z && !bez ? ' ' : ''}${Math.abs(z).toLocaleString('cs-CZ', { minimumFractionDigits: 1 })} %`; };
+const _inflBarva = v => v == null ? '#a8aec8' : v > 0.05 ? 'var(--expense)' : v < -0.05 ? 'var(--income)' : 'var(--text)';
+//  Průměrná roční míra z řetězového indexu, stejně jako ČSÚ: průměr indexu za 12 měsíců ÷ průměr předchozích 12.
+function _inflRocniPrumer(R, t) {
+  if (!R || R.start == null || t - 23 < R.start || t > R.konec) return null;
+  const pr = (a, b) => { let x = 0; for (let k = a; k <= b; k++) x += R.mesice[k - R.start].index; return x / (b - a + 1); };
+  const n = R.items.filter(i => i.od <= t - 12 && i.m.some(x => x > t - 12 && x <= t)).length;
+  return n >= INFL_MIN_POLOZEK ? { v: (pr(t - 11, t) / pr(t - 23, t - 12) - 1) * 100, n } : null;
+}
+//  Data grafu pro daný pohled: [{ ym, lbl, ja, jaN, csu, bezi }]
+function _inflGrafData(R, pohled) {
+  const T = R.konec - 1, out = [], rok = {}; (S.cnbInflaceRada || []).forEach(x => { rok[x.obd] = x.inflace; });
+  const lbl = t => `${_INFL_MES[t % 12]} ${String(Math.floor(t / 12)).slice(2)}`;
+  if (pohled === 'rok') {
+    for (let t = T - 12; t <= T; t++) { const z = R.start == null ? null : _inflRetezZmena(R, t - 12, t);
+      out.push({ ym: t, lbl: lbl(t), ja: z && z.n >= INFL_MIN_POLOZEK ? z.v : null, jaN: z ? z.n : 0, csu: rok[_inflObd(t)] != null ? rok[_inflObd(t)] : null }); }
+    while (out.length && out[0].ja == null && out[0].csu == null) out.shift();
+    while (out.length && out[out.length - 1].ja == null && out[out.length - 1].csu == null) out.pop();   // ČSÚ ještě nevydal poslední měsíc
+    return out;
+  }
+  if (pohled === 'prum') {
+    (S.cnbInflaceRadaPrumer || []).forEach(x => { const t = _inflZObd(x.obd), z = _inflRocniPrumer(R, t); out.push({ ym: t, lbl: lbl(t), ja: z ? z.v : null, jaN: z ? z.n : 0, csu: x.inflace }); });
+    return out;
+  }
+  if (R.start == null) return out;
+  if (pohled === 'mes') {
+    for (let t = Math.max(R.start + 1, R.konec - 12); t <= R.konec; t++) { const m = R.mesice[t - R.start];
+      out.push({ ym: t, lbl: lbl(t), ja: m.mom != null && m.n >= INFL_MIN_POLOZEK ? m.mom : null, jaN: m.n, csu: _inflCsuZmena(_inflObd(t - 1), _inflObd(t)), bezi: t === R.konec }); }
+    while (out.length > 1 && out[0].ja == null) out.shift();
+    return out;
+  }
+  const B = _inflTriCisla(R, T).ytdOd; if (B == null) return out;
+  const maB = Array.isArray(S.cnbInflaceBaze) && S.cnbInflaceBaze.some(x => x.obd === _inflObd(B));
+  for (let t = B; t <= T; t++) { const z = t === B ? { v: 0, n: INFL_MIN_POLOZEK } : _inflRetezZmena(R, B, t);
+    out.push({ ym: t, lbl: lbl(t), ja: z ? z.v : null, jaN: z ? z.n : 0, zaklad: t === B, csu: t === B ? (maB ? 0 : null) : _inflCsuZmena(_inflObd(B), _inflObd(t)) }); }
+  return out;
+}
+const _INFL_POHLED = { mes: 'Změna proti předchozímu měsíci', od: 'O kolik zdražil tvůj koš', rok: 'Proti stejnému měsíci loni', prum: 'Průměr 12 měsíců proti předchozím 12' };
+function _inflGrafHTML() {
+  const R = _inflRetez(_inflKartaObs), p = _inflGraf.pohled, G = _inflGrafData(R, p);
+  const nadpis = p === 'od' && G.length ? `O kolik zdražil tvůj koš od ${_INFL_MES_2G[G[0].ym % 12]} ${Math.floor(G[0].ym / 12)}` : _INFL_POHLED[p];
+  const hlava = t => `<div style="font-size:1rem;font-weight:700;color:var(--text);margin-bottom:8px">${t}</div>`;
+  if (G.length < 2) return hlava(nadpis) + `<div style="font-size:.82rem;color:#c9cede;line-height:1.55;background:var(--surface2);border-radius:10px;padding:14px">${
+    p === 'rok' || p === 'prum' ? (S.cnbInflaceChyba ? 'Oficiální data ČSÚ se teď nepodařilo načíst. Zkusím to znovu při příštím otevření.' : 'Načítám oficiální data ČSÚ…')
+      : `Graf se ukáže, až koupíš aspoň ${INFL_MIN_POLOZEK} stejných položek ve dvou různých měsících.`}</div>`;
+  let i = _inflGraf.vyber; if (i == null || i < 0 || i >= G.length) { i = G.length - 1; while (i > 0 && G[i].bezi) i--; }
+  const b = G[i], uzky = typeof window === 'undefined' || !window.innerWidth || window.innerWidth < 760;
+  // ── měřítko: kreslí se zhruba 1 : 1, ať má písmo stejnou velikost na telefonu i na počítači ──
+  const W = uzky ? 350 : 1040, Hh = uzky ? 220 : 260, pl = uzky ? 46 : 58, pr = 12, pt = 14, pb = 28, cw = W - pl - pr, ch = Hh - pt - pb, fs = uzky ? 11 : 13;
+  const vals = G.flatMap(x => [x.ja, x.csu]).filter(v => v != null).concat(0);
+  const lo = Math.min(...vals), hi = Math.max(...vals), krok = [0.5, 1, 2, 5, 10, 20, 50, 100].find(k => (hi - lo) / k <= 5) || 200;
+  const mn = Math.floor(lo / krok) * krok, mx = Math.max(mn + krok, Math.ceil(hi / krok) * krok);
+  const Y = v => pt + (mx - v) / (mx - mn) * ch, sl = cw / G.length, X = k => p === 'mes' ? pl + sl * (k + .5) : pl + 8 + k / (G.length - 1) * (cw - 16);
+  let mriz = ''; for (let v = mn; v <= mx + 1e-9; v += krok) mriz += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${Math.abs(v) < 1e-9 ? '#8b93ad' : 'var(--border)'}"/><text x="${pl - 8}" y="${(Y(v) + fs * .35).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="#c9cede">${v < -1e-9 ? '−' : ''}${Math.abs(Math.round(v * 10) / 10).toLocaleString('cs-CZ')} %</text>`;
+  const kp = Math.max(1, Math.ceil(G.length / (uzky ? 5 : 13)));
+  const popisky = G.map((x, k) => (G.length - 1 - k) % kp === 0 ? `<text x="${X(k).toFixed(1)}" y="${Hh - 8}" text-anchor="${p !== 'mes' && k === G.length - 1 ? 'end' : 'middle'}" font-size="${fs}" fill="${k === i ? '#fff' : '#c9cede'}" font-weight="${k === i ? 700 : 400}">${x.lbl}</text>` : '').join('');
+  let kresba = '';
+  if (p === 'mes') {
+    const s = Math.min(26, sl * .32), sloup = (v, x, c, o) => v == null ? '' : `<rect x="${x.toFixed(1)}" y="${Math.min(Y(v), Y(0)).toFixed(1)}" width="${s.toFixed(1)}" height="${Math.max(2, Math.abs(Y(v) - Y(0))).toFixed(1)}" rx="2" fill="${c}" opacity="${o}"/>`;
+    kresba = G.map((x, k) => sloup(x.ja, X(k) - s - 1, '#fb923c', x.bezi ? .55 : 1) + sloup(x.csu, X(k) + 1, '#60a5fa', 1)).join('');
+  } else {
+    const cara = (key, c, carkov) => { let d = '', pero = false; G.forEach((x, k) => { if (x[key] == null) { pero = false; return; } d += `${pero ? 'L' : 'M'}${X(k).toFixed(1)},${Y(x[key]).toFixed(1)}`; pero = true; });
+      return d ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" ${carkov ? 'stroke-dasharray="6 5"' : ''} stroke-linejoin="round"/>` + G.map((x, k) => x[key] == null ? '' : `<circle cx="${X(k).toFixed(1)}" cy="${Y(x[key]).toFixed(1)}" r="${k === i ? 5.5 : 3.5}" fill="${key === 'ja' && x.jaN < INFL_MIN_POLOZEK ? 'var(--surface)' : c}" stroke="${c}" stroke-width="2"/>`).join('') : ''; };
+    kresba = cara('csu', '#60a5fa') + cara('ja', '#fb923c', true);
+  }
+  const zona = G.map((x, k) => { const l = p === 'mes' ? pl + sl * k : Math.max(pl, X(k) - (cw - 16) / (G.length - 1) / 2), w = p === 'mes' ? sl : (cw - 16) / (G.length - 1);
+    return `<rect x="${l.toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${Hh}" fill="transparent" style="cursor:pointer" onclick="inflGrafVyber(${k})" onmouseenter="inflGrafVyber(${k})"><title>${x.lbl}</title></rect>`; }).join('');
+  const maJa = G.some(x => x.ja != null && !x.zaklad), slabe = p === 'od' && G.some(x => x.ja != null && x.jaN < INFL_MIN_POLOZEK);
+  const cislo = (jm, c, t) => `<span style="display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap"><span style="width:10px;height:10px;border-radius:50%;background:${c};align-self:center"></span><span style="font-size:.8rem;color:#c9cede">${jm}</span><b style="font-size:1rem;font-variant-numeric:tabular-nums">${t}</b></span>`;
+  const mes = _INFL_MES_DL[b.ym % 12], pozn = b.zaklad ? 'odtud se počítá' : b.jaN >= INFL_MIN_POLOZEK ? `${b.jaN} položek${b.bezi ? ' · měsíc ještě běží' : ''}` : p === 'rok' || p === 'prum' ? '' : `jen ${b.jaN} ${b.jaN === 1 ? 'položka' : b.jaN >= 2 && b.jaN <= 4 ? 'položky' : 'položek'} – orientačně`;
+  //  rozdíl proti ČSÚ (dřív vlastní dlaždice „Rozdíl“)
+  const rz = b.ja != null && b.csu != null && !b.zaklad ? Math.round(b.ja * 10) / 10 - Math.round(b.csu * 10) / 10 : null;
+  const rozdil = rz == null ? '' : `<span style="font-size:.8rem;white-space:nowrap;color:${Math.abs(rz) < .05 ? '#c9cede' : rz > 0 ? 'var(--expense)' : 'var(--income)'}">${Math.abs(rz) < .05 ? 'stejně jako ČSÚ' : `o ${Math.abs(rz).toLocaleString('cs-CZ', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} bodu ${rz > 0 ? 'víc' : 'méně'} než ČSÚ`}</span>`;
+  return hlava(nadpis) + `
+    <div aria-live="polite" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;background:var(--surface2);border-radius:10px;padding:10px 14px;margin-bottom:8px;min-height:44px">
+      <b style="font-size:.9rem">${mes.charAt(0).toUpperCase() + mes.slice(1)} ${Math.floor(b.ym / 12)}</b>${cislo('Ty', '#fb923c', _inflPct(b.ja))}${cislo('ČSÚ', '#60a5fa', b.csu == null ? 'ještě není' : _inflPct(b.csu))}${rozdil}${pozn ? `<span style="font-size:.76rem;color:#c9cede">${pozn}</span>` : ''}</div>
+    <svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto;display:block;touch-action:manipulation" role="img" aria-label="${nadpis}: ty a ČSÚ po měsících">
+      <rect x="${(p === 'mes' ? pl + sl * i : X(i) - 1).toFixed(1)}" y="${pt}" width="${p === 'mes' ? sl.toFixed(1) : 2}" height="${ch}" fill="#fff" opacity="${p === 'mes' ? .06 : .18}"/>${mriz}${kresba}${popisky}${zona}</svg>
+    <div style="font-size:.76rem;color:#c9cede;line-height:1.55;margin-top:6px">Klepni na měsíc a nahoře uvidíš jeho čísla.${slabe ? ' Prázdný kroužek = měsíc s méně než ' + INFL_MIN_POLOZEK + ' položkami, ber ho orientačně.' : ''}${p === 'rok' && !maJa ? ' Tvoje čára přibude, až budeš mít účtenky za 13 měsíců.' : ''}${p === 'prum' && !maJa ? ' Tvoje čára přibude, až budeš mít účtenky za 24 měsíců.' : ''}${p === 'mes' ? ' Měsíční čísla kolísají, stačí pár výrobků v akci.' : ''}</div>`;
+}
+function _inflGrafKresli() { const el = document.getElementById('inflGraf'); if (el) el.innerHTML = _inflGrafHTML(); }
+function inflGrafVyber(k) { if (_inflGraf.vyber === k) return; _inflGraf.vyber = k; _inflGrafKresli(); }
+function inflGrafPohled(p) { if (!_INFL_POHLED[p]) return; _inflGraf = { pohled: p, vyber: null }; _inflGrafKresli();
+  if (typeof document.querySelectorAll === 'function') document.querySelectorAll('[data-infl-pohled]').forEach(b => { const on = b.getAttribute('data-infl-pohled') === p; b.setAttribute('aria-pressed', on); b.style.borderColor = on ? '#fb923c' : 'var(--border)'; }); }
+Object.assign(window, { inflGrafVyber, inflGrafPohled });
+
+function _inflHlavniCard(obs) {
+  _inflKartaObs = obs;
+  if (!Array.isArray(S.cnbInflaceRada) && !S.cnbInflaceChyba && typeof nactiInflaciCSU === 'function') nactiInflaciCSU();
+  const R = _inflRetez(obs), T = R.konec - 1, C = _inflTriCisla(R, T), mT = T % 12, yT = Math.floor(T / 12), obdT = _inflObd(T);
+  //  ČSÚ za stejné období: meziročně z řady meziročních indexů, ostatní z bazického indexu
+  const csuMom = _inflCsuZmena(_inflObd(T - 1), obdT), csuYtd = _inflCsuZmena(_inflObd(C.ytdOd != null ? C.ytdOd : yT * 12 - 1), obdT);
+  const cr = (S.cnbInflaceRada || []).find(x => x.obd === obdT), csuYoy = cr ? cr.inflace : _inflCsuZmena(_inflObd(T - 12), obdT);
+  //  když tvoje čísla nejdou počítat od prosince, ukáže se aspoň ČSÚ od začátku roku
+  const csuRok = C.ytdZProsince ? null : _inflCsuZmena(_inflObd(yT * 12 - 1), obdT);
+  const csuPr = (S.cnbInflaceRadaPrumer || []).find(x => x.obd === obdT), mujPr = _inflRocniPrumer(R, T), chybiPr = Math.max(0, 24 - C.mesicuDat);
+  const chybi = Math.max(0, 13 - C.mesicuDat), mesicu = n => n === 1 ? 'měsíc' : n < 5 ? 'měsíce' : 'měsíců';
+  const dl = (id, nazev, obdobi, z, csuV, proc) => { const on = _inflGraf.pohled === id;
+    const cis = (jm, t, c, v) => `<span style="display:flex;justify-content:flex-end;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-size:.8rem;color:#c9cede">${jm}</span><b style="font-size:${v};font-variant-numeric:tabular-nums;color:${c}">${t}</b></span>`;
+    return `<button type="button" data-infl-pohled="${id}" aria-pressed="${on}" onclick="inflGrafPohled('${id}')" style="font:inherit;color:inherit;text-align:left;cursor:pointer;background:var(--surface2);border:2px solid ${on ? '#fb923c' : 'var(--border)'};border-radius:12px;padding:12px 14px;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:14px">
+      <span style="min-width:0"><span style="display:block;font-size:.95rem;font-weight:700">${nazev}</span>
+        <span style="display:block;font-size:.76rem;color:#c9cede;margin-top:3px;line-height:1.45">${obdobi}<br>${z ? `${z.n} položek` : proc}</span></span>
+      <span style="flex:none">${cis('Ty', z ? _inflPct(z.v) : '–', _inflBarva(z ? z.v : null), '1.4rem')}${cis('ČSÚ', _inflPct(csuV), '#60a5fa', '1rem')}</span></button>`; };
+  const malo = `málo stejných položek (potřebuje ${INFL_MIN_POLOZEK})`;
+  const odN = C.ytdOd == null || C.ytdZProsince ? 'Od začátku roku' : `Od ${_INFL_MES_2G[C.ytdOd % 12]}`;
+  const dlazdice = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-bottom:18px">
+    ${dl('mes', 'Za měsíc', `${_INFL_MES_DL[mT]} proti ${_INFL_MES_2P[(mT + 11) % 12]}`, C.mom, csuMom, C.mesicuDat < 2 ? 'potřebuje 2 měsíce účtenek' : malo)}
+    ${dl('od', odN, C.ytdZProsince ? `proti prosinci ${yT - 1}` : `do ${_INFL_MES_2G[mT]}${csuRok != null ? `<br>ČSÚ od začátku roku ${_inflPct(csuRok)}` : ''}`, C.ytd, csuYtd, malo)}
+    ${dl('rok', 'Meziročně', `proti ${_INFL_MES_2P[mT]} ${yT - 1}`, C.yoy, csuYoy, chybi ? `tvoje číslo za ${chybi} ${mesicu(chybi)}` : malo)}
+    ${dl('prum', 'Roční průměr', '12 měsíců proti předchozím 12', mujPr, csuPr ? csuPr.inflace : null, chybiPr ? `tvoje číslo za ${chybiPr} ${mesicu(chybiPr)}` : malo)}
+  </div>`;
   //  běžící měsíc – zatím (Milan: „aspoň to vidíš online“)
-  const bezi = R.start != null ? R.mesice[R.konec - R.start] : null;
-  const beziHTML = (bezi && bezi.mom != null && bezi.n >= INFL_MIN_POLOZEK) ? `<div style="font-size:.74rem;color:#c9cede;margin-bottom:10px">⏳ ${_INFL_MES_DL[R.konec % 12].charAt(0).toUpperCase() + _INFL_MES_DL[R.konec % 12].slice(1)} zatím: <b style="color:${col(bezi.mom)}">${f1(bezi.mom)}</b> proti ${_INFL_MES_2P[(R.konec + 11) % 12]} <span style="color:#a8aec8">(${bezi.n} pol., měsíc ještě běží)</span></div>` : '';
-  // ── graf: o kolik zdražil koš od základního měsíce (ty vs. ČSÚ) ──
-  let graf = '';
-  if (R.start != null && T > R.start) {
-    const B = Math.max(R.start, T - 12), body = [];
-    for (let t = B; t <= T; t++) {
-      const z = t === B ? { v: 0 } : _inflRetezZmena(R, B, t);
-      body.push({ t, lbl: `${_INFL_MES[t % 12]} ${String(Math.floor(t / 12)).slice(2)}`, osobni: z ? z.v : null, oficialni: t === B ? (Array.isArray(S.cnbInflaceBaze) && S.cnbInflaceBaze.some(x => x.obd === _inflObd(B)) ? 0 : null) : _inflCsuZmena(_inflObd(B), _inflObd(t)) });
-    }
-    const W = 640, Hh = 190, pl = 44, pr = 12, pt = 14, pb = 26, cw = W - pl - pr, ch = Hh - pt - pb;
-    const vals = body.flatMap(b => [b.osobni, b.oficialni]).filter(v => v != null);
-    const mx = Math.max(1, ...vals) + 0.5, mn = Math.min(0, ...vals) - 0.5;
-    const X = i => pl + (body.length < 2 ? cw / 2 : i / (body.length - 1) * cw), Y = v => pt + (mx - v) / (mx - mn) * ch;
-    const cara = (key, c, w, dash) => {
-      let d = '', pen = false;
-      body.forEach((b, i) => { const v = b[key]; if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; });
-      return d ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${dash ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>` + body.map((b, i) => b[key] == null ? '' : `<circle cx="${X(i).toFixed(1)}" cy="${Y(b[key]).toFixed(1)}" r="2.6" fill="${c}"/>`).join('') : '';
-    };
-    const mrizka = [mn + 0.5, (mx + mn) / 2, mx - 0.5].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--border)"/><text x="${pl - 6}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="#a8aec8">${(Math.round(v * 10) / 10).toLocaleString('cs-CZ')} %</text>`).join('');
-    const krokP = body.length > 7 ? 2 : 1;
-    const popisky = body.map((b, i) => (i % krokP === 0 || i === body.length - 1) ? `<text x="${X(i).toFixed(1)}" y="${Hh - 8}" text-anchor="${i === body.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'}" font-size="10" fill="#a8aec8">${b.lbl}</text>` : '').join('');
-    const maCsu = body.some((b, i) => i > 0 && b.oficialni != null);
-    graf = `<div style="font-size:.74rem;font-weight:700;color:#c9cede;margin:4px 0 2px">O kolik zdražil tvůj koš od ${_INFL_MES[B % 12]} ${String(Math.floor(B / 12)).slice(2)}</div>
-      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;min-width:340px;height:auto;display:block" role="img" aria-label="Vývoj cen tvého koše po měsících proti ČSÚ">
-      ${mrizka}${cara('oficialni', '#60a5fa', 2.4)}${cara('osobni', '#fb923c', 2.2, true)}${popisky}</svg></div>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.68rem;color:#a8aec8;margin:4px 0">
-        <span><span style="display:inline-block;width:16px;border-top:2.2px dashed #fb923c;vertical-align:middle"></span> tvoje z účtenek</span>
-        ${maCsu ? '<span><span style="display:inline-block;width:16px;border-top:2.4px solid #60a5fa;vertical-align:middle"></span> oficiální (ČSÚ)</span>' : '<span>oficiální čára: měsíční index ČSÚ zatím není načtený</span>'}
-      </div>`;
-  }
-  // ── tabulka posledních měsíců ──
-  let tab = '';
-  if (R.start != null && R.mesice.length > 1) {
-    const rad = R.mesice.slice(1).slice(-6).reverse().map(m => {
-      const ofi = _inflCsuZmena(_inflObd(m.ym - 1), m.obd), malo = m.n < INFL_MIN_POLOZEK;
-      return `<div style="display:grid;grid-template-columns:minmax(0,1.3fr) 62px 62px 70px;gap:8px;padding:5px 0;border-top:1px solid var(--border);font-size:.74rem">
-        <span>${_INFL_MES_DL[m.ym % 12]} ${Math.floor(m.ym / 12)}${m.ym === R.konec ? ' <span style="color:#a8aec8;font-size:.64rem">běží</span>' : ''}</span>
-        <span style="text-align:right;font-weight:700;color:${malo ? 'var(--text3)' : col(m.mom)}">${malo ? '–' : f1(m.mom)}</span>
-        <span style="text-align:right;color:#60a5fa">${ofi == null ? '–' : f1(ofi)}</span>
-        <span style="text-align:right;color:#a8aec8">${m.n} pol.</span></div>`;
-    }).join('');
-    tab = `<div style="font-size:.74rem;font-weight:700;color:#c9cede;margin:10px 0 2px">Měsíc po měsíci</div>
-      <div style="display:grid;grid-template-columns:minmax(0,1.3fr) 62px 62px 70px;gap:8px;font-size:.64rem;color:#a8aec8;padding-bottom:3px"><span>proti předchozímu měsíci</span><span style="text-align:right">Ty</span><span style="text-align:right">ČSÚ</span><span style="text-align:right">nové ceny</span></div>${rad}`;
-  }
-  return `<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">📅 Tvoje inflace po měsících</span><span style="font-size:.7rem;color:#a8aec8">k ${_INFL_MES_2P[mT]} ${yT}</span></div><div class="card-body">
-    ${R.start == null ? `<div style="font-size:.78rem;color:#a8aec8;line-height:1.55">Čísla se objeví, jakmile koupíš aspoň ${INFL_MIN_POLOZEK} stejných položek ve dvou různých měsících.</div>` : dlazdice + beziHTML + graf + tab}
-    <div style="font-size:.64rem;color:#8b93ad;margin-top:8px;line-height:1.5">Počítá se jako u ČSÚ: každý měsíc se porovná cena stejných položek s jejich poslední známou cenou (vážené tím, kolik za ně utrácíš) a měsíční změny se řetězí. Položka, kterou jsi v měsíci nekoupil, drží poslední cenu. Číslo se ukáže od ${INFL_MIN_POLOZEK} položek; z mála položek měsíční čísla kolísají.</div>
+  const bz = R.start != null ? R.mesice[R.konec - R.start] : null, nm = _INFL_MES_DL[R.konec % 12];
+  const beziHTML = bz && bz.mom != null && bz.n >= INFL_MIN_POLOZEK ? `<div style="font-size:.86rem;color:#c9cede;margin:-6px 0 18px">⏳ ${nm.charAt(0).toUpperCase() + nm.slice(1)} zatím <b style="margin:0 4px;color:${_inflBarva(bz.mom)}">${_inflPct(bz.mom)}</b> proti ${_INFL_MES_2P[(R.konec + 11) % 12]} · ${bz.n} položek, měsíc ještě běží</div>` : '';
+  // ── po skupinách výdajů: meziročně, stejná veličina u tebe i u ČSÚ ──
+  const odd = S.cnbInflaceOddily || {};
+  const radky = Object.keys(odd).map(k => { const n = parseInt(k, 10), g = (typeof COICOP_GROUPS_DEF !== 'undefined' ? COICOP_GROUPS_DEF : []).find(x => x.id === n);
+    const Ro = _inflRetez(obs.filter(o => o.oddil === n)), z = Ro.start == null ? null : _inflRetezZmena(Ro, T - 12, T);
+    return { of: odd[k].mira, tv: z && z.n >= INFL_MIN_ODDIL ? z.v : null, n: z ? z.n : 0, nazev: g ? `${g.icon} ${g.name}` : (odd[k].nazev || `Oddíl ${n}`) }; })
+    .filter(x => x.of != null).sort((a, b) => (b.tv != null) - (a.tv != null) || b.of - a.of);
+  const maTy = radky.some(x => x.tv != null), sl = maTy ? 'minmax(0,1fr) 78px 78px' : 'minmax(0,1fr) 78px';
+  const skupiny = radky.length ? `<details style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px"><summary style="cursor:pointer;font-size:.9rem;font-weight:700;min-height:32px">Meziroční zdražení po skupinách výdajů</summary>
+      <div style="display:grid;grid-template-columns:${sl};gap:12px;font-size:.76rem;color:#c9cede;padding:8px 0 4px"><span>Skupina</span><span style="text-align:right">ČSÚ</span>${maTy ? '<span style="text-align:right">Ty</span>' : ''}</div>
+      ${radky.map(x => `<div style="display:grid;grid-template-columns:${sl};gap:12px;padding:8px 0;border-top:1px solid var(--border);font-size:.84rem"><span style="min-width:0;overflow-wrap:anywhere">${escHtml(x.nazev)}</span><b style="text-align:right;color:#60a5fa;white-space:nowrap">${_inflPct(x.of)}</b>${maTy ? `<b style="text-align:right;white-space:nowrap;color:${x.tv == null ? '#a8aec8' : '#fb923c'}" title="${x.tv == null ? 'Málo stejných položek v téhle skupině' : x.n + ' položek'}">${_inflPct(x.tv)}</b>` : ''}</div>`).join('')}
+      ${maTy ? '' : `<div style="font-size:.76rem;color:#c9cede;margin-top:8px">Tvoje čísla po skupinách přibudou, až budeš mít účtenky za 13 měsíců.</div>`}</details>` : '';
+  // ── tabulka měsíc po měsíci (dřív v kartě „Tvoje inflace po měsících“) ──
+  const tm = R.start == null ? [] : R.mesice.slice(1).slice(-13).reverse(), slT = 'minmax(0,1fr) 72px 72px 62px';
+  while (tm.length && tm[tm.length - 1].n < INFL_MIN_POLOZEK) tm.pop();
+  const tabulka = tm.length ? `<details style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px"><summary style="cursor:pointer;font-size:.9rem;font-weight:700;min-height:32px">Měsíc po měsíci v číslech</summary>
+      <div style="display:grid;grid-template-columns:${slT};gap:10px;font-size:.76rem;color:#c9cede;padding:8px 0 4px"><span>Proti předchozímu měsíci</span><span style="text-align:right">Ty</span><span style="text-align:right">ČSÚ</span><span style="text-align:right">Položek</span></div>
+      ${tm.map(m => { const mal = m.n < INFL_MIN_POLOZEK; return `<div style="display:grid;grid-template-columns:${slT};gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:.84rem"><span>${_INFL_MES_DL[m.ym % 12]} ${Math.floor(m.ym / 12)}${m.ym === R.konec ? '<span style="margin-left:8px;font-size:.74rem;color:#c9cede">běží</span>' : ''}</span><b style="text-align:right;white-space:nowrap;color:${mal ? '#a8aec8' : _inflBarva(m.mom)}">${mal ? '–' : _inflPct(m.mom)}</b><b style="text-align:right;white-space:nowrap;color:#60a5fa">${_inflPct(_inflCsuZmena(_inflObd(m.ym - 1), m.obd))}</b><span style="text-align:right;color:#c9cede">${m.n}</span></div>`; }).join('')}</details>` : '';
+  return `<div class="card" style="margin-bottom:14px" id="inflHlavni"><div class="card-header"><span class="card-title">📈 Tvoje inflace a ČSÚ</span><span style="font-size:.76rem;color:#c9cede">k ${_INFL_MES_2P[mT]} ${yT}</span></div><div class="card-body">
+    ${R.start == null ? `<div style="font-size:.84rem;color:#c9cede;line-height:1.55;margin-bottom:14px">Tvoje čísla se objeví, jakmile koupíš aspoň ${INFL_MIN_POLOZEK} stejných položek ve dvou různých měsících.</div>` : ''}${dlazdice}${beziHTML}
+    <div id="inflGraf">${_inflGrafHTML()}</div>${C.ytd && C.ytdOd > R.start && !C.ytdZProsince ? `<div style="font-size:.76rem;color:#c9cede;line-height:1.55;margin-top:4px">Účtenky máš od ${_INFL_MES_2G[R.start % 12]}, ale aspoň ${INFL_MIN_POLOZEK} stejných položek k porovnání až od ${_INFL_MES_2G[C.ytdOd % 12]}. Proto se počítá odtud.</div>` : ''}${tabulka}${skupiny}
+    <details style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px"><summary style="cursor:pointer;font-size:.9rem;font-weight:700;min-height:32px">Jak se to počítá</summary>
+      <div style="font-size:.8rem;color:#c9cede;line-height:1.6;margin-top:4px">Stejně jako u ČSÚ: každý měsíc se porovná cena stejných položek s jejich poslední známou cenou a měsíční změny se řetězí. Víc váží to, za co víc utrácíš. Položka, kterou jsi v měsíci nekoupil, drží poslední cenu.<br><b>Meziročně</b> = proti stejnému měsíci loni. Je to číslo, které ČSÚ hlásí jako meziroční inflaci, a stačí na něj 13 měsíců účtenek.<br><b>Roční průměr</b> = průměr cen za posledních 12 měsíců proti průměru předchozích 12. ČSÚ mu říká průměrná roční míra inflace. Je klidnější, protože jeden drahý měsíc ho nezvedne, ale potřebuje 24 měsíců účtenek.<br>Zdroj: ČSÚ, sada CEN0101E (COICOP 2018). Nová čísla vydává kolem 10. dne za předchozí měsíc.</div></details>
   </div></div>`;
 }
 //  Karta podezřelých cen (I1) – nepočítají se, dokud je neopravíš nebo nepotvrdíš.
@@ -595,7 +578,7 @@ function renderInflace() {
   const all = _inflCollect();
   _inflAkceNacti();
   if (!all.obs.length) {
-    el.innerHTML = _inflPodezreleCard(all.podezrele) + _inflOficialniCard([]) + `<div class="card"><div class="card-body"><div class="empty" style="padding:24px">
+    el.innerHTML = _inflPodezreleCard(all.podezrele) + _inflHlavniCard([]) + `<div class="card"><div class="card-body"><div class="empty" style="padding:24px">
       <div class="ei">🧾</div><div class="et">Zatím žádné účtenky</div>
       <div style="font-size:.76rem;color:#a8aec8;margin-top:8px;line-height:1.5">Inflace se počítá z položek na účtenkách. Naskenuj pár účtenek v <strong>Analýze účtenek</strong> – čím delší historie, tím spolehlivější číslo. Plnou vypovídací hodnotu má index po roce nákupů.</div>
     </div></div></div>`;
@@ -616,42 +599,20 @@ function renderInflace() {
   const pct = v => v == null ? '–' : (v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('cs-CZ') + ' %';
   const col = v => v == null ? 'var(--text3)' : v > 0.5 ? 'var(--expense)' : v < -0.5 ? 'var(--income)' : 'var(--debt)';
 
-  // ── hlavní čísla ──
-  //  S23: nahoře srovnání s oficiální inflací ČSÚ (počítá se ze VŠECH účtenek,
-  //  filtry níže se ho netýkají – oficiální číslo je taky za celý koš).
-  let h = _inflPrepinacAkci(discCount, regalCount) + _inflMesicniCard(zaklad) + _inflPodezreleCard(all.podezrele) + _inflOficialniCard(zaklad) + _inflPodkategorieCard(zaklad) + `<div class="card" style="margin-bottom:14px">
-    <div class="card-header">
-      <span class="card-title">🧮 Tvoje inflace</span>
-      <span style="font-size:.7rem;color:#a8aec8">z ${obs.length} cen · ${comp.rows.length} položek</span>
-    </div>
-    <div class="card-body">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
-        <div style="background:var(--surface2);border-radius:10px;padding:12px;border:1px solid var(--border);min-width:0">
-          <div style="font-size:.68rem;color:#a8aec8;text-transform:uppercase;letter-spacing:.05em">Meziročně (YoY)</div>
-          <div class="stat-value-h" style="color:${col(comp.yoy)}">${pct(comp.yoy)}</div>
-          <div style="font-size:.66rem;color:#a8aec8">medián 12 měs vs. předchozích 12 · ${comp.yoyCount} položek</div>
-        </div>
-        <div style="background:var(--surface2);border-radius:10px;padding:12px;border:1px solid var(--border);min-width:0">
-          <div style="font-size:.68rem;color:#a8aec8;text-transform:uppercase;letter-spacing:.05em">První → poslední cena</div>
-          <div class="stat-value-h" style="color:${col(comp.firstLast)}">${pct(comp.firstLast)}</div>
-          <div style="font-size:.66rem;color:#a8aec8">celá tvá historie · ${comp.flCount} položek</div>
-        </div>
-        <div style="background:var(--surface2);border-radius:10px;padding:12px;border:1px solid var(--border);min-width:0">
-          <div style="font-size:.68rem;color:#a8aec8;text-transform:uppercase;letter-spacing:.05em">Rozdíl indexů</div>
-          <div class="stat-value-h" style="color:${(comp.yoy!=null&&comp.firstLast!=null)?col(comp.firstLast-comp.yoy):'var(--text3)'}">${(comp.yoy!=null&&comp.firstLast!=null)?pct(comp.firstLast-comp.yoy):'–'}</div>
-          <div style="font-size:.66rem;color:#a8aec8">první→poslední mínus YoY</div>
-        </div>
-      </div>
-      <div style="font-size:.7rem;color:#a8aec8;margin-top:10px;line-height:1.5">Obě čísla jsou vážená podílem položky na tvých výdajích. <strong>YoY</strong> porovnává mediány (odolné vůči jednorázovým výkyvům), <strong>první→poslední</strong> bere krajní ceny – bývá citlivější a u krátké historie kolísá. Ceny se srovnávají jednotkově (Kč/kg, Kč/l, jinak Kč/ks).</div>
-    </div>
-  </div>`;
+  //  v13.29: jedna hlavní karta (dřív tři „Tvoje inflace“). Počítá ze VŠECH účtenek, filtry níže se jí netýkají.
+  let h = _inflPrepinacAkci(discCount, regalCount) + _inflHlavniCard(zaklad) + _inflPodezreleCard(all.podezrele) + _inflPodkategorieCard(zaklad);
 
   // ── filtry ──
   const chip = (active, label, onclick, cnt) => `<button onclick="${onclick}" style="padding:5px 11px;border-radius:14px;font-size:.72rem;font-weight:600;cursor:pointer;border:1px solid ${active ? 'var(--income)' : 'var(--border)'};background:${active ? 'rgba(74,222,128,.16)' : 'transparent'};color:${active ? 'var(--income)' : '#c9cede'};white-space:nowrap">${label}${cnt != null ? ` <span style="opacity:.7">${cnt}</span>` : ''}</button>`;
   //  v12.58: 🏷️ Skutečné slevy (chytre.js) – počítá ze všech pozorování, na filtrech nezávisí
   //  v12.59 (Milan): 📈 Co kdyby zdražilo se přestěhovalo do Kalkulaček
   if (typeof chytreSlevyCard === 'function') h += chytreSlevyCard(all.obs);
-  h += `<div class="card" style="margin-bottom:14px"><div class="card-body">
+  //  v13.29: „první → poslední cena“ z dřívější třetí karty patří k výběru, na který reaguje
+  h += `<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">🔎 Prohlédnout ceny</span><span style="font-size:.76rem;color:#c9cede">${obs.length} cen · ${comp.rows.length} položek</span></div><div class="card-body">
+    <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--surface2);border-radius:10px;padding:12px 14px;margin-bottom:14px">
+      <span style="font-size:.9rem;font-weight:700">Od první do poslední ceny</span><b style="font-size:1.3rem;font-variant-numeric:tabular-nums;color:${col(comp.firstLast)}">${_inflPct(comp.firstLast)}</b>
+      <span style="font-size:.78rem;color:#c9cede">${comp.flCount} položek${_inflStores.length || _inflItems.length ? ' z výběru níže' : ', celá tvá historie'}</span>
+      <span style="flex-basis:100%;font-size:.78rem;color:#c9cede;line-height:1.55">U každého výrobku, který jsi koupil aspoň dvakrát, se porovná první a poslední cena, kterou jsi zaplatil. Víc váží to, za co víc utrácíš. Není to roční číslo: u jednoho výrobku to může být za dva týdny, u jiného za deset měsíců.</span></div>
     <div style="font-size:.72rem;color:#a8aec8;margin-bottom:6px">🏪 Obchody <span style="opacity:.7">(bez výběru = všechny)</span></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
       ${chip(!_inflStores.length, 'Vše', 'inflClearStores()')}

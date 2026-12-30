@@ -1,4 +1,4 @@
-// FinanceFlow · smoke test · v12.91 · anglická kostra appky (i18n.js), bez slovenštiny,
+// FinanceFlow · smoke test · v12.91 · anglická kostra aplikace (i18n.js), bez slovenštiny,
 //  úvodní nastavení „Hotovo / Nechat na později", obnova ze souboru, ukázková data pro review účet
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const R = f => { const a = path.join(__dirname, path.basename(f)); return fs.readFileSync(fs.existsSync(a) ? a : path.join(__dirname, '..', f), 'utf8'); };
@@ -16,7 +16,7 @@ try { vm.runInContext(I, c); } catch (e) { t('i18n.js jde spustit bez DOM', fals
 const P = s => (typeof c.i18nPreloz === 'function') ? c.i18nPreloz(s) : null;
 t('celý text: „ Transakce" → „ Transactions" (mezera před zůstane)', P(' Transakce') === ' Transactions', P(' Transakce'));
 t('úvodní emoji a dvojtečka zůstanou: „💳 Výchozí typ platby:" → „💳 Default payment type:"', P('💳 Výchozí typ platby:') === '💳 Default payment type:', P('💳 Výchozí typ platby:'));
-t('zalomený text se porovná se sjednocenými mezerami', P('Pár rychlých otázek, ať se appka od začátku chová podle tebe.\n   Všechno můžeš kdykoli změnit v Nastavení.') !== null);
+t('zalomený text se porovná se sjednocenými mezerami', P('Pár rychlých otázek, ať se aplikace od začátku chová podle tebe.\n   Všechno můžeš kdykoli změnit v Nastavení.') !== null);
 t('vzor: „Prosinec 2026" → „December 2026", „5. den v měsíci" → „Day 5 of the month"', P('Prosinec 2026') === 'December 2026' && P('5. den v měsíci') === 'Day 5 of the month');
 t('NEGATIVNÍ: neznámý text zůstane (null), žádné překlady po slovech', P('Tohle ve slovníku není') === null && P('Rohlík 43g') === null);
 t('NEGATIVNÍ: čísla a částky se nepřekládají', P('1 234 Kč') === null && P('42') === null);

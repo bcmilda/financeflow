@@ -1,4 +1,4 @@
-// FinanceFlow · v13.27 · helpers.js · 2026-12-28
+// FinanceFlow · v13.31 · helpers.js · 2026-12-29
 //  HELPERS
 // ══════════════════════════════════════════════════════
 const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n||0);
@@ -1793,6 +1793,20 @@ function gramazZTextu(text) {
   return { m: q.hodnota, j: q.jednotka };
 }
 window.gramazZTextu = gramazZTextu;
+//  v13.31 (Milan: „hmotnost přečetl jako 0,71 místo 0,7l“): čtečka plete malé „l“ s jedničkou. „YO sirup 0,71“ → „YO sirup 0,7l“,
+//  „Nektar 11“ → „Nektar 1l“. Opravuje se jen obvyklý objem láhve BEZ jednotky; celé číslo (11, 21) jen když
+//  litr potvrdí výklad AI (napoveda), protože „Pivo 11“ je jedenáctka.
+const OCR_OBJEMY = ['0,1', '0,2', '0,25', '0,3', '0,33', '0,35', '0,4', '0,5', '0,7', '0,75', '1,25', '1,5', '1,75', '2,25', '2,5'];
+function ocrObjemOprav(text, napoveda) {
+  const s = String(text || ''), nap = String(napoveda || '').toLowerCase().replace(/(\d)\.(\d)/g, '$1,$2');
+  const vNap = z => new RegExp('(^|[^\\d,])' + z + '\\s*l\\b').test(nap);
+  return s.replace(/(^|[\sx×])(\d{1,2}(?:[.,]\d{1,2})?)1(?![\d.,])(?!\s*(?:kg|g|mg|l|dl|cl|ml|ks|x|×|%|°|kč|cm|mm|m)(?![a-zá-ž]))/gi, (cele, pred, cislo, kde) => {
+    const z = cislo.replace('.', ','), des = z.includes(',');
+    if (des ? (OCR_OBJEMY.includes(z) || vNap(z)) : (z.length === 1 && z !== '0' && vNap(z))) return pred + cislo + 'l';
+    return cele;
+  });
+}
+window.ocrObjemOprav = ocrObjemOprav;
 //  „42 g“, „1,5 l“, „6 ks“ – pro zobrazení
 function baleniText(b) {
   if (!b || !b.m) return '';

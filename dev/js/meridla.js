@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · meridla.js · 2026-12-23
+// FinanceFlow · v13.30 · meridla.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  S24 (E2, Milan): ENERGIE A VODA – MĚŘIDLA A VYÚČTOVÁNÍ
 //  cesta: Majetek → 📟 Energie a voda
@@ -327,7 +327,7 @@ function renderEnergiePage(o) {
   const mer = meridlaSeznam();
   if (_merPanel && _merPanel.id !== 'novy' && !(_meridla || {})[_merPanel.id]) _merPanel = null;
   const intro = (typeof tabIntro === 'function') ? tabIntro('energie', '📟', 'Energie a voda',
-    'Spotřeba elektřiny, plynu, vody a tepla a <strong>odhad vyúčtování dopředu</strong> – jestli budeš doplácet, nebo dostaneš přeplatek. Zadáváš jen spotřebu (odečet měřidla nebo čísla z vyúčtování); zálohy appka čte z tvých transakcí, nic se nezapisuje dvakrát.') : '';
+    'Spotřeba elektřiny, plynu, vody a tepla a <strong>odhad vyúčtování dopředu</strong> – jestli budeš doplácet, nebo dostaneš přeplatek. Zadáváš jen spotřebu (odečet měřidla nebo čísla z vyúčtování); zálohy aplikace čte z tvých transakcí, nic se nezapisuje dvakrát.') : '';
   const novy = _merPanel && _merPanel.id === 'novy' ? _merPanelObal('➕ Nové měřidlo', _merNastaveniHTML(null)) : '';
   //  vybrané měřidlo: otevřený panel má přednost, pak zapamatovaná volba, jinak první
   if (_merPanel && _merPanel.id !== 'novy' && mer.some(m => m.id === _merPanel.id)) _merTab = _merPanel.id;
@@ -385,7 +385,7 @@ function _merSrovnaniHTML(m, o, J) {
   const n = o.navrhZalohy;
   if (n && o.saldoObdobi < 0) h += `<div style="font-size:.74rem;color:#fbbf24;margin-top:6px;line-height:1.5">💡 Bez změny vyjde doplatek ≈ ${_merKc(Math.abs(o.saldoObdobi))}. Návrh: záloha <b>${_merKc(n.kc)}</b> od ${_merDatumCz(n.od)} (zbývá ${n.plateb} ${n.plateb === 1 ? 'platba' : n.plateb < 5 ? 'platby' : 'plateb'}) → období vyjde zhruba nula.</div>
       <button class="btn btn-sm" style="margin-top:6px" onclick="merRozpisPridej('${_merEsc(m.id)}','${n.od}',${n.kc})">📅 Přidat do rozpisu záloh</button>
-      <div style="font-size:.64rem;color:#8b93ad;margin-top:3px">Změnu zálohy musíš nahlásit i dodavateli – appka jen počítá.</div>`;
+      <div style="font-size:.64rem;color:#8b93ad;margin-top:3px">Změnu zálohy musíš nahlásit i dodavateli – aplikace jen počítá.</div>`;
   else if (o.saldoObdobi < 0 && !(o.platby || []).length) h += `<div style="font-size:.72rem;color:#a8aec8;margin-top:6px">Do konce období už žádná záloha není – doplatek přijde s vyúčtováním.</div>`;
   return h;
 }
@@ -493,14 +493,14 @@ function _merNastaveniHTML(m) {
     ${_merPole('Zálohy platím z kategorie', `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <select class="fi" id="merCat" data-mer onchange="merZmenKat()"><option value="">— nenapojovat —</option>${cats.map(c => `<option value="${_merEsc(c.id)}"${c.id === vych.catId ? ' selected' : ''}>${_merEsc((c.icon || '') + ' ' + c.name)}</option>`).join('')}</select>
         <select class="fi" id="merSub" data-mer><option value="">všechny podkategorie</option>${(cat?.subs || []).map(s => `<option${s === vych.subcat ? ' selected' : ''}>${_merEsc(s)}</option>`).join('')}</select></div>`,
-      'Odsud appka čte zaplacené zálohy. Nic se nepřepisuje.')}
+      'Odsud aplikace čte zaplacené zálohy. Nic se nepřepisuje.')}
     ${_merPole(`Cena za <span id="merCenaJed">${_merEsc(m ? (m.jednotka || dr.jed) : dr.jed)}</span> (Kč)`, `<input class="fi" id="merCena" data-mer inputmode="decimal" placeholder="nepovinné" value="${m && m.cena ? _merEsc(m.cena) : ''}">`, 'jen než zapíšeš vyúčtování – potom se cena počítá sama z vyúčtování (celkem Kč ÷ spotřeba)')}
     <div id="merKwhRadek" style="display:${druh === 'plyn' ? 'block' : 'none'}">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         ${_merPole('nebo cena z ceníku za kWh (Kč)', `<input class="fi" id="merCenaKwh" data-mer inputmode="decimal" placeholder="např. 2,45" value="${m && m.cenaKwh ? _merEsc(m.cenaKwh) : ''}" oninput="merPrepoctiKwh()">`)}
         ${_merPole('kWh v 1 m³', `<input class="fi" id="merKoef" data-mer inputmode="decimal" value="${_merEsc(String(m && m.koef > 0 ? m.koef : MER_KWH_NA_M3).replace('.', ','))}" oninput="merPrepoctiKwh()">`)}
       </div>
-      <div style="font-size:.64rem;color:#8b93ad;margin-top:3px">Ceníky plynu jsou v Kč/kWh, plynoměr měří m³. Přesný koeficient (objemový koeficient × spalné teplo) je na faktuře, orientačně 10,55 kWh na 1 m³. Cenu za m³ appka dopočte sama.</div>
+      <div style="font-size:.64rem;color:#8b93ad;margin-top:3px">Ceníky plynu jsou v Kč/kWh, plynoměr měří m³. Přesný koeficient (objemový koeficient × spalné teplo) je na faktuře, orientačně 10,55 kWh na 1 m³. Cenu za m³ aplikace dopočte sama.</div>
     </div>
     ${_merZalohaBlokHTML(m)}
     <button class="btn btn-primary" style="width:100%;margin-top:14px;background:#22c55e;color:#06210f;font-weight:700;border:none" onclick="merUlozMeridlo('${m ? _merEsc(m.id) : ''}')">💾 Uložit</button>
@@ -615,8 +615,8 @@ function _merZalohaBlokHTML(m) {
       ${_merPole('Den platby', `<input class="fi" id="merZalDen" data-mer type="number" min="1" max="31" value="${_merEsc(den)}">`)}
     </div>
     ${(() => { const rz = !st ? '0' : st.auto === false ? '2' : '1';   // v12.29: skutečný stav šablony
-      return _merPole('Zapisovat do transakcí', `<select class="fi" id="merZalAuto" data-mer><option value="0"${rz === '0' ? ' selected' : ''}>ne – zálohy zapisuju sám (appka je jen čte)</option><option value="2"${rz === '2' ? ' selected' : ''}>jen připomínat – v Budoucích platbách, zapíšu sám / z banky</option><option value="1"${rz === '1' ? ' selected' : ''}>ano – každý měsíc automaticky (opakovaná platba)</option></select>`,
-        'Jen připomínat = opakovaná platba v 🔄 Šablonách a Budoucích platbách, transakci zapíšeš sám nebo přijde z importu banky. Automaticky = appka každý měsíc v den platby zapíše transakci zálohy s vazbou na toto měřidlo (v Šablonách štítek „⚙️ zapíše se samo“). Když platíš zálohy převodem a importuješ banku, vyber „jen připomínat“ – jinak budou dvakrát.'); })()}
+      return _merPole('Zapisovat do transakcí', `<select class="fi" id="merZalAuto" data-mer><option value="0"${rz === '0' ? ' selected' : ''}>ne – zálohy zapisuju sám (aplikace je jen čte)</option><option value="2"${rz === '2' ? ' selected' : ''}>jen připomínat – v Budoucích platbách, zapíšu sám / z banky</option><option value="1"${rz === '1' ? ' selected' : ''}>ano – každý měsíc automaticky (opakovaná platba)</option></select>`,
+        'Jen připomínat = opakovaná platba v 🔄 Šablonách a Budoucích platbách, transakci zapíšeš sám nebo přijde z importu banky. Automaticky = aplikace každý měsíc v den platby zapíše transakci zálohy s vazbou na toto měřidlo (v Šablonách štítek „⚙️ zapíše se samo“). Když platíš zálohy převodem a importuješ banku, vyber „jen připomínat“ – jinak budou dvakrát.'); })()}
     ${_merPole('Z peněženky', typeof ffPenezenkaSelect === 'function' ? ffPenezenkaSelect('merZalWal', wal).replace('<select ', '<select data-mer ') : '<select class="fi" id="merZalWal" data-mer></select>')}
     ${st ? `<div style="font-size:.68rem;color:var(--income);margin-top:6px">✓ Opakovaná platba běží: ${_merKc(st.amount)} každého ${_merEsc(st.den)}. v měsíci</div>` : ''}
     ${m ? _merRozpisHTML(m) : ''}

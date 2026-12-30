@@ -1,4 +1,4 @@
-// FinanceFlow · v13.28 · projects.js · 2026-12-28
+// FinanceFlow · v13.30 · projects.js · 2026-12-29
 //  PROJEKTY
 // ══════════════════════════════════════════════════════
 
@@ -1778,7 +1778,7 @@ function renderReport() {
                 <span style="min-width:70px;text-align:right;letter-spacing:1px;color:var(--debt)">${'★'.repeat(w.p)}${'☆'.repeat(5-w.p)}</span></div>`).join('')}
               <div style="font-size:.74rem;color:#c9cede;margin-top:9px;line-height:1.55">
                 Kdybys polovinu z toho příště nasměroval jinam, je to <b style="color:var(--income)">${fmtB(Math.round(r.bad*6))} za rok</b>.
-                <span style="color:#8b93ad">Appka nikdy neoznačí útratu za zbytečnou sama &mdash; tohle je tvoje vlastní hodnocení.</span></div>
+                <span style="color:#8b93ad">Aplikace nikdy neoznačí útratu za zbytečnou sama &mdash; tohle je tvoje vlastní hodnocení.</span></div>
             </div>`:''}
           </div></div>`;
       }catch(e){ if(typeof ffChyba==='function')ffChyba(e,'projects:renderReport');}
@@ -1986,7 +1986,7 @@ function renderReport() {
             <div style="font-size:1.6rem;margin-bottom:8px">🎯</div>
             <div style="font-family:Syne,sans-serif;font-size:1rem;font-weight:800;color:#e8eaf2;margin-bottom:5px">Stálo to za to?</div>
             <div style="font-size:.78rem;color:#a8aec8;line-height:1.55;max-width:430px;margin:0 auto 12px">
-              Ohodnoť své útraty a appka pozná rozdíl mezi penězi, které ti něco daly, a těmi, co jen zmizely.
+              Ohodnoť své útraty a aplikace pozná rozdíl mezi penězi, které ti něco daly, a těmi, co jen zmizely.
               Zabere to dvě minuty a časem odhalí vzorce, které z čísel samotných nevykoukáš.</div>
             <button onclick="window._reviewOpen=true;renderReport()" style="padding:9px 18px;border-radius:9px;border:none;background:#8b7cf6;color:#fff;font-weight:700;font-size:.84rem;cursor:pointer">🎯 Ohodnotit útraty</button>
           </div></div>`;
@@ -3909,7 +3909,7 @@ function renderRadarPayday(el, D){
         //  v12.94 (Milan: text u uzavřeného cyklu s 0 Kč známých plateb byl zavádějící)
         ?`🔴 Cyklus skončil v mínusu <strong>${fmtB(Math.abs(free))}</strong> – o tolik víc odešlo, než v cyklu přišlo. Schodek se přenese do dalšího cyklu a sníží v něm Volné do výplaty.`
         :`🔴 Do výplaty ti chybí <strong>${fmtB(Math.abs(free))}</strong>${budTotal?` (už po známých platbách ${fmtB(budTotal)})`:''}. Odlož, co počká, a nové výdaje kryj jen z toho, co opravdu máš na účtu.`}</div>`:''}
-      ${malo?`<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);font-size:.78rem;color:var(--text2);line-height:1.5">💳 Podle peněženek máš na účtech a v hotovosti <strong style="color:${naUctech<0?'var(--expense)':'var(--debt)'}">${fmtB(naUctech)}</strong> – méně než Volné do výplaty. Buď ti chybí peníze z dřívějška, nebo v appce nesedí zůstatek účtu (chybí nebo přebývá platba). Porovnej ho s bankou: Transakce → Filtr → peněženka.</div>`:''}
+      ${malo?`<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);font-size:.78rem;color:var(--text2);line-height:1.5">💳 Podle peněženek máš na účtech a v hotovosti <strong style="color:${naUctech<0?'var(--expense)':'var(--debt)'}">${fmtB(naUctech)}</strong> – méně než Volné do výplaty. Buď ti chybí peníze z dřívějška, nebo v aplikaci nesedí zůstatek účtu (chybí nebo přebývá platba). Porovnej ho s bankou: Transakce → Filtr → peněženka.</div>`:''}
       <!-- v12.63: projekce konce cyklu je teď karta nahoře -->
     </div>
 
@@ -4322,7 +4322,7 @@ function _obrazProjRozpeti(proj){
       </div>`).join('')}
     <div style="font-size:.66rem;color:#8b93ad;margin-top:6px;line-height:1.5">
       Rozpětí roste s tím, jak daleko se díváme — vychází z toho, o kolik se ti měsíce dosud lišily (±${fmtB(proj.volat)} za měsíc).
-      Konkrétní data mají smysl jen u nejbližšího měsíce; dál by to byla přesnost, kterou appka nemá.
+      Konkrétní data mají smysl jen u nejbližšího měsíce; dál by to byla přesnost, kterou aplikace nemá.
     </div>
   </div>`;
 }
@@ -5459,7 +5459,7 @@ function renderObraz() {
               dExp<0 ? `Výdaje se snížily o ${fmtB(Math.round(-dExp))} – žádný růst, který by mohl přistát v závazcích.`
               : dExp===0 ? 'Výdaje zůstaly na stejné úrovni.'
               : vZavazcich===null
-                ? `Výdaje vzrostly o ${fmtB(Math.round(dExp))}. Jestli část skončila v pravidelných platbách, půjde říct, až bude appka znát jejich objem i z dřívějška – začala si ho ukládat teprve teď, takže první srovnání bude za pár měsíců.`
+                ? `Výdaje vzrostly o ${fmtB(Math.round(dExp))}. Jestli část skončila v pravidelných platbách, půjde říct, až bude aplikace znát jejich objem i z dřívějška – začala si ho ukládat teprve teď, takže první srovnání bude za pár měsíců.`
                 : `Z nárůstu výdajů o ${fmtB(Math.round(dExp))} připadá ${fmtB(Math.round(vZavazcich))} na pravidelné měsíční platby${jednorazove>0?` a ${fmtB(Math.round(jednorazove))} na jednorázové výdaje`:''}.`}</div>
             <div style="margin-top:7px;padding-top:6px;border-top:1px dashed var(--border);font-size:.68rem;color:#a8aec8;line-height:1.55">
               <b style="color:#c9cede">Co to je:</b> rozlišuje, jestli vyšší výdaje skončily v <b>opakovaných závazcích</b> (nájem, leasing, předplatné), nebo v jednorázových nákupech. Trvalé závazky při poklesu příjmu nezmizí — proto je tenhle rozdíl důležitější než celková částka.</div>
@@ -6756,7 +6756,7 @@ function simulaceTeaser(D) {
 function simulaceFormHTML(D) {
   const { baseIncome, baseExp, totalDebt, wAvgDebtRate, monthlyPayments, currentSavings } = simulaceVychozi(D);
   return `
-        <div style="font-size:.8rem;color:var(--text2);margin-bottom:14px">Zadej parametry a appka spočítá tvou finanční budoucnost ve třech scénářích.</div>
+        <div style="font-size:.8rem;color:var(--text2);margin-bottom:14px">Zadej parametry a aplikace spočítá tvou finanční budoucnost ve třech scénářích.</div>
         <div class="frow">
           <div class="fg"><label>Váš věk</label><input class="fi" type="number" id="simAge" value="35" min="18" max="64" oninput="runSimulace()"></div>
           <div class="fg"><label>Věk odchodu do důchodu</label><input class="fi" type="number" id="simRetireAge" value="65" min="40" max="80" oninput="runSimulace()"></div>
@@ -7301,7 +7301,7 @@ function obrazInflaceRef(){
 
   //  3) pevná záloha
   return { hodnota: OBRAZ_INFLACE_FIX, zdroj: 'fix',
-           popis: `odhad ${OBRAZ_INFLACE_FIX} % – naskenuj účtenky a appka bude počítat tvoji vlastní inflaci` };
+           popis: `odhad ${OBRAZ_INFLACE_FIX} % – naskenuj účtenky a aplikace bude počítat tvoji vlastní inflaci` };
 }
 
 
@@ -7544,7 +7544,7 @@ function obrazNetWorthMomentum(D, mesicu){
   const pred2 = nwAt(2*n);     // začátek předchozího okna (jen pro zrychlení)
 
   if(ted === null || pred === null){
-    return { avail:false, sub:null, duvod:'Appka si čisté jmění začala zaznamenávat teprve teď – porovnávat bude mít s čím za pár měsíců.' };
+    return { avail:false, sub:null, duvod:'Aplikace si čisté jmění začala zaznamenávat teprve teď – porovnávat bude mít s čím za pár měsíců.' };
   }
 
   const delta = ted - pred;                       // 3) v korunách (jen text)
@@ -7914,7 +7914,7 @@ window.denikPredikceTabulka=denikPredikceTabulka;
 //  Popisek zdroje predikce (Deník i Report)
 function denikPredZdrojText(T){
   let t='Predikce = průměr za posledních až 12 měsíců před tímto měsícem × sezónnost (jen proměnlivé výdaje; pevné platby poslední částkou, občasné výdaje rozpočítané na sledované měsíce), přepočítává se živě (zpětně doplněné transakce se promítnou)';
-  if(T.snimekJiny) t+=`. Na začátku měsíce (snímek ${new Date(T.snimek.kdy).toLocaleDateString('cs-CZ')}) appka čekala výdaje ${fmtB(T.snimek.vydaje)}`;
+  if(T.snimekJiny) t+=`. Na začátku měsíce (snímek ${new Date(T.snimek.kdy).toLocaleDateString('cs-CZ')}) aplikace čekala výdaje ${fmtB(T.snimek.vydaje)}`;
   return t;
 }
 window.denikPredZdrojText=denikPredZdrojText;

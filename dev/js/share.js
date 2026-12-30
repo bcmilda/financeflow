@@ -1,4 +1,4 @@
-// FinanceFlow · v13.28 · share.js · 2026-12-28
+// FinanceFlow · v13.30 · share.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  SDÍLENÍ & REFERRAL SYSTÉM – FinanceFlow v6.37
 // ══════════════════════════════════════════════════════
@@ -25,13 +25,15 @@ const POINTS_PER_PREMIUM_MONTH = 500;   // musí sedět s REF_BODY_ZA_MESIC ve w
 //  (referralRedeemed/{uid}, zapisuje jen worker). Číslo users/{uid}/referral/earned si uživatel smí přepsat,
 //  proto je už jen mezipaměť pro zobrazení – o Premium rozhoduje worker (/redeem-points) stejným výpočtem.
 // ══════════════════════════════════════════════════════
-//  v13.28: + body za partnera (referralBonus/{uid}, zapisuje jen worker). cekaPartner = body, které se teprve připíšou.
-function refBody(conversions, redeemed, bonusy) {
+//  v13.28: + body za partnera (referralBonus/{uid}, zapisuje jen worker). cekaPartner = všechny bonusy, které se teprve připíšou.
+//  v13.29: bonus s polem platiOd (300 bodů za Premium pozvaného) platí od toho data, bez dalšího potvrzování.
+function refBody(conversions, redeemed, bonusy, nyni) {
+  const ted = nyni || Date.now(), plati = c => !!c && (c.confirmed === true || (Number(c.platiOd) > 0 && Number(c.platiOd) <= ted)) && Number(c.points) > 0;
   const cv = (conversions && typeof conversions === 'object') ? Object.values(conversions) : [], bn = Object.values(bonusy || {}).filter(Boolean);
-  const ziskano = cv.concat(bn).reduce((a, c) => a + ((c && c.confirmed === true && Number(c.points) > 0) ? Number(c.points) : 0), 0);
+  const ziskano = cv.concat(bn).reduce((a, c) => a + (plati(c) ? Number(c.points) : 0), 0);
   const uplatneno = Object.values(redeemed || {}).reduce((a, r) => a + ((r && Number(r.points) > 0) ? Number(r.points) : 0), 0);
   return { earned: Math.max(0, ziskano - uplatneno), conversions: cv.filter(c => c && c.confirmed === true).length, ziskano, uplatneno,
-    cekaPartner: bn.reduce((a, c) => a + (c.confirmed === true ? 0 : Number(c.points) || 0), 0) };
+    cekaPartner: bn.reduce((a, c) => a + (plati(c) ? 0 : Number(c.points) || 0), 0) };
 }
 async function refNactiBody(code, uid) {
   const [c, r, b] = await Promise.all([_get(_ref(_db, `referrals/${code}/conversions`)), _get(_ref(_db, `referralRedeemed/${uid}`)).catch(() => null),
@@ -112,7 +114,7 @@ async function initReferral() {
   checkIncomingRef();
   // Zkontroluj příchozí partner odkaz (?partnerOf=UID)
   if(typeof checkIncomingPartner === 'function') await checkIncomingPartner();
-  setTimeout(() => partnerBonusZkus(), 6000);   // v13.28: bonus zvoucímu (založení, po 14 dnech potvrzení)
+  setTimeout(() => { partnerBonusZkus(); mesicBonusZkus(); }, 6000);   // v13.28: bonus zvoucímu (založení, po 14 dnech potvrzení)
 }
 
 async function generateRefCode(uid) {
@@ -421,6 +423,22 @@ async function partnerBonusZkus(jen) {
   } catch(e) { console.warn('partner bonus:', e); }
 }
 window.partnerBonusZkus = partnerBonusZkus;
+//  v13.29 (Milan: „doprogramuj“): 100 bodů pro toho, kdo mě pozval, když aplikaci používám měsíc. Žádá pozvaný,
+//  podmínky ověřuje worker (/mesic-bonus); ptá se nejvýš jednou denně a po vyřízení už nikdy.
+const MESIC_BONUS_KONEC = ['hotovo', 'bez-pozvani', 'strop', 'uz-udelen'];
+async function mesicBonusZkus() {
+  if(!window._currentUser || !window._myReferredBy || !window._myReferredBy.code || (typeof _isLocalMode !== 'undefined' && _isLocalMode)) return;
+  const u = window._currentUser, K = 'ff_mesic_bonus_' + u.uid;
+  let z = null; try { z = JSON.parse(localStorage.getItem(K) || 'null'); } catch(e) { z = null; }
+  if(z && (MESIC_BONUS_KONEC.includes(z.stav) || Date.now() - (z.kdy || 0) < 86400000)) return;
+  try {
+    const r = await fetch((typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://misty-limit-0523.bc-milda.workers.dev') + '/mesic-bonus',
+      { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: '{}' });
+    const d = await r.json().catch(() => ({}));
+    if(r.ok && d.stav) { try { localStorage.setItem(K, JSON.stringify({ stav: d.stav, kdy: Date.now() })); } catch(e) { /* plné úložiště – zeptá se znovu příště */ } }
+  } catch(e) { console.warn('měsíční bonus:', e); }
+}
+window.mesicBonusZkus = mesicBonusZkus;
 function getShareUrl() {
   const base = SHARE_BASE_URL;
   const code = _myRefCode;
@@ -491,8 +509,8 @@ function getShareMessage(platform) {
 
   const messages = {
     whatsapp: `Ahoj! Používám FinanceFlow na sledování rodinných financí a je to super 💚\n\nMá to:\n✅ Přehled příjmů & výdajů\n📸 Skenování účtenek\n🤖 AI finanční poradce\n👨‍👩‍👧 Sdílení s partnerem\n\nZkus to zdarma: ${url}`,
-    sms:      `Tip na appku: FinanceFlow – rodinné finance pod kontrolou. Zkus zdarma: ${url}`,
-    signal:   `Ahoj! Tip na skvělou appku na rodinné finance 💚 FinanceFlow – příjmy, výdaje, AI rádce, sdílení s partnerem. Zkus zdarma: ${url}`,
+    sms:      `Tip na aplikaci: FinanceFlow – rodinné finance pod kontrolou. Zkus zdarma: ${url}`,
+    signal:   `Ahoj! Tip na skvělou aplikaci na rodinné finance 💚 FinanceFlow – příjmy, výdaje, AI rádce, sdílení s partnerem. Zkus zdarma: ${url}`,
     telegram: `Ahoj! Doporučuji FinanceFlow – chytrá správa rodinných financí 💚\n✅ Příjmy & výdaje s grafy\n📸 Skenování účtenek\n🤖 AI rádce\n👨‍👩‍👧 Sdílení s partnerem\n\nZkus zdarma: ${url}`,
     email_subject: 'Tip: FinanceFlow – správa rodinných financí',
     email_body: `Ahoj,\n\nchci ti doporučit aplikaci FinanceFlow, kterou používám pro správu rodinných financí.\n\nCo umí:\n• Přehled příjmů a výdajů s grafy\n• Skenování účtenek pomocí AI\n• AI finanční poradce\n• Sdílení s partnerem\n• Predikce výdajů na další měsíce\n• A mnoho dalšího...\n\nVyzkoušej zdarma (30 dní Premium): ${url}\n\nPozdravuje ${name}`,
@@ -841,24 +859,25 @@ async function renderShareSection() {
     <div style="background:rgba(74,222,128,.05);border:1px solid rgba(74,222,128,.2);border-radius:10px;padding:12px 14px">
       <div style="font-size:.82rem;font-weight:700;color:var(--income);margin-bottom:8px">🎁 Referral program</div>
       <div style="display:flex;flex-direction:column;gap:5px">
-        <div style="display:flex;justify-content:space-between;font-size:.78rem">
+        <div style="display:flex;justify-content:space-between;gap:10px;font-size:.78rem">
           <span style="color:var(--text2)">Za každou registraci přes tvůj odkaz</span>
-          <span style="font-weight:700;color:var(--income)">+${SHARE_REWARDS.signup} bodů</span>
+          <span style="font-weight:700;color:var(--income);white-space:nowrap">+${SHARE_REWARDS.signup} bodů</span>
         </div>
         <div style="display:flex;justify-content:space-between;gap:10px;font-size:.78rem">
-          <span style="color:var(--text2)">Propojí se s tebou přes pozvánku partnera <span style="color:#a8aec8">(jednou, připíše se po 14 dnech používání)</span>${_refStats.cekaPartner > 0 ? `<br><span style="color:#fcd34d">⏳ čeká na připsání: ${_refStats.cekaPartner} bodů</span>` : ''}</span>
+          <span style="color:var(--text2)">Propojí se s tebou přes pozvánku partnera <span style="color:#a8aec8">(jednou, připíše se po 14 dnech používání)</span></span>
           <span style="font-weight:700;color:var(--income);white-space:nowrap">+${PARTNER_BONUS_PTS} bodů</span>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:.78rem">
-          <span style="color:var(--text2)">Přihlašuje se měsíc aktivně</span>
-          <span style="font-weight:700;color:var(--income)">+${SHARE_REWARDS.month1} bodů</span>
+        <div style="display:flex;justify-content:space-between;gap:10px;font-size:.78rem">
+          <span style="color:var(--text2)">Používá aplikaci měsíc <span style="color:#a8aec8">(30 dní a aspoň 20 transakcí)</span></span>
+          <span style="font-weight:700;color:var(--income);white-space:nowrap">+${SHARE_REWARDS.month1} bodů</span>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:.78rem">
-          <span style="color:var(--text2)">Upgraduje na Premium</span>
-          <span style="font-weight:700;color:var(--income)">+${SHARE_REWARDS.premium} bodů</span>
+        <div style="display:flex;justify-content:space-between;gap:10px;font-size:.78rem">
+          <span style="color:var(--text2)">Zaplatí si Premium <span style="color:#a8aec8">(připíše se 14 dní po první platbě)</span></span>
+          <span style="font-weight:700;color:var(--income);white-space:nowrap">+${SHARE_REWARDS.premium} bodů</span>
         </div>
       </div>
-      <div style="font-size:.7rem;color:#a8aec8;margin-top:8px">${POINTS_PER_PREMIUM_MONTH} nasbíraných bodů = 1 měsíc Premium zdarma. Body uplatníš tlačítkem výše.</div>
+      ${_refStats.cekaPartner > 0 ? `<div style="font-size:.78rem;color:#fcd34d;margin-top:8px">⏳ Čeká na připsání: <b>${_refStats.cekaPartner} bodů</b></div>` : ''}
+      <div style="font-size:.7rem;color:#a8aec8;margin-top:8px">${POINTS_PER_PREMIUM_MONTH} nasbíraných bodů = 1 měsíc Premium zdarma. ${canRedeem ? 'Uplatníš je tlačítkem 💎 Aktivovat Premium výše.' : `Tlačítko 💎 Aktivovat Premium se tu objeví, jakmile nasbíráš ${POINTS_PER_PREMIUM_MONTH} bodů.`}</div>
     </div>
   `;
 }

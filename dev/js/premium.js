@@ -1,4 +1,4 @@
-// FinanceFlow · v13.27 · premium.js · 2026-12-28
+// FinanceFlow · v13.30 · premium.js · 2026-12-29
 //  PREMIUM SYSTEM
 // ══════════════════════════════════════════════════════
 // S21 (Milan): „rodina" a „sdileni" ze seznamu VEN. Zamykala se celá stránka,
@@ -740,7 +740,7 @@ function deleteWallet(id) {
   // TODO-241: použitou peněženku NELZE smazat, jen archivovat. Kdyby zmizela,
   //   ztratí se měna a částky by se přepočítaly kurzem CZK – tiše a špatně.
   const varovani = mena !== 'CZK'
-    ? `\n\n⚠️ Peněženka je v ${mena}. Kdyby zmizela, appka by u těch transakcí nevěděla, v jaké měně byly, a spočítala by je jako koruny – částky by byly řádově jinde.`
+    ? `\n\n⚠️ Peněženka je v ${mena}. Kdyby zmizela, aplikace by u těch transakcí nevěděla, v jaké měně byly, a spočítala by je jako koruny – částky by byly řádově jinde.`
     : '';
   if(!confirm(
       `Peněženku „${w.name}" používá ${pocet} ${pocet===1?'transakce':(pocet<5?'transakce':'transakcí')}.`
@@ -1486,7 +1486,7 @@ function saveSablona() {
   const _onceDate=(document.getElementById('sablonaOnceDate')?.value)||'';
   if(_freq==='once' && !_onceDate){alert('U jednorázové platby vyber datum');return;}
   const _prvni=(document.getElementById('sablonaPrvni')?.value)||'';   // v12.19
-  if(['weekly','biweekly','quarterly','yearly'].includes(_freq) && !_prvni){alert('Vyber datum první platby (splatnost) – od něj appka spočítá další platby');return;}
+  if(['weekly','biweekly','quarterly','yearly'].includes(_freq) && !_prvni){alert('Vyber datum první platby (splatnost) – od něj aplikace spočítá další platby');return;}
   const s={id:eid||uid(),name,amount,type:_sablonaType,catId:selCatId,freq:document.getElementById('sablonaFreq').value,den:parseInt(document.getElementById('sablonaDen').value)||1,auto:document.getElementById('sablonaAuto').checked,endDate:document.getElementById('sablonaEnd').value||null,wallet:document.getElementById('sablonaWallet').value||null,walletTo:document.getElementById('sablonaWalletTo')?.value||null,note:document.getElementById('sablonaNote').value.trim()};
   if(_sablonaType==='transfer'){
     if(!s.wallet||!s.walletTo){alert('U přesunu vyber obě peněženky');return;}
@@ -2578,7 +2578,7 @@ function computeFinancialScore(D, _m, _y, _cfg) {
   const grade = total === null
     ? (belowThreshold && total100raw!==null
         ? {label:'Zatím nemám dost dat na hodnocení', emoji:'⏳', color:'#a8aec8',
-           hint:'Doplň, co appka umí změřit, a skóre se objeví.'}
+           hint:'Doplň, co aplikace umí změřit, a skóre se objeví.'}
         : {label:'Zatím nelze určit', emoji:'⏳', color:'#a8aec8'})
     : (SV2.znamky.find(z=>total>=z.min) || SV2.znamky[SV2.znamky.length-1]);
 
@@ -2598,7 +2598,7 @@ function computeFinancialScore(D, _m, _y, _cfg) {
       {label:'💰 Cash flow',   score:Math.round((s1sub??0)*_dm.S1/100), max:_dm.S1, detail:s1label, avail:s1avail, hint:'Zapiš příjem a výdaje za tenhle měsíc.'},
       // FIX-309: „Ano, mám půjčku" bez zadané půjčky nechávalo uživatele bez kudy dál.
       {label:'🏦 Zadluženost', score:Math.round((s2sub??0)*_dm.S2/100), max:_dm.S2, detail:s2label, avail:s2avail,
-       hint:'Appka ví, že dluh máš, ale nezná ho.', action:"showPage('dluhy');", actionLabel:'Zadat půjčku →',
+       hint:'Aplikace ví, že dluh máš, ale nezná ho.', action:"showPage('dluhy');", actionLabel:'Zadat půjčku →',
        sub:[{label:'DTI',score:Math.round(dtiSub??0),max:100},{label:'DSTI',score:Math.round(dstiSub??0),max:100}]},
       {label:'🐷 Rezerva',     score:Math.round((s3sub??0)*_dm.S3/100), max:_dm.S3, detail:s3label, avail:s3avail, hint:'Přidej peněženku (hotovost, běžný účet, spořicí), rezervní aktivum nebo cíl s vklady.'},
       {label:'💎 Spoření',     score:Math.round((s4sub??0)*_dm.S4/100), max:_dm.S4, detail:s4label, avail:s4avail, hint:'Označ kategorii jako investiční nebo spořicí.'},
@@ -2843,7 +2843,7 @@ function renderNetWorth() {
       </div>`:''}
     </div>
     ${nw.kDni&&nw.totalDebt>0?`<div style="font-size:.68rem;color:var(--text3);margin-top:6px">Dluhy k tomu dni dopočítané ze splátek navázaných na půjčku a ze 📜 Změn půjčky.</div>`:''}
-    ${_zaporne.map(z=>`<div style="font-size:.72rem;color:#fbbf24;background:#fbbf2414;border:1px solid #fbbf2444;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.4">⚠️ ${escHtml(z.name)} vychází ${_fmtDen(z.den)} v mínusu (${z.currency!=='CZK'?fmtP(z.min)+' '+z.currency:fmtB(z.min)}). Hotovost, spořák ani benefitní karta do mínusu jít nemůže – v appce asi chybí příjem nebo vklad (třeba výběr z bankomatu) nejpozději k tomuto dni.</div>`).join('')}
+    ${_zaporne.map(z=>`<div style="font-size:.72rem;color:#fbbf24;background:#fbbf2414;border:1px solid #fbbf2444;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.4">⚠️ ${escHtml(z.name)} vychází ${_fmtDen(z.den)} v mínusu (${z.currency!=='CZK'?fmtP(z.min)+' '+z.currency:fmtB(z.min)}). Hotovost, spořák ani benefitní karta do mínusu jít nemůže – v aplikaci asi chybí příjem nebo vklad (třeba výběr z bankomatu) nejpozději k tomuto dni.</div>`).join('')}
     ${(typeof kartyUpozorneni==='function'?kartyUpozorneni(D):[]).map(x=>`<div style="font-size:.72rem;color:#fbbf24;background:#fbbf2414;border:1px solid #fbbf2444;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.4">${x}</div>`).join('')}
     ${nw.totalDebt>0&&!_networthShowDebt?`<div style="font-size:.7rem;color:var(--text3);margin-top:6px;text-align:center">Dluhy skryty</div>`:''}
   </div>`;

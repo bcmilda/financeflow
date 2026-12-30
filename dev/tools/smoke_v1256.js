@@ -25,7 +25,7 @@ t('týdny po–ne: 1. | 2.–8. | 9.–15. | … | 30.', T.map(w => w.od + '-' +
 t('uzavřený měsíc bez výdajů je celý bez útraty; budoucí měsíc nemá prožité dny', C.knihaDnyBezUtraty({}, 8, 2026, new RD(2026, 10, 14)).bez === 30 && C.knihaDnyBezUtraty({}, 11, 2026, new RD(2026, 10, 14)).prozito === 0);
 const Rz = o => C.knihaRazitka(Object.assign({ uzavreny: false, saldo: 0, bez: 0, nejRada: 0, splneno: '', ukolu: 0, otevrenych: 0, prozito: 14, zapsanychDni: 0 }, o)).filter(r => r.ma).map(r => r.nazev).join();
 t('razítka: V plusu jen za uzavřený měsíc v plusu', Rz({ saldo: 5000 }) === '' && Rz({ uzavreny: true, saldo: 5000 }) === 'V plusu');
-t('razítka: dny bez útraty, řada, předsevzetí, úkoly, psaní', Rz({ bez: 5, nejRada: 3, splneno: 'ano', ukolu: 2, otevrenych: 0, zapsanychDni: 14 }) === '5 dní bez útraty,3 dny bez útraty v řadě,Předsevzetí splněno,Úkoly hotové,Psal jsem každý den' && Rz({ ukolu: 2, otevrenych: 1 }) === '' && Rz({ ukolu: 0, otevrenych: 0 }) === '');
+t('razítka: dny bez útraty, řada, předsevzetí, úkoly, psaní', Rz({ bez: 5, nejRada: 3, splneno: 'ano', ukolu: 2, otevrenych: 0, zapsanychDni: 14 }) === '5 dní bez útraty,3 dny bez útraty v řadě,Předsevzetí splněno,Úkoly hotové,Zápis každý den' && Rz({ ukolu: 2, otevrenych: 1 }) === '' && Rz({ ukolu: 0, otevrenych: 0 }) === '');
 
 console.log('── obálky, termín, teploměr, výzva ──');
 const O = C.knihaObalky({ categories: [{ id: 'jidlo', name: 'Jídlo', healthAmt: 8000 }, { id: 'auto', name: 'Doprava', healthPct: 1 }, { id: 'x', name: 'Bez limitu' }, { id: 'p', name: 'Výplata', type: 'income', healthAmt: 5 }] }, 10, 2026);

@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · nutri.js · 2026-12-23
+// FinanceFlow · v13.31 · nutri.js · 2026-12-29
 // ══════════════════════════════════════════════════════
 //  S29 (v12.47, Milan): 🥕 NUTRIDATABÁZE (ÚZEI) – živiny nebalených potravin
 //  „Zkusíš teď napojit Nutridatabase s párovací tabulkou a pak s kartou Moje výrobky a Mapa položek?“
@@ -45,8 +45,15 @@ function _nutriUprKlic(taxId, nazev) { return taxId + '|' + String(nazev || '').
 function nutriBezKodu(ean) { const e = String(ean || '').replace(/\D/g, ''); return !e || /^2/.test(e); }
 function nutriKodPro(taxId) { _nutriPriprav(); return (taxId && _nutriMapa && _nutriMapa[taxId]) || null; }
 //  Hodnoty pro obecný název (id z taxonomie). Chybějící kód si poznamená k dotažení (nutriNacti).
+//  v13.31 (Milan: „napojení nebalených bych rád zjednodušil, hodně pečiva se nechytne“): bílé pečivo ze stejného těsta,
+//  které zatím vlastní potravinu napojenou nemá, vezme NEJBLIŽŠÍ druh (stejné pravidlo je v Admin → 🥕: „vyber
+//  nejbližší – stejné těsto“). Na kartě je to napsané. Sladké, plněné a listové pečivo ne – složení je jiné.
+const NUTRI_STEJNE_TESTO = { houska: 'rohlik', kaiserka: 'rohlik', bulka: 'rohlik', bageta: 'rohlik', veka: 'rohlik', pletynka: 'rohlik', makovka: 'rohlik',
+  ciabatta: 'rohlik', razenka: 'dalamanek', 'zitny chleb': 'chleb', 'kvaskovy chleb': 'chleb' };
 function nutriProTax(taxId, nazev) {
-  let k = nutriKodPro(taxId); if (!k) return null;
+  let k = nutriKodPro(taxId), nahrada = '';
+  if (!k && NUTRI_STEJNE_TESTO[taxId]) { nahrada = NUTRI_STEJNE_TESTO[taxId]; k = nutriKodPro(nahrada); if (k) { taxId = nahrada; nazev = ''; } }
+  if (!k) return null;
   if (nazev) {   // v12.63: upřesnění podle názvu z účtenky
     const kl = _nutriUprKlic(taxId, nazev);
     if (_nutriUpr && Object.prototype.hasOwnProperty.call(_nutriUpr, kl)) { if (_nutriUpr[kl]) k = _nutriUpr[kl]; }
@@ -56,6 +63,7 @@ function nutriProTax(taxId, nazev) {
   if (!v) { _nutriChybi.add(k); return null; }
   const n = { na: 'g', zdroj: 'nutri', kod: k, nazev: v.n || '', jedle: v.e > 0 && v.e <= 1 ? v.e : 1 };
   NUTRI_POLE.forEach(p => { if (typeof v[p] === 'number') n[p] = v[p]; });
+  if (nahrada) n.nahrada = (typeof taxInfo === 'function' && taxInfo(nahrada) || {}).nazev || nahrada;
   return n;
 }
 //  Obecný název položky účtenky: Mapa položek → odhad podle názvu (stejná cesta jako zařazení do kategorie).
@@ -112,6 +120,128 @@ function nutriNebalene(it, D) {
   return !!nutriProPolozku(it, D);
 }
 
+// ══════════════════════════════════════════════════════════════════════
+//  v13.31 · 🥖 NEBALENÉ – RUČNÍ VÝBĚR DRUHU
+//  cesta: 🧾 Analýza účtenek → ✎ účtenka → 📷 u položky → „🥖 Nemá kód – je nebalené“
+//         🧾 Analýza účtenek → 🥗 Výživa → karta „🥖 Nebalené bez druhu“
+//         editor účtenky → pole Druh (vyber Rohlík, Houska, Banán…)
+//  Vybereš jednou a platí to pro stejný název ve všech obchodech i na starších účtenkách. Uloženo jen u tebe:
+//  S.uiCfg.nebaleneDruh { normName(název) → id obecného názvu }.
+// ══════════════════════════════════════════════════════════════════════
+function _nebKlic(nazev) { return typeof normName === 'function' ? normName(nazev || '') : String(nazev || '').toLowerCase().trim(); }
+function nebaleneDruh(nazev) {
+  const M = typeof S !== 'undefined' && S && S.uiCfg && S.uiCfg.nebaleneDruh; if (!M) return null;
+  const id = M[_nebKlic(nazev)];
+  return id && typeof taxInfo === 'function' ? taxInfo(id) : null;
+}
+function nebaleneUloz(nazev, taxId) {
+  const k = _nebKlic(nazev); if (!k || typeof S === 'undefined' || (typeof viewingUid !== 'undefined' && viewingUid)) return false;
+  S.uiCfg = S.uiCfg || {}; const M = Object.assign({}, S.uiCfg.nebaleneDruh || {});
+  if (taxId) M[k] = taxId; else delete M[k];
+  S.uiCfg.nebaleneDruh = M;
+  if (typeof save === 'function') save();
+  return true;
+}
+function _nebSeznam() { return (typeof taxSeznam === 'function' ? taxSeznam() : []).filter(t => NUTRI_NEBALENE.includes(t.podId)); }
+function _nebVelke(t) { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); }
+function nebaleneNazvy() { return _nebSeznam().map(t => _nebVelke(t.nazev)); }
+//  Pole Druh v editoru: přesný název ze seznamu nebalených u položky bez kódu, kterou aplikace zatím nepoznala
+function nebaleneZDruhu(it, druh) {
+  if (!it || it.ean || !it.name || !druh || typeof taxInfo !== 'function') return false;
+  const t = taxInfo(druh); if (!t || !NUTRI_NEBALENE.includes(t.podId)) return false;
+  const ted = _nutriTaxInfo(it); if (ted && ted.id === t.id) return false;
+  return nebaleneUloz(it.name, t.id);
+}
+//  Nebalené (nebo neznámé) potraviny bez kódu, u kterých živiny chybí. Čistá funkce nad účtenkami měsíce.
+//  bezDruhu = aplikace neví, co to je → vybere člověk · bezHodnot = druh známe, ale NutriDatabáze k němu nic napojeného nemá
+function nebaleneChybi(receipts, m, y, D) {
+  const bez = new Map(), hod = new Map(); const cats = (D && D.categories) || [];
+  (receipts || []).forEach(r => { const dt = new Date(String(r && r.date || '').slice(0, 10) + 'T12:00:00');
+    if (isNaN(dt) || dt.getMonth() !== m || dt.getFullYear() !== y) return;
+    (r.items || []).forEach(it => {
+      if (!it || !it.name || it.ean) return;
+      const castka = typeof lineAmt === 'function' ? lineAmt(it) : parseFloat(it.price) || 0; if (!(castka > 0)) return;
+      if ((typeof rpIsGenericName === 'function' && rpIsGenericName(it.name)) || (typeof rpJeZaloha === 'function' && rpJeZaloha(it.name))) return;
+      const t = _nutriTaxInfo(it, D);
+      if (t && !NUTRI_NEBALENE.includes(t.podId)) return;                       // balené (jogurt, čokoláda) → 📷 kód
+      if (t) { if (!nutriKodPro(t.id) && !(NUTRI_STEJNE_TESTO[t.id] && nutriKodPro(NUTRI_STEJNE_TESTO[t.id]))) hod.set(t.id, t.nazev); return; }
+      const c = cats.find(x => x.id === it.itemCatId);
+      if (!(it.itemCatId === 'cat1' || /potravin/i.test((c && c.name) || '') || (typeof dnaJeJidlo === 'function' && dnaJeJidlo(it, false)))) return;
+      if (typeof mapaBezZivin === 'function' && mapaBezZivin({ klic: _nebKlic(it.name), nazev: it.name })) return;
+      const k = _nebKlic(it.name); if (!k) return;
+      const o = bez.get(k) || { nazev: it.name, n: 0, kc: 0 }; o.n++; o.kc += castka; bez.set(k, o);
+    }); });
+  return { bezDruhu: [...bez.values()].sort((a, b) => b.n - a.n || b.kc - a.kc), bezHodnot: [...hod.values()].sort((a, b) => a.localeCompare(b, 'cs')) };
+}
+let _nebChybi = [], _nebVse = false;
+function nebaleneKartaHTML(receipts, m, y, D) {
+  if (!_nebSeznam().length || _nutriMapa === null || !Object.keys(_nutriMapa).length) return '';   // seznam druhů / párování ještě není načtené
+  const X = nebaleneChybi(receipts, m, y, D); _nebChybi = X.bezDruhu;
+  if (!X.bezDruhu.length && !X.bezHodnot.length) return '';
+  const e = s => escHtml(String(s == null ? '' : s)), uk = _nebVse ? X.bezDruhu : X.bezDruhu.slice(0, 6);
+  const adm = typeof isAdmin === 'function' && isAdmin();
+  return `<div class="card" id="nebaleneKarta" style="margin-bottom:14px"><div class="card-header"><span class="card-title">🥖 Nebalené bez druhu</span>${X.bezDruhu.length ? `<span style="font-size:.72rem;color:#a8aec8">${X.bezDruhu.length}</span>` : ''}</div><div class="card-body">
+    ${X.bezDruhu.length ? `<div style="font-size:.76rem;color:#c9cede;line-height:1.55;margin-bottom:8px">Tyhle potraviny bez kódu aplikace nepoznala. Je-li něco nebalené (pečivo, ovoce, zelenina), vyber druh. Stačí jednou, platí pro všechny obchody i starší účtenky.</div>
+      ${uk.map((x, i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)">
+        <span style="flex:1;min-width:0"><span style="display:block;font-size:.84rem;color:var(--text);overflow-wrap:anywhere">${e(x.nazev)}</span><span style="font-size:.7rem;color:#a8aec8">${x.n}× tento měsíc</span></span>
+        <button class="btn btn-ghost btn-sm" style="flex-shrink:0;min-height:36px" onclick="nebaleneVyberZKarty(${i})">🥖 Vybrat</button></div>`).join('')}
+      ${X.bezDruhu.length > 6 ? `<button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:8px" onclick="_nebVse=!_nebVse;vyzivaKresli()">${_nebVse ? 'Zobrazit méně' : `Zobrazit všech ${X.bezDruhu.length}`}</button>` : ''}` : ''}
+    ${X.bezHodnot.length ? `<div style="font-size:.74rem;color:#a8aec8;line-height:1.55;${X.bezDruhu.length ? 'margin-top:10px;padding-top:8px;border-top:1px solid var(--border)' : ''}">Druh znám, ale živiny k němu zatím nejsou napojené: <b style="color:#c9cede">${X.bezHodnot.map(e).join(', ')}</b>.${adm ? ' Napojíš je v Admin panel → 🥕 NutriDatabáze.' : ''}</div>` : ''}
+  </div></div>`;
+}
+let _nebOkno = null;   // { nazev, hotovo }
+function nebaleneVyber(nazev, hotovo) {
+  if (!nazev) return; _nebOkno = { nazev: String(nazev), hotovo };
+  let o = document.getElementById('nebOkno'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'nebOkno';
+  o.style.cssText = 'position:fixed;inset:0;z-index:10080;background:rgba(8,10,20,.88);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:16px 12px calc(16px + env(safe-area-inset-bottom))';
+  o.innerHTML = `<div role="dialog" aria-label="Vybrat druh nebaleného zboží" style="width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
+    <div style="display:flex;align-items:center;gap:8px"><div style="font-weight:700;font-size:.95rem;flex:1;color:var(--text)">🥖 Co to je?</div>
+      <button onclick="nebaleneZavri()" aria-label="Zavřít" style="background:none;border:none;color:#a8aec8;font-size:1.3rem;cursor:pointer;min-width:40px;min-height:40px">✕</button></div>
+    <div style="font-size:.78rem;color:#a8aec8;margin:2px 0 10px;line-height:1.5">Na účtence: <b style="color:var(--text)">${escHtml(nazev)}</b><br>Vyber nejbližší druh. Zapamatuje se pro stejný název ve všech obchodech.</div>
+    <input id="nebHledat" placeholder="Hledat druh…" autocomplete="off" oninput="nebaleneKresli()" aria-label="Hledat druh" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:16px;padding:10px 12px">
+    <div id="nebSeznam" style="margin-top:10px"></div></div>`;
+  document.body.appendChild(o);
+  nebaleneKresli();
+  if (!_nebSeznam().length && typeof loadTaxonomie === 'function') loadTaxonomie().then(() => { if (document.getElementById('nebSeznam')) nebaleneKresli(); });
+}
+function nebaleneZavri() { const o = document.getElementById('nebOkno'); if (o) o.remove(); _nebOkno = null; }
+function nebaleneKresli() {
+  const el = document.getElementById('nebSeznam'); if (!el || !_nebOkno) return;
+  const vse = _nebSeznam(), q = _prNormNutri((document.getElementById('nebHledat') || {}).value || ''), ted = nebaleneDruh(_nebOkno.nazev);
+  const chip = t => `<button type="button" class="neb-druh" data-id="${escHtml(t.id)}" onclick="nebalenePouzij(this.dataset.id)" style="background:${ted && ted.id === t.id ? 'rgba(74,222,128,.22)' : 'var(--surface2)'};border:1px solid ${ted && ted.id === t.id ? 'var(--income)' : 'var(--border2)'};color:var(--text);border-radius:14px;padding:8px 13px;font-size:.84rem;min-height:38px;cursor:pointer">${escHtml(t.nazev)}</button>`;
+  const sk = (nadpis, l) => l.length ? `<div style="font-size:.74rem;font-weight:700;color:#a8aec8;margin:12px 0 6px">${nadpis}</div><div style="display:flex;flex-wrap:wrap;gap:7px">${l.map(chip).join('')}</div>` : '';
+  if (!vse.length) { el.innerHTML = '<div style="font-size:.8rem;color:#a8aec8">Načítám seznam druhů…</div>'; return; }
+  if (q) { const l = vse.filter(t => _prNormNutri(t.nazev).includes(q));
+    el.innerHTML = l.length ? sk('Nalezeno', l) : '<div style="font-size:.8rem;color:#a8aec8;line-height:1.5">Takový druh v seznamu není. Zkus jedno obecné slovo (houska, koláč, jablko).</div>'; return; }
+  const nav = typeof eanDruhNavrhy === 'function' ? eanDruhNavrhy(_nebOkno.nazev, vse).navrhy.slice(0, 4) : [];
+  const pod = id => vse.filter(t => t.podId === id).sort((a, b) => a.nazev.localeCompare(b.nazev, 'cs'));
+  el.innerHTML = sk('💡 Návrh podle názvu', nav) + sk('Pečivo', pod('pecivo')) + sk('Ovoce', pod('ovoce')) + sk('Zelenina a brambory', [...pod('zelenina'), ...pod('brambory')])
+    + (ted ? `<button class="btn btn-ghost btn-sm" style="margin-top:14px" onclick="nebalenePouzij('')">✕ Zrušit výběr (${escHtml(ted.nazev)})</button>` : '');
+}
+function nebalenePouzij(id) {
+  const st = _nebOkno; if (!st) return;
+  const t = id && typeof taxInfo === 'function' ? taxInfo(id) : null;
+  if (!nebaleneUloz(st.nazev, t ? t.id : '')) { if (typeof showToast === 'function') showToast('Změnit to jde jen ve vlastních datech'); return; }
+  nebaleneZavri();
+  if (typeof showToast === 'function') showToast(t ? `✅ ${st.nazev} = ${t.nazev}` : 'Výběr zrušen');
+  nebalenePrekresli(); nutriNactiAKresli(nebalenePrekresli);
+  if (typeof st.hotovo === 'function') st.hotovo(t);
+}
+function nebalenePrekresli() {
+  if (typeof rpKodIkonyObnov === 'function') rpKodIkonyObnov();
+  if (typeof vyzivaUctenkaObnovPozdeji === 'function' && document.getElementById('rp_vyz')) vyzivaUctenkaObnovPozdeji();
+  if (document.getElementById('vyzivaObsah') && typeof vyzivaNastav === 'function') vyzivaNastav('_', 0);   // překreslí a drží posun stránky
+  if (typeof _mapaKartaI !== 'undefined' && _mapaKartaI >= 0 && document.getElementById('mapaKarta') && typeof mapaUzivFotoHotovo === 'function') mapaUzivFotoHotovo();
+}
+function nebaleneVyberZKarty(i) { const x = _nebChybi[i]; if (x) nebaleneVyber(x.nazev); }
+//  Z okna skeneru: zavřít kameru a místo kódu vybrat druh.
+function nebaleneZeSkeneru() {
+  const cil = (typeof _eanStav !== 'undefined' && _eanStav && _eanStav.cil) || {}; const raw = cil.raw; if (!raw) return;
+  if (typeof eanZavri === 'function') eanZavri();
+  nebaleneVyber(raw);
+}
+
 //  Dotáhne párovací tabulku a chybějící hodnoty z workeru. Vrací true, když přibylo něco nového
 //  (volající pak překreslí). Bez přihlášení nebo bez workeru tiše nic (žádná smyčka).
 async function nutriNacti() {
@@ -158,7 +288,7 @@ function nutriCitaceHTML() {
   return `${escHtml(_nutriCitace)} · <a href="${NUTRI_UZEI_URL}" target="_blank" rel="noopener" style="color:#93c5fd">ÚZEI</a>`;
 }
 function nutriZdrojHTML(n) {
-  return `🥕 NutriDatabáze · orientační hodnoty na 100 g jedlého podílu${n.nazev ? ' · „' + escHtml(n.nazev) + '“' : ''}${n.jedle < 1 ? ` · jedlý podíl ${Math.round(n.jedle * 100)} %` : ''}<br>${nutriCitaceHTML()}`;
+  return `🥕 NutriDatabáze · orientační hodnoty na 100 g jedlého podílu${n.nazev ? ' · „' + escHtml(n.nazev) + '“' : ''}${n.jedle < 1 ? ` · jedlý podíl ${Math.round(n.jedle * 100)} %` : ''}${n.nahrada ? ` · vlastní hodnoty nemá, vzato z nejbližšího druhu: <b>${escHtml(n.nahrada)}</b>` : ''}<br>${nutriCitaceHTML()}`;
 }
 //  Po změně páru v adminu: zapomenout mapu, ať ji appka načte znovu.
 function nutriZapomenMapu() { _nutriMapa = null; _nutriUpr = null; try { localStorage.removeItem(NUTRI_LS_MAPA); localStorage.removeItem(NUTRI_LS_UPR); } catch (e) {} }
@@ -222,7 +352,7 @@ function nutriAdminKresli() {
   const vyber = radky.filter(r => (q ? _prNormNutri(r.nazev + ' ' + (r.p && nazvy[r.p.k] || '')).includes(q) : stav(r) === _nutriAdminFiltr || (_nutriAdminFiltr === 'bez' && stav(r) === 'ne')))
     .sort((a, b) => a.nazev.localeCompare(b.nazev, 'cs')).slice(0, 120);
   const tab = (k, t) => `<button class="tx-filt-btn${_nutriAdminFiltr === k && !q ? ' active' : ''}" onclick="_nutriAdminFiltr='${k}';_nutriAdminHledat='';nutriAdminKresli()">${t}</button>`;
-  const moznosti = r => { const ks = [r.p && r.p.k, ...((r.p && r.p.a) || [])].filter(Boolean);
+  const moznosti = r => { const ks = [r.p && r.p.k, ...((r.p && r.p.a) || []), ...(r.p && r.p.k ? [] : nutriAdminNavrhy(r.nazev, nazvy))].filter(Boolean);
     return [...new Set(ks)].map(k => `<option value="${e(k)}"${r.p && r.p.k === k ? ' selected' : ''}>${e(nazvy[k] || k)}</option>`).join(''); };
   el.innerHTML = `
     <div style="font-size:.8rem;color:#c9cede;line-height:1.55;margin-bottom:10px">
@@ -245,12 +375,13 @@ function nutriAdminKresli() {
     </div>
     <input class="fi" placeholder="Hledat obecný název nebo potravinu…" value="${e(_nutriAdminHledat)}" oninput="_nutriAdminHledat=this.value;nutriAdminKresli();var i=document.querySelector('#adminNutriBody input.fi');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}" style="margin-bottom:8px">
     <datalist id="nutriNazvy">${Object.entries(nazvy).map(([k, n]) => `<option value="${e(n)} · ${e(k)}">`).join('')}</datalist>
+    ${!q && _nutriAdminFiltr === 'navrh' && vyber.length > 1 ? `<button class="btn btn-accent btn-sm" id="nutriPotvrdVse" style="margin-bottom:8px" onclick="nutriAdminPotvrdVse()">✓ Potvrdit všechny návrhy (${vyber.length})</button>` : ''}
     <div style="display:flex;flex-direction:column;gap:6px">
     ${vyber.map(r => { const s = stav(r), id = e(r.id);
       return `<div style="background:var(--surface2);border:1px solid ${s === 'navrh' ? 'rgba(251,191,36,.45)' : 'var(--border)'};border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:.86rem">${e(r.nazev)}</b><span style="font-size:.68rem;color:#a8aec8">${e(r.pod)} · ${{ navrh: '🟡 návrh', ok: r.p && r.p.j === 'jista' ? '🟢 jistá' : '✅ potvrzeno', bez: '— bez páru', ne: '🚫 bez napojení' }[s]}</span></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          ${r.p && r.p.k ? `<select class="fi" id="nutriSel_${id}" style="flex:1 1 220px;min-width:0;font-size:.78rem">${moznosti(r)}</select>` : ''}
+          ${(r.p && r.p.k) || moznosti(r) ? `<select class="fi" id="nutriSel_${id}" style="flex:1 1 220px;min-width:0;font-size:.78rem">${moznosti(r)}</select>` : ''}
           <input class="fi" list="nutriNazvy" id="nutriJina_${id}" placeholder="jiná potravina…" style="flex:1 1 180px;min-width:0;font-size:.78rem">
           <button class="btn btn-sm" style="font-size:.72rem" onclick="nutriAdminUloz('${id}')">✓ Potvrdit</button>
           ${s !== 'ne' ? `<button class="btn btn-ghost btn-sm" style="font-size:.72rem" onclick="nutriAdminUloz('${id}',true)">🚫 Bez napojení</button>` : ''}
@@ -259,6 +390,26 @@ function nutriAdminKresli() {
     <div style="font-size:.68rem;color:#8b93ad;margin-top:10px">${e(NUTRI_CITACE)}. Data leží jen ve workeru (licence: soubor se nesmí šířit dál).</div>`;
 }
 function _prNormNutri(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
+//  v13.31: k druhu bez napojení nabídne potraviny, které začínají stejně („kobliha“ → Kobliha…, Koblihy…); max 6
+function nutriAdminNavrhy(nazev, nazvy) {
+  const sl = t => _prNormNutri(t).split(/[^a-z0-9]+/).filter(w => w.length >= 3), n = sl(nazev); if (!n.length) return [];
+  const kmen = w => w.slice(0, Math.max(4, w.length - 2)), sedi = (a, b) => a.startsWith(kmen(b)) && b.startsWith(kmen(a));
+  return Object.entries(nazvy || {}).map(([k, x]) => { const s = sl(x); const zasah = n.filter(w => s.some(v => sedi(w, v))).length;
+    return { k, x, b: zasah ? zasah * 10 + (s[0] && n.some(w => sedi(w, s[0])) ? 5 : 0) - s.length * 0.1 : 0 }; })
+    .filter(o => o.b >= 10 && (n.length === 1 ? o.b >= 14 : true)).sort((a, b) => b.b - a.b || a.x.localeCompare(b.x, 'cs')).slice(0, 6).map(o => o.k);
+}
+//  Hromadné potvrzení návrhů v záložce „Ke kontrole“ – uloží u každého právě vybranou potravinu.
+async function nutriAdminPotvrdVse() {
+  const mapa = (_nutriAdmin || {}).mapa || {}, nazvy = (_nutriAdmin || {}).nazvy || {};
+  const l = _nutriAdminRadky().filter(r => r.p && r.p.j === 'navrh' && r.p.k).map(r => ({ id: r.id, nazev: r.nazev, k: (document.getElementById('nutriSel_' + r.id) || {}).value || r.p.k }));
+  if (!l.length) return;
+  if (!confirm(`Potvrdit ${l.length} návrhů?\n\n${l.slice(0, 12).map(x => x.nazev + ' → ' + (nazvy[x.k] || x.k)).join('\n')}${l.length > 12 ? '\n… a další ' + (l.length - 12) : ''}\n\nJednotlivé pak můžeš kdykoli změnit.`)) return;
+  const bt = document.getElementById('nutriPotvrdVse'); let ok = 0, chyba = '';
+  for (const x of l) { if (bt) { bt.disabled = true; bt.textContent = `⏳ ${ok + 1} / ${l.length}`; }
+    try { const r = await _nutriAdminPost('/nutri-mapa-uloz', { tax: x.id, k: x.k }); mapa[x.id] = r.polozka; ok++; } catch (e) { chyba = e.message; break; } }
+  nutriZapomenMapu(); nutriAdminKresli();
+  if (chyba) alert(`Potvrzeno ${ok} z ${l.length}. Pak se to zastavilo: ${chyba}`); else if (typeof showToast === 'function') showToast(`✅ Potvrzeno ${ok}`);
+}
 async function nutriAdminUloz(taxId, zrusit) {
   let k = null;
   if (!zrusit) {
@@ -295,5 +446,6 @@ async function nutriAdminNahraj(soubor) {
   } catch (e) { zprava('⚠️ ' + e.message); }
 }
 
-Object.assign(window, { NUTRI_CITACE, nutriNebalene, nutriKodBezTabulky, nutriBezZivinAuto, nutriBezKodu, nutriKodPro, nutriProTax, nutriTaxPolozky, nutriProPolozku, nutriNacti, nutriNactiAKresli,
+Object.assign(window, { nebaleneDruh, nebaleneUloz, nebaleneNazvy, nebaleneZDruhu, nebaleneChybi, nebaleneKartaHTML, nebaleneVyber, nebaleneZavri, nebaleneKresli, nebalenePouzij, nebaleneVyberZKarty, nebaleneZeSkeneru,
+  nutriAdminNavrhy, nutriAdminPotvrdVse, NUTRI_CITACE, nutriNebalene, nutriKodBezTabulky, nutriBezZivinAuto, nutriBezKodu, nutriKodPro, nutriProTax, nutriTaxPolozky, nutriProPolozku, nutriNacti, nutriNactiAKresli,
   nutriCitaceHTML, nutriZdrojHTML, nutriZapomenMapu, nutriParseCSV, renderAdminNutri, nutriAdminKresli, nutriAdminUloz, nutriAdminNahraj });

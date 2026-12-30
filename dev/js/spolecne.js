@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · spolecne.js · 2026-12-23
+// FinanceFlow · v13.30 · spolecne.js · 2026-12-29
 //  SPOLEČNÉ FUNKCE (dřív v administračním modulu admin.js)
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): admin.js (1,2 MB, z toho 0,75 MB VERZE_LOG) stahoval každý uživatel,
@@ -449,7 +449,7 @@ async function _renderKomunitaImpl(el) {
             </div>
             <div style="font-size:.72rem;color:var(--text3);margin-bottom:8px;line-height:1.5;padding:0 2px">
               ${_csuMode==='osoba'
-                ? '👤 <strong>Já (osoba)</strong>: porovnání tvých výdajů s průměrem ČSÚ na <strong>1 osobu</strong>. Vyber, pokud appku používáš sám/sama.'
+                ? '👤 <strong>Já (osoba)</strong>: porovnání tvých výdajů s průměrem ČSÚ na <strong>1 osobu</strong>. Vyber, pokud aplikaci používáš sám/sama.'
                 : hasFamily
                   ? `🏠 <strong>Domácnost (rodinný souhrn)</strong>: sečteny výdaje <strong>${familyMemberCount} členů</strong> (ty + sdílení partneři) a porovnány s ČSÚ přepočtem na složení tvé domácnosti (OECD <strong>${oecd.toFixed(2).replace('.',',')}×</strong>).`
                   : `🏠 <strong>Domácnost</strong>: ČSÚ průměr přepočtený na složení tvé domácnosti (OECD ekvivalent <strong>${oecd.toFixed(2).replace('.',',')}×</strong>). Přidej partnera na stránce <strong>Sdílení &amp; Partneři</strong> a jeho výdaje se připočtou do rodinného souhrnu.`}

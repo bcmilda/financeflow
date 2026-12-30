@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · transactions.js · 2026-12-23
+// FinanceFlow · v13.30 · transactions.js · 2026-12-29
 //  BANK
 // ══════════════════════════════════════════════════════
 function renderBank(){
@@ -115,9 +115,9 @@ function renderPredTable(year,D){
     <div style="font-weight:700;color:var(--text2);margin-bottom:4px">Jak číst tabulku:</div>
     <span style="color:var(--text)">■ tučné</span> = skutečně utraceno ·
     <span style="color:var(--bank)">■ modré</span> = predikce aplikace (kolik podle historie utratíš) ·
-    <span style="color:#4ade80">■ zelené</span> / <span style="color:var(--expense)">■ červené</span> = u minulých měsíců rozdíl skutečnost vs. predikce ${jeP?'(zelená = přišlo víc, než appka čekala) ·':'(zelená = utratil'} jsi míň, červená = víc) ·
+    <span style="color:#4ade80">■ zelené</span> / <span style="color:var(--expense)">■ červené</span> = u minulých měsíců rozdíl skutečnost vs. predikce ${jeP?'(zelená = přišlo víc, než aplikace čekala) ·':'(zelená = utratil'} jsi míň, červená = víc) ·
     <span style="color:var(--debt)">„+12% sez."</span> = sezónní přirážka pro daný měsíc (např. prosinec bývá dražší) – jen u proměnlivých výdajů<br>
-    Pevné platby (nájem, zálohy, předplatné, tarif – každý měsíc zhruba stejně) appka odhaduje poslední částkou a bez sezónnosti.
+    Pevné platby (nájem, zálohy, předplatné, tarif – každý měsíc zhruba stejně) aplikace odhaduje poslední částkou a bez sezónnosti.
     Občasný výdaj (kominík, lékař, jednorázový nákup) rozpočítá na měsíce, které sleduješ (nejvýš 12) – jako rezervu.
   </div>`;
   html+=`<div style="overflow-x:auto"><table class="pred-tbl"><thead><tr>
@@ -707,7 +707,7 @@ function renderDebts(){
         <div style="width:${_overduePct}%;background:#ef4444"></div>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:.68rem;color:#a8aec8;margin:-2px 0 6px;gap:8px;flex-wrap:wrap">
-        <span>✅ Zaplaceno ${fmtB(_paidAll)}${_prePaid>0?` <span style="color:#8b90a8">(z toho ${fmtB(_prePaid)} před appkou)</span>`:''}${_overdueAmt>0?` · <span style="color:#fca5a5">po splatnosti ${fmtB(_overdueAmt)}</span>`:''}</span>
+        <span>✅ Zaplaceno ${fmtB(_paidAll)}${_prePaid>0?` <span style="color:#8b90a8">(z toho ${fmtB(_prePaid)} před aplikací)</span>`:''}${_overdueAmt>0?` · <span style="color:#fca5a5">po splatnosti ${fmtB(_overdueAmt)}</span>`:''}</span>
         <span>z ${fmtB(_totalToPay)} (${Math.round(_paidPct)} %)</span>
       </div>
       <div class="debt-stats">

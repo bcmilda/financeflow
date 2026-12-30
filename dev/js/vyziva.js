@@ -1,4 +1,4 @@
-// FinanceFlow · v13.23 · vyziva.js · 2026-12-23
+// FinanceFlow · v13.31 · vyziva.js · 2026-12-29
 // ══════════════════════════════════════════════════════════════════════
 //  🥗 VÝŽIVA – záložka Analýzy účtenek (S30, doc/PLAN-VYZIVA.md, fáze 1)
 //  cesta: 🧾 Analýza účtenek → 🥗 Výživa (řídí se měsícem v hlavičce)
@@ -152,8 +152,9 @@ function vyzivaHTML(V, m, y) {
   const ziviny = typeof dnaZivinyHTML === 'function' ? dnaZivinyHTML(V.d, m, y, '🥗 Živiny měsíce') : '';
   //  Bez jídla v měsíci: jen jedna karta (žádné prázdné tabulky pod sebou)
   if (!V.d.jidloPolozek) return ziviny;
-  if (V.d.pokryti < 20 || V.d.gramu <= 0) return ziviny + vyzivaNakupyHTML(V);   // málo dat: dnaZivinyHTML vysvětlí, co doplnit
-  return vyzivaSouhrnHTML(V, mes) + ziviny + vyzivaSkupinyHTML(V) + vyzivaNakupyHTML(V)
+  const neb = typeof nebaleneKartaHTML === 'function' && typeof S !== 'undefined' && S ? nebaleneKartaHTML(S.receipts || [], m, y, typeof getData === 'function' ? getData() : S) : '';   // v13.31
+  if (V.d.pokryti < 20 || V.d.gramu <= 0) return ziviny + neb + vyzivaNakupyHTML(V);   // málo dat: dnaZivinyHTML vysvětlí, co doplnit
+  return vyzivaSouhrnHTML(V, mes) + ziviny + vyzivaSkupinyHTML(V) + neb + vyzivaNakupyHTML(V)
     + (typeof chytreTalirHTML === 'function' ? chytreTalirHTML(m, y) : '');
 }
 
