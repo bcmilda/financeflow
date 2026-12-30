@@ -1,4 +1,4 @@
-// FinanceFlow · v13.31 · receipts.js · 2026-12-29
+// FinanceFlow · v13.32 · receipts.js · 2026-12-30
 
 // S19 (TODO-219, Milan): „nemusíš do každé tabulky připisovat příznak Kč, stačí
 //   někde do popisku, podstatné je aby se přepočítala částka. Důležité tam
@@ -5375,7 +5375,7 @@ async function _analyzeMultiReceipt() {
     try {
       const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
       receipt = validateReceiptJSON(parsed); // TODO-008
-      rcptOpravObjemy(receipt);   // v13.31: 0,71 → 0,7l
+      rcptOpravObjemy(receipt); rcptOcrPamet(receipt);   // v13.31: 0,71 → 0,7l · v13.32: už jednou potvrzené opravy
       rcptPismenoDphHlas(rcptOdeberPismenoDph(receipt));   // v13.24
     } catch(e) {
       throw new Error('Claude nevrátil validní JSON: ' + e.message + '. Zkuste čitelnější foto.');
@@ -6220,6 +6220,124 @@ function rcptOpravObjemy(r) {
   return n;
 }
 window.rcptOpravObjemy = rcptOpravObjemy;
+// ══════════════════════════════════════════════════════════════════════
+//  v13.32 · TODO-375: VYBLEDLÁ / ŠPATNĚ ČITELNÁ ÚČTENKA (Milan 29. 12.: „spíše zeptat, nebo upozornit na nečitelnost“)
+//  cesta: 🧾 Analýza účtenek → 📸 Skenovat → editor účtenky, pod názvem položky
+//  „JOG.BOR0VK.15OG“ se podobá zkratce „JOG.BOROVK.150G“, kterou ze stejného obchodu znáš → aplikace se ZEPTÁ
+//  „Není to…?“. Sama nic nespojí. Ano = název se opraví (a příště se stejné špatné čtení opraví samo),
+//  Ne = u téhle dvojice se už nezeptá. Bez AI, jen porovnání textu s tvými účtenkami.
+//  Podobnost: záměny znaků, které čtečka dělá (0/O, 1/l/I, 5/S, 8/B, 2/Z), jsou zdarma; jinak nejvýš 1 písmeno
+//  ve slově do 6 znaků a 2 v delším, slova do 3 znaků přesně. Čísla (150 g × 250 g) musí sedět, cena taky (½ až 2×).
+// ══════════════════════════════════════════════════════════════════════
+const RCPT_ZAMENY = { '0': 'o', '1': 'l', 'i': 'l', '5': 's', '8': 'b', '2': 'z' }, RCPT_CISLA = { o: '0', l: '1', i: '1', s: '5', b: '8', z: '2' };
+function _rcptZnaky(name) {
+  const t = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d)[.,](?=[\doilsb])/g, '$1,').replace(/[^a-z0-9,% ]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const slova = [], cisla = [];
+  t.forEach(w => {
+    const m = w.match(/^([\doilsbz,]*\d[\doilsbz,]*?)(kg|g|ml|l|cl|dl|ks|x|%)?$/);   // číslo s jednotkou, i se záměnou: „15og“, „2o0g“
+    if (m) cisla.push(m[1].replace(/[oilsbz]/g, z => RCPT_CISLA[z]) + (m[2] || ''));
+    else slova.push(w.replace(/[015820i]/g, z => RCPT_ZAMENY[z] || z));
+  });
+  return { slova, cisla: cisla.join(' ') };
+}
+function _rcptVzdal(a, b, max) {
+  if (a === b) return 0; if (Math.abs(a.length - b.length) > max) return max + 1;
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const q = [i]; let mn = i;
+    for (let j = 1; j <= b.length; j++) { q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (q[j] < mn) mn = q[j]; }
+    if (mn > max) return max + 1; p = q; }
+  return p[b.length];
+}
+//  0 = totéž jen se zaměněnými znaky, 1–4 = počet jiných písmen, null = nepodobá se
+function rcptPodobnost(a, b) {
+  const x = _rcptZnaky(a), y = _rcptZnaky(b);
+  if (!x.slova.length || x.slova.length !== y.slova.length || x.cisla !== y.cisla) return null;
+  if (x.slova.join('').length < 5) return null;
+  let c = 0;
+  for (let i = 0; i < x.slova.length; i++) { const u = x.slova[i], v = y.slova[i], n = Math.max(u.length, v.length), max = n <= 3 ? 0 : n <= 6 ? 1 : 2, d = _rcptVzdal(u, v, max); if (d > max) return null; c += d; }
+  return c <= Math.max(1, Math.floor(x.slova.join('').length / 6)) ? c : null;
+}
+function _rcptObchodKlic(o) { return typeof normalizeStoreName === 'function' ? normalizeStoreName(o || '') : String(o || '').toLowerCase().trim(); }
+function _rcptNazevKlic(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9,%]+/g, ' ').trim(); }   // „MASLO“ = „MÁSLO“
+function _rcptOcrKlic(obchod, n) { return (_rcptObchodKlic(obchod) + '|' + _rcptNazevKlic(n)).replace(/[.#$\[\]\/]/g, '_').slice(0, 160); }
+//  Známé zkratky z ostatních účtenek téhož obchodu: klíč → { name, n, cena, it }
+function rcptZnameZkratky(r, D) {
+  const o = _rcptObchodKlic(r && r.store), M = new Map(); D = D || (typeof S !== 'undefined' ? S : {}) || {};
+  (D.receipts || []).forEach(x => { if (!x || x === r || (r && r.id != null && x.id === r.id) || _rcptObchodKlic(x.store) !== o) return;
+    (x.items || []).forEach(it => { if (!it || !it.name) return; const k = _rcptNazevKlic(it.name), z = M.get(k);
+      if (!z) M.set(k, { name: it.name, n: 1, cena: Math.abs(parseFloat(it.price) || 0), datum: x.date || '', it });
+      else { z.n++; if (String(x.date || '') >= z.datum) { z.datum = String(x.date || ''); z.cena = Math.abs(parseFloat(it.price) || 0); z.it = it; } } }); });
+  return M;
+}
+//  Návrh „Není to…?“ pro jednu položku, nebo null.
+function rcptOcrNavrh(it, r, zname, D) {
+  if (!it || !it.name || it.ean || it._vratka) return null;
+  const k = _rcptNazevKlic(it.name); if (zname.has(k)) return null;                  // zkratku znáš → není co řešit
+  if (typeof rpIsGenericName === 'function' && rpIsGenericName(it.name)) return null;
+  const ne = (((D || (typeof S !== 'undefined' ? S : {})) || {}).uiCfg || {}).ocrNe || {}, kl = _rcptOcrKlic(r.store, it.name), cena = Math.abs(parseFloat(it.price) || 0);
+  let nej = null;
+  zname.forEach((z, zk) => {
+    if ((ne[kl] || []).includes(zk)) return;
+    if (cena > 0 && z.cena > 0 && (cena / z.cena > 2 || cena / z.cena < .5)) return;
+    const d = rcptPodobnost(it.name, z.name); if (d == null) return;
+    if (!nej || d < nej.d || (d === nej.d && z.n > nej.n)) nej = { name: z.name, n: z.n, d, it: z.it };
+  });
+  return nej;
+}
+//  Slovo s číslicí uprostřed písmen („BOR0VK“) nebo „15OG“ = stopa špatného čtení
+function rcptPodezrelyText(n) { return /[a-zá-ž]{2,}[01358][a-zá-ž]+|(^|[\s.])[a-zá-ž][01358][a-zá-ž]{3,}/i.test(String(n || '')) || /\d[oO]\s?(g|ml)\b/i.test(String(n || '')); }
+//  Výsledek pro celou účtenku (drží se u rozpracované účtenky, do dat se neukládá).
+let _rcptOcrMezi = null;
+function rcptOcrPrehled(r, D) {
+  if (!r || r.rucne || !Array.isArray(r.items)) return { navrhy: [], spatne: 0, varovat: false };
+  const uc = (typeof S !== 'undefined' && S && S.uiCfg) || {};
+  const podpis = (r.store || '') + '\u0001' + r.items.map(it => (it && it.name || '') + (it && it.ean ? '+' : '')).join('\u0001') + '\u0001' + Object.keys(uc.ocrNe || {}).length + ((typeof S !== 'undefined' && S && S.receipts) || []).length;
+  if (_rcptOcrMezi && _rcptOcrMezi.r === r && _rcptOcrMezi.podpis === podpis) return _rcptOcrMezi.v;
+  const zname = rcptZnameZkratky(r, D), navrhy = r.items.map(it => rcptOcrNavrh(it, r, zname, D));
+  const spatne = r.items.filter((it, i) => it && it.name && (navrhy[i] || (!it.ean && !zname.has(_rcptNazevKlic(it.name)) && rcptPodezrelyText(it.name)))).length;
+  const v = { navrhy, spatne, varovat: spatne >= 3 && spatne / r.items.length >= .25 };
+  _rcptOcrMezi = { r, podpis, v }; return v;
+}
+function rpOcrHTML(r, i) {
+  const n = rcptOcrPrehled(r).navrhy[i]; if (!n) return '';
+  return `<div id="rp_ocr_${i}" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:4px;padding:7px 9px;border-radius:8px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.45);font-size:.78rem;line-height:1.4;color:var(--text)">
+    <span style="flex:1 1 160px;min-width:0">🤔 Není to <b style="overflow-wrap:anywhere">${escHtml(n.name)}</b>? <span style="color:#a8aec8;white-space:nowrap">máš ${n.n}×</span></span>
+    <span style="display:flex;gap:6px"><button type="button" class="btn btn-accent btn-sm" style="min-height:34px;min-width:52px;justify-content:center" onclick="rpOcrAno(${i})">Ano</button><button type="button" class="btn btn-ghost btn-sm" style="min-height:34px;min-width:52px;justify-content:center" onclick="rpOcrNe(${i})">Ne</button></span></div>`;
+}
+function rpOcrVarovaniHTML(r) {
+  if (!r || !r._scanTok || window._rpOcrZavreno === r) return '';                         // jen čerstvě vyfocená účtenka jde vyfotit znovu
+  const P = rcptOcrPrehled(r); if (!P.varovat) return '';
+  const z = P.navrhy.filter(Boolean).length, n = P.spatne, sl = n >= 5 ? `${n} názvů vypadá` : `${n} názvy vypadají`;
+  return `<div id="rp_ocr_var" role="status" style="display:flex;gap:10px;align-items:flex-start;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.5);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:.8rem;line-height:1.5;color:var(--text)"><span>⚠️</span><span style="flex:1;min-width:0"><b>Účtenka je asi špatně čitelná.</b> ${sl} jako špatně přečtené.${z ? ' U položek s otázkou „Není to…?“ vyber Ano, nebo Ne.' : ''} Zkontroluj i ceny. Když je chyb hodně, vyfoť účtenku znovu na světle a narovnanou, tahle se bez uložení nezapíše.</span>
+    <button type="button" onclick="window._rpOcrZavreno=rpEditor();this.parentNode.remove()" aria-label="Zavřít upozornění" style="background:none;border:none;color:#a8aec8;font-size:1rem;cursor:pointer;min-width:32px;min-height:32px">✕</button></div>`;
+}
+function rpOcrAno(i) {
+  const r = rpEditor(), it = r && r.items && r.items[i], n = it && rcptOcrPrehled(r).navrhy[i]; if (!n) return;
+  const spatne = it.name;
+  it.name = n.name; delete it.nazevAI;                                                   // výklad AI byl ze špatného textu
+  ['nazev', 'nazevAI'].forEach(k => { if (!it[k] && n.it && n.it[k]) it[k] = n.it[k]; });
+  if (typeof mapaStitek === 'function') { const t = mapaStitek(it.name, getData()); if (t) it.tag = t; }
+  if (!it._rucne) { it.itemSubcat = ''; rpPriradOdhad(it, guessItemCatId(it.name, null, it.ean)); }
+  if (it.baleniZdroj !== 'rucne') { const b = typeof gramazZTextu === 'function' ? gramazZTextu(it.name) : null; if (b) it.baleni = b; else delete it.baleni; }
+  if (!(typeof viewingUid !== 'undefined' && viewingUid)) { S.uiCfg = S.uiCfg || {}; const O = Object.assign({}, S.uiCfg.ocrOpravy || {}); O[_rcptOcrKlic(r.store, spatne)] = n.name;
+    const kl = Object.keys(O); if (kl.length > 300) delete O[kl[0]]; S.uiCfg.ocrOpravy = O; if (typeof save === 'function') save(); }
+  if (typeof eanAutoEditor === 'function') eanAutoEditor(r);
+  if (typeof showToast === 'function') showToast('✅ Opraveno na ' + n.name);
+  rpRender(); rpUpdateTotal();
+}
+function rpOcrNe(i) {
+  const r = rpEditor(), it = r && r.items && r.items[i], n = it && rcptOcrPrehled(r).navrhy[i]; if (!n) return;
+  if (!(typeof viewingUid !== 'undefined' && viewingUid)) { S.uiCfg = S.uiCfg || {}; const N = Object.assign({}, S.uiCfg.ocrNe || {}), kl = _rcptOcrKlic(r.store, it.name); N[kl] = [...(N[kl] || []), _rcptNazevKlic(n.name)].slice(-5);
+    const k = Object.keys(N); if (k.length > 300) delete N[k[0]]; S.uiCfg.ocrNe = N; if (typeof save === 'function') save(); }
+  _rcptOcrMezi = null; rpRender();
+}
+//  Stejné špatné čtení, které jsi už jednou potvrdil, se opraví samo.
+function rcptOcrPamet(r) {
+  const O = typeof S !== 'undefined' && S && S.uiCfg && S.uiCfg.ocrOpravy; if (!O || !r || !Array.isArray(r.items)) return 0;
+  let n = 0; r.items.forEach(it => { if (!it || !it.name) return; const x = O[_rcptOcrKlic(r.store, it.name)]; if (x && x !== it.name) { it.name = x; delete it.nazevAI; n++; } });
+  return n;
+}
+Object.assign(window, { rcptPodobnost, rcptZnameZkratky, rcptOcrNavrh, rcptPodezrelyText, rcptOcrPrehled, rpOcrHTML, rpOcrVarovaniHTML, rpOcrAno, rpOcrNe, rcptOcrPamet });
 function rcptPismenoDphHlas(n) {
   if (n && typeof showToast === 'function') showToast(`Písmeno DPH za názvem odebráno (${n}×) – položky znáš bez něj`);
 }
@@ -6989,7 +7107,7 @@ function rpRender() {
                 style="flex:1;min-width:0;background:transparent;border:none;border-bottom:1px ${rpIsGenericName(it.name)?'dashed #60a5fa':'dotted #4b5674'};color:var(--text);font-size:.74rem;font-weight:600;letter-spacing:.02em;padding:2px 0"
                 autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             </label>
-            ${kodRadek}${rpNahrazenoHTML(it, i)}
+            ${kodRadek}${rpNahrazenoHTML(it, i)}${rpOcrHTML(r, i)}
           </div>
           <div class="rp-k-kat" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 18px;gap:6px;align-items:center">
             <select id="rp_cat_${i}" aria-label="Kategorie" style="${_pole};border:1.5px solid ${it.itemCatId?color:'var(--border)'};padding:8px 6px;font-size:.78rem;min-width:0">
@@ -7057,6 +7175,7 @@ function rpRender() {
     '<div style="display:flex;gap:8px;align-items:flex-start;background:#60a5fa14;border:1px solid #60a5fa44;border-radius:9px;padding:8px 10px;margin-bottom:8px;font-size:.74rem;line-height:1.45;color:var(--text);max-width:600px">'
     + '<span>📷</span><span style="flex:1"><b>Tip:</b> klepni na 📷 u položky a vyfoť čárový kód z obalu. Aplikace zjistí přesný název, značku, složení a Nutri-Score a pozná stejný výrobek i v jiných obchodech.</span>'
     + '<button onclick="try{localStorage.setItem(\'ff_eanTipSkryt\',\'1\')}catch(e){};this.parentNode.remove()" style="background:none;border:1px solid var(--border);border-radius:6px;color:#a8aec8;font-size:.68rem;padding:2px 7px;cursor:pointer">Rozumím</button></div>'; } catch(e) { if(typeof ffChyba==='function')ffChyba(e,'receipts:rpRender');}
+  _eanTip = rpOcrVarovaniHTML(r) + _eanTip;   // v13.32: špatně čitelná účtenka
   el.innerHTML = _eanTip + html + rpNakupHTML(r, D);   // v12.42: bez min-width – karta se vejde na šířku telefonu
   //  S27 (v11.93): názvy výrobků k položkám s kódem, které ještě nejsou načtené → načíst a překreslit
   rpKodNazvyNacti(r);
@@ -7719,7 +7838,7 @@ async function _analyzeReceipt(file) {
     }
     if(!receipt.store && !receipt.total) throw new Error('Účtenka nebyla rozpoznána. Ujistěte se že foto je ostré a dobře osvětlené.');
     if (typeof rcptPobockaNorm === 'function') rcptPobockaNorm(receipt);   // S25: pobočka (město, kraj)
-    rcptOpravObjemy(receipt);   // v13.31: 0,71 → 0,7l
+    rcptOpravObjemy(receipt); rcptOcrPamet(receipt);   // v13.31: 0,71 → 0,7l · v13.32: už jednou potvrzené opravy
     rcptPismenoDphHlas(rcptOdeberPismenoDph(receipt));   // v13.24
 
     if(typeof ffCekaniKonec==='function') ffCekaniKonec();

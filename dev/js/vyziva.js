@@ -1,4 +1,4 @@
-// FinanceFlow · v13.31 · vyziva.js · 2026-12-29
+// FinanceFlow · v13.32 · vyziva.js · 2026-12-30
 // ══════════════════════════════════════════════════════════════════════
 //  🥗 VÝŽIVA – záložka Analýzy účtenek (S30, doc/PLAN-VYZIVA.md, fáze 1)
 //  cesta: 🧾 Analýza účtenek → 🥗 Výživa (řídí se měsícem v hlavičce)
@@ -180,6 +180,16 @@ async function vyzivaKresli() {
     (S.receipts || []).forEach(r => { const d = new Date(String(r && r.date || '').slice(0, 10) + 'T12:00:00');
       if (!isNaN(d) && d.getMonth() === m && d.getFullYear() === y) (r.items || []).forEach(it => { if (it && it.ean) eany.push(it.ean); }); });
     if (eany.length && typeof eanNactiVse === 'function' && await eanNactiVse(eany)) kresli();
+    //  v13.32: vývoj ceny 1 000 kcal potřebuje i karty výrobků z minulých 11 měsíců. Jen čtení databáze
+    //  (bez workeru a AI), po dávkách, každá karta jednou; bez nich by starší měsíce měly méně potravin.
+    if (typeof eanNactiVseDavky === 'function') {
+      const od = new Date(y, m - 11, 1), doD = new Date(y, m + 1, 1), rok = [];
+      (S.receipts || []).forEach(r => { const d = new Date(String(r && r.date || '').slice(0, 10) + 'T12:00:00');
+        if (d >= od && d < doD) (r.items || []).forEach(it => { if (it && it.ean) rok.push(it.ean); }); });
+      const chybi = rok.some(e => typeof eanProduktZCache === 'function' && !eanProduktZCache(e));
+      if (chybi && !window._vyzRokNacita) { window._vyzRokNacita = true; try { if (document.getElementById('chytreTalir') && typeof chytreTalirNastav === 'function') chytreTalirNastav('_', 0); await eanNactiVseDavky(rok); } finally { window._vyzRokNacita = false; }
+        if (document.getElementById('chytreTalir') && typeof chytreTalirNastav === 'function') chytreTalirNastav('_', 0); }
+    }
   } catch (e) { if(typeof ffChyba==='function')ffChyba(e,'vyziva:vyzivaKresli');}
 }
 function vyzivaNastav(k, val) {

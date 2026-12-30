@@ -1,4 +1,4 @@
-// FinanceFlow · v13.31 · nutri.js · 2026-12-29
+// FinanceFlow · v13.32 · nutri.js · 2026-12-30
 // ══════════════════════════════════════════════════════
 //  S29 (v12.47, Milan): 🥕 NUTRIDATABÁZE (ÚZEI) – živiny nebalených potravin
 //  „Zkusíš teď napojit Nutridatabase s párovací tabulkou a pak s kartou Moje výrobky a Mapa položek?“
@@ -382,14 +382,24 @@ function nutriAdminKresli() {
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:.86rem">${e(r.nazev)}</b><span style="font-size:.68rem;color:#a8aec8">${e(r.pod)} · ${{ navrh: '🟡 návrh', ok: r.p && r.p.j === 'jista' ? '🟢 jistá' : '✅ potvrzeno', bez: '— bez páru', ne: '🚫 bez napojení' }[s]}</span></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${(r.p && r.p.k) || moznosti(r) ? `<select class="fi" id="nutriSel_${id}" style="flex:1 1 220px;min-width:0;font-size:.78rem">${moznosti(r)}</select>` : ''}
-          <input class="fi" list="nutriNazvy" id="nutriJina_${id}" placeholder="jiná potravina…" style="flex:1 1 180px;min-width:0;font-size:.78rem">
+          <input class="fi" list="nutriNazvy" id="nutriJina_${id}" placeholder="jiná potravina ze seznamu…" style="flex:1 1 180px;min-width:0;font-size:.78rem">
           <button class="btn btn-sm" style="font-size:.72rem" onclick="nutriAdminUloz('${id}')">✓ Potvrdit</button>
           ${s !== 'ne' ? `<button class="btn btn-ghost btn-sm" style="font-size:.72rem" onclick="nutriAdminUloz('${id}',true)">🚫 Bez napojení</button>` : ''}
-        </div></div>`; }).join('') || '<div style="font-size:.8rem;color:#a8aec8">Nic tu není.</div>'}
+        </div>${r.p && r.p.k ? (u => u.length ? `<div style="font-size:.72rem;color:#a8aec8;line-height:1.5">Tohle je výchozí volba. Když je to na účtence napsané, použije se sama i: ${u.slice(0, 5).map(e).join(' · ')}${u.length > 5 ? ` a další ${u.length - 5}` : ''}</div>` : '')(nutriAdminUpresneni(r.p.k, nazvy)) : ''}</div>`; }).join('') || '<div style="font-size:.8rem;color:#a8aec8">Nic tu není.</div>'}
     </div>
     <div style="font-size:.68rem;color:#8b93ad;margin-top:10px">${e(NUTRI_CITACE)}. Data leží jen ve workeru (licence: soubor se nesmí šířit dál).</div>`;
 }
 function _prNormNutri(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
+//  v13.32 (Milan: „hořčice – nemohu vybrat, jestli je plnotučná nebo kremžská, protože je to obecný název“): výběr je jen
+//  výchozí potravina. Worker (/nutri-upresni) ji podle názvu z účtenky nahradí potravinou se stejným prvním slovem.
+//  Tady se ukáže, na co všechno se to může upřesnit, ať je jasné, že výchozí volba nic nezamyká.
+function nutriAdminUpresneni(k, nazvy) {
+  const prvni = x => _prNormNutri(x).split(/[^a-z0-9]+/).filter(Boolean)[0] || '', p = prvni((nazvy || {})[k]); if (!p) return [];
+  const uz = new Set([_prNormNutri(nazvy[k])]), out = [];
+  Object.entries(nazvy).forEach(([x, n]) => { if (x === k || prvni(n) !== p) return;
+    const t = String(n).replace(/,?\s*(trh|modelová receptura)$/i, '').trim(), q = _prNormNutri(t); if (uz.has(q)) return; uz.add(q); out.push(t); });
+  return out.sort((a, b) => a.localeCompare(b, 'cs'));
+}
 //  v13.31: k druhu bez napojení nabídne potraviny, které začínají stejně („kobliha“ → Kobliha…, Koblihy…); max 6
 function nutriAdminNavrhy(nazev, nazvy) {
   const sl = t => _prNormNutri(t).split(/[^a-z0-9]+/).filter(w => w.length >= 3), n = sl(nazev); if (!n.length) return [];
@@ -447,5 +457,5 @@ async function nutriAdminNahraj(soubor) {
 }
 
 Object.assign(window, { nebaleneDruh, nebaleneUloz, nebaleneNazvy, nebaleneZDruhu, nebaleneChybi, nebaleneKartaHTML, nebaleneVyber, nebaleneZavri, nebaleneKresli, nebalenePouzij, nebaleneVyberZKarty, nebaleneZeSkeneru,
-  nutriAdminNavrhy, nutriAdminPotvrdVse, NUTRI_CITACE, nutriNebalene, nutriKodBezTabulky, nutriBezZivinAuto, nutriBezKodu, nutriKodPro, nutriProTax, nutriTaxPolozky, nutriProPolozku, nutriNacti, nutriNactiAKresli,
+  nutriAdminNavrhy, nutriAdminUpresneni, nutriAdminPotvrdVse, NUTRI_CITACE, nutriNebalene, nutriKodBezTabulky, nutriBezZivinAuto, nutriBezKodu, nutriKodPro, nutriProTax, nutriTaxPolozky, nutriProPolozku, nutriNacti, nutriNactiAKresli,
   nutriCitaceHTML, nutriZdrojHTML, nutriZapomenMapu, nutriParseCSV, renderAdminNutri, nutriAdminKresli, nutriAdminUloz, nutriAdminNahraj });
