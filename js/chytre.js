@@ -1,4 +1,4 @@
-// FinanceFlow · v13.29 · chytre.js · 2026-12-29
+// FinanceFlow · v13.32 · chytre.js · 2026-12-30
 // ══════════════════════════════════════════════════════════════════════
 //  CHYTRÉ POHLEDY (S29, Milan 17. 11.: „něco, co ostatní aplikace nemají“) – čtyři karty nad daty, která appka už má:
 //   🏷️ Skutečné slevy        · cesta: Analýzy → 🧮 Inflace → karta „Skutečné slevy“
@@ -189,10 +189,59 @@ function chytreTalirPolozky(receipts, odIso, dep, doIso) {
       const utrata = dep.utrata(it); if (!(utrata > 0)) return;
       const n = dep.ziviny(it); if (!n || !dep.jeJidlo(it, true)) return;
       const g0 = dep.gramy(it); if (!(g0 > 0)) return;
-      out.push({ nazev: (it.eanNazev || it.name || '').trim(), utrata, gramy: n.zdroj === 'nutri' && n.jedle > 0 && n.jedle < 1 ? g0 * n.jedle : g0, kcal: parseFloat(n.kcal), bilkoviny: parseFloat(n.bilkoviny), cukry: parseFloat(n.cukry), tuky: parseFloat(n.tuky), nasycene: parseFloat(n.nasycene), sul: parseFloat(n.sul), vlaknina: parseFloat(n.vlaknina), zdroj: n.zdroj || '' });
+      out.push({ datum: String(r.date).slice(0, 10), nazev: (it.eanNazev || it.name || '').trim(), utrata, gramy: n.zdroj === 'nutri' && n.jedle > 0 && n.jedle < 1 ? g0 * n.jedle : g0, kcal: parseFloat(n.kcal), bilkoviny: parseFloat(n.bilkoviny), cukry: parseFloat(n.cukry), tuky: parseFloat(n.tuky), nasycene: parseFloat(n.nasycene), sul: parseFloat(n.sul), vlaknina: parseFloat(n.vlaknina), zdroj: n.zdroj || '' });
     });
   });
   return out;
+}
+// ── v13.32 · TODO-430: vývoj ceny 1 000 kcal po měsících (vlastní „inflace jídla“) ──
+//  Jeden průchod účtenkami za 12 měsíců do zvoleného; každý měsíc stejný výpočet jako dlaždice „za 1 000 kcal“.
+//  Měsíc s méně než CH_TALIR_MIN druhy potravin se neukáže (jeden nákup by křivku rozhodil).
+const CH_TALIR_MIN = 5;
+function chytreTalirVyvoj(receipts, m, y, dep) {
+  const iso = t => `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`, konec = y * 12 + m;
+  const P = chytreTalirPolozky(receipts, iso(konec - 11) + '-01', dep, iso(konec + 1) + '-01'), sk = {};
+  P.forEach(p => { const k = p.datum.slice(0, 7); (sk[k] = sk[k] || []).push(p); });
+  return Array.from({ length: 12 }, (_, i) => { const t = konec - 11 + i, T = sk[iso(t)] ? chytreTalir(sk[iso(t)]) : null, n = T ? T.polozek : 0;
+    return { ym: t, n, v: T && n >= CH_TALIR_MIN ? T.naKcal : null }; });
+}
+//  Rok účtenek je tisíce položek – klepání do grafu a přepínače je nemají počítat pokaždé znovu (platí 15 s a stejná data).
+let _chTalirMezi = null;
+function _chTalirVyvojMezi(m, y, dep) {
+  const R = S.receipts || [], uc = S.uiCfg || {}, podpis = [m, y, R.length, R.reduce((a, r) => a + ((r && r.total) || 0) + ((r && r.items) || []).length, 0), Object.keys(uc.karty || {}).length, Object.keys(uc.nebaleneDruh || {}).length, !!window._vyzRokNacita].join('|');
+  if (!_chTalirMezi || _chTalirMezi.podpis !== podpis || Date.now() - _chTalirMezi.kdy > 15000 || window._vyzRokNacita) _chTalirMezi = { podpis, kdy: Date.now(), V: chytreTalirVyvoj(R, m, y, dep) };
+  return _chTalirMezi.V;
+}
+function chytreTalirVyvojHTML(V, st, dnesYm) {
+  const M = typeof CZ_M !== 'undefined' ? CZ_M : ['Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen', 'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'];
+  const kc = v => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(v), ma = V.filter(x => x.v != null);
+  const nacita = typeof window !== 'undefined' && window._vyzRokNacita ? '<div style="font-size:.74rem;color:#fbbf24;margin-top:6px">⏳ Načítám karty výrobků z minulých měsíců, čísla se ještě mohou změnit.</div>' : '';
+  if (ma.length < 2) return `<div style="font-size:.78rem;color:#c9cede;line-height:1.55;background:var(--surface2);border-radius:10px;padding:10px 12px">Vývoj se ukáže, až budou aspoň 2 měsíce, ve kterých znám živiny a váhu u ${CH_TALIR_MIN} druhů potravin. Zatím ${ma.length === 1 ? 'je takový 1 měsíc' : 'žádný takový není'}.</div>${nacita}`;
+  let i = st.mes != null ? V.findIndex(x => x.ym === st.mes && x.v != null) : -1; if (i < 0) i = V.indexOf(ma[ma.length - 1]);
+  const b = V[i], pred = V.slice(0, i).filter(x => x.v != null).pop(), W = 350, H = 168, pb = 24, pt = 22, sl = W / 12, mx = Math.max(...ma.map(x => x.v)) * 1.05, Y = v => pt + (1 - v / mx) * (H - pt - pb);
+  const rz = pred ? b.v - pred.v : null;
+  const komu = x => ['lednu', 'únoru', 'březnu', 'dubnu', 'květnu', 'červnu', 'červenci', 'srpnu', 'září', 'říjnu', 'listopadu', 'prosinci'][x % 12];
+  return `<div aria-live="polite" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--surface2);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:.8rem">
+      <b>${M[b.ym % 12]} ${Math.floor(b.ym / 12)}</b><b style="font-size:1.05rem">${kc(b.v)} Kč</b>${rz != null ? `<span style="color:${Math.abs(rz) < .05 ? '#c9cede' : rz > 0 ? 'var(--expense)' : 'var(--income)'}">${Math.abs(rz) < .05 ? 'beze změny proti' : `${rz > 0 ? '+' : '−'} ${kc(Math.abs(rz))} Kč (${Math.round(Math.abs(rz) / pred.v * 100)} %) proti`} ${komu(pred.ym)} ${Math.floor(pred.ym / 12) !== Math.floor(b.ym / 12) ? Math.floor(pred.ym / 12) : ''}</span>` : ''}
+      <span style="color:#a8aec8;font-size:.74rem">${b.n} druhů potravin${b.ym === dnesYm ? ' · měsíc ještě běží' : ''}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto" role="img" aria-label="Cena 1 000 kcal po měsících">
+      <line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="var(--border2)"/>
+      ${V.map((x, k) => { const cx = sl * (k + .5), on = k === i; return (x.v == null ? `<text x="${cx}" y="${H - pb - 6}" text-anchor="middle" font-size="11" fill="#8b93ad">–</text>`
+        : `<rect x="${(cx - sl * .33).toFixed(1)}" y="${Y(x.v).toFixed(1)}" width="${(sl * .66).toFixed(1)}" height="${(H - pb - Y(x.v)).toFixed(1)}" rx="3" fill="${on ? '#fb923c' : '#60a5fa'}" opacity="${x.ym === dnesYm && !on ? .55 : 1}"/><text x="${cx}" y="${(Y(x.v) - 5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="${on ? 700 : 400}" fill="${on ? '#fff' : '#c9cede'}">${Math.round(x.v)}</text>`)
+        + `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="${on ? '#fff' : '#c9cede'}">${['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'][x.ym % 12]}</text>${x.v == null ? '' : `<rect x="${(sl * k).toFixed(1)}" y="0" width="${sl.toFixed(1)}" height="${H}" fill="transparent" style="cursor:pointer" onclick="chytreTalirNastav('mes',${x.ym})"/>`}`; }).join('')}</svg>
+    <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin-top:4px">Kč za 1 000 kcal, klepni na měsíc. Číslem hýbou ceny i to, co kupuješ: víc pečiva ho sníží, víc masa a zeleniny zvýší. Samotné zdražení stejných věcí ukazuje 📈 Inflace.</div>${nacita}`;
+}
+//  TODO-429: přepočet na osobu a den – ze STEJNÝCH čísel jako 🥗 Souhrn měsíce (V = vyzivaData), nic se nedopočítává.
+function chytreTalirOsoby(n) { if (typeof S === 'undefined' || (typeof viewingUid !== 'undefined' && viewingUid)) return; S.uiCfg = S.uiCfg || {}; S.uiCfg.talirOsob = n; if (typeof save === 'function') save(); chytreTalirNastav('_', 0); }
+function chytreTalirOsobaHTML(V, osob) {
+  if (!V || !V.d || !(V.d.pokrytaUtrata > 0)) return '';
+  const c = (v, d) => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: d || 0 }).format(v), k = osob ? V.dni * osob : 0;
+  const dl = (v, l, p) => `<div style="background:var(--surface2);border-radius:10px;padding:10px;text-align:center;min-width:0"><div style="font-family:Syne;font-weight:800;font-size:1.1rem;white-space:nowrap">${v}</div><div style="font-size:.7rem;color:#c9cede;margin-top:2px">${l}</div>${p ? `<div style="font-size:.66rem;color:#a8aec8">${p}</div>` : ''}</div>`;
+  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px"><span style="font-size:.8rem;color:#c9cede">Pro kolik lidí nakupuješ?</span>
+      <span role="radiogroup" aria-label="Počet lidí" style="display:flex;gap:4px">${[1, 2, 3, 4, 5, 6].map(n => `<button type="button" role="radio" aria-checked="${n === osob}" onclick="chytreTalirOsoby(${n})" style="font:inherit;font-weight:700;width:38px;height:38px;border-radius:10px;cursor:pointer;border:1px solid ${n === osob ? 'var(--income)' : 'var(--border2)'};background:${n === osob ? 'rgba(74,222,128,.16)' : 'var(--surface2)'};color:${n === osob ? 'var(--income)' : 'var(--text)'}">${n}</button>`).join('')}</span></div>`
+    + (!osob ? '<div style="font-size:.78rem;color:#a8aec8;line-height:1.5">Vyber počet a uvidíš, kolik korun, energie a bílkovin vychází na jednoho člověka a den.</div>'
+      : `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${dl(c(V.d.pokrytaUtrata / k) + ' Kč', 'cena')}${dl(c(V.d.sum.kcal / k) + ' kcal', 'energie', 'referenční příjem 2 000')}${dl(c((V.d.sum.bilkoviny || 0) / k) + ' g', 'bílkoviny', 'referenční příjem 50 g')}</div>
+      <div style="font-size:.74rem;color:#a8aec8;line-height:1.5;margin-top:6px">Ze stejných potravin jako Souhrn měsíce: ${V.d.pokryti} % útraty za jídlo ÷ ${V.dni} ${V.dni === 1 ? 'den' : V.dni < 5 ? 'dny' : 'dní'} ÷ ${osob} ${osob === 1 ? 'člověk' : osob < 5 ? 'lidé' : 'lidí'}. ${V.d.pokryti < 100 ? `Zbytek se nedopočítává, skutečnost je vyšší. Celá útrata za jídlo a pití z účtenek: <b style="color:#c9cede">${c(V.d.jidloUtrata / k)} Kč</b> na osobu a den.` : ''}</div>`);
 }
 function chytreTalirNastav(k, val) {
   const st = window._chTalir || (window._chTalir = { z: 'cukry', a: '', b: '' }); st[k] = val;
@@ -211,8 +260,9 @@ function chytreTalirHTML(m, y) {
   const produkt = e => (typeof eanProduktZCache === 'function') ? eanProduktZCache(e) : null;
   const kartaLok = it => (it.ean || typeof mapaKartaLok !== 'function' || typeof normName !== 'function') ? null : mapaKartaLok({ klic: normName(it.name || '') });
   const nutri = it => typeof nutriProPolozku === 'function' ? nutriProPolozku(it) : null;
-  const P = chytreTalirPolozky(S.receipts || [], odIso, { utrata: it => (typeof lineAmt === 'function' ? lineAmt(it) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1)),
-    ziviny: it => (dnaKartaPolozky(it, produkt, kartaLok, nutri) || {}).n || null, jeJidlo: dnaJeJidlo, gramy: dnaMnozstvi }, doIso);
+  const dep = { utrata: it => (typeof lineAmt === 'function' ? lineAmt(it) : (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 1)),
+    ziviny: it => (dnaKartaPolozky(it, produkt, kartaLok, nutri) || {}).n || null, jeJidlo: dnaJeJidlo, gramy: dnaMnozstvi };
+  const P = chytreTalirPolozky(S.receipts || [], odIso, dep, doIso);
   const T = chytreTalir(P), zNutri = P.some(p => p.zdroj === 'nutri');
   const c1 = v => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: v < 100 ? 1 : 0 }).format(v) + ' Kč';
   const g1 = v => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v) + ' g';
@@ -234,7 +284,9 @@ function chytreTalirHTML(m, y) {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px">
       ${dlazdice(T.naKcal != null ? c1(T.naKcal) : '—', 'za 1 000 kcal')}${dlazdice(T.naBilk != null ? c1(T.naBilk) : '—', 'za 100 g bílkovin')}${dlazdice(T.naKg != null ? c1(T.naKg) : '—', 'za 1 kg jídla')}
     </div>
-    ${E ? `${nad('Odkud je energie tvého košíku', '4px 0 6px')}
+    ${typeof vyzivaData === 'function' && typeof _vyzDep === 'function' ? (h => h ? nad('Na osobu a den', '14px 0 6px') + h : '')(chytreTalirOsobaHTML(vyzivaData(S.receipts || [], m, y, _vyzDep()), Math.min(6, Math.max(0, parseInt((S.uiCfg || {}).talirOsob, 10) || 0)))) : ''}
+    ${nad('Vývoj ceny 1 000 kcal', '16px 0 6px')}${chytreTalirVyvojHTML(_chTalirVyvojMezi(m, y, dep), st, new Date().getFullYear() * 12 + new Date().getMonth())}
+    ${E ? `${nad('Odkud je energie tvého košíku', '16px 0 6px')}
       <div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin-bottom:4px" role="img" aria-label="Bílkoviny ${pc(E.bilk)}, tuky ${pc(E.tuky)}, sacharidy a ostatní ${pc(E.ostatni)}">
         <div style="width:${E.bilk * 100}%;background:#60a5fa"></div><div style="width:${E.tuky * 100}%;background:#fbbf24"></div><div style="width:${E.ostatni * 100}%;background:#4ade80"></div></div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:.72rem;color:#a8aec8"><span><b style="color:#60a5fa">■</b> bílkoviny ${pc(E.bilk)}</span><span><b style="color:#fbbf24">■</b> tuky ${pc(E.tuky)}</span><span><b style="color:#4ade80">■</b> sacharidy a ostatní ${pc(E.ostatni)}</span></div>` : ''}
@@ -345,4 +397,4 @@ function chytreMzdaZmena() {
   const tz = document.getElementById('kalkTeaser_mzda'); if (tz && typeof _kalkTeaserHTML === 'function') tz.innerHTML = _kalkTeaserHTML(chytreMzdaTeaser(getData()));
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { chytreSlevy, chytreSlevyCard, chytreRocniUtrata, chytreRocniDruhy, chytreZdrazeniCard, chytreZdrazeniPct, chytreZdrazeniTelo, chytreZdrazeniTeaser, chytreZdrazeniVysledek, chytreMzdaTelo, chytreMzdaTeaser, chytreTalir, chytreTalirPolozky, chytreTalirHTML, chytreTalirNastav, CH_TALIR_Z, chytreMzda, chytreMzdaVstup, chytreMzdaCard, chytreMzdaZmena, chytreMzdaVysledek, chytreNastav });
+if (typeof window !== 'undefined') Object.assign(window, { chytreSlevy, chytreSlevyCard, chytreRocniUtrata, chytreRocniDruhy, chytreZdrazeniCard, chytreZdrazeniPct, chytreZdrazeniTelo, chytreZdrazeniTeaser, chytreZdrazeniVysledek, chytreMzdaTelo, chytreMzdaTeaser, chytreTalir, chytreTalirPolozky, chytreTalirHTML, chytreTalirNastav, chytreTalirVyvoj, chytreTalirVyvojHTML, chytreTalirOsobaHTML, chytreTalirOsoby, CH_TALIR_Z, chytreMzda, chytreMzdaVstup, chytreMzdaCard, chytreMzdaZmena, chytreMzdaVysledek, chytreNastav });

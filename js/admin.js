@@ -1,4 +1,4 @@
-// FinanceFlow · v13.31 · admin.js · 2026-12-29
+// FinanceFlow · v13.32 · admin.js · 2026-12-30
 //  ADMIN PANEL
 // ══════════════════════════════════════════════════════
 //  v13.15 (audit S30 A13, TODO-422): tenhle modul se načítá JEN adminovi (po přihlášení) a ostatním až při
@@ -620,6 +620,14 @@ async function renderAdminUloziste() {
 window.renderAdminUloziste = renderAdminUloziste;
 
 const VERZE_LOG = [
+  { verze: 'v13.32', datum: '2026-12-30', zmeny: [
+    '📆 Inflace → Tvoje inflace a ČSÚ: počítadlo, kolik měsíců účtenek už máš a kolik zbývá do meziročního čísla a do ročního průměru',
+    '🍽️ Analýza účtenek → Výživa → Cena talíře: přepočet na osobu a den (počet lidí si vybereš)',
+    '🍽️ Cena talíře: vývoj ceny 1 000 kcal za posledních 12 měsíců',
+    '🤔 Editor účtenky: když se název podobá zkratce, kterou z obchodu znáš, aplikace se zeptá „Není to…?“. Opravu si zapamatuje',
+    '⚠️ Po naskenování upozorní, že je účtenka asi špatně čitelná',
+    '🥕 Admin → NutriDatabáze: u každého druhu je vidět, na co všechno ho název z účtenky sám upřesní',
+  ]},
   { verze: 'v13.31', datum: '2026-12-29', zmeny: [
     '📸 Karta výrobku a skener: tabulku živin jde zase vyfotit (Premium 100 fotek měsíčně, zkušební doba 30). Ruční opsání je bez limitu',
     '🧾 Čtení účtenky: „0,71“ se opraví na „0,7l“ a výrobek se pozná i s písmenem DPH na konci názvu',

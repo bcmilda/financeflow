@@ -1027,3 +1027,14 @@ Spustit i na předchozí verzi (soubory z `outputs/vX.YY/`, jinak `git show HEAD
   6. **Velké stálé zadání** (seznamy, pravidla) do `system` s `cache_control` a počítat, že cache vydrží jen 5 min.
 - **Audit:** do každého celkového auditu přidat bod „Náklady API“: seznam všech míst s `api.anthropic.com`, ke každému spouštěč, limit, měření, odhad Kč za volání a za měsíc. Tabulka je v `doc/Summary_s30.md` (Session 30 · pokračování).
 - 🔗 SKILL 136 (nesdvojovat dotazy na server).
+
+## Session 31 (2026-12-30) · v13.32
+
+### SKILL 144 · ⚠️ NIC NEMAZAT BEZ ZEPTÁNÍ **(Session 31, Milan: „nejdříve se mě musíš zeptat, pokud chceš takhle něco smazat“)**
+- **Co se stalo:** ve v13.29 se z několika karet Inflace stala jedna. Přitom bez zeptání zmizel roční průměr, rozdíl proti ČSÚ a tabulka po měsících. Milan na to přišel sám („z 9 karet jen 3, tak si musel něco odmazat, viď?“) a ve v13.30 se to vracelo. Podobně ve v13.17 se s focením obalu skrylo i focení živin.
+- **Pravidlo:** když úprava odebere kartu, údaj, tabulku, graf, tlačítko, text nebo funkci, kterou Milan výslovně nechtěl odebrat, **nejdřív se zeptat** a vypsat, co přesně zmizí a kde. Sloučení nebo přesun je v pořádku jen tehdy, když má každý původní údaj nové místo.
+- **Před úpravou** (hlavně slučování, zjednodušení, předělání vzhledu): vypsat všechny údaje dnešní karty a ke každému napsat „zůstává / přesun kam / chci odebrat → zeptat se“.
+- **Před každou dodávkou:** `python3 tools/co_zmizelo.py` – porovná texty a funkce s poslední vydanou verzí. Ke každému řádku musí být odpověď: přejmenováno, přesunuto, nebo schváleno. Na v13.28 → v13.29 by ukázal přesně to, co vypadlo.
+- **V hlášení verze** uvést řádek „Odebráno: …“, nebo „Neodebráno nic“.
+- Administrace a worker se nástrojem nekontrolují, u nich ručně.
+- 🔗 SKILL 5 (hromadné nahrazování), SKILL 69 (výstupy v session nemazat).

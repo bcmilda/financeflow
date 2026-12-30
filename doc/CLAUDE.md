@@ -129,6 +129,8 @@ PAT uložen uživatelem, vždy vyžádat před push operací.
 
 ## Naučené skilly (CLAUDE_SKILLS.md – dodržovat při KAŽDÉ úpravě)
 
+> ⚠️ **NIC NEMAZAT BEZ ZEPTÁNÍ (SKILL 144, Milan 30. 12. 2026).** Když úprava odebere kartu, údaj, tabulku, graf, tlačítko nebo funkci, kterou Milan nechtěl odebrat, nejdřív se zeptat a vypsat, co zmizí. Před každou dodávkou `python3 tools/co_zmizelo.py` a v hlášení řádek „Odebráno: …“ nebo „Neodebráno nic“.
+
 1. **Text/barvy:** na tmavém pozadí NIKDY `var(--text2)`/`var(--text3)` pro důležitý text – volit světlejší (#a8aec8+), větší, barevnější.
 2. **Grafy:** osa X i Y s popisky, legenda, tooltip/interaktivita, data nepřekreslují osy. SVG malý viewBox + width:100% → max-width + preserveAspectRatio. Canvas → měřit šířku přes requestAnimationFrame+fallback.
 3. **Problikávání:** anti-flicker guard (_dataSig), debounce renderPage, ověřit při přepnutí měsíce.
